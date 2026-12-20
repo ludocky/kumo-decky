@@ -59,7 +59,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 **Mise à jour :** même procédure, Decky remplace l'ancienne version. Tes réglages, illustrations et musiques sont conservés.
 
-**Compatibilité :** testé avec Unifideck, CSS Loader et ProtonDB Badges. Kumo fonctionne en mode Jeu comme en Big Picture lancé depuis le bureau ; dans ce dernier cas, c'est le bureau qui gère le Bluetooth (le panneau propose alors « Réglages Steam »).
+**Compatibilité :** testé avec Unifideck, CSS Loader et ProtonDB Badges. Kumo est pensé pour le mode Jeu, mais a surtout été testé en Big Picture lancé depuis le bureau (Deck branché à une TV) : les retours en mode portable sont bienvenus. En Big Picture depuis le bureau, c'est le bureau qui gère le Bluetooth (le panneau propose alors « Réglages Steam »).
 
 ## Nouveautés
 
