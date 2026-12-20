@@ -66,7 +66,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.4**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/f1_0HRvNpYM).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.5**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/f1_0HRvNpYM).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -78,6 +78,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.3.5** — Recherche plus lisible (jeux sans visuel, carte « En voir + ») ; message des Illustrations en notification qui s'efface seule.
 - **0.3.4** — Coins des volets plus propres (ombre et filtre chaud limités à la forme des volets).
 - **0.3.3** — Correction d'un plantage de l'accueil avec Unifideck (ou tout plugin qui modifie la bibliothèque comme TabMaster). *Mise à jour conseillée.*
 - **0.3.2** — Bouton Bluetooth seulement quand Steam le gère ; « Il y a 12 min » au lieu d'un texte coupé.
