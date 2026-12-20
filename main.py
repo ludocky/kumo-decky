@@ -885,6 +885,31 @@ class Plugin:
         return {"url": url}
 
     # --- ProtonDB ---
+    # Description courte d'un jeu Steam (API publique de la boutique, dans la langue de Steam).
+    # Gardée 7 jours ; le texte est seulement affiché sur la fiche, avec un lien vers la boutique.
+    async def steam_about(self, appid: int = 0, lang: str = "english"):
+        import html
+        import re
+        import time
+        appid = int(appid)
+        lang = "".join(c for c in str(lang) if c.isalpha())[:20] or "english"
+        key = f"{appid}:{lang}"
+        c = _json_file("about.json").get(key)
+        if c and time.time() - c.get("at", 0) < 7 * 24 * 3600:
+            return c
+        url = f"https://store.steampowered.com/api/appdetails?appids={appid}&l={lang}&filters=basic"
+        try:
+            data, _ = await _bg(_http, url, None, 4 * 1024 * 1024)
+            d = (json.loads(data).get(str(appid)) or {}).get("data") or {}
+        except Exception as e:
+            decky.logger.warning(f"description Steam : {e}")
+            return c or {"error": "net"}
+        text = html.unescape(re.sub(r"<[^>]+>", " ", d.get("short_description") or ""))
+        text = re.sub(r"\s+", " ", text).strip()
+        out = {"at": time.time(), "text": text[:600]}
+        _json_store("about.json", key, out, 1500)
+        return out
+
     # Note de la communauté (platinum, gold…) ; gardée 3 jours, 1 jour si inconnue. Un jeu hors Steam
     # (Epic, GOG…) est d'abord retrouvé dans le magasin Steam par son nom exact.
     async def protondb_get(self, appid: int = 0, name: str = "", steam: bool = True):

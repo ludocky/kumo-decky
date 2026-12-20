@@ -8,5 +8,6 @@
   - [SteamGridDB](https://www.steamgriddb.com) (clé API personnelle de l'utilisateur) ;
   - [HowLongToBeat](https://howlongtobeat.com) (pas d'API officielle : Kumo interroge le site comme un navigateur et garde les résultats 7 jours) ;
   - [ProtonDB](https://www.protondb.com) (notes de la communauté, demandées automatiquement pour les jeux affichés et gardées 3 jours) et la recherche du magasin Steam (pour retrouver un jeu hors Steam par son nom) ;
+  - l'API publique de la boutique Steam (`appdetails`) pour la description courte d'un jeu Steam, affichée avec un lien vers la boutique et gardée 7 jours ; les avis et la note Metacritic viennent des données déjà présentes dans Steam ;
   - YouTube via [yt-dlp](https://github.com/yt-dlp/yt-dlp) (Unlicense) et [Deno](https://deno.com) (MIT), téléchargés depuis leurs dépôts officiels si l'utilisateur le demande ;
   - l'API publique de [GitHub](https://docs.github.com/rest/releases) (dernière release de Kumo, au plus toutes les 6 heures, sans compte ni donnée envoyée) ; l'installation de la mise à jour passe par Decky.

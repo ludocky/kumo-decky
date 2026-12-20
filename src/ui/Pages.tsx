@@ -7,7 +7,7 @@ import * as S from "../steam";
 import { cachedTier, loadTier, TIERS } from "../protondb";
 import { STORES, installedOverride, onSourcesChange, storeOf } from "../stores";
 import * as I from "./icons";
-import { dec, locale, pct as pctText, t, tn } from "../i18n";
+import { dec, isFr, locale, pct as pctText, t, tn } from "../i18n";
 import { useOnce } from "./controls";
 import { Glyph } from "./glyphs";
 
@@ -581,7 +581,7 @@ const PdbTag: FC<{ g: L.Game }> = ({ g }) => {
 interface HltbItem { id: number; name: string; year: number | null; main: number; plus: number; full: number }
 const hltbGet = callable<[appid: number, name: string, other: number], { items?: HltbItem[]; pick?: number; error?: string }>("hltb_get");
 const hrs = (h: number) => (h <= 0 ? "—" : h < 1 ? `${Math.round(h * 60)} min` : h >= 100 ? `${Math.round(h)} h` : `${dec(Math.round(h * 2) / 2)} h`);
-const HowLong: FC<{ g: L.Game }> = ({ g }) => {
+const HowLong: FC<{ g: L.Game; compact?: boolean }> = ({ g, compact }) => {
   const [r, setR] = useState<{ items?: HltbItem[]; pick?: number; error?: string } | null>(null);
   const cur = useRef(g.appid); cur.current = g.appid;
   // Une réponse arrivée après un changement de jeu est ignorée.
@@ -602,15 +602,15 @@ const HowLong: FC<{ g: L.Game }> = ({ g }) => {
     <div className="kp-card kp-hltb">
       <div className="kp-hltb-head">
         <span className="kp-hltb-title"><I.IcHourglass size={22} />{t("Durée de vie")}</span>
-        <span className="kp-muted">HowLongToBeat · {it.name}{it.year ? ` (${it.year})` : ""}</span>
+        <span className="kp-muted">{compact ? "HowLongToBeat" : <>HowLongToBeat · {it.name}{it.year ? ` (${it.year})` : ""}</>}</span>
         {(r.items?.length ?? 0) > 1 && (
           <Focusable className="kp-hltb-other" noFocusRing><Press className="kp-tab" onPress={() => load(1)} label={t("Autre jeu trouvé")}>{t("Pas le bon jeu ?")}</Press></Focusable>
         )}
       </div>
       <div className="kp-hltb-stats">
         <div className="kp-hltb-stat kp-yellow"><span className="kp-stat-ic"><I.IcBook size={20} /></span><span className="kp-stat-txt"><span>{t("Histoire")}</span><b>{hrs(it.main)}</b></span></div>
-        <div className="kp-hltb-stat kp-cyan"><span className="kp-stat-ic"><I.IcSparkle size={20} /></span><span className="kp-stat-txt"><span>{t("Histoire + extras")}</span><b>{hrs(it.plus)}</b></span></div>
-        <div className="kp-hltb-stat kp-violet"><span className="kp-stat-ic"><I.IcStar size={20} /></span><span className="kp-stat-txt"><span>{t("Complétion 100 %")}</span><b>{hrs(it.full)}</b></span></div>
+        <div className="kp-hltb-stat kp-cyan"><span className="kp-stat-ic"><I.IcSparkle size={20} /></span><span className="kp-stat-txt"><span>{compact ? t("+ extras") : t("Histoire + extras")}</span><b>{hrs(it.plus)}</b></span></div>
+        <div className="kp-hltb-stat kp-violet"><span className="kp-stat-ic"><I.IcStar size={20} /></span><span className="kp-stat-txt"><span>{compact ? t("100 %") : t("Complétion 100 %")}</span><b>{hrs(it.full)}</b></span></div>
       </div>
       {goal > 0 && (
         <div className="kp-hltb-prog">
@@ -620,6 +620,59 @@ const HowLong: FC<{ g: L.Game }> = ({ g }) => {
           </div>
           <div className="kp-hltb-bar"><div style={{ width: `${ratio * 100}%` }} /></div>
           {weeks > 0 && <span className="kp-muted">{tn(weeks, "À ton rythme (≈ {h} par semaine), fini dans ~{n} semaine.", "À ton rythme (≈ {h} par semaine), fini dans ~{n} semaines.", { h: hrs(recent) })}</span>}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// À propos : description courte de la boutique Steam, avis des joueurs et note Metacritic.
+// Les avis et Metacritic viennent des données que Steam a déjà ; seule la description est
+// demandée à l'API publique de la boutique (gardée 7 jours). Rien pour un jeu hors Steam.
+const steamAbout = callable<[appid: number, lang: string], { text?: string; error?: string }>("steam_about");
+// Note des avis Steam (1 à 9), avec les mots de Steam.
+const REVIEW_WORDS: Record<number, string> = {
+  9: t("Extrêmement positives"), 8: t("Très positives"), 7: t("Positives"), 6: t("Plutôt positives"), 5: t("Moyennes"),
+  4: t("Plutôt négatives"), 3: t("Négatives"), 2: t("Très négatives"), 1: t("Extrêmement négatives"),
+};
+const reviewColor = (score: number) => (score >= 6 ? "kp-green" : score === 5 ? "kp-yellow" : "kp-red");
+const metaColor = (n: number) => (n >= 75 ? "kp-green" : n >= 50 ? "kp-yellow" : "kp-red");
+export const aboutData = (g: L.Game) => {
+  const o = g.raw ?? {};
+  const score = Number(o.review_score_without_bombs || o.review_score_with_bombs) || 0;
+  const pct = Number(o.review_percentage_without_bombs || o.review_percentage_with_bombs) || 0;
+  return { steam: o.app_type !== SHORTCUT_TYPE, score, pct, meta: Number(o.metacritic_score) || 0 };
+};
+const SHORTCUT_TYPE = 1073741824;
+const About: FC<{ g: L.Game }> = ({ g }) => {
+  const [text, setText] = useState<string | null>(null);
+  const cur = useRef(g.appid); cur.current = g.appid;
+  const a = aboutData(g);
+  useEffect(() => {
+    setText(null);
+    if (!a.steam) return;
+    const id = g.appid;
+    steamAbout(id, isFr ? "french" : "english").then((r) => cur.current === id && setText(r?.text ?? "")).catch(() => cur.current === id && setText(""));
+  }, [g.appid]);
+  if (!a.steam) return null;
+  return (
+    <div className="kp-card kp-hltb kp-about">
+      <div className="kp-hltb-head">
+        <span className="kp-hltb-title"><I.IcInfo size={22} />{t("À propos")}</span>
+        <span className="kp-muted">{t("Boutique Steam")}</span>
+        <Focusable className="kp-hltb-other" noFocusRing><Press className="kp-tab" onPress={() => S.openStorePage(g.appid)}>{t("Voir sur la boutique")}</Press></Focusable>
+      </div>
+      <p className="kp-about-text">{text === null ? t("Chargement…") : text || t("Pas de description sur la boutique.")}</p>
+      {(a.score > 0 || a.meta > 0) && (
+        <div className="kp-about-stats">
+          {a.score > 0 && (
+            <div className={`kp-hltb-stat kp-about-reviews ${reviewColor(a.score)}`}><span className="kp-stat-ic"><I.IcThumb size={20} /></span>
+              <span className="kp-stat-txt"><span>{t("Avis Steam")}</span><b>{a.pct > 0 ? pctText(a.pct / 100) : "—"}<small>{REVIEW_WORDS[a.score] ?? ""}</small></b></span></div>
+          )}
+          {a.meta > 0 && (
+            <div className={`kp-hltb-stat kp-about-meta ${metaColor(a.meta)}`}><span className="kp-stat-ic"><I.IcStar size={20} /></span>
+              <span className="kp-stat-txt"><span>Metacritic</span><b>{a.meta}<small>{t("presse")}</small></b></span></div>
+          )}
         </div>
       )}
     </div>
@@ -714,7 +767,10 @@ export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
         )}
       </div>
 
-      <HowLong g={g} />
+      <div className={`kp-gp-bottom ${aboutData(g).steam ? "kp-two" : ""}`}>
+        <About g={g} />
+        <HowLong g={g} compact={aboutData(g).steam} />
+      </div>
     </Page>
   );
 };

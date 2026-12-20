@@ -248,6 +248,12 @@ export const openQuickAccess = (tab: QuickAccessTab) =>
 export const openPowerMenu = () => safe(() => w.SteamUIStore.OpenPowerMenu(), undefined);
 // Steam ne pilote le Bluetooth qu'en mode Jeu (en Big Picture depuis le bureau, c'est le bureau qui s'en charge).
 export const bluetoothAvailable = (): boolean => safe(() => !!w.SteamClient?.System?.Bluetooth, false);
+// Page d'un jeu sur la boutique Steam, dans le navigateur de Big Picture.
+export const openStorePage = (appid: number) =>
+  safe(() => {
+    menuStore()?.CloseSideMenus();
+    w.DFL?.Navigation?.NavigateToSteamWeb?.(`https://store.steampowered.com/app/${appid}/`);
+  }, undefined);
 export const navigate = (route: string) =>
   safe(() => {
     menuStore()?.CloseSideMenus();

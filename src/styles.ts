@@ -682,6 +682,30 @@ html[data-kumo-theme=dark] .kp-hltb-stat{border-color:#2D2650}
 .kp-gp .kp-hltb-stat span span{font-size:13px}
 .kp-gp .kp-hltb-line{font-size:15px}
 .kp-gp .kp-hltb-bar{height:10px}
+/* Bas de la fiche : « À propos » et « Durée de vie » côte à côte (tout tient sur un écran). */
+.kp-red{background-color:#FF6B6B}
+.kp-gp-bottom{flex:none;display:flex;gap:14px;align-items:stretch}
+.kp-gp-bottom>*{flex:1 1 0;min-width:0}
+.kp-gp-bottom.kp-two>.kp-about{flex:1.35 1 0}
+.kp-about-text{margin:0;font-weight:700;font-size:16px;line-height:23px;opacity:.92;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.kp-about-stats{display:grid;grid-template-columns:1.6fr 1fr;gap:14px;margin-top:auto}
+.kp-about-stats>:only-child{grid-column:1/-1}
+.kp-about-stats b{display:flex;align-items:baseline;gap:8px;white-space:nowrap;overflow:hidden}
+.kp-about-stats b small{font-family:"Kumo Nunito",sans-serif;font-weight:800;font-size:14px;opacity:.85;overflow:hidden;text-overflow:ellipsis}
+.kp-two .kp-hltb-stats{gap:12px}
+.kp-two .kp-hltb-line{font-size:14px}
+/* Écran étroit (Deck en portable) : toujours côte à côte, en plus compact pour tout garder sur l'écran. */
+@media (max-width:1400px){.kp-gp-bottom{gap:10px}.kp-gp-bottom.kp-two>.kp-about{flex:1.15 1 0}
+  .kp-gp .kp-gp-bottom>.kp-hltb{padding:10px 14px;gap:8px}
+  .kp-gp .kp-gp-bottom .kp-hltb-title{font-size:17px}.kp-gp .kp-gp-bottom .kp-muted{font-size:13px}
+  .kp-gp .kp-gp-bottom .kp-hltb-other .kp-tab{height:32px;font-size:13px;padding:0 12px}
+  .kp-about-text{font-size:14px;line-height:19px}
+  .kp-about-stats,.kp-two .kp-hltb-stats{gap:8px}
+  .kp-gp .kp-gp-bottom .kp-hltb-stat{padding:6px 10px;gap:8px;border-width:3px}
+  .kp-gp .kp-gp-bottom .kp-hltb-stat .kp-stat-ic{width:30px;height:30px}
+  .kp-gp .kp-gp-bottom .kp-hltb-stat b{font-size:18px;line-height:22px}
+  .kp-about-stats b small{font-size:12px}
+  .kp-two .kp-hltb-line{font-size:12px}}
 
 /* Touches de la barre d'aide : dessin Kumo de la manette choisie (rond sombre, symbole de couleur). */
 [data-kumo-g]{position:relative}

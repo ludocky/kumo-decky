@@ -80,6 +80,8 @@ export const IcTrophy: FC<{ size?: number }> = (p) => <Stroke {...p}><path d="M7
 export const IcHourglass: FC<{ size?: number }> = (p) => <Stroke {...p}><path d="M6.5 3h11M6.5 21h11M7.5 3c0 5 4.5 6 4.5 9s-4.5 4-4.5 9M16.5 3c0 5-4.5 6-4.5 9s4.5 4 4.5 9" /></Stroke>;
 export const IcBook: FC<{ size?: number }> = (p) => <Stroke {...p}><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z" /><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5" /></Stroke>;
 export const IcSparkle: FC<{ size?: number }> = (p) => <Stroke {...p}><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z" /></Stroke>;
+export const IcInfo: FC<{ size?: number }> = (p) => <Stroke {...p}><circle cx="12" cy="12" r="9.5" /><path d="M12 11v6M12 7.5v.2" /></Stroke>;
+export const IcThumb: FC<{ size?: number }> = (p) => <Stroke {...p}><path d="M7 10v11H3V10zM7 10l4-8c1.7 0 2.8 1.3 2.4 3L13 9h6a2 2 0 0 1 2 2.3l-1.4 7.4A3 3 0 0 1 16.7 21H7" /></Stroke>;
 export const IcStar: FC<{ size?: number }> = (p) => <Stroke {...p}><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" /></Stroke>;
 export const IcUser: FC<{ size?: number }> = (p) => <Stroke {...p}><circle cx="12" cy="8" r="4" /><path d="M4.5 21a7.5 7.5 0 0 1 15 0" /></Stroke>;
 export const IcDeck: FC<{ size?: number }> = (p) => <Stroke {...p}><rect x="2.5" y="6" width="19" height="12" rx="4" /><rect x="8" y="9" width="8" height="6" rx="1" /><circle cx="5.5" cy="12" r=".8" /><circle cx="18.5" cy="12" r=".8" /></Stroke>;
