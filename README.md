@@ -1,5 +1,7 @@
 # Kumo · Breathe. Play.
 
+[![Dernière version](https://img.shields.io/github/v/release/ludocky/kumo-decky?label=version&color=6C4CF1)](https://github.com/ludocky/kumo-decky/releases/latest) [![Licence BSD-3](https://img.shields.io/badge/licence-BSD--3-8A5CFF)](LICENSE)
+
 **Kumo** est un plugin [Decky Loader](https://decky.xyz) pour Steam Deck (et SteamOS en Big Picture) qui habille l'interface de Steam d'un style doux, coloré et arrondi, et regroupe dans un seul plugin des fonctions qui demandaient jusqu'ici plusieurs plugins.
 
 > 🇬🇧 *Kumo is a Decky Loader plugin that restyles the Steam Deck / Big Picture UI (soft, colourful, rounded) and bundles several features — game artwork, per-game music, HowLongToBeat times, ProtonDB ratings — into one plugin. The UI follows Steam's language: French or English (other languages fall back to English; translations are welcome in `src/i18n.ts`). If a Steam update breaks a Kumo page, Kumo steps aside and shows Steam's original page.*
@@ -35,7 +37,7 @@
 - **Bibliothèque** et **collections** (sur un seul écran), avec le logo de la boutique d'origine sur chaque jaquette : Steam, Epic, GOG, Amazon, Ubisoft, EA, Battle.net, itch.io… et, pour l'émulation, le logo de l'émulateur ou de la console émulée. Une **étiquette ProtonDB** (Platine, Or, Argent…) apparaît sur les jaquettes, jeux Epic, GOG ou Amazon compris (retrouvés sur Steam par leur nom).
 - **Fiche d'un jeu sur un seul écran** : temps de jeu, dernière partie, succès, place sur le disque, infos (développeur, compatibilité, Proton, **note ProtonDB**) et **durée de vie HowLongToBeat** (histoire, extras, 100 %, ta progression et le temps restant).
 - **Recherche** et **barre du haut / du bas** aux couleurs de Kumo, pseudo affiché à côté de l'avatar.
-- **Volet de droite** (···) : notifications, amis et discussions, réglages, performance… habillés en cartes.
+- **Volet de droite** (···) : notifications, amis et discussions, réglages, performance… habillés en cartes, en Clair comme en Sombre.
 
 ### Sans autre plugin
 - **Illustrations** (jaquette, fond, logo, bannière) depuis **SteamGridDB** (clé API gratuite et personnelle) ou un fichier du Deck. Les images sont gardées par Steam.
@@ -49,11 +51,27 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la page **Releases** de ce dépôt.
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.4**).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
 Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
+
+**Mise à jour :** même procédure, Decky remplace l'ancienne version. Tes réglages, illustrations et musiques sont conservés.
+
+**Compatibilité :** testé avec Unifideck, CSS Loader et ProtonDB Badges. Kumo fonctionne en mode Jeu comme en Big Picture lancé depuis le bureau ; dans ce dernier cas, c'est le bureau qui gère le Bluetooth (le panneau propose alors « Réglages Steam »).
+
+## Nouveautés
+
+- **0.3.4** — Coins des volets plus propres (ombre et filtre chaud limités à la forme des volets).
+- **0.3.3** — Correction d'un plantage de l'accueil avec Unifideck (ou tout plugin qui modifie la bibliothèque comme TabMaster). *Mise à jour conseillée.*
+- **0.3.2** — Bouton Bluetooth seulement quand Steam le gère ; « Il y a 12 min » au lieu d'un texte coupé.
+- **0.3.1** — Volet de droite en thème Sombre ; boutons de la fiche ajustés à l'écran du Deck.
+- **0.3.0** — Interface en anglais selon la langue de Steam ; filet de sécurité si une page Kumo plante.
+- **0.2.0** — Note ProtonDB sur les jaquettes et la fiche des jeux.
+- **0.1.0** — Première version publique.
+
+Le détail de chaque version est sur la page [Releases](https://github.com/ludocky/kumo-decky/releases).
 
 ## Compiler
 
