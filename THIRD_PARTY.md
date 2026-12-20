@@ -1,0 +1,10 @@
+# Éléments tiers / Third-party
+
+- **Decky plugin template** — BSD 3-Clause, © 2022-2024 Steam Deck Homebrew (voir `LICENSE`).
+- **Polices Fredoka et Nunito** (@fontsource-variable) — SIL Open Font License 1.1. Embarquées dans le plugin par `tools/gen-fonts.mjs`.
+- **Logos de boutiques et de consoles** — [Simple Icons](https://simpleicons.org), CC0 1.0. Les marques restent la propriété de leurs détenteurs ; elles ne servent qu'à indiquer l'origine d'un jeu.
+- **Icônes Xbox, manette, arcade, disquette et cartouche** — dessinées pour Kumo.
+- **Services en ligne utilisés à la demande de l'utilisateur** :
+  - [SteamGridDB](https://www.steamgriddb.com) (clé API personnelle de l'utilisateur) ;
+  - [HowLongToBeat](https://howlongtobeat.com) (pas d'API officielle : Kumo interroge le site comme un navigateur et garde les résultats 7 jours) ;
+  - YouTube via [yt-dlp](https://github.com/yt-dlp/yt-dlp) (Unlicense) et [Deno](https://deno.com) (MIT), téléchargés depuis leurs dépôts officiels si l'utilisateur le demande.

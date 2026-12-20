@@ -1,0 +1,158 @@
+// Branche Kumo à la place du contenu du menu Steam (bouton Steam).
+//
+// Le menu Steam est une vue à part (« MainMenu ») dont l'arbre de navigation manette s'appelle
+// « MainNavMenuContainer ». Dans cet arbre, un composant reçoit les props { loggedIn, menuOpen } :
+// on remplace sa fonction de rendu (sur la fibre React) par une enveloppe qui appelle toujours
+// l'original – pour garder ses hooks dans le même ordre – puis rend Kumo, avec le menu d'origine
+// fourni en paramètre pour la rubrique « Steam ».
+// La vue fait 240 px de large : on agrandit son conteneur dans la fenêtre principale.
+import { getGamepadNavigationTrees } from "@decky/ui";
+import { createElement, ReactNode } from "react";
+import { mainWindow } from "./steam";
+import { KUMO_CSS, PANEL_WIDTH } from "./styles";
+import { Panel } from "./ui/Panel";
+import { themeDoc, unthemeDoc } from "./ui/theme";
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+const NAV_TREE = "MainNavMenuContainer";
+const STYLE_ID = "kumo-style";
+
+interface Patched { fiber: any; original: any; wrapper: any }
+let patched: Patched | null = null;
+let widened: HTMLElement | null = null;
+let timer: number | undefined;
+// Remplaçant muet de la navigation du menu Steam quand il n'est pas affiché (toute méthode ne fait rien).
+const NAV_STUB: any = new Proxy({}, { get: () => () => undefined });
+// La référence garde ce que React y range, mais rend le remplaçant tant qu'elle est vide,
+// quel que soit le moment où Steam la lit (rendu, montage, démontage de l'onglet Steam).
+const guarded = new WeakSet<object>();
+function guardNavRef(ref: any) {
+  if (guarded.has(ref)) return;
+  let real = ref.current;
+  try {
+    Object.defineProperty(ref, "current", {
+      configurable: true, enumerable: true,
+      get: () => real ?? NAV_STUB,
+      set: (v) => { real = v; },
+    });
+    guarded.add(ref);
+  } catch { if (!ref.current) ref.current = NAV_STUB; }
+}
+
+const fiberOf = (el: Element | null): any => {
+  if (!el) return null;
+  const key = Object.keys(el).find((k) => k.startsWith("__reactFiber"));
+  return key ? (el as any)[key] : null;
+};
+
+// Parcours en largeur de l'arbre React (enfants et frères), avec une limite de sécurité.
+function findFiberDown(start: any, test: (f: any) => boolean, max = 4000): any {
+  const queue = [start];
+  let n = 0;
+  while (queue.length && n++ < max) {
+    const f = queue.shift();
+    if (!f) continue;
+    try {
+      if (test(f)) return f;
+    } catch { /* fibre exotique : on passe */ }
+    if (f.child) queue.push(f.child);
+    if (f.sibling && f !== start) queue.push(f.sibling);
+  }
+  return null;
+}
+
+function menuTree(): any {
+  try {
+    return getGamepadNavigationTrees().find((t: any) => t?.m_ID === NAV_TREE) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+const isMenuContent = (f: any) =>
+  typeof f.type === "function" && f.memoizedProps && "loggedIn" in f.memoizedProps && "menuOpen" in f.memoizedProps;
+
+function injectStyle(doc: Document) {
+  if (doc.getElementById(STYLE_ID)) return;
+  const st = doc.createElement("style");
+  st.id = STYLE_ID;
+  st.textContent = KUMO_CSS;
+  doc.head.appendChild(st);
+}
+
+// Le conteneur de la vue du menu dans la fenêtre principale : une div dont le composant parent
+// reçoit { browser, visible } et dont un ancêtre proche porte le nom « MainMenuBrowserView ».
+function widenMenuView() {
+  if (widened?.isConnected) return;
+  const doc: Document | undefined = mainWindow()?.BrowserWindow?.document;
+  if (!doc) return;
+  for (const el of Array.from(doc.querySelectorAll("div"))) {
+    const f = fiberOf(el);
+    const p = f?.return;
+    if (!p?.memoizedProps || !("browser" in p.memoizedProps) || !("visible" in p.memoizedProps)) continue;
+    let a = p, isMain = false;
+    for (let i = 0; i < 6 && a; i++, a = a.return) {
+      if (typeof a.type === "function" && Function.prototype.toString.call(a.type).includes("MainMenuBrowserView")) { isMain = true; break; }
+    }
+    if (!isMain) continue;
+    el.style.width = `${PANEL_WIDTH}px`;
+    widened = el;
+    return;
+  }
+}
+
+function patchOnce() {
+  const tree = menuTree();
+  const rootEl: HTMLElement | undefined = tree?.m_Root?.m_element;
+  if (!rootEl) return;
+  injectStyle(rootEl.ownerDocument);
+  themeDoc(rootEl.ownerDocument);
+  widenMenuView();
+
+  const fiber = findFiberDown(fiberOf(rootEl), isMenuContent);
+  if (!fiber) return;
+  if (patched && patched.fiber === fiber && fiber.type === patched.wrapper) return;
+
+  const original = patched && fiber.type === patched.wrapper ? patched.original : fiber.type;
+  const wrapper = function KumoMainMenu(props: any) {
+    const steamMenu: ReactNode = original(props);
+    if (!props.loggedIn) return steamMenu;
+    // Steam rend la manette à son menu (navRef.current.TakeFocus()) quand un jeu tourne ou se ferme.
+    // Son menu n'est monté que dans l'onglet Steam de Kumo : sinon la référence est vide et tout plante.
+    const navRef = (steamMenu as any)?.props?.navRef;
+    if (navRef && typeof navRef === "object") guardNavRef(navRef);
+    return createElement(Panel, { open: !!props.menuOpen, steamMenu });
+  };
+  fiber.type = wrapper;
+  if (fiber.alternate) fiber.alternate.type = wrapper;
+  patched = { fiber, original, wrapper };
+  console.log("[Kumo] menu Steam remplacé");
+}
+
+export function startPatcher() {
+  stopPatcher();
+  patchOnce();
+  // La vue peut être recréée (changement de compte, redémarrage de l'interface) : on vérifie régulièrement.
+  timer = window.setInterval(() => {
+    try { patchOnce(); } catch (e) { console.error("[Kumo]", e); }
+  }, 1500);
+}
+
+export function stopPatcher() {
+  if (timer) window.clearInterval(timer);
+  timer = undefined;
+  if (patched) {
+    const { fiber, original, wrapper } = patched;
+    if (fiber.type === wrapper) fiber.type = original;
+    if (fiber.alternate?.type === wrapper) fiber.alternate.type = original;
+    patched = null;
+  }
+  if (widened) {
+    widened.style.width = "";
+    widened = null;
+  }
+  const md = menuTree()?.m_Root?.m_element?.ownerDocument;
+  md?.getElementById(STYLE_ID)?.remove();
+  unthemeDoc(md);
+}

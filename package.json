@@ -1,0 +1,47 @@
+{
+  "name": "kumo",
+  "version": "0.1.0",
+  "description": "Kumo – Breathe. Play. Un plugin Decky qui habille Steam d'un style doux et coloré",
+  "type": "module",
+  "scripts": {
+    "fonts": "node tools/gen-fonts.mjs",
+    "build": "node tools/gen-fonts.mjs && rollup -c",
+    "watch": "rollup -c -w"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ludocky/kumo-decky"
+  },
+  "keywords": [
+    "decky",
+    "steam-deck",
+    "guide"
+  ],
+  "author": "Ludocky",
+  "license": "BSD-3-Clause",
+  "devDependencies": {
+    "@decky/rollup": "^1.0.2",
+    "@decky/ui": "^4.11.0",
+    "@fontsource-variable/fredoka": "^5.3.1",
+    "@fontsource-variable/nunito": "^5.3.1",
+    "@types/react": "19.1.1",
+    "@types/react-dom": "19.1.1",
+    "@types/webpack": "^5.28.5",
+    "rollup": "^4.53.3",
+    "simple-icons": "^13.21.0",
+    "typescript": "^5.6.2"
+  },
+  "dependencies": {
+    "@decky/api": "^1.1.3",
+    "react-icons": "^5.3.0",
+    "tslib": "^2.7.0"
+  },
+  "pnpm": {
+    "peerDependencyRules": {
+      "ignoreMissing": [
+        "react",
+        "react-dom"
+      ]
+    }
+  }
+}

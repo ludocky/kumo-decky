@@ -1,0 +1,698 @@
+import asyncio
+import base64
+import glob
+import json
+import os
+import shutil
+import ssl
+import struct
+import urllib.error
+import urllib.parse
+import urllib.request
+
+import decky
+
+
+def _read_vdf(data: bytes):
+    """Lit un fichier VDF binaire de Steam (shortcuts.vdf) et renvoie un dictionnaire."""
+    pos = 0
+
+    def cstr():
+        nonlocal pos
+        end = data.index(b"\x00", pos)
+        s = data[pos:end].decode("utf-8", "replace")
+        pos = end + 1
+        return s
+
+    def obj():
+        nonlocal pos
+        out = {}
+        while pos < len(data):
+            t = data[pos]
+            pos += 1
+            if t == 0x08:  # fin d'objet
+                return out
+            key = cstr()
+            if t == 0x00:
+                out[key] = obj()
+            elif t == 0x01:
+                out[key] = cstr()
+            elif t == 0x02:
+                out[key] = struct.unpack_from("<i", data, pos)[0]
+                pos += 4
+            elif t == 0x07:
+                out[key] = struct.unpack_from("<Q", data, pos)[0]
+                pos += 8
+            else:  # type inconnu : on s'arrête proprement
+                return out
+        return out
+
+    return obj()
+
+
+STEAM_ROOTS = [".local/share/Steam", ".steam/steam", ".var/app/com.valvesoftware.Steam/.local/share/Steam"]
+
+
+def _shortcuts_file(account: str = ""):
+    home = decky.DECKY_USER_HOME if hasattr(decky, "DECKY_USER_HOME") else os.path.expanduser("~")
+    files = []
+    for root in STEAM_ROOTS:
+        files += glob.glob(os.path.join(home, root, "userdata", account or "*", "config", "shortcuts.vdf"))
+    if not files and account:
+        return _shortcuts_file("")
+    files = list({os.path.realpath(f) for f in files})
+    files = [f for f in files if "/userdata/0/" not in f] or files
+    return max(files, key=os.path.getmtime) if files else None
+
+
+# ---------- Illustrations : SteamGridDB (clé de l'utilisateur) et fichiers locaux ----------
+SGDB = "https://www.steamgriddb.com/api/v2"
+UA = "Kumo/0.1 (plugin Decky)"
+MAX_IMAGE = 25 * 1024 * 1024
+# Formats demandés à SteamGridDB pour chaque emplacement de Steam.
+KINDS = {
+    "capsule": ("grids", {"dimensions": "600x900,342x482,660x930"}),
+    "header": ("grids", {"dimensions": "460x215,920x430"}),
+    "hero": ("heroes", {}),
+    "logo": ("logos", {}),
+}
+
+
+def _settings_path():
+    d = getattr(decky, "DECKY_PLUGIN_SETTINGS_DIR", None) or os.path.expanduser("~/homebrew/settings/Kumo")
+    os.makedirs(d, exist_ok=True)
+    return os.path.join(d, "kumo.json")
+
+
+def _load():
+    try:
+        with open(_settings_path(), encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+def _save(data):
+    p = _settings_path()
+    with open(p + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+    os.replace(p + ".tmp", p)
+
+
+# Le Python de Decky n'embarque pas de certificats : on prend ceux du système (SteamOS, Arch, Fedora…).
+def _ssl_context():
+    for ca in ("/etc/ssl/certs/ca-certificates.crt", "/etc/pki/tls/certs/ca-bundle.crt", "/etc/ssl/cert.pem", "/etc/ssl/ca-bundle.pem"):
+        if os.path.exists(ca):
+            return ssl.create_default_context(cafile=ca)
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except Exception:
+        return ssl.create_default_context()
+
+
+SSL_CTX = _ssl_context()
+
+
+def _http(url, key=None, limit=MAX_IMAGE):
+    req = urllib.request.Request(url, headers={"User-Agent": UA, **({"Authorization": f"Bearer {key}"} if key else {})})
+    with urllib.request.urlopen(req, timeout=20, context=SSL_CTX) as r:
+        data = r.read(limit + 1)
+        if len(data) > limit:
+            raise ValueError("image trop lourde")
+        return data, r.headers.get("Content-Type", "")
+
+
+def _sgdb(path, key, params=None):
+    url = SGDB + path + (("?" + urllib.parse.urlencode(params)) if params else "")
+    data, _ = _http(url, key, 4 * 1024 * 1024)
+    j = json.loads(data.decode("utf-8"))
+    if not j.get("success", False):
+        raise ValueError("; ".join(j.get("errors") or ["réponse refusée"]))
+    return j.get("data")
+
+
+async def _bg(fn, *args):
+    return await asyncio.get_running_loop().run_in_executor(None, fn, *args)
+
+
+def _game(g):
+    y = g.get("release_date")
+    try:
+        import datetime
+        y = datetime.datetime.utcfromtimestamp(int(y)).year if y else None
+    except Exception:
+        y = None
+    return {"id": g.get("id"), "name": g.get("name", ""), "year": y}
+
+
+# ---------- Musique des jeux ----------
+AUDIO = {"mp3": "audio/mpeg", "m4a": "audio/mp4", "aac": "audio/aac", "ogg": "audio/ogg", "opus": "audio/ogg", "flac": "audio/flac", "wav": "audio/wav", "webm": "audio/webm"}
+MAX_AUDIO = 60 * 1024 * 1024
+
+
+def _music_dir(appid=None):
+    base = getattr(decky, "DECKY_PLUGIN_RUNTIME_DIR", None) or os.path.expanduser("~/homebrew/data/Kumo")
+    d = os.path.join(base, "music", str(appid)) if appid is not None else os.path.join(base, "music")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+# Fichier rangé dans le dossier de Kumo : lien physique quand c'est possible (aucune place en plus
+# sur le disque), sinon copie.
+def _store_audio(appid, src):
+    src = os.path.realpath(os.path.expanduser(src))
+    ext = os.path.splitext(src)[1].lower().lstrip(".")
+    if ext not in AUDIO or not os.path.isfile(src) or os.path.getsize(src) > MAX_AUDIO:
+        raise ValueError("format")
+    d = _music_dir(appid)
+    for f in os.listdir(d):
+        try:
+            os.remove(os.path.join(d, f))
+        except OSError:
+            pass
+    dst = os.path.join(d, os.path.basename(src))
+    try:
+        os.link(src, dst)
+    except OSError:
+        shutil.copy2(src, dst)
+    return dst
+
+
+def _themedeck_tracks():
+    p = os.path.expanduser("~/homebrew/settings/ThemeDeck/tracks.json")
+    try:
+        with open(p, encoding="utf-8") as f:
+            d = json.load(f)
+        return {k: v for k, v in d.items() if k.isdigit() and isinstance(v, dict) and os.path.isfile(v.get("path", ""))}
+    except Exception:
+        return {}
+
+
+def _title(path):
+    n = os.path.splitext(os.path.basename(path))[0]
+    import re
+    n = re.sub(r"\s*\[[A-Za-z0-9_-]{8,}\]$", "", n)  # identifiant YouTube en fin de nom
+    return n.replace("_", " ").strip()
+
+
+# ---------- YouTube (yt-dlp) ----------
+# Kumo utilise sa propre copie de yt-dlp (fichier unique officiel, lancé par le python3 du système) ;
+# à défaut, celle de ThemeDeck ou du système. YouTube exige un moteur JavaScript (Deno, Node ou Bun).
+YTDLP_URL = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp"
+DENO_URL = "https://github.com/denoland/deno/releases/latest/download/deno-x86_64-unknown-linux-gnu.zip"
+THEMEDECK = os.path.expanduser("~/homebrew/settings/ThemeDeck")
+
+
+def _yt_dir():
+    base = getattr(decky, "DECKY_PLUGIN_RUNTIME_DIR", None) or os.path.expanduser("~/homebrew/data/Kumo")
+    d = os.path.join(base, "yt")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def _clean_env():
+    env = os.environ.copy()
+    for k in ("LD_LIBRARY_PATH", "PYTHONHOME", "PYTHONPATH"):
+        env.pop(k, None)
+    return env
+
+
+def _python():
+    for p in ("/usr/bin/python3", shutil.which("python3") or ""):
+        if p and os.path.exists(p):
+            return p
+    return None
+
+
+def _yt_tool():
+    """(commande, environnement, origine) ou None."""
+    env = _clean_env()
+    py = _python()
+    own = os.path.join(_yt_dir(), "yt-dlp")
+    if py and os.path.isfile(own):
+        return [py, own], env, "kumo"
+    for sp in glob.glob(os.path.join(THEMEDECK, "ytvenv", "lib", "python3*", "site-packages")):
+        if py and os.path.isdir(os.path.join(sp, "yt_dlp")):
+            env2 = dict(env, PYTHONPATH=sp)
+            return [py, "-m", "yt_dlp"], env2, "themedeck"
+    sysbin = shutil.which("yt-dlp")
+    if sysbin:
+        return [sysbin], env, "système"
+    return None
+
+
+def _js_runtime():
+    for path, kind in ((os.path.join(_yt_dir(), "deno"), "deno"), (os.path.join(THEMEDECK, "deno", "bin", "deno"), "deno")):
+        if os.path.isfile(path) and os.access(path, os.X_OK):
+            return f"{kind}:{path}"
+    for kind in ("deno", "node", "bun"):
+        p = shutil.which(kind)
+        if p:
+            return f"{kind}:{p}"
+    return None
+
+
+async def _run(cmd, env, timeout):
+    proc = await asyncio.create_subprocess_exec(*cmd, env=env, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
+    try:
+        out, err = await asyncio.wait_for(proc.communicate(), timeout)
+    except asyncio.TimeoutError:
+        proc.kill()
+        raise
+    return proc.returncode, out.decode("utf-8", "replace"), err.decode("utf-8", "replace")
+
+
+def _yt_base():
+    tool = _yt_tool()
+    if not tool:
+        return None
+    cmd, env, _ = tool
+    js = _js_runtime()
+    return cmd + ["--ignore-config", "--no-warnings", "--no-playlist"] + (["--js-runtimes", js] if js else []), env
+
+
+# ---------- HowLongToBeat ----------
+# Pas d'API publique : on fait comme le site (jeton obtenu par /init, puis recherche en POST).
+HLTB = "https://howlongtobeat.com"
+HLTB_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+HLTB_TTL = 7 * 24 * 3600
+_hltb = {"url": "/api/search/site", "auth": None}
+
+
+def _hltb_headers(extra=None):
+    h = {"Content-Type": "application/json", "Origin": HLTB, "Referer": HLTB + "/", "User-Agent": HLTB_UA}
+    h.update(extra or {})
+    return h
+
+
+def _hltb_req(url, data=None, headers=None, limit=4 * 1024 * 1024):
+    req = urllib.request.Request(url, data=data, headers=headers or _hltb_headers(), method="POST" if data is not None else "GET")
+    with urllib.request.urlopen(req, timeout=20, context=SSL_CTX) as r:
+        return r.status, r.read(limit)
+
+
+def _hltb_discover():
+    import re
+    try:
+        _, html = _hltb_req(HLTB)
+        for src in re.findall(rb'<script[^>]+src="([^"]+\.js)"', html):
+            src = src.decode()
+            u = src if src.startswith("http") else HLTB + ("" if src.startswith("/") else "/") + src
+            if not u.startswith(HLTB):
+                continue
+            try:
+                _, js = _hltb_req(u)
+            except Exception:
+                continue
+            js = js.decode("utf-8", "replace")
+            if "searchTerms" not in js:
+                continue
+            for m in re.finditer(r'fetch\s*\(\s*["\'`]/api/([a-zA-Z0-9_/]+)[^"\'`]*["\'`]\s*,\s*\{[^}]*method:\s*["\'`]POST', js):
+                return "/api/" + m.group(1).rstrip("/").removesuffix("/init")
+    except Exception as e:
+        decky.logger.warning(f"HLTB : adresse de recherche introuvable : {e}")
+    return "/api/search/site"
+
+
+def _hltb_auth(refresh=False):
+    if _hltb["auth"] and not refresh:
+        return _hltb["auth"]
+    import time
+    for attempt in range(2):
+        try:
+            _, body = _hltb_req(f"{HLTB}{_hltb['url']}/init?t={int(time.time() * 1000)}")
+            j = json.loads(body)
+            auth = {"token": j.get("token")}
+            for k, v in j.items():
+                if isinstance(v, str):
+                    if "key" in k.lower() and "hpKey" not in auth:
+                        auth["hpKey"] = v
+                    elif "val" in k.lower() and "hpVal" not in auth:
+                        auth["hpVal"] = v
+            if auth["token"]:
+                _hltb["auth"] = auth
+                return auth
+        except Exception as e:
+            decky.logger.warning(f"HLTB : jeton refusé ({_hltb['url']}) : {e}")
+        _hltb["url"] = _hltb_discover()
+    return None
+
+
+def _hltb_search(name):
+    for attempt in range(2):
+        auth = _hltb_auth(refresh=attempt > 0)
+        if not auth:
+            return None
+        body = {"searchType": "games", "searchTerms": name.split(), "searchPage": 1, "size": 20,
+                "searchOptions": {"games": {"userId": 0, "platform": "", "sortCategory": "popular", "rangeCategory": "main",
+                                            "rangeTime": {"min": 0, "max": 0},
+                                            "gameplay": {"perspective": "", "flow": "", "genre": "", "difficulty": ""},
+                                            "rangeYear": {"min": "", "max": ""}, "modifier": "hide_dlc"},
+                                  "users": {"sortCategory": "postcount"}, "lists": {"sortCategory": "follows"},
+                                  "filter": "", "sort": 0, "randomizer": 0}, "useCache": True}
+        hdr = {"x-auth-token": auth["token"]}
+        if auth.get("hpKey") and auth.get("hpVal"):
+            body[auth["hpKey"]] = auth["hpVal"]
+            hdr.update({"x-hp-key": auth["hpKey"], "x-hp-val": auth["hpVal"]})
+        try:
+            _, raw = _hltb_req(HLTB + _hltb["url"], json.dumps(body).encode(), _hltb_headers(hdr))
+            return json.loads(raw).get("data") or []
+        except urllib.error.HTTPError as e:
+            decky.logger.warning(f"HLTB : recherche refusée ({e.code})")
+            _hltb["auth"] = None
+        except Exception as e:
+            decky.logger.warning(f"HLTB : recherche impossible : {e}")
+            return None
+    return None
+
+
+def _norm(s):
+    import re
+    import unicodedata
+    s = re.sub(r"[™®©]", " ", s or "")  # avant NFKD, qui changerait ™ en « TM »
+    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
+    s = re.sub(r"[™®©:'’\-–—_.,!?()\[\]]", " ", s)
+    s = re.sub(r"\b(the|edition|remastered|definitive|goty|game of the year|deluxe|complete)\b", " ", s)
+    return " ".join(s.split())
+
+
+def _hltb_item(g):
+    h = lambda v: round((v or 0) / 3600, 1)
+    return {"id": g.get("game_id"), "name": g.get("game_name", ""), "year": g.get("release_world") or None,
+            "main": h(g.get("comp_main")), "plus": h(g.get("comp_plus")), "full": h(g.get("comp_100")),
+            "img": f"{HLTB}/games/{g['game_image']}" if g.get("game_image") else ""}
+
+
+class Plugin:
+    async def _main(self):
+        decky.logger.info("Kumo démarré")
+
+    async def _unload(self):
+        decky.logger.info("Kumo arrêté")
+
+    # Raccourcis hors Steam : { appid: [exécutable, options de lancement] }, pour reconnaître
+    # la boutique ou le lanceur d'origine de chaque jeu.
+    # account : numéro de compte Steam (32 bits) de l'utilisateur connecté, pour lire ses raccourcis à lui.
+    async def shortcut_sources(self, account: str = ""):
+        path = _shortcuts_file("".join(c for c in str(account) if c.isdigit()))
+        if not path:
+            return {}
+        try:
+            with open(path, "rb") as f:
+                root = _read_vdf(f.read())
+        except Exception as e:  # fichier illisible : pas de logos, rien de plus
+            decky.logger.warning(f"shortcuts.vdf illisible : {e}")
+            return {}
+        out = {}
+        for sc in (root.get("shortcuts") or {}).values():
+            if not isinstance(sc, dict):
+                continue
+            appid = sc.get("appid") or sc.get("AppID")
+            if appid is None:
+                continue
+            exe = sc.get("Exe") or sc.get("exe") or ""
+            opts = sc.get("LaunchOptions") or sc.get("launchoptions") or ""
+            out[str(appid & 0xFFFFFFFF)] = [exe, opts]
+        return out
+
+    # --- Illustrations ---
+    async def sgdb_has_key(self):
+        return bool(_load().get("sgdb_key"))
+
+    # Enregistre la clé après l'avoir essayée ; renvoie un message d'erreur en français, ou "".
+    async def sgdb_set_key(self, key: str = ""):
+        key = "".join(c for c in str(key) if c.isalnum())
+        if not key:
+            data = _load(); data.pop("sgdb_key", None); _save(data)
+            return ""
+        try:
+            await _bg(_sgdb, "/search/autocomplete/zelda", key)
+        except urllib.error.HTTPError as e:
+            decky.logger.warning(f"clé SteamGridDB refusée : HTTP {e.code}")
+            return "Clé refusée par SteamGridDB" if e.code in (401, 403) else f"SteamGridDB a répondu une erreur ({e.code}), réessaie plus tard"
+        except Exception as e:
+            decky.logger.warning(f"SteamGridDB injoignable : {e}")
+            return "SteamGridDB injoignable : vérifie la connexion"
+        data = _load(); data["sgdb_key"] = key; _save(data)
+        return ""
+
+    # Jeux SteamGridDB correspondants : par numéro Steam si c'est un jeu Steam, sinon par nom.
+    async def sgdb_find(self, appid: int = 0, name: str = "", steam: bool = False):
+        key = _load().get("sgdb_key")
+        if not key:
+            return {"error": "nokey"}
+        try:
+            if steam and appid:
+                try:
+                    g = await _bg(_sgdb, f"/games/steam/{int(appid)}", key)
+                    if g:
+                        return {"games": [_game(g)]}
+                except Exception:
+                    pass
+            term = urllib.parse.quote(name.strip()[:80] or "?", safe="")
+            res = await _bg(_sgdb, f"/search/autocomplete/{term}", key)
+            return {"games": [_game(g) for g in (res or [])[:12]]}
+        except Exception as e:
+            decky.logger.warning(f"recherche SteamGridDB : {e}")
+            return {"error": "net"}
+
+    async def sgdb_assets(self, game_id: int = 0, kind: str = "capsule", page: int = 0):
+        key = _load().get("sgdb_key")
+        if not key:
+            return {"error": "nokey"}
+        if kind not in KINDS:
+            return {"error": "kind"}
+        ep, extra = KINDS[kind]
+        params = {"types": "static", "nsfw": "false", "humor": "any", "page": int(page), **extra}
+        params["mimes"] = "image/png" if kind == "logo" else "image/png,image/jpeg"
+        try:
+            items = await _bg(_sgdb, f"/{ep}/game/{int(game_id)}", key, params)
+        except Exception as e:
+            decky.logger.warning(f"images SteamGridDB : {e}")
+            return {"error": "net"}
+        out = []
+        for it in items or []:
+            out.append({"id": it.get("id"), "url": it.get("url"), "thumb": it.get("thumb") or it.get("url"),
+                        "w": it.get("width"), "h": it.get("height"), "style": it.get("style"),
+                        "author": (it.get("author") or {}).get("name", "")})
+        return {"items": out}
+
+    # Image (adresse SteamGridDB ou fichier local) en base64, prête pour Steam.
+    async def image_b64(self, src: str = ""):
+        try:
+            if src.startswith("https://"):
+                data, ctype = await _bg(_http, src)
+                ext = "png" if ("png" in ctype or src.lower().endswith(".png")) else "jpg"
+            else:
+                path = os.path.realpath(os.path.expanduser(src))
+                ext = os.path.splitext(path)[1].lower().lstrip(".")
+                if ext not in ("png", "jpg", "jpeg") or os.path.getsize(path) > MAX_IMAGE:
+                    return {"error": "format"}
+                with open(path, "rb") as f:
+                    data = f.read()
+                ext = "png" if ext == "png" else "jpg"
+            return {"data": base64.b64encode(data).decode("ascii"), "ext": ext}
+        except Exception as e:
+            decky.logger.warning(f"image illisible : {e}")
+            return {"error": "net"}
+
+    # --- Musique ---
+    # Réglages généraux + morceaux par jeu : {appid: {title, volume, offset}}.
+    async def music_state(self):
+        data = _load()
+        tracks = {}
+        for appid, t in (data.get("music") or {}).items():
+            if os.path.isfile(t.get("path", "")):
+                tracks[appid] = {"title": t.get("title") or _title(t["path"]), "volume": t.get("volume", 1.0), "offset": t.get("offset", 0.0)}
+        td = _themedeck_tracks()
+        return {"enabled": data.get("music_on"), "volume": data.get("music_volume", 0.6), "tracks": tracks,
+                "themedeck": len([k for k in td if k not in tracks])}
+
+    async def music_settings(self, enabled: bool = True, volume: float = 0.6):
+        data = _load(); data["music_on"] = bool(enabled); data["music_volume"] = max(0.0, min(1.0, float(volume))); _save(data)
+        return True
+
+    async def music_audio(self, appid: int = 0):
+        t = (_load().get("music") or {}).get(str(int(appid)))
+        if not t or not os.path.isfile(t.get("path", "")):
+            return None
+        path = t["path"]
+        def read():
+            with open(path, "rb") as f:
+                return base64.b64encode(f.read()).decode("ascii")
+        ext = os.path.splitext(path)[1].lower().lstrip(".")
+        return {"data": await _bg(read), "mime": AUDIO.get(ext, "audio/mpeg"), "volume": t.get("volume", 1.0), "offset": t.get("offset", 0.0)}
+
+    async def music_set_file(self, appid: int = 0, path: str = ""):
+        try:
+            dst = await _bg(_store_audio, int(appid), path)
+        except Exception as e:
+            decky.logger.warning(f"musique refusée : {e}")
+            return ""
+        data = _load(); music = data.setdefault("music", {})
+        old = music.get(str(int(appid))) or {}
+        music[str(int(appid))] = {"path": dst, "title": _title(dst), "volume": old.get("volume", 1.0), "offset": 0.0}
+        _save(data)
+        return _title(dst)
+
+    async def music_set_volume(self, appid: int = 0, volume: float = 1.0):
+        data = _load(); t = (data.get("music") or {}).get(str(int(appid)))
+        if t:
+            t["volume"] = max(0.0, min(1.0, float(volume))); _save(data)
+        return True
+
+    async def music_remove(self, appid: int = 0):
+        data = _load(); (data.get("music") or {}).pop(str(int(appid)), None); _save(data)
+        shutil.rmtree(_music_dir(int(appid)), ignore_errors=True)
+        return True
+
+    # Reprend les musiques choisies dans ThemeDeck (liens physiques : rien n'est dupliqué sur le disque).
+    async def music_import_themedeck(self):
+        data = _load(); music = data.setdefault("music", {})
+        n = 0
+        for appid, t in _themedeck_tracks().items():
+            if appid in music and os.path.isfile(music[appid].get("path", "")):
+                continue
+            try:
+                dst = await _bg(_store_audio, int(appid), t["path"])
+            except Exception as e:
+                decky.logger.warning(f"import ThemeDeck {appid} : {e}")
+                continue
+            music[appid] = {"path": dst, "title": _title(dst), "volume": float(t.get("volume", 1.0)), "offset": float(t.get("start_offset", 0.0))}
+            n += 1
+        _save(data)
+        return n
+
+    # --- YouTube ---
+    async def yt_status(self):
+        tool = _yt_tool()
+        return {"ready": bool(tool and _js_runtime()), "tool": tool[2] if tool else "", "js": bool(_js_runtime())}
+
+    # Installe l'outil YouTube de Kumo : yt-dlp officiel (~3 Mo) et, s'il n'y a aucun moteur JavaScript, Deno (~40 Mo compressé).
+    async def yt_install(self):
+        d = _yt_dir()
+        try:
+            data, _ = await _bg(_http, YTDLP_URL, None, 60 * 1024 * 1024)
+            with open(os.path.join(d, "yt-dlp.tmp"), "wb") as f:
+                f.write(data)
+            os.replace(os.path.join(d, "yt-dlp.tmp"), os.path.join(d, "yt-dlp"))
+            if not _js_runtime():
+                import io
+                import zipfile
+                z, _ = await _bg(_http, DENO_URL, None, 200 * 1024 * 1024)
+                with zipfile.ZipFile(io.BytesIO(z)) as zf:
+                    with zf.open("deno") as src, open(os.path.join(d, "deno"), "wb") as dst:
+                        shutil.copyfileobj(src, dst)
+                os.chmod(os.path.join(d, "deno"), 0o755)
+            return ""
+        except Exception as e:
+            decky.logger.warning(f"installation de l'outil YouTube : {e}")
+            return "Téléchargement impossible : vérifie la connexion"
+
+    async def yt_search(self, query: str = "", limit: int = 12):
+        base = _yt_base()
+        if not base:
+            return {"error": "notool"}
+        cmd, env = base
+        q = " ".join(str(query).split())[:120]
+        if not q:
+            return {"items": []}
+        try:
+            code, out, err = await _run(cmd + ["--skip-download", "--flat-playlist", "--dump-json", f"ytsearch{max(1, min(int(limit), 20))}:{q}"], env, 90)
+        except Exception as e:
+            decky.logger.warning(f"recherche YouTube : {e}")
+            return {"error": "net"}
+        items = []
+        for line in out.splitlines():
+            try:
+                j = json.loads(line)
+            except Exception:
+                continue
+            vid = j.get("id")
+            if not vid:
+                continue
+            items.append({"id": vid, "title": j.get("title") or "", "channel": j.get("channel") or j.get("uploader") or "",
+                          "duration": j.get("duration") or 0, "thumb": f"https://i.ytimg.com/vi/{vid}/mqdefault.jpg"})
+        if not items and code != 0:
+            decky.logger.warning(f"recherche YouTube échouée : {err[-400:]}")
+            return {"error": "net"}
+        return {"items": items}
+
+    # Télécharge la piste audio (m4a, lisible telle quelle, sans ffmpeg) et en fait la musique du jeu.
+    async def yt_download(self, appid: int = 0, video: str = ""):
+        base = _yt_base()
+        if not base:
+            return {"error": "notool"}
+        vid = "".join(c for c in str(video) if c.isalnum() or c in "-_")[:20]
+        if not vid:
+            return {"error": "id"}
+        cmd, env = base
+        tmp = os.path.join(_yt_dir(), "tmp")
+        shutil.rmtree(tmp, ignore_errors=True)
+        os.makedirs(tmp, exist_ok=True)
+        try:
+            code, out, err = await _run(cmd + ["-f", "bestaudio[ext=m4a]/bestaudio[ext=webm]/bestaudio", "--fixup", "never", "--restrict-filenames",
+                                               "-P", tmp, "-o", "%(title).120B [%(id)s].%(ext)s", f"https://www.youtube.com/watch?v={vid}"], env, 600)
+        except Exception as e:
+            decky.logger.warning(f"téléchargement YouTube : {e}")
+            return {"error": "net"}
+        files = [os.path.join(tmp, f) for f in os.listdir(tmp)]
+        files = [f for f in files if os.path.splitext(f)[1].lower().lstrip(".") in AUDIO]
+        if code != 0 or not files:
+            decky.logger.warning(f"téléchargement YouTube échoué : {err[-400:]}")
+            return {"error": "net"}
+        src = files[0]
+        title = await self.music_set_file(int(appid), src)
+        shutil.rmtree(tmp, ignore_errors=True)
+        return {"title": title} if title else {"error": "format"}
+
+    # Adresse directe du son d'une vidéo (sans téléchargement), pour l'écouter avant de la prendre.
+    async def yt_stream(self, video: str = ""):
+        base = _yt_base()
+        if not base:
+            return {"error": "notool"}
+        vid = "".join(c for c in str(video) if c.isalnum() or c in "-_")[:20]
+        cmd, env = base
+        try:
+            code, out, err = await _run(cmd + ["-f", "bestaudio[ext=m4a]/bestaudio", "-g", f"https://www.youtube.com/watch?v={vid}"], env, 60)
+        except Exception as e:
+            decky.logger.warning(f"écoute YouTube : {e}")
+            return {"error": "net"}
+        url = next((l.strip() for l in out.splitlines() if l.startswith("https://")), "")
+        if not url:
+            decky.logger.warning(f"écoute YouTube échouée : {err[-300:]}")
+            return {"error": "net"}
+        return {"url": url}
+
+    # --- HowLongToBeat ---
+    # Durées du jeu (heures) : meilleur résultat pour ce nom, ou celui choisi à la main ; gardé 7 jours.
+    async def hltb_get(self, appid: int = 0, name: str = "", other: int = 0):
+        import time
+        key = str(int(appid))
+        data = _load()
+        cache = data.setdefault("hltb", {})
+        c = cache.get(key)
+        if c and not other and time.time() - c.get("at", 0) < (HLTB_TTL if c.get("items") else 24 * 3600) and c.get("name") == name:
+            return c
+        res = await _bg(_hltb_search, _norm(name) or name)
+        if res is None:
+            return c or {"error": "net"}
+        items = [_hltb_item(g) for g in res if g.get("comp_main") or g.get("comp_plus") or g.get("comp_100")]
+        if not items:
+            out = {"name": name, "items": [], "pick": 0, "at": time.time()}
+        else:
+            n = _norm(name)
+            exact = [i for i, it in enumerate(items) if _norm(it["name"]) == n]
+            pick = exact[0] if exact else 0
+            if c and c.get("name") == name and c.get("pickId"):
+                pick = next((i for i, it in enumerate(items) if it["id"] == c["pickId"]), pick)
+            if other:
+                pick = (pick + other) % len(items)
+            out = {"name": name, "items": items[:8], "pick": min(pick, 7), "pickId": items[pick]["id"], "at": time.time()}
+            if pick >= 8:
+                out["items"] = [items[pick]] + items[:7]
+                out["pick"] = 0
+        cache[key] = out
+        _save(data)
+        return out

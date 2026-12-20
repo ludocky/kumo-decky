@@ -1,0 +1,17 @@
+{
+  "name": "Kumo",
+  "author": "Ludocky",
+  "flags": [],
+  "api_version": 1,
+  "publish": {
+    "tags": [
+      "menu",
+      "theme",
+      "library",
+      "music",
+      "artwork"
+    ],
+    "description": "Kumo habille Steam d'un style doux et coloré : panneau du bouton Steam, accueil, bibliothèque, fiches de jeu sur un écran, illustrations SteamGridDB, musique des jeux (YouTube), durée de vie HowLongToBeat, thèmes clair/sombre, boutons Xbox/PlayStation/Nintendo. Breathe. Play.",
+    "image": ""
+  }
+}

@@ -1,0 +1,322 @@
+// Pages de Kumo : accueil, bibliothèque et fiche d'un jeu (à la place de celles de Steam),
+// plus deux pages de collections. La page d'origine reste accessible (« Vue Steam »).
+import { routerHook } from "@decky/api";
+import { stopLaunchWatch } from "./library";
+import { startStores, stopStores } from "./stores";
+import { mainWindow, me } from "./steam";
+import { PAGE_CSS } from "./styles";
+import { ArtworkPage, ROUTE_ARTWORK } from "./ui/Artwork";
+import { MusicPage, ROUTE_MUSIC } from "./ui/Music";
+import { stopMusic } from "./music";
+import { getGlyphStyle } from "./ui/glyphs";
+import { themeDoc, unthemeDoc } from "./ui/theme";
+import { CollectionPage, CollectionsPage, GamePage, HomePage, KumoBand, LibraryPage, ROUTE_COLLECTION, ROUTE_COLLECTIONS } from "./ui/Pages";
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+const STYLE_ID = "kumo-page-style";
+const patches: [string, any][] = [];
+let styleTimer: number | undefined;
+
+function injectStyle() {
+  const doc: Document | undefined = mainWindow()?.BrowserWindow?.document;
+  if (!doc) return;
+  themeDoc(doc);
+  const old = doc.getElementById(STYLE_ID);
+  if (old?.textContent === PAGE_CSS) return;
+  old?.remove();
+  const st = doc.createElement("style");
+  st.id = STYLE_ID;
+  st.textContent = PAGE_CSS;
+  doc.head.appendChild(st);
+}
+
+function patch(path: string, render: (original: any) => any) {
+  const p = routerHook.addPatch(path, (props: any) => ({ ...props, children: render(props.children) }));
+  patches.push([path, p]);
+}
+
+// Barre du haut de Steam au-dessus des pages Kumo : son champ de recherche voilé de blanc devient
+// transparent (on voit le bandeau violet) et son heure est masquée (l'horloge Kumo est au centre).
+let headerTimer: number | undefined;
+function tuneHeader() {
+  const win: Window | undefined = mainWindow()?.BrowserWindow;
+  const doc = win?.document;
+  if (!doc) return;
+  const onKumo = !!doc.querySelector(".kp-band");
+  themeDoc(doc);
+  // Manette choisie dans Kumo : sert aussi à redessiner les touches LB/RB des pages de Steam.
+  if (doc.documentElement.dataset.kumoGlyph !== getGlyphStyle()) doc.documentElement.dataset.kumoGlyph = getGlyphStyle();
+  // Résultats de recherche Steam : une page Steam à part, habillée aux couleurs de Kumo.
+  const onSearch = /\/search(\/|$)/.test(window.location?.pathname ?? "");
+  doc.documentElement.toggleAttribute("data-kumo-onpage", onKumo);
+  doc.documentElement.toggleAttribute("data-kumo-search", onSearch);
+  if (!onKumo && !onSearch) { restoreHeader(doc); return; }
+  if (!onSearch) clearSearchResults(doc);
+  const W = win!.innerWidth;
+  for (const x of [W * 0.4, W * 0.92]) {
+    let e = doc.elementFromPoint(x, 20) as HTMLElement | null;
+    for (let i = 0; e && i < 6; i++, e = e.parentElement) {
+      if (e.closest(".kp-page")) break;
+      const r = e.getBoundingClientRect();
+      if (r.top > 30 || r.height > 70) break;
+      const bg = win!.getComputedStyle(e).backgroundColor;
+      if (r.width > W * 0.4 && /rgba\(255, 255, 255, 0\.[1-9]/.test(bg)) { e.dataset.kumoHdr = "search"; break; }
+      // Barre Steam elle-même : son voile sombre (::before) apparaît sur certaines pages et cache le bandeau.
+      if (r.width > W * 0.9 && r.height < 70 && win!.getComputedStyle(e).position === "absolute" &&
+        win!.getComputedStyle(e, "::before").content !== "none") { e.dataset.kumoHdr = "bar"; break; }
+    }
+  }
+  // Barre d'aide du bas de Steam (touches) : habillée comme le bandeau du haut.
+  const H = win!.innerHeight;
+  if (!doc.querySelector("[data-kumo-hdr=foot]")) {
+    let f = doc.elementFromPoint(W / 2, H - 6) as HTMLElement | null;
+    for (let i = 0; f && i < 5; i++, f = f.parentElement) {
+      const r = f.getBoundingClientRect();
+      if (r.width > W * 0.9 && r.height < 70 && Math.abs(r.bottom - H) < 3 && win!.getComputedStyle(f).position === "absolute") { f.dataset.kumoHdr = "foot"; break; }
+      if (r.height > 70) break;
+    }
+  }
+  // Pastilles de messages non lus dans le bandeau (jaunes chez Steam) : rouges chez Kumo.
+  barEl0(doc)?.querySelectorAll<HTMLElement>("div,span").forEach((e) => {
+    if (e.hasAttribute("data-kumo-badge")) return;
+    if (/^rgba?\(255, 21[0-9], (9[0-9]|0)/.test(win!.getComputedStyle(e).backgroundColor)) e.setAttribute("data-kumo-badge", "");
+  });
+  // Touches de la barre d'aide du bas : redessinées selon la manette choisie dans Kumo.
+  doc.querySelectorAll<HTMLImageElement>("[data-kumo-hdr=foot] img").forEach((img) => restyleGlyph(img));
+  // Au clavier, Steam remplace l'image par une touche (F1, Entrée…) : on la laisse telle quelle.
+  doc.querySelectorAll<HTMLElement>("[data-kumo-gsig]").forEach((b) => {
+    if (b.querySelector(":scope > img")) return;
+    delete b.dataset.kumoG; delete b.dataset.kumoGsig;
+  });
+  // Pseudo à côté de l'avatar ; s'il est trop long, il défile d'un bord à l'autre.
+  const barEl = doc.querySelector<HTMLElement>("[data-kumo-hdr=bar]");
+  const av = barEl ? Array.from(barEl.children).find((c) => c.querySelector("img.avatar")) as HTMLElement | undefined : undefined;
+  if (av) {
+    const name = me().name || "";
+    if (av.dataset.kumoHdr !== "me") av.dataset.kumoHdr = "me";
+    if (av.dataset.kumoName !== name) {
+      av.dataset.kumoName = name;
+      const cv = doc.createElement("canvas").getContext("2d");
+      if (cv) cv.font = '600 15px "Kumo Fredoka", sans-serif';
+      const w = cv ? cv.measureText(name).width : name.length * 8;
+      const MAX = 150;
+      av.toggleAttribute("data-kumo-long", w > MAX);
+      av.style.setProperty("--kumo-shift", `${Math.ceil(w - MAX + 6)}px`);
+    }
+  }
+  // Conteneur de la recherche Steam : le parent du champ de saisie de la barre du haut.
+  const bar = doc.querySelector<HTMLElement>("[data-kumo-hdr=bar]");
+  const field = bar?.querySelector<HTMLElement>("input")?.parentElement;
+  if (field && !field.closest(".kp-page") && !field.dataset.kumoHdr) field.dataset.kumoHdr = "search";
+  // Recherche ouverte : Steam ajoute un fond blanc sur toute la largeur ; on le marque pour en faire
+  // une pastille dans le bandeau, entre le logo et l'horloge.
+  doc.querySelectorAll<HTMLElement>("[data-kumo-hdr=search] > div").forEach((d) => {
+    if (d.dataset.kumoHdr === "searchbg") return;
+    const cs = win!.getComputedStyle(d);
+    // Fond du champ (blanc quand il a la main, gris sinon) : bloc absolu presque aussi large que la barre.
+    const wide = d.getBoundingClientRect().width > (d.parentElement?.getBoundingClientRect().width ?? 0) * 0.8;
+    if (cs.position === "absolute" && wide && cs.backgroundColor !== "rgba(0, 0, 0, 0)") d.dataset.kumoHdr = "searchbg";
+  });
+  // Recherche ouverte : le CSS suit le champ lui-même (:focus-within, sans délai). Sur la page de
+  // résultats, la pastille reste ouverte même quand la manette est sur les résultats.
+  doc.querySelector<HTMLElement>("[data-kumo-hdr=search]")?.toggleAttribute("data-kumo-open", onSearch);
+  if (onSearch) tuneSearchResults(doc, win!);
+  if (!onKumo) return;
+  for (const el of Array.from(doc.querySelectorAll<HTMLElement>("body *"))) {
+    if (el.children.length || el.closest(".kp-page")) continue;
+    const t = (el.textContent ?? "").trim();
+    if (!/^\d{1,2}:\d{2}( ?[AP]M)?$/i.test(t)) continue;
+    const r = el.getBoundingClientRect();
+    if (r.top >= 0 && r.top < 30 && r.left > W * 0.6) el.dataset.kumoHdr = "time";
+  }
+}
+// Résultats de la recherche Steam : un calque sombre posé sur la page Kumo. On marque son fond,
+// ses onglets (Tout, Bibliothèque, Magasin…) et ses cartes pour les habiller aux couleurs de Kumo.
+function tuneSearchResults(doc: Document, win: Window) {
+  const W = win.innerWidth, H = win.innerHeight;
+  let root = doc.querySelector<HTMLElement>("[data-kumo-sr=root]");
+  if (!root || !root.isConnected) {
+    root = null;
+    for (const el of Array.from(doc.querySelectorAll<HTMLElement>("body div"))) {
+      const r = el.getBoundingClientRect();
+      if (r.width < W * 0.95 || r.height < H * 0.95) continue;
+      if (!/radial-gradient/.test(win.getComputedStyle(el).backgroundImage)) continue;
+      root = el;
+    }
+    if (!root) return;
+    root.dataset.kumoSr = "root";
+  }
+  // Onglets : au moins 3 éléments frères dont le texte finit par un nombre (« Tout11 »).
+  const tabs = Array.from(root.querySelectorAll<HTMLElement>(".Focusable")).filter((e) => /\D\s*\d+$/.test((e.textContent ?? "").trim()) && e.getBoundingClientRect().height < 60);
+  const byParent = new Map<HTMLElement, HTMLElement[]>();
+  tabs.forEach((t) => { const p = t.parentElement!; byParent.set(p, [...(byParent.get(p) ?? []), t]); });
+  for (const [p, list] of byParent) {
+    if (list.length < 3) continue;
+    p.dataset.kumoSr = "tabs";
+    // Contenu de la page (onglets + résultats) : décalé sous le bandeau.
+    let body: HTMLElement | null = p;
+    while (body && body.parentElement !== root) body = body.parentElement;
+    if (body && !body.dataset.kumoSr) body.dataset.kumoSr = "body";
+    // Touches pour changer d'onglet (LB/RB, F6/F7) : de part et d'autre de la rangée d'onglets.
+    let a: HTMLElement | null = p;
+    for (let i = 0; a && i < 5; i++, a = a.parentElement) {
+      const row = a.parentElement;
+      if (!row || row.children.length < 3) continue;
+      const first = row.firstElementChild as HTMLElement, last = row.lastElementChild as HTMLElement;
+      if (first === a || last === a || first.contains(p) || last.contains(p)) continue;
+      if (first.getBoundingClientRect().width > 90 || last.getBoundingClientRect().width > 90) continue;
+      if (first.dataset.kumoSr !== "lb") first.dataset.kumoSr = "lb";
+      if (last.dataset.kumoSr !== "rb") last.dataset.kumoSr = "rb";
+      // À la manette, Steam montre une image (ou un sigle) au lieu de la touche du clavier (F6/F7).
+      for (const h of [first, last]) h.toggleAttribute("data-kumo-pad", !/^F\d{1,2}$/.test((h.textContent ?? "").trim()));
+      break;
+    }
+    // L'onglet actif porte une classe que les autres n'ont pas.
+    const count = new Map<string, number>();
+    list.forEach((t) => t.classList.forEach((c) => count.set(c, (count.get(c) ?? 0) + 1)));
+    list.forEach((t) => {
+      const on = Array.from(t.classList).some((c) => count.get(c) === 1 && !/gpfocus/.test(c));
+      const v = on ? "tab-on" : "tab";
+      if (t.dataset.kumoSr !== v) t.dataset.kumoSr = v;
+    });
+  }
+  // Cartes de résultats (jeux, contacts, « En voir + ») : élément focalisable de la grille, sans autre
+  // élément focalisable dedans (une carte de contact est emboîtée dans une autre).
+  root.querySelectorAll<HTMLElement>(".Focusable").forEach((e) => {
+    if (e.dataset.kumoSr || e.closest("[data-kumo-sr=tabs]")) return;
+    const r = e.getBoundingClientRect();
+    if (!(r.height > 40 && r.height < 320 && r.width > 80 && r.width < W * 0.5) || e.querySelector(".Focusable")) return;
+    e.dataset.kumoSr = "card";
+    // Carte emboîtée (contacts) : la boîte autour porte le nom, à habiller comme le reste.
+    const box = e.parentElement;
+    if (box?.classList.contains("Focusable") && !box.dataset.kumoSr) box.setAttribute("data-kumo-cardbox", "");
+  });
+  // Visuel de chaque carte (image, vidéo de profil, ou la carte elle-même) : c'est lui qui porte
+  // l'arrondi, le liseré et l'ombre, pour que tout ait le même rayon.
+  root.querySelectorAll<HTMLElement>("[data-kumo-sr=card]").forEach((card) => {
+    if (card.querySelector("[data-kumo-media]") || card.hasAttribute("data-kumo-media")) return;
+    let big: HTMLElement | null = null, area = 0;
+    card.querySelectorAll<HTMLElement>("img,video").forEach((m) => {
+      const q = m.getBoundingClientRect();
+      if (q.width * q.height > area) { area = q.width * q.height; big = m; }
+    });
+    if (!big || area < 2000) { card.setAttribute("data-kumo-media", ""); return; }
+    const mr = (big as HTMLElement).getBoundingClientRect();
+    let top: HTMLElement = big;
+    for (let a = (big as HTMLElement).parentElement; a && a !== card; a = a.parentElement) {
+      const q = a.getBoundingClientRect();
+      if (Math.abs(q.width - mr.width) < 6 && Math.abs(q.height - mr.height) < 6) top = a;
+    }
+    top.setAttribute("data-kumo-media", "");
+  });
+}
+
+const barEl0 = (doc: Document) => doc.querySelector<HTMLElement>("[data-kumo-hdr=bar]");
+
+// Touches de Steam (images /steaminputglyphs/…) → dessin Kumo de la manette choisie.
+type Btn = "south" | "east" | "west" | "north" | "guide" | "start" | "select" | "lb" | "rb";
+const glyphOf = (src: string): Btn | null => {
+  const f = src.toLowerCase().split("/").pop() ?? "";
+  if (/buttons?_s\b|_a\b|button_a/.test(f)) return "south";
+  if (/buttons?_e\b|_b\b|button_b/.test(f)) return "east";
+  if (/buttons?_w\b|button_x/.test(f)) return "west";
+  if (/buttons?_n\b|button_y/.test(f)) return "north";
+  if (/logo|guide|home|steam_button|ps_button|button_ps/.test(f)) return "guide";
+  if (/start|menu|options|plus/.test(f)) return "start";
+  if (/select|view|share|minus|create/.test(f)) return "select";
+  if (/(^|_)(lb|l1|bumper_l|lbumper|left_bumper)/.test(f)) return "lb";
+  if (/(^|_)(rb|r1|bumper_r|rbumper|right_bumper)/.test(f)) return "rb";
+  return null;
+};
+const svgUri = (path: string, w = 24) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${w} ${w}'><path fill='white' d='${path}'/></svg>`)}")`;
+const HOME = "M12 3 2.5 11h2.7v9h5.3v-6h3v6h5.3v-9h2.7z";
+const PS_LOGO = "M8.98 2.9v16.82l3.7 1.18V6.79c0-.66.29-1.1.76-.95.62.17.74.78.74 1.44v5.64c2.3 1.12 4.12 0 4.12-2.96 0-3.03-1.06-4.38-4.19-5.46-1.23-.42-3.52-1.12-5.13-1.6zM13.4 18.4l5.95-2.13c.67-.24.77-.58.22-.76-.54-.18-1.53-.13-2.2.11l-3.97 1.4v-2.24l.23-.08s1.15-.4 2.76-.58c1.61-.18 3.59.02 5.14.62 1.75.55 1.94 1.37 1.5 1.93-.45.56-1.54.96-1.54.96l-8.09 2.91zM2.06 18.18c-1.8-.5-2.1-1.56-1.28-2.17.76-.56 2.05-.98 2.05-.98l5.32-1.89v2.15l-3.83 1.37c-.68.24-.78.58-.23.76.55.18 1.54.13 2.21-.11l1.85-.67v1.93l-.37.06c-1.85.31-3.82.18-5.72-.45z";
+const STEAM = "M12 2a10 10 0 0 0-9.96 9.19l5.36 2.2a2.8 2.8 0 0 1 1.6-.5h.16l2.38-3.46v-.05a3.77 3.77 0 1 1 3.77 3.77h-.09l-3.4 2.43v.13a2.83 2.83 0 0 1-5.6.56L2.4 14.7A10 10 0 1 0 12 2zM8.28 17.17l-1.23-.5a2.13 2.13 0 1 0 1.17-2.93l1.27.53a1.57 1.57 0 1 1-1.21 2.9zm9.18-7.8a2.51 2.51 0 1 0-2.51 2.51 2.51 2.51 0 0 0 2.51-2.51zm-4.39 0a1.89 1.89 0 1 1 1.89 1.89 1.89 1.89 0 0 1-1.89-1.89z";
+const FACE: Record<string, Partial<Record<Btn, [string, string]>>> = {
+  xbox: { south: ["A", "#5BD18B"], east: ["B", "#E85A5E"], west: ["X", "#5AA9E6"], north: ["Y", "#F5C842"], start: ["≡", "#fff"], select: ["⧉", "#fff"], lb: ["LB", "#fff"], rb: ["RB", "#fff"] },
+  playstation: { south: ["✕", "#86AEF5"], east: ["○", "#F27A8A"], west: ["□", "#E58ACB"], north: ["△", "#4FD1A6"], start: ["≡", "#fff"], select: ["⧉", "#fff"], lb: ["L1", "#fff"], rb: ["R1", "#fff"] },
+  nintendo: { south: ["B", "#F7C948"], east: ["A", "#EE5050"], west: ["Y", "#4FD17A"], north: ["X", "#5AA9E6"], start: ["+", "#fff"], select: ["−", "#fff"], lb: ["L", "#fff"], rb: ["R", "#fff"] },
+  steam: { south: ["A", "#fff"], east: ["B", "#fff"], west: ["X", "#fff"], north: ["Y", "#fff"], start: ["≡", "#fff"], select: ["⧉", "#fff"], lb: ["L1", "#fff"], rb: ["R1", "#fff"] },
+};
+const GUIDE: Record<string, string> = { xbox: "", playstation: PS_LOGO, nintendo: HOME, steam: STEAM };
+function restyleGlyph(img: HTMLImageElement) {
+  const box = img.parentElement;
+  if (!box) return;
+  const b = glyphOf(img.getAttribute("src") ?? "");
+  const style = getGlyphStyle();
+  const sig = `${style}:${b}:${img.getAttribute("src")}`;
+  if (box.dataset.kumoGsig === sig) return;
+  box.dataset.kumoGsig = sig;
+  if (!b || (b === "guide" && !GUIDE[style])) { delete box.dataset.kumoG; return; } // touche inconnue / logo Xbox : celui de Steam
+  box.dataset.kumoG = b;
+  if (b === "guide") {
+    box.style.setProperty("--kg-t", "\"\"");
+    box.style.setProperty("--kg-img", svgUri(GUIDE[style]));
+  } else {
+    const [t, c] = FACE[style]?.[b] ?? ["?", "#fff"];
+    box.style.setProperty("--kg-t", JSON.stringify(t));
+    box.style.setProperty("--kg-c", c);
+    box.style.removeProperty("--kg-img");
+  }
+}
+
+function clearSearchResults(doc: Document) {
+  doc.querySelectorAll<HTMLElement>("[data-kumo-sr]").forEach((e) => delete e.dataset.kumoSr);
+  doc.querySelectorAll<HTMLElement>("[data-kumo-media],[data-kumo-pad],[data-kumo-cardbox]").forEach((e) => { e.removeAttribute("data-kumo-media"); e.removeAttribute("data-kumo-pad"); e.removeAttribute("data-kumo-cardbox"); });
+}
+function restoreHeader(doc: Document) {
+  doc.querySelectorAll<HTMLElement>("[data-kumo-hdr]").forEach((e) => { delete e.dataset.kumoHdr; e.removeAttribute("data-kumo-open"); });
+  clearSearchResults(doc);
+  doc.documentElement.removeAttribute("data-kumo-onpage");
+  doc.documentElement.removeAttribute("data-kumo-search");
+  delete doc.documentElement.dataset.kumoGlyph;
+}
+
+let focusDoc: Document | undefined;
+const onFocusIn = () => { requestAnimationFrame(() => { try { tuneHeader(); } catch { /* idem */ } }); };
+
+export function startPages() {
+  stopPages();
+  injectStyle();
+  startStores();
+  // La fenêtre principale peut être recréée (passage bureau / mode Jeu) : on vérifie le style régulièrement.
+  styleTimer = window.setInterval(injectStyle, 3000);
+  headerTimer = window.setInterval(() => { try { tuneHeader(); } catch { /* fenêtre en cours de changement */ } }, 700);
+  // À l'ouverture de la recherche, on habille tout de suite (sans attendre le minuteur).
+  const doc = mainWindow()?.BrowserWindow?.document as Document | undefined;
+  if (doc) { focusDoc = doc; doc.addEventListener("focusin", onFocusIn, true); doc.addEventListener("focusout", onFocusIn, true); }
+  patch("/library/home", () => <HomePage />);
+  patch("/library", (original) => <LibraryPage original={original} />);
+  patch("/library/app/:appid", (original) => <GamePage original={original} />);
+  // Résultats de recherche Steam : le bandeau Kumo (logo, horloge) reste en haut.
+  patch("/search", (original) => <><KumoBand className="kp-sr-band" />{original}</>);
+  routerHook.addRoute(ROUTE_COLLECTIONS, CollectionsPage, { exact: true });
+  routerHook.addRoute(ROUTE_COLLECTION, CollectionPage, { exact: true });
+  routerHook.addRoute(ROUTE_ARTWORK, ArtworkPage, { exact: true });
+  routerHook.addRoute(ROUTE_MUSIC, MusicPage, { exact: true });
+}
+
+export function stopPages() {
+  if (styleTimer) window.clearInterval(styleTimer);
+  styleTimer = undefined;
+  if (headerTimer) window.clearInterval(headerTimer);
+  headerTimer = undefined;
+  focusDoc?.removeEventListener("focusin", onFocusIn, true);
+  focusDoc?.removeEventListener("focusout", onFocusIn, true);
+  focusDoc = undefined;
+  stopLaunchWatch();
+  stopMusic(0);
+  stopStores();
+  const d = mainWindow()?.BrowserWindow?.document;
+  if (d) restoreHeader(d);
+  if (patches.length) {
+    for (const [path, p] of patches.splice(0)) routerHook.removePatch(path, p);
+    routerHook.removeRoute(ROUTE_COLLECTIONS);
+    routerHook.removeRoute(ROUTE_COLLECTION);
+    routerHook.removeRoute(ROUTE_ARTWORK);
+    routerHook.removeRoute(ROUTE_MUSIC);
+  }
+  mainWindow()?.BrowserWindow?.document?.getElementById(STYLE_ID)?.remove();
+  unthemeDoc(mainWindow()?.BrowserWindow?.document);
+}

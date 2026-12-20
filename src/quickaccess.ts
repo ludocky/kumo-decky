@@ -1,0 +1,326 @@
+// Habille le volet de droite (menu d'accès rapide) aux couleurs de Kumo.
+//
+// Les classes CSS de Steam sont illisibles et changent à chaque mise à jour : au lieu de les viser,
+// on repeint ce qu'on voit. Fonds sombres → blanc (cartes) ou nacre (fond du volet), textes clairs →
+// encre violette, élément focalisé à la manette → lavande. Chaque changement est mémorisé pour être
+// défait proprement quand on coupe l'option.
+import { getGamepadNavigationTrees, quickAccessControlsClasses, quickAccessMenuClasses } from "@decky/ui";
+import { FONT_CSS } from "./fonts.generated";
+import { NIGHT_CSS, themeDoc, unthemeDoc } from "./ui/theme";
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+const INK = "#2A1F3D", MUTED = "#625B78", PEARL = "#F6F4FB", WHITE = "#FFFFFF", LAV = "#EFEAFF", VIOLET = "#4B2FD6", TRACK = "#DDD7EC";
+const STYLE_ID = "kumo-qam-style";
+
+interface Saved { bg: string; color: string; kind: "surface" | "focus" | "root" | "glass" | "none"; textKind: "ink" | "muted" | "none"; small: boolean; grad?: boolean }
+const saved = new Map<HTMLElement, Saved>();
+let observer: MutationObserver | null = null;
+let doc: Document | null = null;
+let timer: number | undefined;
+let pending = false;
+
+const CSS = `${FONT_CSS}
+${NIGHT_CSS}
+[data-kumo-qam-root]{font-family:"Kumo Nunito",sans-serif!important;border-radius:28px 0 0 28px;overflow:hidden}
+[data-kumo-qam-root] *{font-family:inherit}
+[data-kumo-qam-tab]{margin:4px 6px;width:44px!important;height:48px!important;border-radius:16px;background:${WHITE}!important;box-shadow:0 3px 8px rgba(60,40,120,.14);color:#5E5873!important}
+[data-kumo-qam-tab] svg{color:inherit!important;fill:currentColor}
+[data-kumo-qam-tab][data-kumo-on]{background:${INK}!important;color:${WHITE}!important}
+[data-kumo-qam-tab]{transition:transform .22s cubic-bezier(.2,.8,.2,1),background-color .2s,color .2s}
+[data-kumo-qam-tab].gpfocus{background:${VIOLET}!important;color:#fff!important;transform:scale(1.08)}
+[data-kumo-qam-title]{animation:kumo-qam-pop .4s cubic-bezier(.2,.8,.2,1) both}
+@keyframes kumo-qam-pop{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+[data-kumo-qam-surface],[data-kumo-qam-focus]{transition:background-color .18s}
+@media (prefers-reduced-motion: reduce){[data-kumo-qam-root] *{animation:none!important;transition:none!important}}
+[data-kumo-qam-title]{align-self:flex-start;width:auto!important;margin:6px 16px 10px!important;padding:4px 20px!important;border:3px solid #fff;border-radius:999px;
+  background:linear-gradient(90deg,#4F7BFF,#8A5CFF)!important;color:#fff!important;font-family:"Kumo Fredoka",sans-serif!important;font-weight:700!important;box-shadow:0 6px 16px rgba(90,80,255,.32)!important}
+[data-kumo-qam-title] *{color:#fff!important;font-family:"Kumo Fredoka",sans-serif!important;background-color:transparent!important;box-shadow:none!important}
+[data-kumo-qam-surface]{border-radius:14px}
+[data-kumo-qam-sec]{box-sizing:border-box;margin:0 22px 14px 10px!important;padding:12px 14px 10px!important;background:#fff;border-radius:22px;
+  box-shadow:0 6px 16px rgba(60,40,120,.10);animation:kumo-qam-in .38s cubic-bezier(.2,.8,.2,1) both}
+[data-kumo-qam-sec]:nth-child(2){animation-delay:.05s}[data-kumo-qam-sec]:nth-child(3){animation-delay:.1s}[data-kumo-qam-sec]:nth-child(n+4){animation-delay:.15s}
+@keyframes kumo-qam-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+[data-kumo-qam-head]{padding:0 2px 4px!important}
+[data-kumo-qam-head],[data-kumo-qam-head] *{font-family:"Kumo Fredoka",sans-serif!important;font-weight:600!important;font-size:13px!important;line-height:17px!important;
+  letter-spacing:.05em;color:${VIOLET}!important}
+[data-kumo-qam-sep]{display:none!important}
+[data-kumo-qam-row]>*{margin-left:-8px!important;margin-right:-8px!important;padding-left:8px!important;padding-right:8px!important;width:auto!important;box-sizing:border-box}
+[data-kumo-qam-row]+[data-kumo-qam-row]{border-top:1.5px solid #F0ECF8}
+[data-kumo-qam-row] *{max-width:100%}
+[data-kumo-qam-row] div{min-width:0!important}
+[data-kumo-qam-card]{margin:0 18px 12px 6px!important;border-radius:22px!important;box-shadow:0 6px 16px rgba(60,40,120,.10);overflow:hidden}
+[data-kumo-qam-sec] .DialogButton{border-radius:14px!important;min-height:40px;transition:background-color .2s,color .2s,transform .2s}
+[data-kumo-qam-sec] .DialogButton:not(.gpfocus){background:#F3EFFC!important;color:${INK}!important}
+[data-kumo-qam-sec] .DialogButton.gpfocus{background:${VIOLET}!important;color:#fff!important;transform:scale(1.02)}
+[data-kumo-qam-sec] .DialogButton.gpfocus *{color:#fff!important}
+[data-kumo-qam-sec] .DialogButton>div:has(>svg),[data-kumo-qam-sec] .DialogButton>div:has(>img){justify-content:flex-start!important;gap:14px;width:100%}
+[data-kumo-qam-row] .SliderControl+.Panel div div{font-size:9px!important;letter-spacing:0!important}
+[class*="tab_"] .DialogButton:not([data-kumo-qam-sec] .DialogButton):not([data-kumo-qam-title] .DialogButton){margin-right:22px!important;width:auto!important;border-radius:14px!important;background:#fff!important;box-shadow:0 4px 12px rgba(60,40,120,.10)}
+/* Sélection / survol : même poids que la règle « fond blanc » ci-dessus (sinon le fond restait blanc et le texte, blanc aussi, disparaissait). */
+[class*="tab_"] .DialogButton:is(.gpfocus,:hover):not([data-kumo-qam-sec] .DialogButton):not([data-kumo-qam-title] .DialogButton){background:${VIOLET}!important;color:#fff!important}
+[class*="tab_"] .DialogButton:is(.gpfocus,:hover):not([data-kumo-qam-sec] .DialogButton):not([data-kumo-qam-title] .DialogButton) *{color:#fff!important}
+[data-kumo-qam-sec] .DialogButton:hover:not(.gpfocus){background:${VIOLET}!important;color:#fff!important}
+.friendlist.GamepadMode{margin:10px 18px 10px 0!important;height:calc(100% - 20px)!important;width:auto!important;border:none!important;border-radius:22px;box-shadow:0 6px 16px rgba(60,40,120,.10);overflow:hidden}
+/* Liste d'amis / conversations : titre qui respire, séparateurs discrets, textes coupés proprement (…). */
+.friendlist .TabPanelHeader{padding-top:12px!important;font-family:"Kumo Fredoka",sans-serif!important;font-weight:700!important;font-size:20px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.friendlist .FriendsListSteamDeckTopSection{border-bottom:1.5px solid #F0ECF8!important;margin-bottom:6px}
+.friendlist .friend{border-top:1.5px solid #F0ECF8!important;padding-right:14px!important;box-sizing:border-box;max-width:100%}
+.friendlist .friend:first-child,.friendlist [class*=TabList] .friend:first-of-type{border-top:none!important}
+.friendlist .friend div:not(:has(img)){min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.friendlist .FriendsListTab.Active svg,.friendlist .FriendsListTab.Active{color:${VIOLET}!important;fill:${VIOLET}!important}
+[data-kumo-qam-row] [class*=SliderControl]{padding-right:6px;box-sizing:border-box}
+[data-kumo-qam-focus]{border-radius:14px;box-shadow:inset 0 0 0 2px #C9B8FF}
+/* Interrupteurs de Steam (rail + bouton rond) aux couleurs de Kumo : rail lavande, rempli de violet quand c'est activé. */
+[data-kumo-qam-root] .Focusable:has(>div:empty+div:empty:last-child)>div:first-child{background:#DDD7EC!important}
+[data-kumo-qam-root] .Focusable:has(>div:empty+div:empty:last-child)>div:first-child::before{background:#6C4CF1!important}
+[data-kumo-qam-root] .Focusable:has(>div:empty+div:empty:last-child)>div:last-child{background:#fff!important;border:none!important;margin:0!important;box-shadow:0 1px 4px rgba(42,31,61,.35)!important}
+[data-kumo-qam-root] .Focusable.gpfocus:has(>div:empty+div:empty:last-child)::after{background:#C9B8FF!important}
+[data-kumo-qam-root] .Focusable:has(>div:empty+div:empty:last-child):hover{box-shadow:0 0 0 3px #C9B8FF!important}
+[data-kumo-blue]{background-color:#6C4CF1!important}
+[data-kumo-qam-root] .SliderTrack{background-color:#DDD7EC!important}
+[data-kumo-qam-root] .SliderTrack::before{background-color:#6C4CF1!important}
+/* Curseurs : graduations toujours lisibles (encre), même au survol. */
+[data-kumo-qam-root] .SliderControlPanelGroup *{color:${INK}!important}
+[data-kumo-qam-root] .SliderControlPanelGroup .Panel>div>div{opacity:1!important;visibility:visible!important}
+[data-kumo-badge],.FriendMessageCount,.FriendChatHeaderUnreadCount{background:#E8304F!important;color:#fff!important;border-radius:999px!important;min-width:18px;padding:0 6px!important;height:auto!important;min-height:18px;line-height:18px!important;font-size:12px!important;display:inline-flex!important;align-items:center;justify-content:center;
+  box-sizing:border-box;text-align:center;font-weight:800!important;box-shadow:0 2px 6px rgba(232,48,79,.45)!important;text-shadow:none!important}
+[data-kumo-badge] *{color:#fff!important}
+/* Discussion : la ligne choisie (ou survolée) passe en lavande, le texte reste lisible. */
+[data-kumo-qam-root] .msg.gpfocus,[data-kumo-qam-root] .msg:hover,[data-kumo-qam-root] .gpfocus .msg div.ChatMessageOpenGraph,[data-kumo-qam-root] .ChatMessageInvite.gpfocus{background:${LAV}!important;border-radius:12px}
+[data-kumo-qam-root] .msg.gpfocus *,[data-kumo-qam-root] .msg:hover *{color:${INK}!important}
+/* Notifications : une carte blanche par notification, décollée du bord de l'écran, sans traits de séparation,
+   texte encre/gris lisible ; la notification choisie passe en lavande cernée de violet (pas de gris sombre). */
+[class*=tab_Notifications] *::before{display:none!important}
+[class*=tab_Notifications] *{font-family:"Kumo Nunito",sans-serif!important}
+[class*=tab_Notifications] .Focusable:not([class*=tab_]){box-sizing:border-box;width:auto!important;margin:0 22px 12px 8px!important;border-radius:18px!important;overflow:hidden;
+  background:#fff!important;box-shadow:0 4px 12px rgba(60,40,120,.10)!important;transition:background-color .18s,box-shadow .18s,transform .2s cubic-bezier(.2,.8,.2,1)}
+[class*=tab_Notifications] .Focusable:not([class*=tab_]) *{background-color:transparent!important;color:${MUTED}!important}
+[class*=tab_Notifications] .Focusable:not([class*=tab_]) img{border-radius:10px!important}
+[class*=tab_Notifications] .Focusable:not([class*=tab_]) .Focusable{margin:0!important;width:auto!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important;transform:none!important}
+/* Bloc de texte (colonne de lignes) : 1re ligne en gras, 2e en encre, le reste en gris. */
+[class*=tab_Notifications] .Focusable:not([class*=tab_]) div:has(>div+div):has(>div:first-child>div)>div:nth-child(1),
+[class*=tab_Notifications] .Focusable:not([class*=tab_]) div:has(>div+div):has(>div:first-child>div)>div:nth-child(1) *{color:${INK}!important;font-weight:800!important;font-size:13px!important;line-height:18px!important;height:auto!important}
+[class*=tab_Notifications] .Focusable:not([class*=tab_]) div:has(>div+div):has(>div:first-child>div)>div:nth-child(1){height:auto!important;line-height:18px!important;align-items:center}
+[class*=tab_Notifications] .Focusable:not([class*=tab_]) div:has(>div+div):has(>div:first-child>div)>div:nth-child(2){color:${INK}!important;font-weight:700!important;font-size:14px!important;line-height:19px!important}
+[class*=tab_Notifications] .Focusable:not([class*=tab_]) div:has(>div+div):has(>div:first-child>div)>div:nth-child(n+3){font-size:13px!important;line-height:18px!important}
+[class*=tab_Notifications] .Focusable:not([class*=tab_]) svg{color:${VIOLET}!important;fill:${VIOLET}!important}
+[class*=tab_Notifications] .Focusable.gpfocus:not([class*=tab_]){background:${LAV}!important;box-shadow:inset 0 0 0 3px #6C4CF1,0 8px 18px rgba(75,47,214,.22)!important;transform:scale(1.02)}
+`;
+
+const parse = (c: string): [number, number, number, number] | null => {
+  const m = c.match(/rgba?\(([^)]+)\)/);
+  if (!m) return null;
+  const p = m[1].split(",").map((x) => parseFloat(x));
+  return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1];
+};
+const lum = ([r, g, b]: number[]) => (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+
+function tabsColumn(root: HTMLElement): HTMLElement | null {
+  // La colonne d'onglets : un conteneur étroit dont chaque enfant ne contient qu'une icône.
+  for (const el of Array.from(root.querySelectorAll<HTMLElement>("div"))) {
+    const kids = Array.from(el.children) as HTMLElement[];
+    if (kids.length < 4) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width > 80 || r.width < 20) continue;
+    if (kids.every((k) => k.querySelector("svg") && (k.textContent ?? "").trim() === "")) return el;
+  }
+  return null;
+}
+
+// Mesure : temps passé à habiller le volet (pour vérifier qu'il ne ralentit pas son ouverture).
+const stats = { n: 0, ms: 0, max: 0 };
+(window as any).__kumoQamStats = () => ({ ...stats });
+function paint() {
+  const t0 = performance.now();
+  try { paintInner(); } finally {
+    const d = performance.now() - t0;
+    stats.n++; stats.ms += d; stats.max = Math.max(stats.max, d);
+  }
+}
+function paintInner() {
+  pending = false;
+  if (!doc) return;
+  // Le fond du volet : le premier élément opaque qui couvre presque toute la vue.
+  const win0 = doc.defaultView!;
+  let root = doc.querySelector<HTMLElement>("[data-kumo-qam-root]");
+  if (!root?.isConnected) {
+    root = null;
+    for (const el of Array.from(doc.querySelectorAll<HTMLElement>(".BasicUI, .BasicUI *"))) {
+      const r = el.getBoundingClientRect();
+      if (r.width < win0.innerWidth * 0.9 || r.height < win0.innerHeight * 0.9) continue;
+      const bg = parse(win0.getComputedStyle(el).backgroundColor);
+      if (bg && bg[3] > 0.4 && lum(bg) < 0.35) { root = el; break; }
+    }
+  }
+  if (!root) return;
+  root.dataset.kumoQamRoot = "";
+
+  // Onglets
+  const col = tabsColumn(root);
+  if (col) {
+    const kids = Array.from(col.children) as HTMLElement[];
+    const maxClasses = Math.max(...kids.map((k) => k.classList.length));
+    const minClasses = Math.min(...kids.map((k) => k.classList.length));
+    for (const k of kids) {
+      k.dataset.kumoQamTab = "";
+      // L'onglet actif porte une classe de plus que les autres.
+      if (maxClasses > minClasses && k.classList.length === maxClasses) k.dataset.kumoOn = ""; else delete k.dataset.kumoOn;
+    }
+  }
+  markLayout(root);
+  // Couleurs. D'abord toutes les lectures (styles calculés, tailles), ensuite toutes les écritures :
+  // alterner les deux forçait un recalcul complet de la page à chaque élément (10 s à l'ouverture du chat).
+  const win = doc.defaultView!;
+  const els = Array.from(root.querySelectorAll<HTMLElement>("*")).filter((el) => !(el instanceof SVGElement) && !el.closest("[data-kumo-qam-tab],[data-kumo-qam-title]"));
+  const fresh: [HTMLElement, Saved, boolean][] = [];
+  for (const el of els) {
+    if (saved.has(el)) continue;
+    const cs = win.getComputedStyle(el);
+    const bg = parse(cs.backgroundColor);
+    const fg = parse(cs.color);
+    // Dégradé sombre (fond du chat, des amis…) : ses couleurs sont lues dans background-image.
+    const grad = cs.backgroundImage.includes("gradient") ? Array.from(cs.backgroundImage.matchAll(/rgba?\([^)]+\)/g)).map((m) => parse(m[0])!).filter(Boolean) : [];
+    const darkGrad = grad.length > 0 && grad.filter((c) => c[3] > 0.4).every((c) => lum(c) < 0.45);
+    const darkBg = (!!bg && bg[3] > 0.4 && lum(bg) < 0.35) || darkGrad;
+    // Blanc très transparent (rails de curseur, interrupteurs éteints) : invisible sur la nacre.
+    const glassBg = !!bg && bg[3] > 0.02 && bg[3] <= 0.4 && lum(bg) > 0.6;
+    const lightFg = !!fg && lum(fg) > 0.55;
+    const greyFg = !!fg && lum(fg) > 0.35 && lum(fg) <= 0.55 && Math.abs(fg[0] - fg[2]) < 30;
+    // Pastilles de messages non lus (jaunes chez Steam) : rouges chez Kumo.
+    if (/^rgba?\(255, 21[0-9], (9[0-9]|0)/.test(cs.backgroundColor)) el.setAttribute("data-kumo-badge", "");
+    // Bleu de Steam (remplissage des curseurs, éléments actifs) : violet Kumo.
+    if (cs.backgroundColor === "rgb(26, 159, 255)") el.setAttribute("data-kumo-blue", "");
+    const r = el.getBoundingClientRect();
+    // Volet fermé (rien n'est mesurable) : on attend qu'il soit affiché pour trier l'élément.
+    if (r.width === 0 && r.height === 0) continue;
+    // Le bandeau de titre : sombre, en haut, peu haut, avec un texte court → pilule en dégradé.
+    const title = darkBg && r.top < 90 && r.height > 28 && r.height < 80 && r.width > 200 && (el.textContent ?? "").trim().length < 40;
+    const st: Saved = title
+      ? { bg: el.style.backgroundColor, color: el.style.color, kind: "none", textKind: "none", small: false }
+      : {
+        bg: el.style.backgroundColor,
+        color: el.style.color,
+        grad: darkGrad,
+        kind: glassBg ? "glass" : !darkBg ? "none" : el.classList.contains("gpfocus") ? "focus" : "surface",
+        textKind: lightFg ? "ink" : greyFg ? "muted" : "none",
+        // Rails de curseur, fonds d'interrupteur… : gris lavande plutôt que blanc, pour rester visibles.
+        small: r.height > 0 && r.height < 40,
+      };
+    fresh.push([el, st, title]);
+  }
+  for (const [el, st, title] of fresh) {
+    el.dataset.kumoOb = el.style.backgroundColor;
+    el.dataset.kumoObi = el.style.backgroundImage;
+    el.dataset.kumoOc = el.style.color;
+    if (title) el.dataset.kumoQamTitle = "";
+    saved.set(el, st);
+  }
+  for (const el of els) {
+    const s = saved.get(el);
+    if (!s || s.kind === "none" && s.textKind === "none" && !s.grad) continue;
+    const focused = el.classList.contains("gpfocus");
+    const set = (k: "backgroundColor" | "backgroundImage" | "color", v: string) => { if (el.style[k] !== v) el.style[k] = v; };
+    if (s.grad) set("backgroundImage", "none");
+    if (s.kind === "surface") {
+      set("backgroundColor", focused ? LAV : s.small ? TRACK : WHITE);
+      el.toggleAttribute("data-kumo-qam-surface", true);
+      el.toggleAttribute("data-kumo-qam-focus", focused);
+    } else if (s.kind === "glass") {
+      set("backgroundColor", TRACK);
+    } else if (s.kind === "focus") {
+      set("backgroundColor", focused ? LAV : s.bg);
+      el.toggleAttribute("data-kumo-qam-focus", focused);
+    }
+    if (s.textKind === "ink") set("color", INK);
+    else if (s.textKind === "muted") set("color", MUTED);
+  }
+  root.style.backgroundColor = PEARL;
+}
+
+// Mise en page : chaque section du volet devient une carte blanche, avec une marge à droite
+// (sur une TV, le bord de l'écran est souvent rogné) et des lignes qui respirent.
+// Les noms de classes viennent de Decky (quickAccessControlsClasses), qui suit les mises à jour de Steam.
+function markLayout(root: HTMLElement) {
+  const C: any = quickAccessControlsClasses ?? {};
+  const M: any = quickAccessMenuClasses ?? {};
+  if (C.PanelSection) {
+    for (const sec of Array.from(root.querySelectorAll<HTMLElement>(`.${C.PanelSection}`))) {
+      sec.toggleAttribute("data-kumo-qam-sec", true);
+      for (const k of Array.from(sec.children) as HTMLElement[]) {
+        if (C.PanelSectionTitle && k.classList.contains(C.PanelSectionTitle)) k.toggleAttribute("data-kumo-qam-head", true);
+        else if (C.PanelSectionRow && k.classList.contains(C.PanelSectionRow)) {
+          if (k.getBoundingClientRect().height > 0) k.toggleAttribute("data-kumo-qam-row", true);
+        } else if (k.getBoundingClientRect().height <= 2 && (k.textContent ?? "") === "") k.toggleAttribute("data-kumo-qam-sep", true);
+      }
+    }
+  }
+  if (M.FriendsListTabPanel) root.querySelectorAll<HTMLElement>(`.${M.FriendsListTabPanel}`).forEach((e) => e.toggleAttribute("data-kumo-qam-card", true));
+}
+
+const schedule = () => {
+  if (pending) return;
+  pending = true;
+  (doc?.defaultView ?? window).requestAnimationFrame(paint);
+};
+
+function attach() {
+  const tree = getGamepadNavigationTrees().find((t: any) => /^QuickAccess/.test(t?.m_ID ?? ""));
+  const d: Document | undefined = tree?.m_Root?.m_element?.ownerDocument;
+  if (!d || d === doc) return;
+  detach();
+  clean(d);
+  doc = d;
+  themeDoc(d);
+  if (!d.getElementById(STYLE_ID)) {
+    const st = d.createElement("style");
+    st.id = STYLE_ID;
+    // Classes de Steam connues de Decky (elles changent à chaque mise à jour).
+    const C: any = quickAccessControlsClasses ?? {};
+    st.textContent = CSS + (C.BatteryPercentageLabel ? `.${C.BatteryPercentageLabel}{font-size:26px!important;line-height:30px!important;font-family:"Kumo Fredoka",sans-serif!important;font-weight:700!important}` : "");
+    d.head.appendChild(st);
+  }
+  observer = new MutationObserver(schedule);
+  observer.observe(d.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
+  schedule();
+}
+
+// Remet le volet tel que Steam l'a dessiné. Les couleurs d'origine sont notées sur chaque élément
+// (data-kumo-ob / data-kumo-oc) : une autre version de Kumo peut donc aussi tout défaire.
+function clean(d: Document) {
+  d.querySelectorAll<HTMLElement>("[data-kumo-ob]").forEach((e) => {
+    e.style.backgroundColor = e.dataset.kumoOb ?? "";
+    e.style.color = e.dataset.kumoOc ?? "";
+    e.style.backgroundImage = e.dataset.kumoObi ?? "";
+    delete e.dataset.kumoOb; delete e.dataset.kumoOc; delete e.dataset.kumoObi;
+  });
+  d.querySelectorAll<HTMLElement>("[data-kumo-qam-root]").forEach((e) => e.style.removeProperty("background-color"));
+  for (const a of ["data-kumo-qam-card", "data-kumo-qam-sec", "data-kumo-qam-head", "data-kumo-qam-row", "data-kumo-qam-sep", "data-kumo-qam-surface", "data-kumo-qam-focus", "data-kumo-qam-tab", "data-kumo-qam-title", "data-kumo-qam-root", "data-kumo-on"]) {
+    d.querySelectorAll(`[${a}]`).forEach((e) => e.removeAttribute(a));
+  }
+}
+
+function detach() {
+  observer?.disconnect();
+  observer = null;
+  saved.clear();
+  if (doc) {
+    clean(doc);
+    doc.getElementById(STYLE_ID)?.remove();
+    unthemeDoc(doc);
+  }
+  doc = null;
+}
+
+export function startQuickAccessTheme() {
+  stopQuickAccessTheme();
+  try { attach(); } catch (e) { console.error("[Kumo] volet", e); }
+  // La vue du volet peut être recréée : on se rattache si besoin.
+  timer = window.setInterval(() => { try { attach(); } catch { /* réessai au prochain tour */ } }, 2000);
+}
+
+export function stopQuickAccessTheme() {
+  if (timer) window.clearInterval(timer);
+  timer = undefined;
+  try { detach(); } catch { /* déjà détaché */ }
+}

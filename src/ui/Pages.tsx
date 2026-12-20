@@ -1,0 +1,661 @@
+import { callable } from "@decky/api";
+import { Focusable } from "@decky/ui";
+import { FC, FocusEvent, ReactNode, useEffect, useRef, useState } from "react";
+import * as L from "../library";
+import { playFor, stopMusic } from "../music";
+import * as S from "../steam";
+import { STORES, installedOverride, onSourcesChange, storeOf } from "../stores";
+import * as I from "./icons";
+import { Glyph } from "./glyphs";
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+export const ROUTE_COLLECTIONS = "/kumo/collections";
+export const ROUTE_COLLECTION = "/kumo/collection";
+let currentCollection = "favorite";
+const openCollection = (id: string) => { currentCollection = id; S.navigate(ROUTE_COLLECTION); };
+export const openGame = (appid: number) => S.navigate(`/library/app/${appid}`);
+
+// Un appui ne déclenche qu'une action, même si la souris envoie aussi un clic.
+function useOnce(fn?: () => void) {
+  const last = useRef(0);
+  return () => { if (Date.now() - last.current > 250) { last.current = Date.now(); fn?.(); } };
+}
+
+// La manette déplace le focus sans faire défiler nos pages : on amène l'élément focalisé à l'écran.
+// Le conteneur qui défile est la grille (pages bibliothèque/collection) ou la page entière.
+// Marges gardées libres : en haut la barre de Steam, en bas sa barre d'aide.
+const scrollToFocus = (e: FocusEvent<HTMLElement>) => {
+  const el = e.target as HTMLElement;
+  const page = e.currentTarget as HTMLElement;
+  const box = (el.closest(".kp-grid-scroll") as HTMLElement | null) ?? page;
+  const row = el.closest(".kp-row") as HTMLElement | null;
+  const inGrid = box !== page;
+  const fix = (smooth: boolean) => {
+    try {
+      const behavior: ScrollBehavior = smooth ? "smooth" : "auto";
+      // Rangées horizontales (jeux récents, collections) : l'élément choisi reste entier,
+      // avec 40 px d'air de chaque côté pour son cadre et son badge.
+      if (row) {
+        const r = el.getBoundingClientRect(), p = row.getBoundingClientRect();
+        const M = 40;
+        let dx = 0;
+        if (r.right > p.right - M) dx = r.right - (p.right - M);
+        else if (r.left < p.left + M) dx = r.left - (p.left + M);
+        if (Math.abs(dx) > 2) row.scrollTo({ left: row.scrollLeft + dx, behavior });
+      }
+      const top = inGrid ? 26 : page.classList.contains("kp-under-header") ? 100 : 24;
+      const bottom = inGrid ? 14 : 96;
+      const r = el.getBoundingClientRect(), p = box.getBoundingClientRect();
+      let dy = 0;
+      if (r.bottom > p.bottom - bottom) dy = r.bottom - (p.bottom - bottom);
+      else if (r.top < p.top + top) dy = r.top - (p.top + top);
+      if (Math.abs(dy) > 2) box.scrollBy({ top: dy, behavior });
+    } catch { /* élément disparu */ }
+  };
+  fix(true);
+  // Steam fait son propre défilement juste après le focus : on corrige une fois qu'il a fini.
+  setTimeout(() => fix(true), 140);
+};
+
+// L1 / R1 passent d'une section à l'autre, comme dans le panneau Kumo.
+const SECTIONS: [Section, string][] = [["accueil", "/library/home"], ["bibliotheque", "/library"], ["collections", ROUTE_COLLECTIONS]];
+
+export const Page: FC<{ underHeader?: boolean; fixed?: boolean; section?: Section; className?: string; children: ReactNode }> = ({ underHeader, fixed, section, className = "", children }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  // À l'arrivée, la manette se pose sur l'action principale (Jouer, première jaquette…) au lieu de nulle part.
+  // Steam replace parfois son propre focus juste après l'arrivée : on réessaie quelques fois.
+  useEffect(() => {
+    const ids = [150, 450, 900, 1500].map((ms) =>
+      setTimeout(() => {
+        const root = ref.current;
+        const active = root?.ownerDocument.activeElement as HTMLElement | null;
+        // Au retour (Magasin, page Steam…), Steam remet la manette sur l'onglet qui avait servi à partir :
+        // on la ramène sur l'élément principal de la page.
+        const onLeftTab = !!active?.closest(".kp-top") && active.classList.contains("kp-tab") && !active.classList.contains("kp-on");
+        if (!root || (root.contains(active) && !onLeftTab)) return;
+        root.querySelector<HTMLElement>("[data-kumo-autofocus]")?.focus();
+      }, ms)
+    );
+    return () => ids.forEach(clearTimeout);
+  }, []);
+  const onButtonDown = (evt: any) => {
+    const b = evt?.detail?.button;
+    if (!section || (b !== 5 && b !== 6)) return; // 5 = L1, 6 = R1
+    const i = SECTIONS.findIndex(([s]) => s === section) + (b === 6 ? 1 : -1);
+    S.navigate(SECTIONS[(i + SECTIONS.length) % SECTIONS.length][1]);
+  };
+  return (
+    <Focusable ref={ref} className={`kp-page ${underHeader ? "kp-under-header" : ""} ${fixed ? "kp-fixed" : ""} ${className}`} flow-children="column" noFocusRing
+      onFocusCapture={scrollToFocus} onButtonDown={onButtonDown}>
+      {children}
+      <LaunchOverlay />
+    </Focusable>
+  );
+};
+
+// Écran de lancement : couvre la page dès l'appui sur « Jouer », jusqu'à ce que Steam passe au jeu.
+const LaunchOverlay: FC = () => {
+  const [launch, setLaunch] = useState(L.currentLaunch());
+  useEffect(() => L.onLaunchChange(() => setLaunch(L.currentLaunch())), []);
+  // Revenu sur Kumo alors que le jeu tourne déjà (ou a été quitté) : l'écran n'a plus lieu d'être.
+  useEffect(() => {
+    const done = () => { const l = L.currentLaunch(); if (l && L.isRunning(l.game)) L.hideLaunch(); };
+    done();
+    return done; // la page disparaît quand Steam passe au jeu
+  }, []);
+  const boxRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (launch) setTimeout(() => boxRef.current?.focus(), 30); }, [!!launch]);
+  if (!launch) return null;
+  const g = launch.game;
+  const hero = L.heroImage(g), cover = L.verticalImage(g);
+  return (
+    <div className={`kp-launch ${launch.failed ? "kp-launch-fail" : ""}`}>
+      {hero && <div className="kp-launch-bg" style={{ backgroundImage: `url("${hero}")` }} />}
+      <Focusable ref={boxRef} className="kp-launch-box" noFocusRing onActivate={() => {}} onCancel={() => { L.hideLaunch(); return true; }}
+        onCancelActionDescription="Masquer">
+        {cover && <img className="kp-launch-cover" src={cover} />}
+        <div className="kp-launch-txt">
+          <div className="kp-launch-kicker">{launch.failed ? "Oups" : "Lancement"}</div>
+          <div className="kp-launch-name">{g.name}</div>
+          <div className="kp-launch-step">{!launch.failed && <span className="kp-launch-spin" />}{launch.step}</div>
+          <div className="kp-launch-bar"><i /></div>
+          <div className="kp-launch-hint"><Glyph b="cancel" />masquer cet écran</div>
+        </div>
+      </Focusable>
+    </div>
+  );
+};
+
+// Survol à la souris : purement visuel. Le bouton survolé prend l'aspect « sélectionné » (classe
+// gpfocus) sans déplacer la sélection de la manette, qui s'efface le temps du survol. Aucun
+// changement de focus : pas de course avec la navigation de Steam quand la souris va vite.
+// La souris partie, plus rien n'est coloré ; la sélection revient à la première direction.
+let hovered: HTMLElement | null = null;
+const hookedDocs = new WeakSet<Document>();
+const unhover = () => { hovered?.classList.remove("gpfocus"); hovered = null; };
+const hoverIn = (e: any) => {
+  const el: HTMLElement | undefined = e.currentTarget;
+  if (!el) return;
+  const doc = el.ownerDocument;
+  if (!hookedDocs.has(doc)) {
+    hookedDocs.add(doc);
+    // La manette (ou un clic ailleurs) reprend la main : l'aspect « survolé » s'en va.
+    doc.addEventListener("focusin", (ev) => { if (hovered && ev.target !== hovered) unhover(); }, true);
+  }
+  if (hovered !== el) unhover();
+  const act = doc.activeElement as HTMLElement | null;
+  if (act && act !== el && act.closest(".kp-page")) act.classList.remove("gpfocus");
+  hovered = el;
+  el.classList.add("gpfocus");
+};
+const hoverOut = (e: any) => { if (hovered === e.currentTarget) unhover(); };
+
+export const Press: FC<{ className: string; onPress?: () => void; onFocus?: () => void; onMenu?: (evt: any) => void; label?: string; style?: any; autoFocus?: boolean; children: ReactNode }> = ({
+  className, onPress, onFocus, onMenu, label, style, autoFocus, children,
+}) => {
+  const run = useOnce(onPress);
+  const extra: any = { onGamepadFocus: onFocus, "data-kumo-autofocus": autoFocus ? "" : undefined };
+  // Touche ≡ : menu des actions du jeu (illustrations, musique, propriétés…).
+  if (onMenu) { extra.onMenuButton = onMenu; extra.onMenuActionDescription = "Options du jeu"; }
+  return (
+    <Focusable className={className} onActivate={run} onClick={run} onMouseEnter={hoverIn} onMouseLeave={hoverOut} aria-label={label} style={style} noFocusRing {...extra}>
+      {children}
+    </Focusable>
+  );
+};
+
+// ---------------------------------------------------------------------------------------------
+// Bandeau violet de Kumo (logo, horloge) ; aussi posé sur la page de résultats de recherche de Steam.
+export const KumoBand: FC<{ className?: string }> = ({ className }) => (
+  <div className={className ? `kp-band ${className}` : "kp-band"}>
+    <div className="kp-band-logo" role="img" aria-label="Kumo"><I.KumoMark size={30} />kumo</div>
+    <Clock />
+  </div>
+);
+
+type Section = "accueil" | "bibliotheque" | "collections";
+export const TopBar: FC<{ on?: Section }> = ({ on }) => (
+  <>
+    {/* Bandeau violet : logo, horloge au centre ; les icônes de Steam (recherche, batterie, profil)
+        viennent se poser à droite, en blanc sur le dégradé. */}
+    <KumoBand />
+    <Focusable className="kp-top" flow-children="row" noFocusRing>
+      <Press className={`kp-tab ${on === "accueil" ? "kp-on" : ""}`} onPress={() => S.navigate("/library/home")}>Accueil</Press>
+      <Press className={`kp-tab ${on === "bibliotheque" ? "kp-on" : ""}`} onPress={() => S.navigate("/library")}>Bibliothèque</Press>
+      <Press className={`kp-tab ${on === "collections" ? "kp-on" : ""}`} onPress={() => S.navigate(ROUTE_COLLECTIONS)}>Collections</Press>
+      <Press className="kp-tab" onPress={() => S.navigate("/steamweb")}>Magasin</Press>
+    </Focusable>
+  </>
+);
+
+// Horloge façon écran de calculatrice : chiffres à 7 segments dessinés en SVG.
+const SEGS: Record<string, string> = {
+  "0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc",
+  "5": "afgcd", "6": "afgedc", "7": "abc", "8": "abcdefg", "9": "abcdfg",
+};
+const SEG_RECTS: [string, number, number, number, number][] = [
+  ["a", 2.6, 0.4, 6.8, 2.2], ["g", 2.6, 8.9, 6.8, 2.2], ["d", 2.6, 17.4, 6.8, 2.2],
+  ["f", 0.4, 2.4, 2.2, 6.6], ["b", 9.4, 2.4, 2.2, 6.6], ["e", 0.4, 11, 2.2, 6.6], ["c", 9.4, 11, 2.2, 6.6],
+];
+const SegDigit: FC<{ d: string }> = ({ d }) => (
+  <svg className="kp-seg" viewBox="0 0 12 20" aria-hidden="true">
+    {SEG_RECTS.map(([k, x, y, w, h]) => (
+      <rect key={k} x={x} y={y} width={w} height={h} rx={1.1} className={SEGS[d]?.includes(k) ? "" : "kp-off"} />
+    ))}
+  </svg>
+);
+const Clock: FC = () => {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => { const id = setInterval(() => setNow(new Date()), 5000); return () => clearInterval(id); }, []);
+  const hh = String(now.getHours()).padStart(2, "0"), mm = String(now.getMinutes()).padStart(2, "0");
+  const day = now.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "");
+  const date = now.toLocaleDateString("fr-FR", { day: "numeric", month: "short" }).replace(".", "");
+  return (
+    <div className="kp-clock" role="timer" aria-label={`Il est ${hh} h ${mm}`}>
+      <div className="kp-clock-digits">
+        <SegDigit d={hh[0]} /><SegDigit d={hh[1]} />
+        <span className="kp-colon"><i /><i /></span>
+        <SegDigit d={mm[0]} /><SegDigit d={mm[1]} />
+      </div>
+      <div className="kp-clock-date"><b>{day}</b><span>{date}</span></div>
+    </div>
+  );
+};
+
+const Check: FC = () => (
+  <span className="kp-badge" aria-label="Installé">
+    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1E9E55" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5 9-10" /></svg>
+  </span>
+);
+
+// Logo de la boutique d'origine (Steam, Epic, GOG…) dans le coin inférieur droit de la jaquette.
+// Coche « installé » (état corrigé par Unifideck quand il le connaît) et logo de boutique ;
+// redessinés quand les sources arrivent.
+const CoverMarks: FC<{ g: L.Game }> = ({ g }) => {
+  const [, bump] = useState(0);
+  useEffect(() => onSourcesChange(() => bump((n) => n + 1)), []);
+  const installed = installedOverride(g.appid) ?? g.installed;
+  const id = storeOf(g.raw);
+  const st = id ? STORES[id] : null;
+  return (<>
+    {installed && <Check />}
+    {st && 
+<span className={`kp-store kp-store-${id}`} aria-label={st.label} style={st.bg ? { background: st.bg } : undefined}>
+      <svg aria-hidden="true" viewBox={st.viewBox ?? "0 0 24 24"} fill={st.fg}><path d={st.path} fillRule={st.evenodd ? "evenodd" : undefined} /></svg>
+    </span>}
+  </>);
+};
+
+// Jaquette verticale ; si l'image manque, on garde le dégradé avec le nom du jeu.
+const Cover: FC<{ g: L.Game; onFocus?: () => void; autoFocus?: boolean }> = ({ g, onFocus, autoFocus }) => {
+  const [broken, setBroken] = useState(false);
+  const src = L.verticalImage(g);
+  const capRef = useRef<HTMLSpanElement>(null);
+  // Titre trop long : on mesure ce qui dépasse pour le faire défiler pendant la sélection.
+  const focus = () => {
+    const cap = capRef.current;
+    if (cap) {
+      const shift = cap.scrollWidth - cap.clientWidth;
+      cap.classList.toggle("kp-long", shift > 2);
+      // Boucle : le titre part à gauche et sa copie revient par la droite (vitesse constante).
+      const loop = (cap.querySelector(".kp-t") as HTMLElement | null)?.offsetWidth ?? 0;
+      cap.style.setProperty("--kp-shift", `${loop + 40}px`);
+      cap.style.setProperty("--kp-dur", `${((loop + 40) / 42).toFixed(1)}s`);
+    }
+    onFocus?.();
+  };
+  return (
+    <Press className="kp-game" label={g.name} onPress={() => openGame(g.appid)} onFocus={focus} autoFocus={autoFocus}
+      onMenu={(e) => S.openKumoGameMenu(g.appid, e?.currentTarget)}>
+      <div className="kp-cover">
+        {src && !broken ? <img src={src} alt="" onError={() => setBroken(true)} /> : g.name}
+        <CoverMarks g={g} />
+      </div>
+      <span className="kp-cap"><span className="kp-cap-win" ref={capRef}><span className="kp-cap-in"><span className="kp-t">{g.name}</span><span className="kp-dup" aria-hidden="true">{g.name}</span></span></span></span>
+    </Press>
+  );
+};
+
+const COLORS = [
+  { bg: "#FFC531", light: false }, { bg: "#8E6BFF", light: true }, { bg: "#34C3EE", light: false },
+  { bg: "#3FD07A", light: false }, { bg: "#E8407F", light: true }, { bg: "#FF9A4D", light: false },
+];
+const collIcon = (id: string) =>
+  id === "favorite" ? (
+    <svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" /></svg>
+  ) : id === "local-install" ? <I.IcDownload size={30} /> : <I.IcGrid size={30} />;
+
+// « [Unifideck] Installé » → étiquette « Unifideck » + nom « Installé ».
+const splitName = (name: string): { tag: string | null; label: string } => {
+  const m = name.match(/^\[([^\]]+)\]\s*(.+)$/);
+  return m ? { tag: m[1], label: m[2] } : { tag: null, label: name };
+};
+
+const CollTile: FC<{ c: L.Collection; i: number; autoFocus?: boolean }> = ({ c, i, autoFocus }) => {
+  const col = COLORS[i % COLORS.length];
+  const { tag, label } = splitName(c.name);
+  return (
+    <Press className={`kp-coll ${col.light ? "kp-light" : ""}`} style={{ backgroundColor: col.bg }} onPress={() => openCollection(c.id)} label={c.name} autoFocus={autoFocus}>
+      <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+        {collIcon(c.id)}
+        {tag && <span className="kp-coll-tag">{tag}</span>}
+      </span>
+      <span>
+        <span className="kp-coll-name" style={{ display: "-webkit-box" }}>{label}</span>
+        <span style={{ fontWeight: 800, fontSize: 13 }}>{c.count} jeu{c.count > 1 ? "x" : ""}</span>
+      </span>
+    </Press>
+  );
+};
+
+// Bouton « Options » de la fiche : ouvre le menu des actions du jeu, sous le bouton.
+const OptionsButton: FC<{ appid: number }> = ({ appid }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  return (
+    <div ref={ref} style={{ display: "contents" }}>
+      <Press className="kp-tab kp-big" label="Options du jeu"
+        onPress={() => S.openKumoGameMenu(appid, ref.current?.querySelector(".kp-tab") ?? undefined)}
+        onMenu={() => S.openKumoGameMenu(appid, ref.current?.querySelector(".kp-tab") ?? undefined)}>
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        Options
+      </Press>
+    </div>
+  );
+};
+
+// ---------------------------------------------------------------------------------------------
+export const HomePage: FC = () => {
+  const [, tick] = useState(0);
+  useEffect(() => { const id = setInterval(() => tick((n) => n + 1), 5000); return () => clearInterval(id); }, []);
+  const recent = L.recentGames(14);
+  const last = recent[0];
+  const rest = recent.slice(1);
+  const colls = L.collections();
+  const friends = S.friends();
+  const inGame = friends.filter((f) => f.game).length;
+  const bat = S.battery();
+  const [heroBroken, setHeroBroken] = useState(false);
+
+  return (
+    <Page section="accueil" fixed className="kp-home">
+      <TopBar on="accueil" />
+      {last ? (
+        <div className="kp-hero-row">
+          <div className="kp-card kp-hero">
+            {!heroBroken && L.heroImage(last) ? (
+              <img className="kp-hero-img" src={L.heroImage(last)!} alt="" onError={() => setHeroBroken(true)} />
+            ) : <div className="kp-hero-img" aria-hidden="true" />}
+            <Focusable className="kp-hero-info" flow-children="column" noFocusRing>
+              <span className="kp-chip">Reprendre</span>
+              <h1 className="kp-h1">{last.name}</h1>
+              <span className="kp-muted">{L.lastPlayedText(last)} · {L.playtimeText(last)}</span>
+              <Focusable style={{ marginTop: "auto", display: "flex", gap: 10, padding: 6, margin: "auto -6px -6px" }} flow-children="row" noFocusRing>
+                <Press className="kp-tab kp-green kp-big" onPress={() => L.playGame(last)} autoFocus><Glyph b="confirm" />Jouer</Press>
+                <Press className="kp-tab kp-big" onPress={() => openGame(last.appid)}>Détails</Press>
+              </Focusable>
+            </Focusable>
+          </div>
+          <div className="kp-widgets">
+            <div className="kp-card kp-widget">
+              <div style={{ display: "flex" }}>
+                {friends.slice(0, 3).map((f, i) =>
+                  f.avatar ? <img key={f.accountid} src={f.avatar} alt="" style={{ width: 40, height: 40, borderRadius: "50%", border: "3px solid #fff", marginLeft: i ? -12 : 0 }} />
+                    : <span key={f.accountid} style={{ width: 40, height: 40, borderRadius: "50%", border: "3px solid #fff", background: "#E6DEFF", marginLeft: i ? -12 : 0 }} />
+                )}
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                <span className="kp-f" style={{ fontWeight: 600, fontSize: 18 }}>{friends.length} ami{friends.length > 1 ? "s" : ""} en ligne</span>
+                <span style={{ fontWeight: 700, fontSize: 13, color: "#1E7A45" }}>{inGame ? `${inGame} en jeu en ce moment` : "Personne en jeu"}</span>
+              </div>
+            </div>
+            <div className="kp-card kp-widget" style={{ flexDirection: "column", alignItems: "stretch", justifyContent: "center", gap: 8 }}>
+              <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
+                <span className="kp-f" style={{ fontWeight: 700, fontSize: 26, color: "#4B2FD6" }}>{bat.present ? `${Math.round(bat.level * 100)} %` : "Secteur"}</span>
+                <span className="kp-muted">{bat.charging ? "En charge" : bat.secondsLeft > 0 ? `Encore ${Math.floor(bat.secondsLeft / 3600)} h ${String(Math.round((bat.secondsLeft % 3600) / 60)).padStart(2, "0")} environ` : ""}</span>
+              </div>
+              <div style={{ height: 12, borderRadius: 999, background: "#EFEAFF", overflow: "hidden" }}>
+                <div style={{ width: `${bat.level * 100}%`, height: "100%", background: bat.level < 0.2 ? "#E8407F" : "#3FD07A" }} />
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="kp-card kp-empty">Aucun jeu lancé récemment</div>
+      )}
+
+      {rest.length > 0 && <h2 className="kp-sec">Récemment joués</h2>}
+      {rest.length > 0 && (
+        <Focusable className="kp-row kp-home-covers" flow-children="row" noFocusRing>
+          {rest.map((g) => <Cover key={g.appid} g={g} />)}
+        </Focusable>
+      )}
+
+      <h2 className="kp-sec">Mes collections</h2>
+      <Focusable className="kp-row kp-home-colls" flow-children="row" noFocusRing>
+        {colls.map((c, i) => <CollTile key={c.id} c={c} i={i} />)}
+      </Focusable>
+    </Page>
+  );
+};
+
+// ---------------------------------------------------------------------------------------------
+export const CollectionsPage: FC = () => {
+  const colls = L.collections();
+  // Tout sur un écran : colonnes choisies pour que les rangées remplissent la hauteur restante.
+  // Au-delà de 5 rangées (plus de 30 collections), la grille défile.
+  const n = Math.max(colls.length, 1);
+  const cols = Math.min(6, Math.max(3, Math.ceil(Math.sqrt(n * 1.8))));
+  const rows = Math.ceil(n / cols);
+  const fits = rows <= 5;
+  return (
+    <Page underHeader fixed={fits} section="collections" className={fits ? "kp-colls-fit" : ""}>
+      <TopBar on="collections" />
+      <h1 className="kp-pill" style={{ alignSelf: "flex-start", background: "linear-gradient(90deg,#4F7BFF,#8A5CFF)", color: "#fff" }}>
+        Mes collections<span className="kp-pill-count">{colls.length}</span>
+      </h1>
+      {colls.length === 0 && <div className="kp-card kp-empty">Aucune collection</div>}
+      <Focusable className="kp-collgrid" flow-children="grid" noFocusRing
+        style={fits ? { gridTemplateColumns: `repeat(${cols},minmax(0,1fr))`, gridTemplateRows: `repeat(${rows},minmax(0,1fr))` } : undefined}
+        data-rows={rows}>
+        {colls.map((c, i) => <CollTile key={c.id} c={c} i={i} autoFocus={i === 0} />)}
+      </Focusable>
+    </Page>
+  );
+};
+
+// Grille de jeux commune à une collection et à la bibliothèque.
+const SORTS: [L.Sort, string][] = [["recent", "Récents"], ["alpha", "A → Z"], ["installed", "Installés"]];
+const GameGrid: FC<{ games: L.Game[]; header: ReactNode; section: Section; sort: L.Sort; setSort: (s: L.Sort) => void }> = ({ games, header, section, sort, setSort }) => {
+  const [sel, setSel] = useState<L.Game | null>(null);
+  // Les grandes bibliothèques (1 500 jeux…) se chargent par paquets, à mesure qu'on descend.
+  const [limit, setLimit] = useState(120);
+  const shown = games.slice(0, limit);
+  const g = sel && shown.includes(sel) ? sel : shown[0] ?? null;
+  return (
+    <Page underHeader fixed section={section}>
+      <TopBar on={section} />
+      <Focusable className="kp-top" flow-children="row" noFocusRing>
+        {header}
+        <span className="kp-muted" style={{ fontSize: 15 }}>{games.length} jeu{games.length > 1 ? "x" : ""}</span>
+        <span style={{ flex: 1 }} />
+        {SORTS.map(([k, label]) => (
+          <Press key={k} className={`kp-tab ${sort === k ? "kp-on" : ""}`} onPress={() => setSort(k)}>{label}</Press>
+        ))}
+      </Focusable>
+      {/* Barre du jeu sélectionné : fixe, en haut, elle ne recouvre jamais les jaquettes. */}
+      {g && (
+        <Focusable className="kp-sel" flow-children="row" noFocusRing>
+          <span key={g.appid} className="kp-f kp-sel-name" style={{ fontWeight: 600, fontSize: 19, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{g.name}</span>
+          <span className="kp-muted" style={{ whiteSpace: "nowrap" }}>{L.playtimeText(g)}{g.installed ? " · Installé" : ""}</span>
+          <span style={{ flex: 1 }} />
+          <Press className="kp-tab kp-green" onPress={() => L.playGame(g)}><Glyph b="confirm" />Jouer</Press>
+          <Press className="kp-tab" onPress={() => openGame(g.appid)}>Détails</Press>
+        </Focusable>
+      )}
+      {shown.length === 0 && <div className="kp-card kp-empty">Aucun jeu ici</div>}
+      {/* Seule la grille défile. */}
+      <Focusable className="kp-grid-scroll" flow-children="column" noFocusRing>
+        <Focusable className="kp-grid" flow-children="grid" noFocusRing>
+          {shown.map((x, i) => (
+            <Cover key={x.appid} g={x} autoFocus={i === 0}
+              onFocus={() => { setSel(x); if (i > limit - 30 && limit < games.length) setLimit(limit + 120); }} />
+          ))}
+        </Focusable>
+      </Focusable>
+    </Page>
+  );
+};
+
+export const CollectionPage: FC = () => {
+  const [sort, setSort] = useState<L.Sort>("recent");
+  const { name, games } = L.collectionGames(currentCollection, sort);
+  const header = (
+    <>
+      <Press className="kp-tab" onPress={() => S.navigate(ROUTE_COLLECTIONS)} label="Retour aux collections">‹ Collections</Press>
+      <h1 className="kp-pill" style={{ background: "#FFC531" }}>{collIcon(currentCollection)}{name}</h1>
+    </>
+  );
+  return <GameGrid games={games} header={header} section="collections" sort={sort} setSort={setSort} />;
+};
+
+// ---------------------------------------------------------------------------------------------
+// Bibliothèque : remplace celle de Steam ; « Vue Steam » rend la page d'origine.
+const SHELVES: [L.Shelf, string][] = [["all", "Tous les jeux"], ["installed", "Installés"], ["nonsteam", "Hors Steam"], ["favorite", "Favoris"]];
+let lastShelf: L.Shelf = "all";
+export const LibraryPage: FC<{ original: ReactNode }> = ({ original }) => {
+  const [steamView, setSteamView] = useState(false);
+  const [shelf, setShelfState] = useState<L.Shelf>(lastShelf);
+  const setShelf = (s: L.Shelf) => { lastShelf = s; setShelfState(s); };
+  const [sort, setSort] = useState<L.Sort>("alpha");
+  if (steamView) return <SteamView original={original} onBack={() => setSteamView(false)} />;
+  const games = L.shelfGames(shelf, sort);
+  const header = (
+    <>
+      {SHELVES.map(([k, label]) => (
+        <Press key={k} className={`kp-tab ${shelf === k ? "kp-on" : ""}`} onPress={() => setShelf(k)}>{label}</Press>
+      ))}
+      <Press className="kp-tab kp-soft" onPress={() => setSteamView(true)}>Vue Steam</Press>
+    </>
+  );
+  return <GameGrid games={games} header={header} section="bibliotheque" sort={sort} setSort={setSort} />;
+};
+
+// La page d'origine de Steam, avec une pastille pour revenir à Kumo.
+const SteamView: FC<{ original: ReactNode; onBack: () => void }> = ({ original, onBack }) => (
+  <>
+    {original}
+    <Focusable className="kp-back-kumo" noFocusRing onActivate={onBack} onClick={onBack}>
+      <I.KumoMark size={26} />Revenir à Kumo
+    </Focusable>
+  </>
+);
+
+// ---------------------------------------------------------------------------------------------
+// Fiche d'un jeu : remplace la page de Steam (route /library/app/:appid).
+const GAME_ROUTE = /\/library\/app\/(\d+)/;
+const currentAppId = (): number | null => {
+  const p: string = S.mainWindow()?.m_history?.location?.pathname ?? S.mainWindow()?.m_locationPathname ?? "";
+  const m = p.match(GAME_ROUTE);
+  return m ? Number(m[1]) : null;
+};
+
+
+// ---------------------------------------------------------------------------------------------
+// Durée de vie (HowLongToBeat) : temps pour finir le jeu, comparé au temps déjà joué.
+interface HltbItem { id: number; name: string; year: number | null; main: number; plus: number; full: number }
+const hltbGet = callable<[appid: number, name: string, other: number], { items?: HltbItem[]; pick?: number; error?: string }>("hltb_get");
+const hrs = (h: number) => (h <= 0 ? "—" : h < 1 ? `${Math.round(h * 60)} min` : h >= 100 ? `${Math.round(h)} h` : `${String(Math.round(h * 2) / 2).replace(".", ",")} h`);
+const HowLong: FC<{ g: L.Game }> = ({ g }) => {
+  const [r, setR] = useState<{ items?: HltbItem[]; pick?: number; error?: string } | null>(null);
+  const load = (other = 0) => hltbGet(g.appid, g.name, other).then(setR).catch(() => setR({ error: "net" }));
+  useEffect(() => { setR(null); load(); }, [g.appid]);
+  if (!r) return <div className="kp-card kp-hltb"><span className="kp-hltb-title">Durée de vie</span><span className="kp-muted">Recherche sur HowLongToBeat…</span></div>;
+  const it = r.items?.[r.pick ?? 0];
+  if (!it) return null; // jeu inconnu de HowLongToBeat (ou site injoignable) : pas de carte
+  const played = g.minutes / 60;
+  // Objectif : la première étape pas encore atteinte (histoire, puis extras, puis 100 %).
+  const tiers: [number, string][] = ([[it.main, "l'histoire"], [it.plus, "histoire + extras"], [it.full, "le 100 %"]] as [number, string][]).filter(([h]) => h > 0);
+  const [goal, goalName] = tiers.find(([h]) => played < h) ?? tiers[tiers.length - 1] ?? [0, ""];
+  const pct = goal ? Math.min(1, played / goal) : 0;
+  const left = Math.max(0, goal - played);
+  const recent = (Number(g.raw?.minutes_playtime_last_two_weeks) || 0) / 60 / 2; // heures par semaine
+  const weeks = recent > 0.2 && left > 0 ? Math.ceil(left / recent) : 0;
+  return (
+    <div className="kp-card kp-hltb">
+      <div className="kp-hltb-head">
+        <span className="kp-hltb-title"><I.IcHourglass size={22} />Durée de vie</span>
+        <span className="kp-muted">HowLongToBeat · {it.name}{it.year ? ` (${it.year})` : ""}</span>
+        {(r.items?.length ?? 0) > 1 && (
+          <Focusable className="kp-hltb-other" noFocusRing><Press className="kp-tab" onPress={() => load(1)} label="Autre jeu trouvé">Pas le bon jeu ?</Press></Focusable>
+        )}
+      </div>
+      <div className="kp-hltb-stats">
+        <div className="kp-hltb-stat kp-yellow"><span className="kp-stat-ic"><I.IcBook size={20} /></span><span className="kp-stat-txt"><span>Histoire</span><b>{hrs(it.main)}</b></span></div>
+        <div className="kp-hltb-stat kp-cyan"><span className="kp-stat-ic"><I.IcSparkle size={20} /></span><span className="kp-stat-txt"><span>Histoire + extras</span><b>{hrs(it.plus)}</b></span></div>
+        <div className="kp-hltb-stat kp-violet"><span className="kp-stat-ic"><I.IcStar size={20} /></span><span className="kp-stat-txt"><span>Complétion 100 %</span><b>{hrs(it.full)}</b></span></div>
+      </div>
+      {goal > 0 && (
+        <div className="kp-hltb-prog">
+          <div className="kp-hltb-line">
+            <span>Tu as joué <b>{hrs(played)}</b> sur ~{hrs(goal)} · <b>{Math.round(pct * 100)} %</b></span>
+            <span>{left > 0 ? <>environ <b>{hrs(left)}</b> pour {goalName}</> : <b>Temps du 100 % atteint ✓</b>}</span>
+          </div>
+          <div className="kp-hltb-bar"><div style={{ width: `${pct * 100}%` }} /></div>
+          {weeks > 0 && <span className="kp-muted">À ton rythme (≈ {hrs(recent)} par semaine), fini dans ~{weeks} semaine{weeks > 1 ? "s" : ""}.</span>}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
+  const appid = currentAppId();
+  const [steamView, setSteamView] = useState(false);
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (appid) L.requestDetails(appid);
+    const id = setInterval(() => tick((n) => n + 1), 1500);
+    return () => clearInterval(id);
+  }, [appid]);
+  // Musique du jeu : elle démarre à l'arrivée sur la fiche et s'arrête au départ.
+  useEffect(() => {
+    if (!appid) return;
+    playFor(appid);
+    return () => stopMusic();
+  }, [appid]);
+  const [heroBroken, setHeroBroken] = useState(false);
+  const [logoBroken, setLogoBroken] = useState(false);
+  const g = appid ? L.gameById(appid) : null;
+  if (!g || steamView) return <SteamView original={original} onBack={() => setSteamView(false)} />;
+  const d = L.details(g.appid);
+  const hero = L.heroImage(g);
+  const logo = L.logoImage(g);
+  const ach = d?.achievements;
+  const achPct = ach && ach.nTotal > 0 ? ach.nAchieved / ach.nTotal : 0;
+
+  return (
+    <Page underHeader fixed className="kp-gp">
+      <TopBar />
+      <div className="kp-banner">
+        {hero && !heroBroken ? <img className="kp-banner-img" src={hero} alt="" onError={() => setHeroBroken(true)} /> : <div className="kp-banner-img" aria-hidden="true" />}
+        {logo && !logoBroken ? <img className="kp-banner-logo" src={logo} alt={g.name} onError={() => setLogoBroken(true)} />
+          : <h1 className="kp-banner-title">{g.name}</h1>}
+        {/* Infos du jeu en pastilles sur l'image (développeur, compatibilité, Proton). */}
+        <div className="kp-banner-chips">
+          {d?.strDeveloperName && <span className="kp-chip2"><I.IcUser size={15} />{d.strDeveloperName}</span>}
+          <span className="kp-chip2"><I.IcDeck size={15} />{L.deckCompatText(g)}</span>
+          {d?.strCompatToolDisplayName && <span className="kp-chip2"><I.IcLayers size={15} />{d.strCompatToolDisplayName}</span>}
+        </div>
+      </div>
+
+      <Focusable className="kp-actions" flow-children="row" noFocusRing>
+        {g.installed ? (
+          <Press className="kp-tab kp-green kp-big" onPress={() => L.playGame(g)} autoFocus><Glyph b="confirm" />Jouer</Press>
+        ) : (
+          <Press className="kp-tab kp-green kp-big" onPress={() => setSteamView(true)} autoFocus><I.IcDownload size={20} />Installer</Press>
+        )}
+        {ach && ach.nTotal > 0 && (
+          <Press className="kp-tab kp-big" onPress={() => S.navigate(`/library/app/${g.appid}/achievements/my/individual`)}>Succès</Press>
+        )}
+        <OptionsButton appid={g.appid} />
+        <Press className="kp-tab kp-big" onPress={() => S.navigate(`/kumo/illustrations/${g.appid}`)}>Illustrations</Press>
+        <Press className="kp-tab kp-big" onPress={() => S.navigate(`/kumo/musique/${g.appid}`)}>Musique</Press>
+        <Press className="kp-tab kp-big" onPress={() => S.navigate(`/app/${g.appid}/controllerconfigurator`)}>Manette</Press>
+        <Press className="kp-tab kp-big" onPress={() => S.navigate(`/app/${g.appid}/properties`)}>Propriétés</Press>
+        <Press className="kp-tab kp-big kp-soft" onPress={() => setSteamView(true)}>Vue Steam</Press>
+      </Focusable>
+
+      <div className="kp-stats">
+        <div className="kp-stat kp-yellow">
+          <span className="kp-stat-ic"><I.IcClock size={24} /></span>
+          <span className="kp-stat-txt"><span className="kp-stat-label">Temps de jeu</span>
+            <span className="kp-stat-num">{g.minutes < 60 ? `${g.minutes} min` : `${Math.round(g.minutes / 60)} h`}</span></span>
+        </div>
+        <div className="kp-stat kp-cyan">
+          <span className="kp-stat-ic"><I.IcCalendar size={24} /></span>
+          <span className="kp-stat-txt"><span className="kp-stat-label">Dernière partie</span>
+            <span className="kp-stat-num">{L.lastPlayedText(g)}</span></span>
+        </div>
+        {/* Les tuiles sans donnée (raccourcis hors Steam…) ne s'affichent pas. */}
+        {ach && ach.nTotal > 0 && (
+          <div className="kp-stat kp-violet kp-light">
+            <span className="kp-stat-ic"><I.IcTrophy size={24} /></span>
+            <span className="kp-stat-txt"><span className="kp-stat-label">Succès</span>
+              <span className="kp-stat-num">{`${ach.nAchieved} / ${ach.nTotal}`}</span>
+              <span className="kp-stat-bar"><span style={{ width: `${achPct * 100}%` }} /></span></span>
+          </div>
+        )}
+        {(Number(d?.lDiskUsageBytes) > 0 || !g.installed) && (
+          <div className="kp-stat kp-green">
+            <span className="kp-stat-ic"><I.IcDisk size={24} /></span>
+            <span className="kp-stat-txt"><span className="kp-stat-label">Sur le disque</span>
+              <span className="kp-stat-num">{Number(d?.lDiskUsageBytes) > 0 ? L.sizeText(Number(d.lDiskUsageBytes)) : "Non installé"}</span></span>
+          </div>
+        )}
+      </div>
+
+      <HowLong g={g} />
+    </Page>
+  );
+};

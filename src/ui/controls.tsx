@@ -1,0 +1,92 @@
+import { Focusable } from "@decky/ui";
+import { FC, ReactNode, useRef, useState } from "react";
+import { Glyph } from "./glyphs";
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+// Un clic souris déclenche parfois onClick ET onActivate : on ne garde qu'un seul appel.
+function useOnce(fn?: () => void) {
+  const last = useRef(0);
+  return () => {
+    const now = Date.now();
+    if (now - last.current < 250) return;
+    last.current = now;
+    fn?.();
+  };
+}
+
+export const Btn: FC<{ children: ReactNode; onPress?: () => void; className?: string; label?: string }> = ({ children, onPress, className = "", label }) => {
+  const run = useOnce(onPress);
+  return (
+    <Focusable className={`kumo-btn ${className}`} aria-label={label} onActivate={run} onClick={run} noFocusRing>
+      {children}
+    </Focusable>
+  );
+};
+
+export const SwitchTile: FC<{
+  color: string; light?: boolean; icon: ReactNode; title: string; on: boolean; sub: string; onToggle: () => void;
+}> = ({ color, light, icon, title, on, sub, onToggle }) => {
+  const run = useOnce(onToggle);
+  return (
+    <Focusable className={`kumo-tile kumo-${color} ${light ? "kumo-light" : ""}`} onActivate={run} onClick={run} noFocusRing
+      role="switch" aria-checked={on} aria-label={title}>
+      <div className="kumo-th">{icon}{title}</div>
+      <div className="kumo-row">
+        <span className={`kumo-sw ${on ? "kumo-on" : ""}`} />
+        <span className="kumo-ts">{sub}</span>
+      </div>
+    </Focusable>
+  );
+};
+
+// Tuile qui ouvre un panneau de Steam (quand Kumo ne peut pas piloter le réglage lui-même).
+export const LinkTile: FC<{ color: string; light?: boolean; icon: ReactNode; title: string; sub: string; onPress: () => void; arrow?: ReactNode }> = ({
+  color, light, icon, title, sub, onPress, arrow,
+}) => {
+  const run = useOnce(onPress);
+  return (
+    <Focusable className={`kumo-tile kumo-${color} ${light ? "kumo-light" : ""}`} onActivate={run} onClick={run} noFocusRing>
+      <div className="kumo-th">{icon}{title}<span className="kumo-right">{arrow}</span></div>
+      <span className="kumo-ts">{sub}</span>
+    </Focusable>
+  );
+};
+
+// Curseur : à la manette, A active le réglage (gauche / droite changent la valeur),
+// A ou B le valide. Sans réglage actif, gauche / droite passent à la tuile voisine.
+export const SliderTile: FC<{
+  color: string; light?: boolean; icon: ReactNode; title: string; value: number | null; step?: number; onChange: (v: number) => void;
+}> = ({ color, light, icon, title, value, step = 0.05, onChange }) => {
+  const v = value ?? 0;
+  const [editing, setEditingState] = useState(false);
+  const editRef = useRef(false);
+  const setEditing = (on: boolean) => { editRef.current = on; setEditingState(on); };
+  const set = (x: number) => onChange(Math.round(Math.min(1, Math.max(0, x)) * 100) / 100);
+  const fromPointer = (e: any) => {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    set((e.clientX - r.left) / r.width);
+  };
+  const toggle = useOnce(() => setEditing(!editRef.current));
+  const props: any = {
+    onActivate: toggle,
+    onCancel: () => { if (!editRef.current) return false; setEditing(false); return true; },
+    onGamepadBlur: () => setEditing(false),
+    onMoveLeft: () => { if (!editRef.current) return false; set(v - step); return true; },
+    onMoveRight: () => { if (!editRef.current) return false; set(v + step); return true; },
+    onMoveUp: () => editRef.current,
+    onMoveDown: () => editRef.current,
+    actionDescriptionMap: { 0: editRef.current ? "Valider" : "Régler" },
+  };
+  return (
+    <Focusable className={`kumo-tile kumo-${color} ${light ? "kumo-light" : ""} ${editing ? "kumo-editing" : ""}`} noFocusRing role="slider"
+      aria-label={title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(v * 100)} {...props}>
+      <div className="kumo-th">{icon}{title}<span className="kumo-right kumo-ts">{value === null ? "—" : `${Math.round(v * 100)} %`}</span></div>
+      <div className="kumo-track" onClick={fromPointer}>
+        <div className="kumo-fill" style={{ width: `${v * 100}%` }} />
+        <div className="kumo-knob" style={{ left: `${v * 100}%` }} />
+      </div>
+      <div className="kumo-hint">{editing ? <>◀ ▶ régler ·<Glyph b="confirm" cls="kumo-gl" />valider</> : <><Glyph b="confirm" cls="kumo-gl" />pour régler</>}</div>
+    </Focusable>
+  );
+};

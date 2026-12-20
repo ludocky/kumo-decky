@@ -1,0 +1,301 @@
+// Accès aux fonctions internes du client Steam.
+// Tout est protégé : si une fonction n'existe pas (autre version de Steam, mode bureau…),
+// la tuile concernée bascule sur le panneau de Steam au lieu de planter.
+import { findModuleExport, Menu, MenuItem, QuickAccessTab, showContextMenu } from "@decky/ui";
+import { createElement } from "react";
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+const w = window as any;
+const SC = () => w.SteamClient;
+
+export const mainWindow = () => w.SteamUIStore?.WindowStore?.GamepadUIMainWindowInstance;
+export const menuStore = () => mainWindow()?.MenuStore;
+
+function safe<T>(fn: () => T, fallback: T): T {
+  try {
+    const v = fn();
+    return v === undefined ? fallback : v;
+  } catch {
+    return fallback;
+  }
+}
+
+// ---------- Réglages système (luminosité, mode nuit, mode avion) ----------
+let systemSettingsStore: any = null;
+const isSystemSettingsClass = (e: any) =>
+  typeof e === "function" && typeof e.Get === "function" && Function.prototype.toString.call(e).includes("SetNightModeEnabled");
+
+// Steam d'avant le 16/12/2026 : modules webpack. Steam d'après (Decky 4) : DFL.moduleScopes.
+function findInModuleScopes(test: (v: any) => boolean): any {
+  const scopes: Map<unknown, Record<string, unknown>> | undefined = w.DFL?.moduleScopes;
+  if (!scopes) return null;
+  for (const [, scope] of scopes) {
+    for (const key in scope) {
+      let v: any;
+      try { v = scope[key]; } catch { continue; }
+      try { if (test(v)) return v; } catch { /* valeur exotique */ }
+    }
+  }
+  return null;
+}
+
+function systemSettings(): any {
+  if (systemSettingsStore) return systemSettingsStore;
+  const cls =
+    safe(() => findModuleExport(isSystemSettingsClass), null as any) ??
+    safe(() => findInModuleScopes(isSystemSettingsClass), null as any);
+  systemSettingsStore = safe(() => cls?.Get(), null);
+  return systemSettingsStore;
+}
+
+export const brightness = {
+  // Écran intégré : oui ; TV ou écran externe : souvent non (Steam ne peut pas régler son rétroéclairage).
+  available: (): boolean => safe(() => systemSettings()?.msgSettings?.is_display_brightness_available !== false, true),
+  get: (): number | null => safe(() => systemSettings()?.DisplayBrightness?.Value ?? null, null),
+  set: (v: number) => safe(() => SC().System.Display.SetBrightness(Math.min(1, Math.max(0, v))), undefined),
+};
+
+// Filtre doux de Kumo : teinte ambrée légère, équivalente à un écran vers 3 800–4 000 K (plage
+// conseillée le soir : 3 200–3 800 K), sans virer au jaune ni à l'orange marqué.
+// Valeurs de Steam par défaut : force 0,5, teinte 25°, saturation 0,95 (nettement plus orangé).
+export const NIGHT_SOFT = { strength: 0.35, hue: 30, sat: 0.6 };
+export const nightMode = {
+  available: () => typeof systemSettings()?.SetNightModeEnabled === "function",
+  // Le mode nuit de Steam ne s'applique que si l'écran gère les couleurs (écran du Deck oui, beaucoup de TV non).
+  native: (): boolean => safe(() => systemSettings()?.msgSettings?.is_display_colormanagement_available !== false, true),
+  get: (): boolean => safe(() => !!systemSettings()?.msgSettings?.display_nightmode_enabled, false),
+  set: (on: boolean) => safe(() => {
+    const st = systemSettings();
+    if (on) {
+      st?.SetNightModeTintStrength?.(NIGHT_SOFT.strength);
+      st?.SetNightModeMaxHue?.(NIGHT_SOFT.hue);
+      st?.SetNightModeMaxSat?.(NIGHT_SOFT.sat);
+    }
+    st?.SetNightModeEnabled(on);
+  }, undefined),
+};
+
+export const airplaneMode = {
+  get: (): boolean => safe(() => !!systemSettings()?.AirplaneModeEnabled?.Value, false),
+  set: (on: boolean) => safe(() => SC().System.SetAirplaneMode(on), undefined),
+};
+
+// ---------- Son ----------
+export interface OutputDevice { id: number; volume: number; name: string }
+export async function getOutputDevice(): Promise<OutputDevice | null> {
+  try {
+    const d = await SC().System.Audio.GetDevices();
+    const id = d.overrideOutputDeviceId >= 0 ? d.overrideOutputDeviceId : d.activeOutputDeviceId;
+    const dev = d.vecDevices.find((x: any) => x.id === id);
+    return dev ? { id, volume: dev.flOutputVolume, name: dev.sName } : null;
+  } catch {
+    return null;
+  }
+}
+export const setOutputVolume = (id: number, v: number) =>
+  safe(() => SC().System.Audio.SetDeviceVolume(id, 1 /* sortie */, Math.min(1, Math.max(0, v))), undefined);
+
+// ---------- Réseau ----------
+export const wifi = {
+  get: (): boolean => safe(() => !!w.SystemNetworkStore?.isWifiEnabled, false),
+  set: (on: boolean) => safe(() => w.SystemNetworkStore?.SetWifiEnabled(on), undefined),
+  name: (): string | null =>
+    safe(() => {
+      const ap = w.SystemNetworkStore?.wirelessNetworkDevice?.wireless?.vecAPs?.find((a: any) => a.bConnected ?? a.eConnectionState === 3);
+      return ap?.sSSID ?? ap?.strSSID ?? null;
+    }, null),
+};
+
+// ---------- Ne pas déranger ----------
+export const doNotDisturb = {
+  get: (): boolean => safe(() => !!w.g_FriendsUIApp?.FriendStore?.GetUserDoNotDisturb(), false),
+  set: (on: boolean) => safe(() => w.g_FriendsUIApp?.FriendStore?.SetUserDoNotDisturb(on), undefined),
+};
+
+// ---------- Batterie ----------
+export interface Battery { level: number; charging: boolean; secondsLeft: number; present: boolean }
+export const battery = (): Battery =>
+  safe(
+    () => {
+      const b = w.SystemPowerStore.batteryState;
+      return { level: b.flLevel, charging: b.eACState === 2, secondsLeft: b.nSecondsRemaining, present: b.bHasBattery };
+    },
+    { level: 0, charging: false, secondsLeft: 0, present: false }
+  );
+
+// ---------- Profil ----------
+export interface Me { name: string; avatar: string | null; steamid: string | null }
+export const me = (): Me =>
+  safe(
+    () => {
+      const p = w.g_FriendsUIApp.FriendStore.self.persona;
+      return { name: p.m_strPlayerName, avatar: p.avatar_url_medium ?? null, steamid: w.App?.m_CurrentUser?.strSteamID ?? null };
+    },
+    { name: "Joueur", avatar: null, steamid: null }
+  );
+
+// ---------- Jeu en cours ----------
+export interface RunningGame { appid: number; name: string; startedAt: number }
+const firstSeen = new Map<number, number>();
+export function runningGame(): RunningGame | null {
+  const app = safe(() => mainWindow()?.MainRunningApp ?? w.SteamUIStore?.MainRunningApp, null as any);
+  if (!app?.appid) return null;
+  const appid = Number(app.appid);
+  if (!firstSeen.has(appid)) firstSeen.set(appid, Date.now());
+  return { appid, name: app.display_name ?? appName(appid), startedAt: firstSeen.get(appid)! };
+}
+// Steam attend l'identifiant de jeu complet (64 bits) : pour un raccourci hors Steam, ce n'est pas l'appid.
+export const quitGame = (appid: number) => safe(() => {
+  const o = w.appStore?.GetAppOverviewByAppID(appid);
+  const run = (w.SteamUIStore?.RunningApps ?? []).find((a: any) => a.appid === appid);
+  SC().Apps.TerminateApp(String(run?.m_gameid ?? o?.m_gameid ?? appid), false);
+}, undefined);
+export const appName = (appid: number): string =>
+  safe(() => w.appStore?.GetAppOverviewByAppID(appid)?.display_name, null as any) ?? `Jeu ${appid}`;
+export const appIcon = (appid: number): string | null =>
+  safe(() => {
+    const o = w.appStore?.GetAppOverviewByAppID(appid);
+    return o?.icon_hash ? `/assets/${appid}/${o.icon_hash}.jpg` : null;
+  }, null);
+
+// ---------- Téléchargements ----------
+export interface Download { appid: number; name: string; paused: boolean; done: number; total: number; active: boolean }
+export interface DownloadState { current: Download | null; queue: Download[]; speed: number; secondsLeft: number; paused: boolean }
+export function downloads(): DownloadState {
+  return safe<DownloadState>(
+    () => {
+      const ds = w.downloadsStore;
+      const ov = ds.DownloadOverview ?? {};
+      const toItem = (it: any): Download => ({
+        appid: it.appid,
+        name: appName(it.appid),
+        paused: !!it.paused,
+        active: !!it.active,
+        done: Number(it.downloaded_bytes ?? it.update_bytes_downloaded ?? 0),
+        total: Number(it.total_bytes ?? it.update_bytes_to_download ?? 0),
+      });
+      const queued: Download[] = (ds.QueuedTransfers ?? []).map(toItem);
+      const current = queued.find((q) => q.appid === ov.update_appid) ?? queued[0] ?? null;
+      if (current && ov.update_appid === current.appid) {
+        current.done = Number(ov.update_bytes_downloaded ?? current.done);
+        current.total = Number(ov.update_bytes_to_download ?? current.total);
+      }
+      return {
+        current,
+        queue: queued.filter((q) => q !== current),
+        speed: Number(ov.update_network_bytes_per_second ?? 0),
+        secondsLeft: Number(ov.update_seconds_remaining ?? 0),
+        paused: !!ov.paused,
+      };
+    },
+    { current: null, queue: [], speed: 0, secondsLeft: 0, paused: false }
+  );
+}
+const clientId = () => safe(() => w.downloadsStore.CurrentViewingRemoteClientID, undefined as any);
+export const pauseDownload = (appid: number) => safe(() => SC().Downloads.PauseAppUpdate(appid, clientId()), undefined);
+export const resumeDownload = (appid: number) => safe(() => SC().Downloads.ResumeAppUpdate(appid, clientId()), undefined);
+export const moveDownloadFirst = (appid: number) => safe(() => SC().Downloads.SetQueueIndex(appid, 0, clientId()), undefined);
+
+// ---------- Amis ----------
+export interface Friend { accountid: number; name: string; state: number; game: string | null; avatar: string | null }
+export function friends(): Friend[] {
+  return safe(() => {
+    const all: any[] = w.g_FriendsUIApp?.FriendStore?.allFriends ?? w.friendStore?.allFriends ?? [];
+    return all
+      .map((f) => {
+        const p = f.persona ?? f.m_persona;
+        const appid = p?.m_unGamePlayedAppID;
+        return {
+          accountid: f.accountid ?? f.m_unAccountID,
+          name: f.display_name ?? f.m_strNickname ?? p?.m_strPlayerName ?? "?",
+          state: p?.m_ePersonaState ?? 0,
+          game: appid ? (p?.m_strGameExtraInfo || friendGameName(appid)) : null,
+          avatar: p?.avatar_url_medium ?? null,
+        } as Friend;
+      })
+      .filter((f) => f.state !== 0)
+      .sort((a, b) => Number(!!b.game) - Number(!!a.game) || a.name.localeCompare(b.name, "fr"));
+  }, []);
+}
+// Nom d'un jeu qu'on ne possède pas forcément (celui d'un ami) : magasin d'infos de Steam,
+// avec une demande de chargement si le nom n'est pas encore connu.
+function friendGameName(appid: number): string {
+  const info = safe(() => w.appInfoStore?.GetAppInfo(appid), null as any);
+  if (info?.name) return info.name;
+  safe(() => w.appInfoStore?.EnsureAppInfoForAppIDs?.([appid]), undefined);
+  const mine = safe(() => w.appStore?.GetAppOverviewByAppID(appid)?.display_name, null as any);
+  return mine ?? "un jeu";
+}
+export const friendsCount = (): number =>
+  safe(() => (w.g_FriendsUIApp?.FriendStore?.allFriends ?? w.friendStore?.allFriends ?? []).length, 0);
+export const openChat = (accountid: number) =>
+  safe(() => w.g_FriendsUIApp.UIStore.ShowFriendChatDialog(mainWindow(), accountid), undefined);
+
+// ---------- Menus de Steam ----------
+export const closeMenus = () => safe(() => menuStore()?.CloseSideMenus(), undefined);
+export const openQuickAccess = (tab: QuickAccessTab) =>
+  safe(() => {
+    menuStore()?.CloseSideMenus();
+    menuStore()?.OpenQuickAccessMenu(tab);
+  }, undefined);
+export const openPowerMenu = () => safe(() => w.SteamUIStore.OpenPowerMenu(), undefined);
+export const navigate = (route: string) =>
+  safe(() => {
+    menuStore()?.CloseSideMenus();
+    mainWindow()?.Navigate(route);
+  }, undefined);
+
+// ---------- Menu « actions du jeu » de Steam (touche ≡ sur un jeu) ----------
+// C'est le menu du centre où les plugins (SteamGridDB, ThemeDeck…) ajoutent « Modifier les illustrations »,
+// la musique, etc. On réutilise le composant de Steam pour garder tous ces ajouts.
+let gameMenuComponent: any = null;
+const isGameMenu = (v: any) =>
+  typeof v === "function" && /\{navigator:\w+,instance:\w+,\.\.\.\w+\}/.test(Function.prototype.toString.call(v));
+function gameMenu(): any {
+  if (gameMenuComponent) return gameMenuComponent;
+  gameMenuComponent =
+    safe(() => findModuleExport(isGameMenu), null as any) ?? safe(() => findInModuleScopes(isGameMenu), null as any);
+  return gameMenuComponent;
+}
+export const gameMenuAvailable = () => !!gameMenu();
+export function openGameMenu(appid: number, anchor?: EventTarget | null): boolean {
+  const Comp = gameMenu();
+  const overview = safe(() => w.appStore?.GetAppOverviewByAppID(appid), null as any);
+  if (!Comp || !overview) return false;
+  try {
+    showContextMenu(
+      createElement(Comp, {
+        overview, client: "selected", launchSource: 100, bInGamepadUI: true,
+        ownerWindow: mainWindow()?.BrowserWindow,
+      }),
+      (anchor as any) instanceof EventTarget ? (anchor as any) : undefined,
+    );
+    return true;
+  } catch (e) {
+    console.error("[Kumo] menu du jeu", e);
+    return false;
+  }
+}
+
+// Plugins Decky installés (pour proposer leurs pages dans le menu Options de Kumo).
+export const hasPlugin = (name: string): boolean =>
+  safe(() => (w.DeckyPluginLoader?.plugins ?? []).some((p: any) => p?.name === name), false);
+
+// Menu Options de Kumo : raccourcis des plugins (illustrations, musique) + le menu complet de Steam.
+export function openKumoGameMenu(appid: number, anchor?: EventTarget | null) {
+  const name = appName(appid);
+  const items: any[] = [];
+  // Illustrations : gérées par Kumo (plus besoin du plugin SteamGridDB).
+  items.push(createElement(MenuItem, { key: "art", onSelected: () => navigate(`/kumo/illustrations/${appid}`) }, "Modifier les illustrations…"));
+  items.push(createElement(MenuItem, { key: "music", onSelected: () => navigate(`/kumo/musique/${appid}`) }, "Musique du jeu…"));
+  if (gameMenu())
+    items.push(createElement(MenuItem, { key: "steam", onSelected: () => setTimeout(() => openGameMenu(appid, anchor), 150) }, "Toutes les options Steam…"));
+  items.push(createElement(MenuItem, { key: "props", onSelected: () => navigate(`/app/${appid}/properties`) }, "Propriétés…"));
+  try {
+    showContextMenu(createElement(Menu, { label: name, cancelText: "Annuler" }, ...items),
+      (anchor as any) instanceof EventTarget ? (anchor as any) : undefined);
+  } catch (e) {
+    console.error("[Kumo] menu Options", e);
+    openGameMenu(appid, anchor);
+  }
+}

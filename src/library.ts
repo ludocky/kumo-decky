@@ -1,0 +1,169 @@
+import { stopMusic } from "./music";
+import { installedOverride } from "./stores";
+// Jeux et collections de la bibliothèque Steam, pour l'accueil et les collections de Kumo.
+/* eslint-disable @typescript-eslint/no-explicit-any */
+const w = window as any;
+
+export interface Game {
+  appid: number;
+  gameid: string;
+  name: string;
+  minutes: number;
+  lastPlayed: number; // secondes (horodatage Unix), 0 si jamais
+  installed: boolean;
+  raw: any;
+}
+
+export interface Collection { id: string; name: string; count: number }
+
+const toGame = (o: any): Game => ({
+  appid: o.appid,
+  gameid: String(o.m_gameid ?? o.appid),
+  name: o.display_name,
+  minutes: o.minutes_playtime_forever ?? 0,
+  lastPlayed: o.rt_last_time_played ?? 0,
+  installed: installedOverride(o.appid) ?? !!(o.installed ?? o.per_client_data?.some?.((c: any) => c.installed)),
+  raw: o,
+});
+
+function safe<T>(fn: () => T, fallback: T): T {
+  try { return fn() ?? fallback; } catch { return fallback; }
+}
+
+export const recentGames = (n = 12): Game[] =>
+  safe(() => (w.collectionStore.recentAppsCollection.allApps as any[]).slice(0, n).map(toGame), []);
+
+// Collections de l'utilisateur (Favoris, Installés, les siennes…), dans l'ordre de Steam.
+export const collections = (): Collection[] =>
+  safe(
+    () =>
+      (w.collectionStore.userCollections as any[])
+        .map((c) => ({ id: c.id, name: c.displayName, count: (c.allApps ?? c.visibleApps ?? []).length }))
+        .filter((c) => c.count > 0),
+    []
+  );
+
+export type Sort = "recent" | "alpha" | "installed";
+export function collectionGames(id: string, sort: Sort): { name: string; games: Game[] } {
+  return safe(() => {
+    const c = w.collectionStore.GetCollection(id);
+    let games: Game[] = (c.visibleApps ?? c.allApps ?? []).map(toGame);
+    if (sort === "installed") games = games.filter((g) => g.installed);
+    games.sort((a, b) => (sort === "recent" ? b.lastPlayed - a.lastPlayed : a.name.localeCompare(b.name, "fr")));
+    return { name: c.displayName, games };
+  }, { name: "Collection", games: [] });
+}
+
+// Images : d'abord les images personnalisées (SteamGridDB…), puis celles de Steam.
+export const verticalImage = (g: Game): string | null =>
+  safe(() => w.appStore.GetCustomVerticalCapsuleURLs(g.raw)?.[0] ?? w.appStore.GetVerticalCapsuleURLForApp(g.raw) ?? null, null);
+export const heroImage = (g: Game): string | null =>
+  safe(
+    () =>
+      w.appStore.GetCustomHeroImageURLs(g.raw)?.[0] ??
+      w.appStore.GetCustomLandcapeImageURLs(g.raw)?.[0] ??
+      `https://shared.steamstatic.com/store_item_assets/steam/apps/${g.appid}/library_hero.jpg`,
+    null
+  );
+
+// ---------- Lancement d'un jeu ----------
+// Dès l'appui sur « Jouer », Kumo affiche un écran de lancement jusqu'à ce que Steam passe au jeu
+// (la page Kumo disparaît alors d'elle-même), ou jusqu'à l'échec / l'abandon.
+export interface Launch { game: Game; step: string; failed: boolean }
+let launch: Launch | null = null;
+const launchListeners = new Set<() => void>();
+const emitLaunch = () => launchListeners.forEach((f) => f());
+export const currentLaunch = () => launch;
+export const onLaunchChange = (f: () => void) => { launchListeners.add(f); return () => { launchListeners.delete(f); }; };
+export const hideLaunch = () => { launch = null; emitLaunch(); };
+
+const STEPS: Record<string, string> = {
+  None: "Préparation…", Completed: "C'est parti !", Failed: "Le lancement a échoué",
+  CheckingAvailability: "Vérification de la disponibilité…", SyncingCloud: "Synchronisation des sauvegardes…",
+  ProcessingInstallScript: "Installation des composants…", RunningInstallScript: "Installation des composants…",
+  DownloadingDepots: "Téléchargement…", ShowLaunchOption: "Choix du mode de lancement…", ShowEula: "Conditions d'utilisation…",
+  ShowCDKey: "Clé du jeu…", WaitingAppLock: "Attente de Steam…", CreatingProcess: "Démarrage du jeu…",
+  WaitingGameWindow: "Ouverture de la fenêtre du jeu…", SynchronizingControllerConfig: "Préparation de la manette…",
+  GatheringInfo: "Préparation…", VerifyingFiles: "Vérification des fichiers…", DelayLaunch: "Démarrage du jeu…",
+};
+let launchSub: any = null;
+let launchTimer: number | undefined;
+function watchLaunch() {
+  if (launchSub) return;
+  launchSub = safe(() => w.SteamClient.Apps.RegisterForGameActionTaskChange(
+    (_action: number, appid: string, _type: string, task: string) => {
+      if (!launch || String(launch.game.appid) !== String(appid) && launch.game.gameid !== String(appid)) return;
+      launch = { ...launch, step: STEPS[task] ?? launch.step, failed: task === "Failed" };
+      emitLaunch();
+      if (task === "Completed") setTimeout(() => { if (launch && !launch.failed) hideLaunch(); }, 2500);
+      if (task === "Failed") setTimeout(() => { if (launch?.failed) hideLaunch(); }, 4000);
+    }), null);
+}
+export function playGame(g: Game) {
+  stopMusic(300); // la musique de la fiche se tait au lancement
+  // Jeu déjà ouvert : Steam y retourne directement, pas d'écran de lancement.
+  if (isRunning(g)) { safe(() => w.SteamClient.Apps.RunGame(g.gameid, "", -1, 100), undefined); return; }
+  watchLaunch();
+  launch = { game: g, step: "Préparation…", failed: false };
+  emitLaunch();
+  if (launchTimer) clearTimeout(launchTimer);
+  // Filet de sécurité : sans nouvelles après 2 min, on rend la main.
+  launchTimer = window.setTimeout(() => { if (launch?.game === g) hideLaunch(); }, 120000);
+  safe(() => w.SteamClient.Apps.RunGame(g.gameid, "", -1, 100), undefined);
+}
+export const isRunning = (g: Game): boolean =>
+  safe(() => (w.SteamUIStore.RunningApps as any[]).some((a) => String(a.appid) === String(g.appid)), false);
+export function stopLaunchWatch() { safe(() => launchSub?.unregister?.(), undefined); launchSub = null; launch = null; }
+
+export function lastPlayedText(g: Game): string {
+  if (!g.lastPlayed) return "Jamais lancé";
+  const s = Date.now() / 1000 - g.lastPlayed;
+  if (s < 3600) return "Il y a quelques minutes";
+  if (s < 86400) return `Il y a ${Math.round(s / 3600)} h`;
+  const d = Math.round(s / 86400);
+  return d === 1 ? "Hier" : `Il y a ${d} jours`;
+}
+export const playtimeText = (g: Game): string =>
+  g.minutes < 60 ? `${g.minutes} min au total` : `${Math.round(g.minutes / 60)} h au total`;
+
+// ---------- Bibliothèque ----------
+export type Shelf = "all" | "installed" | "nonsteam" | "favorite";
+const SHORTCUT_TYPE = 1073741824; // raccourcis hors Steam
+export function shelfGames(shelf: Shelf, sort: Sort): Game[] {
+  return safe(() => {
+    const cs = w.collectionStore;
+    const src: any[] =
+      shelf === "installed" ? cs.GetCollection("local-install")?.allApps ?? cs.localGamesCollection?.allApps :
+      shelf === "favorite" ? cs.GetCollection("favorite")?.allApps :
+      (cs.myGamesCollection ?? cs.allGamesCollection)?.allApps;
+    let games = (src ?? []).map(toGame);
+    if (shelf === "installed") games = games.filter((g: Game) => g.installed);
+    if (shelf === "nonsteam") games = games.filter((g: Game) => g.raw.app_type === SHORTCUT_TYPE);
+    if (sort === "installed") games = games.filter((g: Game) => g.installed);
+    games.sort((a: Game, b: Game) => (sort === "recent" ? b.lastPlayed - a.lastPlayed : a.name.localeCompare(b.name, "fr")));
+    return games;
+  }, []);
+}
+
+// ---------- Fiche d'un jeu ----------
+export const gameById = (appid: number): Game | null =>
+  safe(() => { const o = w.appStore.GetAppOverviewByAppID(appid); return o ? toGame(o) : null; }, null);
+export const requestDetails = (appid: number) => safe(() => w.appDetailsStore.RequestAppDetails(appid), undefined);
+export const details = (appid: number): any => safe(() => w.appDetailsStore.GetAppDetails(appid), null);
+export const logoImage = (g: Game): string | null =>
+  safe(
+    () => w.appStore.GetCustomLogoImageURLs(g.raw)?.[0] ??
+      (g.raw.app_type === SHORTCUT_TYPE ? null : `https://shared.steamstatic.com/store_item_assets/steam/apps/${g.appid}/logo.png`),
+    null
+  );
+export const sizeText = (b: number): string =>
+  b >= 1e9 ? `${(b / 1e9).toFixed(1).replace(".", ",")} Go` : `${Math.max(1, Math.round(b / 1e6))} Mo`;
+export function deckCompatText(g: Game): string {
+  if (g.raw.app_type === SHORTCUT_TYPE) return "Raccourci hors Steam";
+  switch ((g.raw.steam_hw_compat_category_packed ?? 0) & 3) {
+    case 3: return "Vérifié";
+    case 2: return "Jouable";
+    case 1: return "Non pris en charge";
+    default: return "Inconnue";
+  }
+}
