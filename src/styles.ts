@@ -11,7 +11,9 @@ html,body{background:transparent!important}
 .kumo-root{--ink:#2A1F3D;--muted:#625B78;--violet:#4B2FD6;--lav:#EFEAFF;
   position:fixed;inset:0;display:flex;width:${PANEL_WIDTH}px;height:100vh;box-sizing:border-box;
   background:#F6F4FB;border-radius:0 32px 32px 0;overflow:hidden;color:var(--ink);
-  font-family:"Kumo Nunito",sans-serif;font-weight:700;box-shadow:12px 0 40px rgba(20,10,50,.45);
+  font-family:"Kumo Nunito",sans-serif;font-weight:700;
+  /* Pas d'ombre portée : la fenêtre du panneau la couperait net à son bord (trait vertical, coin assombri).
+     Steam assombrit déjà l'arrière-plan quand le panneau est ouvert. */
   animation:kumo-in .18s ease-out}
 @keyframes kumo-in{from{transform:translateX(-24px);opacity:.4}}
 @media (prefers-reduced-motion: reduce){.kumo-root{animation:none}}
@@ -152,7 +154,7 @@ html[data-kumo-theme=dark] .kumo-tile.kumo-off{background-color:#2D2650;color:#8
 .kumo-btn.gpfocus .kg{box-shadow:0 0 0 2px rgba(255,255,255,.55)}
 
 /* ---------- Apparence sombre ---------- */
-html[data-kumo-theme=dark] .kumo-root{--ink:#EEEAFB;--muted:#A9A1C6;--violet:#7B5CFF;--lav:#33295F;background:#15112A;box-shadow:12px 0 40px rgba(0,0,0,.6)}
+html[data-kumo-theme=dark] .kumo-root{--ink:#EEEAFB;--muted:#A9A1C6;--violet:#7B5CFF;--lav:#33295F;background:#15112A}
 html[data-kumo-theme=dark] .kumo-rail{background:#1C1735;border-right-color:#2D2650}
 html[data-kumo-theme=dark] .kumo-logo{color:#B9A6FF}
 html[data-kumo-theme=dark] .kumo-nav{color:#A9A1C6}
