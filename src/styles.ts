@@ -226,6 +226,14 @@ export const PAGE_CSS = `${FONT_CSS}
 .kp-store svg{width:16px;height:16px}
 .kp-deck{position:absolute;bottom:8px;left:8px;width:28px;height:28px;border-radius:50%;border:2px solid #fff;display:flex;align-items:center;justify-content:center;z-index:1;box-shadow:0 3px 8px rgba(20,10,60,.3)}
 .kp-deck svg{width:15px;height:15px}
+.kp-legend{position:absolute!important;left:0;right:0;top:0;bottom:0;margin:auto!important;width:max-content;z-index:1;height:25px;padding:0 13px;border-radius:999px;background:rgba(20,14,45,.28);display:flex;align-items:center;gap:17px;
+  font-family:"Kumo Nunito",sans-serif;font-weight:800;font-size:11.5px;color:rgba(255,255,255,.78);white-space:nowrap;pointer-events:none}
+.kp-legend span{display:flex;align-items:center;gap:6px}
+.kp-legend i{display:flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;flex:none;font-style:normal}
+.kp-legend svg{width:10px;height:10px;fill:none;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.kp-lg-w{background:#fff}.kp-lg-deck{background:#3FD07A;box-shadow:0 0 0 1.5px #fff}
+.kp-legend .kp-lg-pdb{width:auto;height:15px;padding:0 5px 0 3px;gap:3px;border-radius:8px;background:rgba(20,14,40,.7);color:#fff;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:7.5px;letter-spacing:.3px;text-transform:uppercase}
+.kp-lg-pdb b{width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,var(--c1),var(--c2))}
 .kp-deck-ok{background:#3FD07A;color:#fff}.kp-deck-play{background:#FFC531;color:#3A2600}.kp-deck-no{background:#8A8499;color:#fff}
 .kp-deck-no svg{stroke-width:3}
 .kp-coll{width:230px;height:140px;flex:none;border:4px solid #fff;border-radius:24px;box-shadow:0 8px 18px rgba(60,40,120,.16);padding:14px 16px;

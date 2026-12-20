@@ -351,5 +351,7 @@ const EN: Record<string, string> = {
   "Émulateur Xbox": "Xbox emulator",
   "Émulateur Nintendo": "Nintendo emulator",
   "Réglages Steam": "Steam settings",
+  "Vérifié Steam Deck": "Steam Deck Verified",
+  "Boutique d'origine": "Original store",
   // FIN
 };

@@ -1,5 +1,6 @@
 import { callable } from "@decky/api";
-import { Focusable } from "@decky/ui";
+import { Focusable, footerClasses } from "@decky/ui";
+import { createPortal } from "react-dom";
 import { FC, FocusEvent, memo, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import * as L from "../library";
 import { playFor, stopMusic } from "../music";
@@ -268,6 +269,31 @@ const CoverMarks: FC<{ g: L.Game }> = ({ g }) => {
   </>);
 };
 
+// Légende des icônes des jaquettes, discrète, au centre de la barre du bas de Steam (accueil seulement).
+// La barre de Steam passe au-dessus des pages : la légende est donc placée dedans.
+const CoverLegend: FC = () => {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [host, setHost] = useState<Element | null>(null);
+  useEffect(() => {
+    const doc = ref.current?.ownerDocument;
+    const cls = (footerClasses as Record<string, string> | undefined)?.BasicFooter;
+    if (!doc || !cls) return;
+    const find = () => setHost(doc.querySelector(`.${cls}`));
+    find();
+    const id = setTimeout(find, 600); // la barre peut arriver après la page
+    return () => clearTimeout(id);
+  }, []);
+  return <span ref={ref} hidden>{host && createPortal(<LegendItems />, host)}</span>;
+};
+const LegendItems: FC = () => (
+  <div className="kp-legend" aria-hidden="true">
+    <span><i className="kp-lg-pdb kp-pdb-platinum"><b />{TIERS.platinum}</i>ProtonDB</span>
+    <span><i className="kp-lg-w"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10" stroke="#1E9E55" /></svg></i>{t("Installé")}</span>
+    <span><i className="kp-lg-deck"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#fff" /></svg></i>{t("Vérifié Steam Deck")}</span>
+    <span><i className="kp-lg-w"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" stroke="#1B2838" /><circle cx="15" cy="10" r="2.2" fill="#1B2838" stroke="none" /></svg></i>{t("Boutique d'origine")}</span>
+  </div>
+);
+
 // Jaquette verticale ; si l'image manque, on garde le dégradé avec le nom du jeu.
 const CoverInner: FC<{ g: L.Game; onFocus?: () => void; autoFocus?: boolean }> = ({ g, onFocus, autoFocus }) => {
   const [broken, setBroken] = useState(false);
@@ -438,6 +464,7 @@ export const HomePage: FC = () => {
       <Focusable className="kp-row kp-home-colls" flow-children="row" noFocusRing>
         {colls.map((c, i) => <CollTile key={c.id} c={c} i={i} />)}
       </Focusable>
+      {rest.length > 0 && <CoverLegend />}
     </Page>
   );
 };
