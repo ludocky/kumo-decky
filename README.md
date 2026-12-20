@@ -4,6 +4,21 @@
 
 > 🇬🇧 *Kumo is a Decky Loader plugin that restyles the Steam Deck / Big Picture UI (soft, colourful, rounded) and bundles several features — game artwork, per-game music, HowLongToBeat times, ProtonDB ratings — into one plugin. The UI follows Steam's language: French or English (other languages fall back to English; translations are welcome in `src/i18n.ts`). If a Steam update breaks a Kumo page, Kumo steps aside and shows Steam's original page.*
 
+## Aperçu
+
+<p align="center"><img src="docs/screenshots/game-dark.png" alt="Fiche d'un jeu, thème Sombre : bannière, ProtonDB, temps de jeu, succès et durée de vie HowLongToBeat" width="860"></p>
+
+| | |
+|:---:|:---:|
+| <img src="docs/screenshots/library-dark.png" alt="Bibliothèque avec le logo de la boutique et la note ProtonDB sur chaque jaquette" width="420"> | <img src="docs/screenshots/game-light.png" alt="Fiche d'un jeu, thème Clair" width="420"> |
+| Bibliothèque : boutique d'origine et note ProtonDB sur chaque jaquette | Fiche d'un jeu en thème Clair |
+| <img src="docs/screenshots/collections-light.png" alt="Collections sur un seul écran" width="420"> | <img src="docs/screenshots/artwork-dark.png" alt="Choix des illustrations depuis SteamGridDB" width="420"> |
+| Collections sur un seul écran | Illustrations depuis SteamGridDB, sans autre plugin |
+| <img src="docs/screenshots/music-light.png" alt="Musique d'un jeu : fichier, recherche YouTube, volume" width="420"> | <img src="docs/screenshots/panel-dark.png" alt="Panneau Kumo : réglages rapides" width="300"> <img src="docs/screenshots/quickaccess-dark.png" alt="Volet de droite habillé" width="150"> |
+| Musique de chaque jeu | Panneau Kumo et volet de droite |
+
+*Captures en 1280×800, la résolution de l'écran du Steam Deck.*
+
 ## Ce que fait Kumo
 
 ### Le bouton Steam : un panneau Kumo

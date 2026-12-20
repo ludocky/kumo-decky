@@ -119,7 +119,8 @@ export function stopLaunchWatch() { safe(() => launchSub?.unregister?.(), undefi
 export function lastPlayedText(g: Game): string {
   if (!g.lastPlayed) return t("Jamais lancé");
   const s = Date.now() / 1000 - g.lastPlayed;
-  if (s < 3600) return t("Il y a quelques minutes");
+  if (s < 60) return t("À l'instant");
+  if (s < 3600) return t("Il y a {n} min", { n: Math.round(s / 60) });
   if (s < 86400) return t("Il y a {n} h", { n: Math.round(s / 3600) });
   const d = Math.round(s / 86400);
   return d === 1 ? t("Hier") : t("Il y a {n} jours", { n: d });
