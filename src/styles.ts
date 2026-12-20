@@ -263,6 +263,8 @@ export const PAGE_CSS = `${FONT_CSS}
 .kp-banner-title{position:absolute;left:28px;bottom:18px;margin:0;padding:8px 24px;border:3px solid #fff;border-radius:999px;background:linear-gradient(90deg,#4F7BFF,#8A5CFF);color:#fff;
   font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:30px;line-height:36px;box-shadow:0 6px 16px rgba(90,80,255,.32);max-width:80%}
 .kp-actions{display:flex;flex-wrap:wrap;gap:12px;padding:8px;margin:-8px}
+/* Écran du Deck (1280 px) : boutons un peu plus serrés pour garder une seule rangée, quelle que soit la langue. */
+@media (max-width:1400px){.kp-gp .kp-actions{gap:8px}.kp-gp .kp-actions .kp-tab.kp-big{padding-left:16px;padding-right:16px;font-size:17px}}
 .kp-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
 .kp-stat{min-height:110px;border:4px solid #fff;border-radius:24px;box-shadow:0 8px 18px rgba(60,40,120,.16);padding:14px 18px;display:flex;flex-direction:column;gap:6px;
   background-image:radial-gradient(rgba(255,255,255,.28) 1.5px,transparent 1.7px);background-size:14px 14px;color:var(--ink)}
