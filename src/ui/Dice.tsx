@@ -123,8 +123,15 @@ const DiceModal: FC<{ closeModal?: () => void; onClose: () => void }> = ({ close
     setPick(null);
     if (!games.length) { setState("none"); return; }
     setState("spin");
-    const rnd = () => games[Math.floor(Math.random() * games.length)];
-    let strip = [rnd(), rnd(), rnd(), rnd(), rnd()];
+    // Jaquette de remplissage : différente de celles déjà visibles et du jeu gagnant (pas de doublon à l'écran).
+    let avoid = -1;
+    let strip: L.Game[] = [];
+    const rnd = (): L.Game => {
+      const taken = new Set(strip.slice(-4).map((x) => x.appid)).add(avoid);
+      for (let k = 0; k < 12; k++) { const x = games[Math.floor(Math.random() * games.length)]; if (!taken.has(x.appid)) return x; }
+      return games.find((x) => !taken.has(x.appid)) ?? games[0];
+    };
+    for (let k = 0; k < 5; k++) strip.push(rnd());
     setReel(strip);
     const box: { r?: Pick | null } = {};
     draw(ff, games, seen.current).then((r) => { box.r = r.pick; setTried(r.tried); }, () => { box.r = null; });
@@ -139,6 +146,9 @@ const DiceModal: FC<{ closeModal?: () => void; onClose: () => void }> = ({ close
     if (!box.r) { setState("none"); return; }
     // … puis cinq crans de plus en plus lents : le jeu tiré entre au 3e et s'arrête au centre.
     const won = box.r;
+    avoid = won.g.appid;
+    // Le gagnant ne doit pas déjà être visible quand il entre par la droite.
+    strip = strip.map((x) => (x.appid === avoid ? rnd() : x));
     for (const [k, ms] of [100, 150, 210, 280, 360].entries()) {
       await sleep(ms);
       if (id !== run.current) return;
