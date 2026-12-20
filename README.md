@@ -6,16 +6,18 @@
 
 ## Aperçu
 
-<p align="center"><img src="docs/screenshots/game-dark.png" alt="Fiche d'un jeu, thème Sombre : bannière, ProtonDB, temps de jeu, succès et durée de vie HowLongToBeat" width="860"></p>
+<p align="center"><img src="docs/screenshots/home-dark.png" alt="Accueil Kumo, thème Sombre : jeu à reprendre, jeux récents avec leur note ProtonDB, collections" width="860"></p>
 
 | | |
 |:---:|:---:|
-| <img src="docs/screenshots/library-dark.png" alt="Bibliothèque avec le logo de la boutique et la note ProtonDB sur chaque jaquette" width="420"> | <img src="docs/screenshots/game-light.png" alt="Fiche d'un jeu, thème Clair" width="420"> |
-| Bibliothèque : boutique d'origine et note ProtonDB sur chaque jaquette | Fiche d'un jeu en thème Clair |
-| <img src="docs/screenshots/collections-light.png" alt="Collections sur un seul écran" width="420"> | <img src="docs/screenshots/artwork-dark.png" alt="Choix des illustrations depuis SteamGridDB" width="420"> |
-| Collections sur un seul écran | Illustrations depuis SteamGridDB, sans autre plugin |
-| <img src="docs/screenshots/music-light.png" alt="Musique d'un jeu : fichier, recherche YouTube, volume" width="420"> | <img src="docs/screenshots/panel-dark.png" alt="Panneau Kumo : réglages rapides" width="300"> <img src="docs/screenshots/quickaccess-dark.png" alt="Volet de droite habillé" width="150"> |
-| Musique de chaque jeu | Panneau Kumo et volet de droite |
+| <img src="docs/screenshots/game-dark.png" alt="Fiche d'un jeu, thème Sombre" width="420"> | <img src="docs/screenshots/game-light.png" alt="Fiche d'un jeu, thème Clair" width="420"> |
+| Fiche d'un jeu : ProtonDB, succès et durée de vie HowLongToBeat | La même en thème Clair |
+| <img src="docs/screenshots/library-dark.png" alt="Bibliothèque avec le logo de la boutique et la note ProtonDB sur chaque jaquette" width="420"> | <img src="docs/screenshots/collections-light.png" alt="Collections sur un seul écran" width="420"> |
+| Bibliothèque : boutique d'origine et note ProtonDB sur chaque jaquette | Collections sur un seul écran |
+| <img src="docs/screenshots/artwork-dark.png" alt="Choix des illustrations depuis SteamGridDB" width="420"> | <img src="docs/screenshots/music-light.png" alt="Musique d'un jeu : fichier, recherche YouTube, volume" width="420"> |
+| Illustrations depuis SteamGridDB, sans autre plugin | Musique de chaque jeu |
+| <img src="docs/screenshots/panel-dark.png" alt="Panneau Kumo : réglages rapides" width="340"> | <img src="docs/screenshots/quickaccess-dark.png" alt="Volet de droite habillé" width="190"> |
+| Panneau Kumo (bouton Steam) | Volet de droite (···) habillé |
 
 *Captures en 1280×800, la résolution de l'écran du Steam Deck.*
 
