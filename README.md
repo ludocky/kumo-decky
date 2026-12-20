@@ -68,7 +68,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 - Si une mise à jour de Steam casse quelque chose, **Kumo s'efface : Steam reprend la main** et affiche sa page d'origine, au lieu d'un écran d'erreur.
 - Chaque partie (menu, pages, volet de droite) peut être **coupée séparément** dans le menu Decky.
 - Kumo suit la **langue de Steam** : français, ou anglais pour les autres langues.
-- Aucune statistique envoyée : Kumo ne contacte que les services que tu utilises (SteamGridDB, HowLongToBeat, ProtonDB, YouTube, RetroAchievements, recherche du magasin Steam), et GitHub pour savoir s'il existe une nouvelle version.
+- Aucune statistique envoyée : Kumo ne contacte que les services que tu utilises (SteamGridDB, HowLongToBeat, ProtonDB, YouTube, RetroAchievements, Wikipédia, recherche du magasin Steam), et GitHub pour savoir s'il existe une nouvelle version.
 
 ## Installation
 

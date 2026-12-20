@@ -8,7 +8,7 @@ import { FC, useEffect, useRef, useState } from "react";
 import { dec, t } from "../i18n";
 import * as L from "../library";
 import { cachedTier, loadTier, TIERS, Tier } from "../protondb";
-import { storeOf, StoreId } from "../stores";
+import { EMU_STORES as EMU, storeOf, StoreId } from "../stores";
 import { Glyph } from "./glyphs";
 import * as I from "./icons";
 import { openGame, Press } from "./Pages";
@@ -37,9 +37,6 @@ const hours = async (g: L.Game): Promise<number | null> => {
 };
 const deckOf = (g: L.Game) => (g.raw?.app_type === SHORTCUT_TYPE ? 0 : (Number(g.raw?.steam_hw_compat_category_packed) || 0) & 3);
 const GOOD: Tier[] = ["platinum", "gold"];
-// Jeux émulés : jamais de note ProtonDB, donc écartés d'office quand ce filtre est actif.
-const EMU = new Set<StoreId>(["emu", "retroarch", "dolphin", "cemu", "switchemu", "pcsx2", "rpcs3", "shadps4", "ppsspp", "vita3k", "psx",
-  "citra", "melonds", "flycast", "xemu", "nintendoemu", "arcade", "dos"]);
 
 // Applications ajoutées comme raccourcis (émulateurs, lanceurs, streaming…) : jamais tirées au sort.
 // Nom entier comparé, pour ne pas écarter de vrais jeux (« Blazing Chrome », « Moonlighter »…).

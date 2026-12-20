@@ -145,6 +145,10 @@ function classify(appid: number): Source {
 }
 
 // Boutique du jeu (overview Steam) ; null si inconnue (jeu local, application…).
+// Boutiques « émulateur » : le jeu est une ROM (pas de note ProtonDB, pas de fiche Steam).
+export const EMU_STORES = new Set<StoreId>(["emu", "retroarch", "dolphin", "cemu", "switchemu", "pcsx2", "rpcs3", "shadps4", "ppsspp", "vita3k", "psx",
+  "citra", "melonds", "flycast", "xemu", "nintendoemu", "arcade", "dos"]);
+
 export function storeOf(o: any): StoreId | null {
   if (!o) return null;
   if (o.app_type !== SHORTCUT_TYPE) return "steam";

@@ -409,5 +409,7 @@ const EN: Record<string, string> = {
   "Aucun succès débloqué pour l'instant.": "No achievement unlocked yet.",
   "À portée de main": "Within reach",
   "Tout est débloqué. Bravo !": "Everything unlocked. Well done!",
+  "Lire": "Read",
+  "Lire sur Wikipédia": "Read on Wikipedia",
   // FIN
 };

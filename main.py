@@ -460,6 +460,54 @@ def _steam_id_by_name(name):
     return None
 
 
+def _clean_text(s, limit=600):
+    import html as _h
+    import re
+    s = _h.unescape(re.sub(r"<[^>]+>", " ", s or ""))
+    return re.sub(r"\s+", " ", s).strip()[:limit]
+
+
+def _game_title(name):
+    """Nom comparable : sans (région), [version], ni marques."""
+    import re
+    return _plain(re.sub(r"[\(\[][^\)\]]*[\)\]]", " ", name or ""))
+
+
+def _game_about(name, lang, emulated):
+    # 1. Jeu PC : la même fiche sur Steam (nom exact).
+    if not emulated:
+        sid = _steam_id_by_name(name)
+        if sid:
+            url = f"https://store.steampowered.com/api/appdetails?appids={sid}&l={lang}&filters=basic,metacritic"
+            data, _ = _http(url, None, 4 * 1024 * 1024)
+            d = (json.loads(data).get(sid) or {}).get("data") or {}
+            text = _clean_text(d.get("short_description"))
+            if text:
+                return {"src": "steam", "sid": int(sid), "text": text, "meta": int((d.get("metacritic") or {}).get("score") or 0)}
+    # 2. Wikipédia, dans la langue de Steam (anglais si l'article manque en français).
+    want = _game_title(name)
+    if not want:
+        return {"src": ""}
+    for wl in (["fr", "en"] if lang == "french" else ["en"]):
+        hint = " jeu vidéo" if wl == "fr" else " video game"
+        q = urllib.parse.urlencode({"action": "query", "list": "search", "srsearch": name + hint, "srlimit": 6, "format": "json"})
+        data, _ = _http(f"https://{wl}.wikipedia.org/w/api.php?{q}", None, 512 * 1024)
+        hits = (json.loads(data).get("query") or {}).get("search") or []
+        title = next((h["title"] for h in hits if _game_title(h.get("title", "")) == want), None)
+        if not title:
+            continue
+        q = urllib.parse.urlencode({"action": "query", "prop": "extracts", "exintro": 1, "explaintext": 1, "exsentences": 3,
+                                    "titles": title, "redirects": 1, "format": "json"})
+        data, _ = _http(f"https://{wl}.wikipedia.org/w/api.php?{q}", None, 512 * 1024)
+        page = next(iter(((json.loads(data).get("query") or {}).get("pages") or {}).values()), {})
+        text = _clean_text(page.get("extract"), 420)
+        # Un article qui ne parle pas d'un jeu vidéo (homonyme) est écarté.
+        if text and ("jeu vidéo" in text.lower() or "video game" in text.lower()):
+            return {"src": "wiki", "text": text, "title": page.get("title", title), "lang": wl,
+                    "url": f"https://{wl}.wikipedia.org/wiki/" + urllib.parse.quote(page.get("title", title).replace(" ", "_"))}
+    return {"src": ""}
+
+
 def _hltb_cache_path():
     return os.path.join(os.path.dirname(_settings_path()), "hltb.json")
 
@@ -1090,6 +1138,26 @@ class Plugin:
         text = html.unescape(re.sub(r"<[^>]+>", " ", d.get("short_description") or ""))
         text = re.sub(r"\s+", " ", text).strip()
         out = {"at": time.time(), "text": text[:600]}
+        _json_store("about.json", key, out, 1500)
+        return out
+
+    # « À propos » d'un jeu hors Steam. Un jeu PC (Epic, GOG…) est d'abord retrouvé dans le magasin
+    # Steam par son nom exact : description et Metacritic de la boutique. Sinon (jeu émulé, ou absent
+    # de Steam) : résumé Wikipédia, seulement si le titre de l'article correspond au nom du jeu.
+    # Gardé 7 jours (1 jour si rien n'est trouvé).
+    async def game_about(self, appid: int = 0, name: str = "", lang: str = "english", emulated: bool = False):
+        import time
+        lang = "french" if str(lang).startswith("fr") else "english"
+        key = f"sc:{int(appid)}:{lang}"
+        c = _json_file("about.json").get(key)
+        if c and time.time() - c.get("at", 0) < (7 if c.get("src") else 1) * 24 * 3600:
+            return c
+        try:
+            out = await _bg(_game_about, str(name), lang, bool(emulated))
+        except Exception as e:
+            decky.logger.warning(f"À propos « {name} » : {e}")
+            return c or {"error": "net"}
+        out["at"] = time.time()
         _json_store("about.json", key, out, 1500)
         return out
 

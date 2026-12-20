@@ -6,7 +6,7 @@ import * as L from "../library";
 import { playFor, stopMusic } from "../music";
 import * as S from "../steam";
 import { cachedTier, loadTier, TIERS } from "../protondb";
-import { STORES, installedOverride, onSourcesChange, storeOf } from "../stores";
+import { EMU_STORES, STORES, installedOverride, onSourcesChange, storeOf } from "../stores";
 import * as I from "./icons";
 import { dec, isFr, locale, pct as pctText, t, tn } from "../i18n";
 import { useOnce } from "./controls";
@@ -781,31 +781,64 @@ const REVIEW_WORDS: Record<number, string> = {
 };
 const reviewColor = (score: number) => (score >= 6 ? "kp-green" : score === 5 ? "kp-yellow" : "kp-red");
 const metaColor = (n: number) => (n >= 75 ? "kp-green" : n >= 50 ? "kp-yellow" : "kp-red");
+// « À propos » d'un jeu hors Steam : sa fiche Steam retrouvée par son nom, ou le résumé Wikipédia.
+interface GameAbout { src?: "steam" | "wiki" | ""; sid?: number; text?: string; meta?: number; url?: string; title?: string; error?: string }
+const gameAbout = callable<[appid: number, name: string, lang: string, emulated: boolean], GameAbout>("game_about");
+function useGameAbout(g: L.Game | null): GameAbout | null {
+  const [r, setR] = useState<GameAbout | null>(null);
+  useEffect(() => {
+    setR(null);
+    if (!g || g.raw?.app_type !== SHORTCUT_TYPE) return;
+    let on = true;
+    const emu = EMU_STORES.has(storeOf(g.raw) as any);
+    gameAbout(g.appid, g.name, isFr ? "french" : "english", emu).then((x) => on && setR(x)).catch(() => on && setR({ error: "net" }));
+    return () => { on = false; };
+  }, [g?.appid]);
+  return r;
+}
+// Tuile « À propos » (Wikipédia) dans la rangée des tuiles : elle prend la place laissée libre.
+const WikiTile: FC<{ a: GameAbout; span: number }> = ({ a, span }) => (
+  <div className="kp-stat kp-violet kp-light kp-wiki" style={{ gridColumn: `span ${span}` }}>
+    <span className="kp-stat-ic"><I.IcBook size={24} /></span>
+    <span className="kp-wiki-txt">
+      <span className="kp-stat-label">{t("À propos")}<i>Wikipédia</i></span>
+      <span className="kp-wiki-text">{a.text}</span>
+    </span>
+    <Focusable className="kp-wiki-btn-row" noFocusRing>
+      <Press className="kp-wiki-btn" label={t("Lire sur Wikipédia")} onPress={() => a.url && S.openExternal(a.url)}>{t("Lire")}<I.IcChevron size={16} /></Press>
+    </Focusable>
+  </div>
+);
+
 export const aboutData = (g: L.Game) => {
   const o = g.raw ?? {};
   const score = Number(o.review_score_without_bombs || o.review_score_with_bombs) || 0;
   const pct = Number(o.review_percentage_without_bombs || o.review_percentage_with_bombs) || 0;
   return { steam: o.app_type !== SHORTCUT_TYPE, score, pct, meta: Number(o.metacritic_score) || 0 };
 };
-const About: FC<{ g: L.Game }> = ({ g }) => {
+const About: FC<{ g: L.Game; sc?: GameAbout | null }> = ({ g, sc }) => {
   const [text, setText] = useState<string | null>(null);
   const cur = useRef(g.appid); cur.current = g.appid;
-  const a = aboutData(g);
+  const a0 = aboutData(g);
+  // Jeu hors Steam retrouvé sur Steam : même carte, avec la description et le Metacritic de la boutique.
+  const fromStore = !a0.steam && sc?.src === "steam";
+  const a = fromStore ? { steam: true, score: 0, pct: 0, meta: sc?.meta ?? 0 } : a0;
   useEffect(() => {
     setText(null);
-    if (!a.steam) return;
+    if (!a0.steam) return;
     const id = g.appid;
     steamAbout(id, isFr ? "french" : "english").then((r) => cur.current === id && setText(r?.text ?? "")).catch(() => cur.current === id && setText(""));
   }, [g.appid]);
   if (!a.steam) return null;
+  const shown = fromStore ? sc?.text ?? "" : text;
   return (
     <div className="kp-card kp-hltb kp-about">
       <div className="kp-hltb-head">
         <span className="kp-hltb-title"><I.IcInfo size={22} />{t("À propos")}</span>
         <span className="kp-muted">{t("Boutique Steam")}</span>
-        <Focusable className="kp-hltb-other" noFocusRing><Press className="kp-tab" onPress={() => S.openStorePage(g.appid)}>{t("Voir sur la boutique")}</Press></Focusable>
+        <Focusable className="kp-hltb-other" noFocusRing><Press className="kp-tab" onPress={() => S.openStorePage(fromStore ? sc!.sid! : g.appid)}>{t("Voir sur la boutique")}</Press></Focusable>
       </div>
-      <p className="kp-about-text">{text === null ? t("Chargement…") : text || t("Pas de description sur la boutique.")}</p>
+      <p className="kp-about-text">{shown === null ? t("Chargement…") : shown || t("Pas de description sur la boutique.")}</p>
       {(a.score > 0 || a.meta > 0) && (
         <div className="kp-about-stats">
           {a.score > 0 && (
@@ -905,12 +938,19 @@ export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
   const [logoBroken, setLogoBroken] = useState(false);
   useEffect(() => { setHeroBroken(false); setLogoBroken(false); }, [appid]);
   const g = appid ? L.gameById(appid) : null;
+  const sc = useGameAbout(g);
   if (!g || steamView) return <SteamView original={original} onBack={() => setSteamView(false)} />;
   const d = L.details(g.appid);
   const hero = L.heroImage(g);
   const logo = L.logoImage(g);
   const ach = d?.achievements;
   const achPct = ach && ach.nTotal > 0 ? ach.nAchieved / ach.nTotal : 0;
+  const hasAch = !!ach && ach.nTotal > 0;
+  const hasDisk = Number(d?.lDiskUsageBytes) > 0 || !g.installed;
+  // Tuile Wikipédia : elle occupe les colonnes laissées libres (grille de 4, comme un jeu Steam).
+  const wiki = sc?.src === "wiki" && !!sc.text;
+  const wikiSpan = Math.max(1, 4 - 2 - (hasAch ? 1 : 0) - (hasDisk ? 1 : 0));
+  const storeAbout = sc?.src === "steam";
 
   return (
     <Page underHeader fixed className="kp-gp">
@@ -946,7 +986,7 @@ export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
         <Press className="kp-tab kp-big kp-soft" onPress={() => setSteamView(true)}>{t("Vue Steam")}</Press>
       </Focusable>
 
-      <div className="kp-stats">
+      <div className={wiki ? "kp-stats kp-stats-4" : "kp-stats"}>
         <div className="kp-stat kp-yellow">
           <span className="kp-stat-ic"><I.IcClock size={24} /></span>
           <span className="kp-stat-txt"><span className="kp-stat-label">{t("Temps de jeu")}</span>
@@ -958,7 +998,7 @@ export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
             <span className="kp-stat-num">{L.lastPlayedText(g)}</span></span>
         </div>
         {/* Les tuiles sans donnée (raccourcis hors Steam…) ne s'affichent pas. */}
-        {ach && ach.nTotal > 0 && (
+        {hasAch && (
           <div className="kp-stat kp-violet kp-light">
             <span className="kp-stat-ic"><I.IcTrophy size={24} /></span>
             <span className="kp-stat-txt"><span className="kp-stat-label">{t("Succès")}</span>
@@ -966,19 +1006,20 @@ export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
               <span className="kp-stat-bar"><span style={{ width: `${achPct * 100}%` }} /></span></span>
           </div>
         )}
-        {(Number(d?.lDiskUsageBytes) > 0 || !g.installed) && (
+        {hasDisk && (
           <div className="kp-stat kp-green">
             <span className="kp-stat-ic"><I.IcDisk size={24} /></span>
             <span className="kp-stat-txt"><span className="kp-stat-label">{t("Sur le disque")}</span>
               <span className="kp-stat-num">{Number(d?.lDiskUsageBytes) > 0 ? L.sizeText(Number(d.lDiskUsageBytes)) : t("Non installé")}</span></span>
           </div>
         )}
+        {wiki && <WikiTile a={sc!} span={wikiSpan} />}
       </div>
 
-      <div className={`kp-gp-bottom ${aboutData(g).steam || raOn ? "kp-two" : ""}`}>
-        <About g={g} />
+      <div className={`kp-gp-bottom ${aboutData(g).steam || raOn || storeAbout ? "kp-two" : ""}`}>
+        <About g={g} sc={sc} />
         <RetroCard g={g} onShow={setRaOn} />
-        <HowLong g={g} compact={aboutData(g).steam || raOn} />
+        <HowLong g={g} compact={aboutData(g).steam || raOn || storeAbout} />
       </div>
     </Page>
   );

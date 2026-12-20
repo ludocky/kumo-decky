@@ -828,6 +828,16 @@ html[data-kumo-theme=dark] .kp-hltb-stat{border-color:#2D2650}
 .kp-stat-ic{width:46px;height:46px;flex:none;border-radius:50%;background:rgba(255,255,255,.5);display:flex;align-items:center;justify-content:center;color:#2A1F3D}
 .kp-stat-txt{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
 .kp-gp .kp-stat-label{font-size:13px}
+/* Tuile « À propos » (Wikipédia) : grille de 4 comme un jeu Steam, même hauteur et même cadre que les autres tuiles. */
+.kp-gp .kp-stats.kp-stats-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.kp-gp .kp-wiki{min-width:0}
+.kp-wiki-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.kp-wiki .kp-stat-label{display:flex;align-items:center;gap:7px}
+.kp-wiki .kp-stat-label i{font-style:normal;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:11px;line-height:15px;padding:0 7px;border-radius:999px;background:rgba(255,255,255,.55)}
+.kp-wiki-text{font-weight:700;font-size:12.5px;line-height:16px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.kp-wiki-btn-row{flex:none;display:flex}
+.kp-wiki-btn{display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 10px 0 14px;border-radius:999px;background:rgba(255,255,255,.85);color:#4B2FD6;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:14px;box-sizing:border-box;transition:background .12s,color .12s}
+.kp-wiki-btn.gpfocus,.kp-wiki-btn:hover{background:#4B2FD6;color:#fff}
 .kp-gp .kp-stat-num{font-size:24px;line-height:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kp-gp .kp-stat-bar{display:block;height:8px;margin-top:3px}
 .kp-gp .kp-stat-bar>span{display:block;height:100%;background:#2A1F3D;border-radius:999px}
