@@ -24,6 +24,7 @@ const KINDS: { k: Kind; label: string; type: number }[] = [
 ];
 // Phrases entières par emplacement (accords et traduction plus simples).
 const APPLYING: Record<Kind, string> = { capsule: t("Pose de la jaquette…"), hero: t("Pose du fond…"), logo: t("Pose du logo…"), header: t("Pose de la bannière…") };
+const TOAST_MS = 3500; // durée d'affichage d'une notification (l'animation CSS dure autant)
 const DONE: Record<Kind, string> = { capsule: t("C'est fait : la jaquette est changée."), hero: t("C'est fait : le fond est changé."), logo: t("C'est fait : le logo est changé."), header: t("C'est fait : la bannière est changée.") };
 const RESET: Record<Kind, string> = { capsule: t("Jaquette d'origine remise."), hero: t("Fond d'origine remis."), logo: t("Logo d'origine remis."), header: t("Bannière d'origine remise.") };
 
@@ -83,11 +84,18 @@ export const ArtworkPage: FC = () => {
   const [assets, setAssets] = useState<Asset[] | null>(null);
   const [page, setPage] = useState(0);
   const [more, setMore] = useState(false);
-  const [status, setStatus] = useState<{ t: string; ok?: boolean } | null>(null);
+  const [status, setStatus] = useState<{ t: string; ok?: boolean; wait?: boolean } | null>(null);
   const [applied, setApplied] = useState<Record<string, number>>({});
   const type = KINDS.find((x) => x.k === kind)!.type;
 
   useEffect(() => { hasKey().then(setKeyState).catch(() => setKeyState(false)); }, []);
+  // Message en notification : il s'efface tout seul (sauf « en cours… ») et quand on change d'onglet.
+  useEffect(() => {
+    if (!status || status.wait) return;
+    const id = setTimeout(() => setStatus(null), TOAST_MS);
+    return () => clearTimeout(id);
+  }, [status]);
+  useEffect(() => setStatus((s) => (s?.wait ? s : null)), [kind]);
   // Jeu correspondant sur SteamGridDB : par numéro Steam, sinon par nom.
   useEffect(() => {
     if (!g || !key) return;
@@ -118,7 +126,7 @@ export const ArtworkPage: FC = () => {
     getAssets(game.id, kind, p).then((r) => { setAssets((a) => [...(a ?? []), ...(r?.items ?? [])]); setPage(p); setMore((r?.items?.length ?? 0) >= 50); });
   };
   const choose = async (src: string, id?: number) => {
-    setStatus({ t: APPLYING[kind] });
+    setStatus({ t: APPLYING[kind], wait: true });
     const ok = await apply(g.appid, type, src);
     setStatus(ok ? { t: DONE[kind], ok: true } : { t: t("Impossible de poser cette image.") });
     if (ok && id !== undefined) setApplied((a) => ({ ...a, [kind]: id }));
@@ -183,7 +191,7 @@ export const ArtworkPage: FC = () => {
       )}
       {key && !game && games.length === 0 && <div className="kp-empty">{t("Ce jeu n'est pas trouvé sur SteamGridDB. Essaie « Chercher un autre jeu ».")}</div>}
 
-      {status && <div className={`kp-sel kp-art-status ${status.ok ? "kp-art-ok" : ""}`}>{status.t}</div>}
+      {status && <div key={status.t} className={`kp-sel kp-art-status ${status.ok ? "kp-art-ok" : ""} ${status.wait ? "" : "kp-art-toast"}`} role="status">{status.t}</div>}
     </Page>
   );
 };

@@ -536,7 +536,11 @@ html[data-kumo-theme=dark] [data-kumo-hdr=search]:is([data-kumo-open],:focus-wit
   display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;box-shadow:0 3px 8px rgba(20,10,60,.3)}
 .kp-art-by{font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px}
 .kp-art-more{grid-column:1/-1;justify-self:center}
-.kp-art-status{justify-content:center;padding:0 22px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:17px;margin-top:auto}
+.kp-page .kp-art-status{position:fixed;left:50%;bottom:96px;z-index:20;transform:translateX(-50%);width:max-content;max-width:min(720px,80vw);min-height:0;justify-content:center;padding:14px 26px;border-radius:999px;
+  font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:17px;text-align:center;box-shadow:0 12px 28px rgba(60,40,120,.22);animation:kp-toast-in .25s ease-out both;pointer-events:none}
+.kp-page .kp-art-toast{animation:kp-toast 3.5s ease-out both}
+@keyframes kp-toast-in{from{opacity:0;transform:translate(-50%,12px)}}
+@keyframes kp-toast{0%{opacity:0;transform:translate(-50%,12px)}7%,88%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,8px)}}
 .kp-art-ok{color:#1E7A45}
 html[data-kumo-theme=dark] .kp-art-img{border-color:#2D2650;background:#231D3D}
 html[data-kumo-theme=dark] .kp-art-field input{background:#231D3D!important;border-color:#3A3160!important}
