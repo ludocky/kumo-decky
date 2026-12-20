@@ -98,6 +98,12 @@ bash tools/package.sh   # fabrique out/Kumo.zip
 
 Le dossier `tools/` contient aussi de petits scripts de développement qui pilotent le client Steam par son débogueur (CEF, port 8080) : installation, captures, touches.
 
+## Inspiration
+
+Le style visuel de Kumo s'inspire du launcher **iiSU**. Kumo est un projet indépendant, sans lien avec iiSU : son code, ses icônes et ses visuels sont faits pour Kumo (police Fredoka sous licence libre, logos de boutiques de Simple Icons ; voir [THIRD_PARTY.md](THIRD_PARTY.md)).
+
+> 🇬🇧 *Kumo's visual style is inspired by the iiSU launcher. Kumo is an independent project with its own code and artwork, not affiliated with iiSU.*
+
 ## Licence
 
 BSD 3-Clause (voir `LICENSE`). Éléments tiers : voir `THIRD_PARTY.md`.
