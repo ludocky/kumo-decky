@@ -15,18 +15,22 @@
 
 ## Aperçu
 
-<p align="center"><img src="docs/screenshots/home-dark.png" alt="Accueil Kumo, thème Sombre : jeu à reprendre, jeux récents avec leur note ProtonDB, collections" width="860"></p>
+<p align="center"><img src="docs/screenshots/home-dark.png" alt="Accueil Kumo, thème Sombre : jeu à reprendre, jeux récents avec leur note ProtonDB et leur compatibilité Deck, collections avec l'icône d'un de leurs jeux, tuile Au hasard" width="860"></p>
 
 | | |
 |:---:|:---:|
-| <img src="docs/screenshots/game-dark.png" alt="Fiche d'un jeu, thème Sombre" width="420"> | <img src="docs/screenshots/game-light.png" alt="Fiche d'un jeu, thème Clair" width="420"> |
-| Fiche d'un jeu : ProtonDB, succès, avis Steam et durée de vie HowLongToBeat | La même en thème Clair |
+| <img src="docs/screenshots/game-dark.png" alt="Fiche d'un jeu, thème Sombre, avec l'éventail de captures" width="420"> | <img src="docs/screenshots/game-light.png" alt="Fiche d'un jeu, thème Clair" width="420"> |
+| Fiche d'un jeu : captures, succès, avis Steam, durée de vie HowLongToBeat | La même en thème Clair |
+| <img src="docs/screenshots/succes-dark.png" alt="Chasseurs de succès : tes plus rares et ceux à portée de main" width="420"> | <img src="docs/screenshots/dice-dark.png" alt="Je joue à quoi ce soir ? : roulette et filtres" width="420"> |
+| Chasseurs de succès : tes plus rares, ceux à portée de main | « Je joue à quoi ce soir ? » : la roulette et ses filtres |
 | <img src="docs/screenshots/library-dark.png" alt="Bibliothèque avec le logo de la boutique et la note ProtonDB sur chaque jaquette" width="420"> | <img src="docs/screenshots/collections-light.png" alt="Collections sur un seul écran" width="420"> |
-| Bibliothèque : boutique d'origine et note ProtonDB sur chaque jaquette | Collections sur un seul écran |
+| Bibliothèque : boutique d'origine, note ProtonDB, pastille Deck | Collections sur un seul écran |
 | <img src="docs/screenshots/artwork-dark.png" alt="Choix des illustrations depuis SteamGridDB" width="420"> | <img src="docs/screenshots/music-light.png" alt="Musique d'un jeu : fichier, recherche YouTube, volume" width="420"> |
 | Illustrations depuis SteamGridDB, sans autre plugin | Musique de chaque jeu |
-| <img src="docs/screenshots/panel-dark.png" alt="Panneau Kumo : réglages rapides" width="340"> | <img src="docs/screenshots/quickaccess-dark.png" alt="Volet de droite habillé" width="190"> |
-| Panneau Kumo (bouton Steam) | Volet de droite (···) habillé |
+| <img src="docs/screenshots/power-dark.png" alt="Menu Marche/arrêt au style Kumo" width="420"> | <img src="docs/screenshots/panel-dark.png" alt="Panneau Kumo : réglages rapides" width="340"> |
+| Menus de Steam au style Kumo (ici Marche/arrêt) | Panneau Kumo (bouton Steam) |
+| <img src="docs/screenshots/quickaccess-dark.png" alt="Volet de droite habillé" width="190"> | |
+| Volet de droite (···) habillé | |
 
 *Captures en 1280×800, la résolution de l'écran du Steam Deck.*
 
