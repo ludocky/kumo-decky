@@ -2,9 +2,11 @@
 
 [![Dernière version](https://img.shields.io/github/v/release/ludocky/kumo-decky?label=version&color=6C4CF1)](https://github.com/ludocky/kumo-decky/releases/latest) [![Licence BSD-3](https://img.shields.io/badge/licence-BSD--3-8A5CFF)](LICENSE)
 
-**Kumo** est un plugin [Decky Loader](https://decky.xyz) gratuit et open source qui redessine l'interface de Steam sur Steam Deck (et SteamOS en Big Picture). L'objectif : des pages **plus claires**, **plus rapides à parcourir à la manette**, et qui montrent les infos utiles. Il regroupe aussi dans un seul plugin des fonctions qui demandaient jusqu'ici quatre plugins.
+### Ton Steam Deck. Plus clair, plus beau, et plus simple à piloter.
 
-> 🇬🇧 *Kumo is a free, open-source Decky Loader plugin that redesigns the Steam Deck / Big Picture interface: clearer pages, faster controller navigation (L1/R1 between Home, Library and Collections), and the info you need — store logo and ProtonDB rating on every cover, HowLongToBeat times on the game page, SteamGridDB artwork and per-game music, all in one plugin. The UI follows Steam's language: French or English (other languages fall back to English; translations are welcome in `src/i18n.ts`). If a Steam update breaks a Kumo page, Kumo steps aside and shows Steam's original page.*
+**Kumo** est un plugin [Decky Loader](https://decky.xyz) gratuit et open source qui redessine l'interface de Steam sur Steam Deck (et SteamOS en Big Picture) : des couleurs franches, des cartes arrondies, des textes bien lisibles, même de loin sur une TV. Tout se pilote à la manette, et chaque page montre les infos utiles. Un seul plugin, à la place de quatre.
+
+> 🇬🇧 ***Your Steam Deck. Cleaner, prettier, and easier to navigate.*** *Kumo is a free, open-source Decky Loader plugin that redesigns the Steam Deck / Big Picture interface: clearer pages, faster controller navigation (L1/R1 between Home, Library and Collections), and the info you need — store logo and ProtonDB rating on every cover, HowLongToBeat times on the game page, SteamGridDB artwork and per-game music, all in one plugin. The UI follows Steam's language: French or English (other languages fall back to English; translations are welcome in `src/i18n.ts`). If a Steam update breaks a Kumo page, Kumo steps aside and shows Steam's original page.*
 
 ## Aperçu
 
@@ -32,9 +34,9 @@
 - **Barres du haut et du bas** aux couleurs de Kumo : horloge, batterie, pseudo à côté de l'avatar, recherche.
 
 ### Navigation
-- **L1 / R1** pour passer de l'**Accueil** à la **Bibliothèque**, puis aux **Collections**.
+- **Tout se pilote à la manette.** **L1 / R1** pour passer de l'**Accueil** à la **Bibliothèque**, puis aux **Collections**.
 - L'accueil, les collections et la fiche d'un jeu **tiennent chacun sur un écran** : pas besoin de défiler pour trouver.
-- Dans la bibliothèque, le jeu sélectionné **s'agrandit**, son nom défile s'il est long, et une barre en haut l'affiche avec **Jouer** et **Détails**. Les grandes bibliothèques (1 500 jeux et plus) se chargent au fur et à mesure.
+- Dans la bibliothèque, le jeu sélectionné **s'agrandit**, son nom défile s'il est long, et une barre en haut l'affiche avec **Jouer** et **Détails** à portée de pouce. Les grandes bibliothèques (1 500 jeux et plus) se chargent au fur et à mesure.
 - Le **bouton Steam** ouvre le panneau Kumo ; **L1 / R1** y passent d'une rubrique à l'autre.
 
 ### Les pages
@@ -45,14 +47,14 @@
 - **Volet de droite** (···) : notifications, amis et discussions, réglages, performance… en cartes.
 
 ### Fonctions intégrées (sans autre plugin)
-- **Illustrations** (jaquette, fond, logo, bannière) depuis **SteamGridDB** (clé API gratuite et personnelle) ou un fichier du Deck. Les images sont gardées par Steam.
-- **Musique par jeu** : un fichier du Deck ou une **recherche YouTube** (écoute avant de télécharger), et **import des musiques ThemeDeck** sans place en plus sur le disque. Elle arrive en fondu sur la fiche et se coupe au lancement du jeu.
+- **Illustrations** : change la jaquette, le fond, le logo ou la bannière d'un jeu depuis **SteamGridDB** (clé API gratuite et personnelle) ou un fichier du Deck. Les images sont gardées par Steam.
+- **Musique par jeu** : un fichier du Deck ou une **recherche YouTube** (écoute avant de télécharger), et **import des musiques ThemeDeck** sans place en plus sur le disque. Elle arrive en fondu sur la fiche, et se coupe quand tu lances le jeu.
 - **Durée de vie** façon HowLongToBeat et **note ProtonDB**.
 
 Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonDB Badges*.
 
 ### Fiabilité
-- Si une mise à jour de Steam casse une page Kumo, **Kumo s'efface et Steam affiche sa page d'origine** au lieu d'un écran d'erreur.
+- Si une mise à jour de Steam casse quelque chose, **Kumo s'efface : Steam reprend la main** et affiche sa page d'origine, au lieu d'un écran d'erreur.
 - Chaque partie (menu, pages, volet de droite) peut être **coupée séparément** dans le menu Decky.
 - Kumo suit la **langue de Steam** : français, ou anglais pour les autres langues.
 - Aucune statistique envoyée : Kumo ne contacte que les services que tu utilises (SteamGridDB, HowLongToBeat, ProtonDB, YouTube, recherche du magasin Steam).
