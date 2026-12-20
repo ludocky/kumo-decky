@@ -15,6 +15,10 @@ let current: Theme = (() => {
 const NIGHT_KEY = "kumo:night";
 let night = (() => { try { return localStorage.getItem(NIGHT_KEY) === "1"; } catch { return false; } })();
 export const NIGHT_CSS = `html[data-kumo-night]::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:2147483647;background:rgb(255,222,190);mix-blend-mode:multiply}`;
+// Volets (panneau Kumo, volet de droite) : le voile épouse la forme du volet (coins arrondis), au lieu de
+// couvrir toute la fenêtre — sinon les coins vides et la colonne d'un pixel au bord se teintent de beige.
+export const nightOn = (root: string) => `html[data-kumo-night]::after{display:none}
+html[data-kumo-night] ${root}::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:2147483647;background:rgb(255,222,190);mix-blend-mode:multiply}`;
 
 const paint = (d: Document) => {
   try {

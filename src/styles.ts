@@ -1,6 +1,6 @@
 import { GLYPH_CSS } from "./ui/glyphs";
 import { FONT_CSS } from "./fonts.generated";
-import { NIGHT_CSS } from "./ui/theme";
+import { NIGHT_CSS, nightOn } from "./ui/theme";
 
 // Feuille de style du panneau, injectée dans la vue du menu Steam.
 // Toutes les classes commencent par « kumo- » pour ne jamais toucher au style de Steam.
@@ -178,7 +178,7 @@ html[data-kumo-theme=dark] .kumo-num[style*="rgb(75, 47, 214)"]{color:#B9A6FF!im
 html[data-kumo-theme=dark] .kumo-num[style*="rgb(15, 111, 143)"]{color:#6FD3F2!important}
 html[data-kumo-theme=dark] .kumo-num[style*="rgb(168, 74, 10)"]{color:#FFB37A!important}
 
-${NIGHT_CSS}
+${nightOn(".kumo-root")}
 ${GLYPH_CSS}
 `;
 

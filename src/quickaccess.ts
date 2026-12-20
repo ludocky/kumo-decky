@@ -6,7 +6,7 @@
 // défait proprement quand on coupe l'option.
 import { getGamepadNavigationTrees, quickAccessControlsClasses, quickAccessMenuClasses } from "@decky/ui";
 import { FONT_CSS } from "./fonts.generated";
-import { NIGHT_CSS, themeDoc, unthemeDoc } from "./ui/theme";
+import { NIGHT_CSS, nightOn, themeDoc, unthemeDoc } from "./ui/theme";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -77,8 +77,9 @@ ${VARS}
 .friendlist .FriendsListTab.Active svg,.friendlist .FriendsListTab.Active{color:var(--kq-head)!important;fill:var(--kq-head)!important}
 /* Thème Sombre : onglets inactifs de la liste d'amis encore lisibles. */
 html[data-kumo-theme=dark] .friendlist .FriendsListTab:not(.Active),html[data-kumo-theme=dark] .friendlist .FriendsListTab:not(.Active) svg{color:#7A70A6!important;fill:#7A70A6!important}
-/* Filtre chaud : limité au volet arrondi (sinon le coin vide en haut à gauche se colore). */
-html[data-kumo-night]::after{border-radius:28px 0 0 28px}
+/* Filtre chaud : posé sur le volet lui-même (voir nightOn). */
+[data-kumo-qam-root]{position:relative}
+${nightOn("[data-kumo-qam-root]")}
 [data-kumo-qam-row] [class*=SliderControl]{padding-right:6px;box-sizing:border-box}
 [data-kumo-qam-focus]{border-radius:14px;box-shadow:inset 0 0 0 2px var(--kq-ring)}
 /* Interrupteurs de Steam (rail + bouton rond) aux couleurs de Kumo : rail lavande, rempli de violet quand c'est activé. */
