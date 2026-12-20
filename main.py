@@ -325,6 +325,36 @@ def _json_store(name, key, value, cap):
     os.replace(p + ".tmp", p)
 
 
+_PDB_GATE = None
+
+
+def _pdb_gate():
+    # Trois recherches à la fois au plus : la bibliothèque demande les notes de toutes les jaquettes visibles.
+    global _PDB_GATE
+    if _PDB_GATE is None:
+        _PDB_GATE = asyncio.Semaphore(3)
+    return _PDB_GATE
+
+
+def _plain(s):
+    import unicodedata, re
+    s = unicodedata.normalize("NFKD", re.sub(r"[™®©]", "", s or "")).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", " ", s.lower()).strip()
+
+
+# Numéro Steam d'un jeu à partir de son nom (seulement si le nom correspond exactement).
+def _steam_id_by_name(name):
+    want = _plain(name)
+    if not want:
+        return None
+    url = "https://store.steampowered.com/api/storesearch/?" + urllib.parse.urlencode({"term": name, "cc": "FR", "l": "french"})
+    data, _ = _http(url, None, 512 * 1024)
+    for it in json.loads(data.decode("utf-8")).get("items") or []:
+        if _plain(it.get("name", "")) == want:
+            return str(int(it["id"]))
+    return None
+
+
 def _hltb_cache_path():
     return os.path.join(os.path.dirname(_settings_path()), "hltb.json")
 
@@ -746,16 +776,33 @@ class Plugin:
         return {"url": url}
 
     # --- ProtonDB ---
-    # Note de la communauté pour un jeu Steam (platinum, gold…) ; gardée 3 jours, 1 jour si inconnue.
-    async def protondb_get(self, appid: int = 0):
+    # Note de la communauté (platinum, gold…) ; gardée 3 jours, 1 jour si inconnue. Un jeu hors Steam
+    # (Epic, GOG…) est d'abord retrouvé dans le magasin Steam par son nom exact.
+    async def protondb_get(self, appid: int = 0, name: str = "", steam: bool = True):
         import time
         key = str(int(appid))
         cache = _json_file("protondb.json")
         c = cache.get(key)
         if c and time.time() - c.get("at", 0) < (3 if c.get("tier") else 1) * 24 * 3600:
             return c
+        async with _pdb_gate():
+            return await self._protondb_fetch(key, name, steam, c)
+
+    async def _protondb_fetch(self, key, name, steam, c):
+        import time
+        sid = key
+        if not steam:
+            try:
+                sid = await _bg(_steam_id_by_name, name)
+            except Exception as e:
+                decky.logger.warning(f"recherche Steam « {name} » : {e}")
+                return c or {"error": "net"}
+            if not sid:
+                out = {"tier": "", "total": 0, "at": time.time()}
+                _json_store("protondb.json", key, out, 3000)
+                return out
         try:
-            data, _ = await _bg(_http, f"https://www.protondb.com/api/v1/reports/summaries/{key}.json", None, 64 * 1024)
+            data, _ = await _bg(_http, f"https://www.protondb.com/api/v1/reports/summaries/{sid}.json", None, 64 * 1024)
             j = json.loads(data.decode("utf-8"))
             out = {"tier": str(j.get("tier") or ""), "total": int(j.get("total") or 0), "at": time.time()}
         except urllib.error.HTTPError as e:
@@ -765,7 +812,7 @@ class Plugin:
         except Exception as e:
             decky.logger.warning(f"ProtonDB {key} : {e}")
             return c or {"error": "net"}
-        _json_store("protondb.json", key, out, 1500)
+        _json_store("protondb.json", key, out, 3000)
         return out
 
     # --- HowLongToBeat ---

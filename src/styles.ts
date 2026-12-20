@@ -643,8 +643,14 @@ html[data-kumo-theme=dark] .kp-hltb-stat{border-color:#2D2650}
 .kp-banner-chips{position:absolute;right:18px;bottom:16px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;max-width:58%;z-index:1;animation:kp-in .6s cubic-bezier(.2,.8,.2,1) .3s both}
 .kp-chip2{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;background:rgba(20,15,46,.58);backdrop-filter:blur(8px);color:#fff;
   font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13px;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.25)}
-.kp-pdb-dot{width:11px;height:11px;border-radius:50%;background:var(--pdb);box-shadow:0 0 0 2px rgba(255,255,255,.85)}
-.kp-pdb-platinum{--pdb:#B4C7DC}.kp-pdb-gold{--pdb:#CFB53B}.kp-pdb-silver{--pdb:#A6A6A6}.kp-pdb-bronze{--pdb:#CD7F32}.kp-pdb-borked{--pdb:#FF3B3B}.kp-pdb-pending{--pdb:#6E6A8C}
+.kp-pdb-dot{width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.85)}
+.kp-pdb-dot{background:linear-gradient(135deg,var(--c1),var(--c2))}
+.kp-pdb-platinum{--c1:#F2F7FF;--c2:#9DB3D3}.kp-pdb-gold{--c1:#FFE680;--c2:#D6A21E}.kp-pdb-silver{--c1:#F4F4F8;--c2:#A3A3B3}.kp-pdb-bronze{--c1:#F5B985;--c2:#B5652A}.kp-pdb-borked{--c1:#FF8A8A;--c2:#D62828}
+.kp-pdbtag{position:absolute;top:8px;left:8px;z-index:1;display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 6px;border-radius:999px;background:rgba(20,15,46,.62);backdrop-filter:blur(8px);color:#fff;
+  font:700 11px/1 "Kumo Fredoka",sans-serif;letter-spacing:.06em;text-transform:uppercase;box-shadow:0 3px 8px rgba(0,0,0,.3);animation:kp-pdb-in .3s ease-out}
+.kp-pdbtag.kp-pdb-none{padding:0;width:1px;height:1px;background:none;box-shadow:none;backdrop-filter:none;animation:none}
+.kp-pdbtag i{width:10px;height:10px;border-radius:50%;background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:0 0 0 1.5px rgba(255,255,255,.9)}
+@keyframes kp-pdb-in{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
 .kp-gp .kp-stats{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
 .kp-gp .kp-stat{min-height:0;height:78px;flex-direction:row;align-items:center;gap:14px;padding:10px 16px}
 .kp-stat-ic{width:46px;height:46px;flex:none;border-radius:50%;background:rgba(255,255,255,.5);display:flex;align-items:center;justify-content:center;color:#2A1F3D}

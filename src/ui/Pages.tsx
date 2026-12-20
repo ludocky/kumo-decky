@@ -4,6 +4,7 @@ import { FC, FocusEvent, memo, ReactNode, useEffect, useRef, useState } from "re
 import * as L from "../library";
 import { playFor, stopMusic } from "../music";
 import * as S from "../steam";
+import { cachedTier, loadTier, TIERS } from "../protondb";
 import { STORES, installedOverride, onSourcesChange, storeOf } from "../stores";
 import * as I from "./icons";
 import { useOnce } from "./controls";
@@ -236,6 +237,7 @@ const CoverMarks: FC<{ g: L.Game }> = ({ g }) => {
   const st = id ? STORES[id] : null;
   return (<>
     {installed && <Check />}
+    <PdbTag g={g} />
     {st && 
 <span className={`kp-store kp-store-${id}`} aria-label={st.label} style={st.bg ? { background: st.bg } : undefined}>
       <svg aria-hidden="true" viewBox={st.viewBox ?? "0 0 24 24"} fill={st.fg}><path d={st.path} fillRule={st.evenodd ? "evenodd" : undefined} /></svg>
@@ -524,17 +526,48 @@ const currentAppId = (): number | null => {
 
 // ---------------------------------------------------------------------------------------------
 // Note ProtonDB : avis de la communauté sur le jeu lancé avec Proton.
-const protondbGet = callable<[appid: number], { tier?: string; total?: number; error?: string }>("protondb_get");
-const TIERS: Record<string, string> = { platinum: "Platine", gold: "Or", silver: "Argent", bronze: "Bronze", borked: "Injouable", pending: "En attente" };
-const ProtonDb: FC<{ appid: number }> = ({ appid }) => {
-  const [r, setR] = useState<{ appid: number; tier: string; total: number } | null>(null);
+// Jeux hors Steam : seulement ceux des magasins PC (pas les jeux d'émulateurs), retrouvés par leur nom.
+const PC_STORES = new Set(["steam", "epic", "gog", "amazon", "ubisoft", "ea", "battlenet", "itch", "rockstar", "humble", "legacy", "gamejolt", "xbox", "lutris"]);
+const pdbAsk = (g: L.Game): [boolean, boolean] | null => {
+  const st = storeOf(g.raw);
+  if (!st || !PC_STORES.has(st)) return null;
+  return [true, st === "steam"];
+};
+const useTier = (g: L.Game, wanted: boolean) => {
+  const [v, setV] = useState(() => cachedTier(g.appid) ?? null);
   useEffect(() => {
+    const ask = pdbAsk(g);
+    if (!wanted || !ask) return;
     let live = true;
-    protondbGet(appid).then((x) => live && x?.tier && setR({ appid, tier: x.tier, total: x.total ?? 0 })).catch(() => { /* site injoignable : pas de pastille */ });
+    loadTier(g.appid, g.name, ask[1]).then((x) => live && setV(x));
     return () => { live = false; };
-  }, [appid]);
-  if (!r || r.appid !== appid || !TIERS[r.tier]) return null;
-  return <span className={`kp-chip2 kp-pdb kp-pdb-${r.tier}`} title={`${r.total} rapports`}><span className="kp-pdb-dot" />ProtonDB · {TIERS[r.tier]}</span>;
+  }, [g.appid, wanted]);
+  return v && v === cachedTier(g.appid) ? v : null;
+};
+const ProtonDb: FC<{ g: L.Game }> = ({ g }) => {
+  const v = useTier(g, true);
+  if (!v?.tier) return null;
+  return <span className={`kp-chip2 kp-pdb kp-pdb-${v.tier}`} title={`${v.total} rapports`}><span className="kp-pdb-dot" />ProtonDB · {TIERS[v.tier]}</span>;
+};
+// Étiquette sur la jaquette : la note n'est demandée que quand la jaquette arrive à l'écran.
+const PdbTag: FC<{ g: L.Game }> = ({ g }) => {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [seen, setSeen] = useState(() => !!cachedTier(g.appid));
+  useEffect(() => {
+    const el = ref.current;
+    if (seen || !el || !pdbAsk(g)) return;
+    const win = el.ownerDocument.defaultView as any;
+    let t: number | undefined;
+    const io = new win.IntersectionObserver((es: IntersectionObserverEntry[]) => {
+      // Un court délai : en faisant défiler vite, les jaquettes qui ne font que passer ne demandent rien.
+      if (es.some((e) => e.isIntersecting)) t = window.setTimeout(() => setSeen(true), 250);
+      else window.clearTimeout(t);
+    }, { rootMargin: "200px" });
+    io.observe(el);
+    return () => { io.disconnect(); window.clearTimeout(t); };
+  }, [g.appid, seen]);
+  const v = useTier(g, seen);
+  return <span ref={ref} className={v?.tier ? `kp-pdbtag kp-pdb-${v.tier}` : "kp-pdbtag kp-pdb-none"}>{v?.tier && <><i />{TIERS[v.tier]}</>}</span>;
 };
 
 // Durée de vie (HowLongToBeat) : temps pour finir le jeu, comparé au temps déjà joué.
@@ -624,7 +657,7 @@ export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
           {d?.strDeveloperName && <span className="kp-chip2"><I.IcUser size={15} />{d.strDeveloperName}</span>}
           <span className="kp-chip2"><I.IcDeck size={15} />{L.deckCompatText(g)}</span>
           {d?.strCompatToolDisplayName && <span className="kp-chip2"><I.IcLayers size={15} />{d.strCompatToolDisplayName}</span>}
-          {g.raw?.app_type !== 1073741824 && <ProtonDb appid={g.appid} />}
+          <ProtonDb g={g} />
         </div>
       </div>
 
