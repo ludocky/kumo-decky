@@ -6,7 +6,7 @@
 
 **Kumo** est un plugin [Decky Loader](https://decky.xyz) gratuit et open source qui redessine l'interface de Steam sur Steam Deck (et SteamOS en Big Picture) : des couleurs franches, des cartes arrondies, des textes bien lisibles, même de loin sur une TV. Tout se pilote à la manette, et chaque page montre les infos utiles. Un seul plugin, à la place de quatre.
 
-> 🇬🇧 ***Your Steam Deck. Cleaner, prettier, and easier to navigate.*** *Trailer: https://youtu.be/f1_0HRvNpYM.* *Kumo is a free, open-source Decky Loader plugin that redesigns the Steam Deck / Big Picture interface: clearer pages, faster controller navigation (L1/R1 between Home, Library and Collections), and the info you need — store logo and ProtonDB rating on every cover, HowLongToBeat times, Steam reviews and Metacritic on the game page, SteamGridDB artwork and per-game music, all in one plugin. The UI follows Steam's language: French or English (other languages fall back to English; translations are welcome in `src/i18n.ts`). If a Steam update breaks a Kumo page, Kumo steps aside and shows Steam's original page.*
+> 🇬🇧 ***Your Steam Deck. Cleaner, prettier, and easier to navigate.*** *Trailer: https://youtu.be/f1_0HRvNpYM.* *Kumo is a free, open-source Decky Loader plugin that redesigns the Steam Deck / Big Picture interface: clearer pages, faster controller navigation (L1/R1 between Home, Library and Collections), and the info you need — store logo, ProtonDB rating and Steam Deck compatibility on every cover, HowLongToBeat times, Steam reviews, Metacritic and RetroAchievements progress on the game page, SteamGridDB artwork and per-game music, all in one plugin. The UI follows Steam's language: French or English (other languages fall back to English; translations are welcome in `src/i18n.ts`). If a Steam update breaks a Kumo page, Kumo steps aside and shows Steam's original page.*
 
 ## Vidéo de présentation
 
@@ -45,9 +45,9 @@
 - Le **bouton Steam** ouvre le panneau Kumo ; **L1 / R1** y passent d'une rubrique à l'autre.
 
 ### Les pages
-- **Accueil** : le dernier jeu à reprendre, les jeux récents, tes collections, les amis en ligne, la batterie.
-- **Bibliothèque et collections** : sur chaque jaquette, le **logo de la boutique** d'origine (Steam, Epic, GOG, Amazon, Ubisoft, EA, Battle.net, itch.io… et, pour l'émulation, l'émulateur ou la console émulée) et la **note ProtonDB** (Platine, Or, Argent…), jeux hors Steam compris (retrouvés sur Steam par leur nom).
-- **Fiche d'un jeu** : temps de jeu, dernière partie, succès, place sur le disque, développeur, compatibilité Deck, version de Proton, note ProtonDB, **À propos** (description de la boutique Steam, avis des joueurs Steam, note Metacritic) et **durée de vie HowLongToBeat** (histoire, extras, 100 %) avec ta progression et le temps restant.
+- **Accueil** : le dernier jeu à reprendre, les jeux récents, tes collections, les amis en ligne, la batterie, et une **légende discrète des icônes** dans la barre du bas.
+- **Bibliothèque et collections** : sur chaque jaquette, le **logo de la boutique** d'origine (Steam, Epic, GOG, Amazon, Ubisoft, EA, Battle.net, itch.io… et, pour l'émulation, l'émulateur ou la console émulée) la **note ProtonDB** (Platine, Or, Argent…), jeux hors Steam compris (retrouvés sur Steam par leur nom), et une **pastille Steam Deck** (Vérifié, Jouable, Non pris en charge). Chaque collection montre l'icône d'un de ses jeux, tiré au hasard.
+- **Fiche d'un jeu** : temps de jeu, dernière partie, succès, place sur le disque, développeur, compatibilité Deck, version de Proton, note ProtonDB, **À propos** (description de la boutique Steam, avis des joueurs Steam, note Metacritic), **progression RetroAchievements** pour les jeux d'émulation (badges, succès, points ; compte gratuit et clé personnelle) et **durée de vie HowLongToBeat** (histoire, extras, 100 %) avec ta progression et le temps restant.
 - **Panneau Kumo** (bouton Steam) : luminosité, volume, Wi-Fi, mode avion, mode nuit (filtre chaud doux, ou filtre Kumo sur les TV qui ne gèrent pas les couleurs), ne pas déranger, performance, téléchargements, amis, et **Quitter** le jeu en cours (jeux hors Steam compris).
 - **Volet de droite** (···) : notifications, amis et discussions, réglages, performance… en cartes.
 
@@ -62,11 +62,11 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 - Si une mise à jour de Steam casse quelque chose, **Kumo s'efface : Steam reprend la main** et affiche sa page d'origine, au lieu d'un écran d'erreur.
 - Chaque partie (menu, pages, volet de droite) peut être **coupée séparément** dans le menu Decky.
 - Kumo suit la **langue de Steam** : français, ou anglais pour les autres langues.
-- Aucune statistique envoyée : Kumo ne contacte que les services que tu utilises (SteamGridDB, HowLongToBeat, ProtonDB, YouTube, recherche du magasin Steam), et GitHub pour savoir s'il existe une nouvelle version.
+- Aucune statistique envoyée : Kumo ne contacte que les services que tu utilises (SteamGridDB, HowLongToBeat, ProtonDB, YouTube, RetroAchievements, recherche du magasin Steam), et GitHub pour savoir s'il existe une nouvelle version.
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.8**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/f1_0HRvNpYM).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.9**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/f1_0HRvNpYM).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -78,6 +78,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.3.9** — **Pastille Steam Deck** sur les jaquettes, **icône d'un jeu au hasard** sur chaque collection, **RetroAchievements** sur la fiche des jeux d'émulation, et **légende des icônes** en bas de l'accueil.
 - **0.3.8** — Carte **À propos** sur la fiche d'un jeu : description de la boutique Steam, avis des joueurs Steam et note Metacritic, à côté de la durée de vie. La fiche tient toujours sur un écran, TV comme Deck.
 - **0.3.7** — Kumo vérifie ses mises à jour : notification quand une version sort, et bouton « Mettre à jour » dans son menu Decky (installation par Decky, avec confirmation). Les titres longs des jaquettes défilent de nouveau à chaque sélection.
 - **0.3.6** — Onglet **Icône** dans Illustrations pour les jeux hors Steam (SteamGridDB ou fichier, retour à l'original possible) ; le panneau Kumo affiche l'icône de ces jeux.
