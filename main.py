@@ -248,8 +248,9 @@ def _sgdb(path, key, params=None):
     return j.get("data")
 
 
-async def _bg(fn, *args):
-    return await asyncio.get_running_loop().run_in_executor(None, fn, *args)
+async def _bg(fn, *args, **kwargs):
+    import functools
+    return await asyncio.get_running_loop().run_in_executor(None, functools.partial(fn, *args, **kwargs))
 
 
 def _game(g):
