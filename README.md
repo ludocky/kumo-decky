@@ -1,6 +1,6 @@
 # Kumo · Breathe. Play.
 
-[![Dernière version](https://img.shields.io/github/v/release/ludocky/kumo-decky?label=version&color=6C4CF1)](https://github.com/ludocky/kumo-decky/releases/latest) [![Licence BSD-3](https://img.shields.io/badge/licence-BSD--3-8A5CFF)](LICENSE)
+[![Dernière version](https://img.shields.io/github/v/release/ludocky/kumo-decky?label=version&color=6C4CF1)](https://github.com/ludocky/kumo-decky/releases/latest) [![Licence BSD-3](https://img.shields.io/badge/licence-BSD--3-8A5CFF)](LICENSE) [![Bande-annonce YouTube](https://img.shields.io/badge/bande--annonce-YouTube-FF0000?logo=youtube&logoColor=white)](https://youtu.be/f1_0HRvNpYM)
 
 ### Ton Steam Deck. Plus clair, plus beau, et plus simple à piloter.
 
@@ -66,7 +66,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.4**).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.4**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/f1_0HRvNpYM).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
