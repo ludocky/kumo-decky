@@ -7,4 +7,5 @@
 - **Services en ligne utilisés à la demande de l'utilisateur** :
   - [SteamGridDB](https://www.steamgriddb.com) (clé API personnelle de l'utilisateur) ;
   - [HowLongToBeat](https://howlongtobeat.com) (pas d'API officielle : Kumo interroge le site comme un navigateur et garde les résultats 7 jours) ;
+  - [ProtonDB](https://www.protondb.com) (notes de la communauté, demandées automatiquement pour les jeux affichés et gardées 3 jours) et la recherche du magasin Steam (pour retrouver un jeu hors Steam par son nom) ;
   - YouTube via [yt-dlp](https://github.com/yt-dlp/yt-dlp) (Unlicense) et [Deno](https://deno.com) (MIT), téléchargés depuis leurs dépôts officiels si l'utilisateur le demande.

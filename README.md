@@ -2,7 +2,7 @@
 
 **Kumo** est un plugin [Decky Loader](https://decky.xyz) pour Steam Deck (et SteamOS en Big Picture) qui habille l'interface de Steam d'un style doux, coloré et arrondi, et regroupe dans un seul plugin des fonctions qui demandaient jusqu'ici plusieurs plugins.
 
-> 🇬🇧 *Kumo is a Decky Loader plugin that restyles the Steam Deck / Big Picture UI (soft, colourful, rounded) and bundles several features — game artwork, per-game music, HowLongToBeat times — into one plugin. The UI is in French for now; contributions for other languages are welcome.*
+> 🇬🇧 *Kumo is a Decky Loader plugin that restyles the Steam Deck / Big Picture UI (soft, colourful, rounded) and bundles several features — game artwork, per-game music, HowLongToBeat times, ProtonDB ratings — into one plugin. The UI is in French for now; contributions for other languages are welcome.*
 
 ## Ce que fait Kumo
 
@@ -15,8 +15,8 @@
 
 ### Les pages de Steam
 - **Accueil** : reprise du dernier jeu, jeux récents, collections, amis en ligne, batterie.
-- **Bibliothèque** et **collections** (sur un seul écran), avec le logo de la boutique d'origine sur chaque jaquette : Steam, Epic, GOG, Amazon, Ubisoft, EA, Battle.net, itch.io… et, pour l'émulation, le logo de l'émulateur ou de la console émulée.
-- **Fiche d'un jeu sur un seul écran** : temps de jeu, dernière partie, succès, place sur le disque, infos (développeur, compatibilité, Proton) et **durée de vie HowLongToBeat** (histoire, extras, 100 %, ta progression et le temps restant).
+- **Bibliothèque** et **collections** (sur un seul écran), avec le logo de la boutique d'origine sur chaque jaquette : Steam, Epic, GOG, Amazon, Ubisoft, EA, Battle.net, itch.io… et, pour l'émulation, le logo de l'émulateur ou de la console émulée. Une **étiquette ProtonDB** (Platine, Or, Argent…) apparaît sur les jaquettes, jeux Epic, GOG ou Amazon compris (retrouvés sur Steam par leur nom).
+- **Fiche d'un jeu sur un seul écran** : temps de jeu, dernière partie, succès, place sur le disque, infos (développeur, compatibilité, Proton, **note ProtonDB**) et **durée de vie HowLongToBeat** (histoire, extras, 100 %, ta progression et le temps restant).
 - **Recherche** et **barre du haut / du bas** aux couleurs de Kumo, pseudo affiché à côté de l'avatar.
 - **Volet de droite** (···) : notifications, amis et discussions, réglages, performance… habillés en cartes.
 
@@ -24,8 +24,9 @@
 - **Illustrations** (jaquette, fond, logo, bannière) depuis **SteamGridDB** (clé API gratuite et personnelle) ou un fichier du Deck. Les images sont gardées par Steam.
 - **Musique des jeux** : un morceau par jeu, joué en fondu sur la fiche et coupé au lancement. Fichier du Deck, **recherche YouTube** (écoute avant de télécharger), et **import des musiques ThemeDeck** sans place en plus sur le disque.
 - **Durée de vie** façon HowLongToBeat.
+- **Note ProtonDB** sur les jaquettes et la fiche du jeu.
 
-Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck* et *HLTB for Deck*. Chaque partie (menu, pages, volet de droite) peut être coupée séparément dans le menu Decky.
+Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonDB Badges*. Chaque partie (menu, pages, volet de droite) peut être coupée séparément dans le menu Decky.
 
 ## Installation
 
