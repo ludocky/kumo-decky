@@ -97,6 +97,30 @@ def _shortcut_icon(vdf, appid):
     return ""
 
 
+RELEASES_API = "https://api.github.com/repos/ludocky/kumo-decky/releases/latest"
+
+
+def _plugin_version():
+    v = getattr(decky, "DECKY_PLUGIN_VERSION", None)
+    if v:
+        return str(v)
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "package.json")) as f:
+            return str(json.load(f).get("version", "0"))
+    except Exception:
+        return "0"
+
+
+def _version_tuple(v):
+    out = []
+    for part in str(v).split("-")[0].split("."):
+        try:
+            out.append(int(part))
+        except ValueError:
+            out.append(0)
+    return tuple(out)
+
+
 def _settings_path():
     d = getattr(decky, "DECKY_PLUGIN_SETTINGS_DIR", None) or os.path.expanduser("~/homebrew/settings/Kumo")
     os.makedirs(d, exist_ok=True)
@@ -501,6 +525,32 @@ def _hltb_item(g):
 
 
 class Plugin:
+    # --- Mises à jour ---
+    # Dernière release publiée sur GitHub, comparée à la version installée. Interrogé au plus
+    # toutes les 6 heures (force : bouton « Vérifier ») ; l'installation passe par Decky.
+    async def update_check(self, force: bool = False):
+        import time
+        current = _plugin_version()
+        st = _load()
+        c = st.get("update") or {}
+        if force or time.time() - c.get("at", 0) > 6 * 3600 or not c.get("latest"):
+            try:
+                data, _ = await _bg(_http, RELEASES_API, None, 2 * 1024 * 1024)
+                rel = json.loads(data)
+                zip_url = next((a.get("browser_download_url") for a in rel.get("assets") or []
+                                if str(a.get("name", "")).lower() == "kumo.zip"), None)
+                c = {"at": time.time(), "latest": str(rel.get("tag_name", "")).lstrip("vV"),
+                     "url": zip_url, "page": rel.get("html_url")}
+                st["update"] = c
+                _save(st)
+            except Exception as e:
+                decky.logger.warning(f"vérification des mises à jour : {e}")
+                if not c.get("latest"):
+                    return {"current": current, "error": "net"}
+        latest = c.get("latest") or ""
+        return {"current": current, "latest": latest, "url": c.get("url"), "page": c.get("page"),
+                "newer": bool(c.get("url")) and _version_tuple(latest) > _version_tuple(current)}
+
     async def _main(self):
         decky.logger.info("Kumo démarré")
         # Ancienne place du cache HowLongToBeat (dans kumo.json) : on la libère.

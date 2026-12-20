@@ -1,12 +1,13 @@
 import { t } from "./i18n";
 import { ButtonItem, DropdownItem, PanelSection, PanelSectionRow, staticClasses, ToggleField } from "@decky/ui";
 import { definePlugin } from "@decky/api";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { startPages, stopPages } from "./pages";
 import { startPatcher, stopPatcher } from "./patcher";
 import { startQuickAccessTheme, stopQuickAccessTheme } from "./quickaccess";
 import { menuStore } from "./steam";
 import { KumoMark } from "./ui/icons";
+import { checkUpdate, installUpdate, notifyUpdate, UpdateInfo } from "./update";
 import { GLYPH_STYLES, GlyphStyle, setGlyphStyle, useGlyphStyle } from "./ui/glyphs";
 
 // Chaque partie de Kumo peut être coupée séparément depuis le menu Decky.
@@ -34,6 +35,15 @@ try {
 function Content() {
   const glyphs = useGlyphStyle();
   const [state, setState] = useState(() => Object.fromEntries((Object.keys(PARTS) as Part[]).map((p) => [p, isOn(p)])) as Record<Part, boolean>);
+  const [upd, setUpd] = useState<UpdateInfo | null>(null);
+  const [updMsg, setUpdMsg] = useState("");
+  useEffect(() => { checkUpdate(false).then(setUpd); }, []);
+  const recheck = async () => {
+    setUpdMsg(t("Vérification…"));
+    const r = await checkUpdate(true);
+    setUpd(r);
+    setUpdMsg(!r || r.error ? t("GitHub ne répond pas. Vérifie la connexion.") : r.newer ? "" : t("Kumo est à jour."));
+  };
   return (
     <PanelSection title="Kumo">
       {(Object.keys(PARTS) as Part[]).map((p) => (
@@ -51,12 +61,26 @@ function Content() {
           {t("Ouvrir le panneau Kumo")}
         </ButtonItem>
       </PanelSectionRow>
+      {upd?.newer && (
+        <PanelSectionRow>
+          <ButtonItem layout="below" description={t("Decky va télécharger la nouvelle version et te demander de confirmer.")}
+            onClick={async () => { if (!(await installUpdate(upd))) setUpdMsg(t("La mise à jour n'a pas pu démarrer.")); }}>
+            {t("Mettre à jour vers {v}", { v: upd.latest ?? "" })}
+          </ButtonItem>
+        </PanelSectionRow>
+      )}
+      <PanelSectionRow>
+        <ButtonItem layout="below" description={updMsg || t("Version installée : {v}", { v: upd?.current ?? "…" })} onClick={recheck}>
+          {t("Vérifier les mises à jour")}
+        </ButtonItem>
+      </PanelSectionRow>
     </PanelSection>
   );
 }
 
 export default definePlugin(() => {
   (Object.keys(PARTS) as Part[]).forEach((p) => { if (isOn(p)) PARTS[p].start(); });
+  setTimeout(() => { notifyUpdate(); }, 15000); // après le démarrage de Steam, sans le ralentir
   return {
     name: "Kumo",
     titleView: <div className={staticClasses.Title}>Kumo · Breathe. Play.</div>,
