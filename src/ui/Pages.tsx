@@ -252,16 +252,22 @@ const CoverInner: FC<{ g: L.Game; onFocus?: () => void; autoFocus?: boolean }> =
   const src = L.verticalImage(g);
   const capRef = useRef<HTMLSpanElement>(null);
   // Titre trop long : on mesure ce qui dépasse pour le faire défiler pendant la sélection.
-  const focus = () => {
+  const measure = () => {
     const cap = capRef.current;
-    if (cap) {
-      const shift = cap.scrollWidth - cap.clientWidth;
-      cap.classList.toggle("kp-long", shift > 2);
-      // Boucle : le titre part à gauche et sa copie revient par la droite (vitesse constante).
-      const loop = (cap.querySelector(".kp-t") as HTMLElement | null)?.offsetWidth ?? 0;
-      cap.style.setProperty("--kp-shift", `${loop + 40}px`);
-      cap.style.setProperty("--kp-dur", `${((loop + 40) / 42).toFixed(1)}s`);
-    }
+    if (!cap || !cap.clientWidth) return;
+    const shift = cap.scrollWidth - cap.clientWidth;
+    cap.classList.toggle("kp-long", shift > 2);
+    // Boucle : le titre part à gauche et sa copie revient par la droite (vitesse constante).
+    const loop = (cap.querySelector(".kp-t") as HTMLElement | null)?.offsetWidth ?? 0;
+    cap.style.setProperty("--kp-shift", `${loop + 40}px`);
+    cap.style.setProperty("--kp-dur", `${((loop + 40) / 42).toFixed(1)}s`);
+  };
+  const focus = () => {
+    measure();
+    // La page peut encore s'afficher (retour d'un jeu, police pas chargée) : on remesure ensuite.
+    const again = () => { if (capRef.current?.closest(".gpfocus")) measure(); };
+    requestAnimationFrame(again);
+    setTimeout(again, 400);
     onFocus?.();
   };
   return (
