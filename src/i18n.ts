@@ -393,5 +393,8 @@ const EN: Record<string, string> = {
   "Aucun des {n} jeux essayés ne passe {f} : essaie un autre réglage.": "None of the {n} games tried passes {f}: try another setting.",
   " et ": " and ",
   "Le menu d'accès rapide (···) et les notifications aux couleurs de Kumo.": "The quick access menu (\u00b7\u00b7\u00b7) and notifications in Kumo's colors.",
+  "Captures": "Screenshots",
+  "Afficher dans le dossier": "Show in folder",
+  "Précédente / suivante": "Previous / next",
   // FIN
 };

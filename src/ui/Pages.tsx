@@ -12,6 +12,7 @@ import { dec, isFr, locale, pct as pctText, t, tn } from "../i18n";
 import { useOnce } from "./controls";
 import { Glyph } from "./glyphs";
 import { openDice } from "./Dice";
+import { ShotsFan } from "./Shots";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -890,6 +891,7 @@ export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
           {d?.strCompatToolDisplayName && <span className="kp-chip2"><I.IcLayers size={15} />{d.strCompatToolDisplayName}</span>}
           <ProtonDb g={g} />
         </div>
+        <ShotsFan g={g} />
       </div>
 
       <Focusable className="kp-actions" flow-children="row" noFocusRing>

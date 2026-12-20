@@ -196,13 +196,14 @@ export const PAGE_CSS = `${FONT_CSS}
 .kp-page *{box-sizing:border-box}
 .kp-f{font-family:"Kumo Fredoka",sans-serif}
 .kp-top{min-height:52px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-.kp-tab{height:44px;padding:0 20px;border:3px solid #fff;border-radius:999px;background:#fff;color:var(--ink);font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:17px;
+.kp-tab{height:44px;padding:0 20px;border:4px solid #fff;border-radius:999px;background:#fff;color:var(--ink);font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:17px;
   box-shadow:0 4px 10px rgba(60,40,120,.12);display:inline-flex;align-items:center;gap:8px;white-space:nowrap;flex:none}
 .kp-tab.kp-on{background:var(--ink);color:#fff}
 
 .kp-tab.kp-green{background:#3FD07A}
 .kp-tab.kp-big{height:48px;font-size:18px}
-.kp-card{background:#fff;border-radius:24px;box-shadow:0 6px 16px rgba(60,40,120,.10)}
+/* Un seul cadre de 4 px pour tous les blocs (cartes, boutons, tuiles, jaquettes) : leurs bords colorés tombent pile les uns sous les autres. */
+.kp-card{background:#fff;border:4px solid #fff;border-radius:24px;box-shadow:0 6px 16px rgba(60,40,120,.10)}
 .kp-hero-row{display:flex;gap:20px;min-height:236px}
 .kp-hero{flex:1 1 760px;min-width:0;display:flex;overflow:hidden}
 .kp-hero-img{width:52%;flex:none;min-height:236px;object-fit:cover;background:linear-gradient(150deg,#3B2A7A,#E36C8E 65%,#FFB37A)}
@@ -260,14 +261,14 @@ export const PAGE_CSS = `${FONT_CSS}
 .kp-colls-fit .kp-pill{font-size:20px;line-height:26px;padding:4px 20px}
 .kp-pill-count{font-size:14px;font-weight:600;background:rgba(255,255,255,.25);border-radius:999px;padding:0 10px;line-height:22px}
 .kp-colls-fit>.kp-collgrid{flex:1 1 0;min-height:0;gap:14px;padding:10px;margin:-10px;container-type:size}
-.kp-colls-fit .kp-coll{width:auto;height:auto;min-height:0;padding:12px 16px;border-width:3px;border-radius:22px;position:relative}
+.kp-colls-fit .kp-coll{width:auto;height:auto;min-height:0;padding:12px 16px;border-width:4px;border-radius:22px;position:relative}
 .kp-colls-fit .kp-coll svg{width:26px;height:26px}
 .kp-colls-fit .kp-coll-name{font-size:18px;line-height:22px}
 .kp-colls-fit [data-rows="4"] .kp-coll,.kp-colls-fit [data-rows="5"] .kp-coll{padding:8px 14px}
 .kp-colls-fit [data-rows="4"] .kp-coll-name,.kp-colls-fit [data-rows="5"] .kp-coll-name{font-size:16px;line-height:19px;-webkit-line-clamp:1}
 .kp-colls-fit [data-rows="5"] .kp-coll svg{width:20px;height:20px}
-.kp-pill{margin:0;padding:6px 24px;border:3px solid #fff;border-radius:999px;font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:24px;line-height:30px;display:flex;align-items:center;gap:10px}
-.kp-sel{min-height:56px;display:flex;align-items:center;gap:14px;padding:6px 10px 6px 20px;border-radius:999px;background:#fff;box-shadow:0 6px 16px rgba(60,40,120,.10);position:sticky;bottom:0}
+.kp-pill{margin:0;padding:6px 24px;border:4px solid #fff;border-radius:999px;font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:24px;line-height:30px;display:flex;align-items:center;gap:10px}
+.kp-sel{min-height:56px;display:flex;align-items:center;gap:14px;padding:6px 10px 6px 20px;border:4px solid #fff;border-radius:999px;background:#fff;box-shadow:0 6px 16px rgba(60,40,120,.10);position:sticky;bottom:0}
 .kp-gl{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 7px;border-radius:999px;background:var(--ink);color:#fff;font-size:13px}
 /* Défilement : rien ne se tasse, et le cadre de sélection a la place de s'afficher. */
 .kp-page>*{flex-shrink:0}
@@ -381,7 +382,7 @@ html[data-kumo-glyph=nintendo] [data-kumo-sr=rb]:is(:has(svg,img),[data-kumo-pad
 .kp-home .kp-hero-info .kp-h1{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .kp-home .kp-widgets{gap:12px}
 .kp-home .kp-widget{min-height:0;padding:10px 16px}
-.kp-home .kp-home-covers{padding-top:18px!important;margin-top:-16px!important;flex:1.5 1 0;min-height:150px;container-type:size;align-items:flex-start}
+.kp-home .kp-home-covers{padding-top:18px!important;margin-top:-10px!important;flex:1.5 1 0;min-height:150px;container-type:size;align-items:flex-start}
 .kp-home-covers .kp-game{gap:12px!important;width:calc((100cqh - 48px) * 2 / 3);height:100%;gap:4px}
 .kp-home-covers .kp-cover{height:calc(100cqh - 48px);width:100%;aspect-ratio:auto}
 .kp-home-covers .kp-cap{font-size:13px!important;line-height:17px!important;padding:4px 10px}
@@ -443,6 +444,35 @@ html[data-kumo-glyph=nintendo] [data-kumo-sr=rb]:is(:has(svg,img),[data-kumo-pad
 .kp-dice-btns .kp-tab.kp-dice-round{width:41px;padding:0!important;justify-content:center;background:transparent;border:1.5px solid #3A3160;color:#D9D3F0}
 .kp-dice-btns .kp-tab.gpfocus{background:#fff!important;color:#4B2FD6!important;border-color:#fff!important}
 .kp-dice-btns .kp-tab.gpfocus .kg{background:#4B2FD6!important}
+.kp-shots{position:absolute;top:18px;right:18px;z-index:2;width:280px;height:153px;max-height:calc(100% - 64px);box-sizing:border-box;border-radius:18px;
+  background:rgba(20,14,40,.55);backdrop-filter:blur(10px);border:2px solid rgba(255,255,255,.4);box-shadow:0 10px 26px rgba(0,0,0,.35);transition:box-shadow .15s,border-color .15s;animation:kp-in .6s cubic-bezier(.2,.8,.2,1) .35s both}
+.kp-shots.gpfocus,.kp-shots:hover{border-color:#fff;box-shadow:0 0 0 4px #6C4CF1,0 10px 26px rgba(0,0,0,.4)}
+.kp-shots-fan img{position:absolute;width:50%;aspect-ratio:16/9;object-fit:cover;border-radius:9px;border:2px solid #fff;box-sizing:border-box;box-shadow:0 5px 12px rgba(0,0,0,.45)}
+.kp-shots-fan .f0{left:9.5%;top:13%;transform:rotate(-8deg)}
+.kp-shots-fan .f2{left:40.5%;top:9.5%;transform:rotate(6deg)}
+.kp-shots-fan .f1{left:24.8%;top:19%;transform:rotate(-1deg);z-index:1}
+.kp-shots-cap{position:absolute;left:15px;bottom:11px;display:flex;align-items:center;gap:7px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:16px;line-height:20px;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.5)}
+.kp-shots-cap b{font-size:11px;line-height:16px;padding:0 7px;border-radius:999px;background:#6C4CF1;text-shadow:none}
+.kp-shotv{width:100vw;height:calc(100vh - 130px);box-sizing:border-box;padding:4px 40px 4px;color:#EEEAFB;background:rgba(10,8,25,.6);backdrop-filter:blur(14px);font-family:"Kumo Nunito",sans-serif;
+  display:grid;grid-template-columns:auto auto auto;grid-template-rows:auto minmax(0,1fr) auto auto auto;justify-content:center;column-gap:32px}
+/* Grille : barre du haut, miniatures et aide prennent exactement la largeur « LB + image + RB » (sans l'élargir). */
+.kp-shotv>.kp-shotv-top,.kp-shotv>.kp-shotv-date,.kp-shotv>.kp-shotv-thumbs,.kp-shotv>.kp-shotv-hints{grid-column:1/-1;width:0;min-width:100%;box-sizing:border-box}
+.kp-shotv-top{display:flex;align-items:center;gap:11px}
+.kp-shotv-pill{flex:none;display:flex;align-items:center;gap:8px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:19px;line-height:24px;padding:4px 16px;border-radius:999px;border:2px solid #fff;color:#fff;background:linear-gradient(90deg,#4F7BFF,#8A5CFF)}
+.kp-shotv-count{min-width:0;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:15px;color:#D9D3F0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kp-shotv-close{margin-left:auto;flex:none;display:flex;align-items:center;gap:6px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13px;color:#A9A1C6;white-space:nowrap;cursor:pointer}
+.kp-shotv-close .kg{width:19px!important;height:19px!important;min-width:0!important;font-size:9px!important}
+.kp-shotv-big{grid-row:2;grid-column:2;align-self:center;height:min(100%,calc(min(800px,64vw) * 9 / 16));width:auto;aspect-ratio:16/9;object-fit:cover;border-radius:19px;border:3px solid #fff;box-sizing:border-box;box-shadow:0 16px 40px rgba(0,0,0,.6);margin-top:14px}
+.kp-shotv-nav{grid-row:2;align-self:center;width:43px;height:43px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(35,29,61,.85);border:1.5px solid #3A3160;box-sizing:border-box;cursor:pointer;margin-top:14px}
+.kp-shotv-date{margin-top:14px;text-align:center;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:15px;color:#D9D3F0}
+.kp-shotv-thumbs{margin-top:12px;display:flex;justify-content:safe center;gap:12px;overflow-x:auto;padding:6px;scrollbar-width:none}
+.kp-shotv-thumb{flex:none;width:147px;aspect-ratio:16/9;border-radius:11px;border:3px solid #3A3160;box-sizing:border-box;overflow:hidden;opacity:.6;transition:opacity .15s,box-shadow .15s}
+.kp-shotv-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.kp-shotv-thumb.on,.kp-shotv-thumb.gpfocus{opacity:1;border-color:#fff;box-shadow:0 0 0 4px #6C4CF1}
+.kp-shotv-hints{margin-top:12px;display:flex;justify-content:center;gap:23px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13px;color:#A9A1C6}
+.kp-shotv-hints span{display:flex;align-items:center;gap:6px}
+.kp-shots-modal .DialogContent{background:transparent!important;box-shadow:none!important;padding:0!important;width:auto!important;max-width:none!important;min-width:0!important;border:0!important}
+.kp-shots-modal .DialogContent_InnerWidth{width:auto!important;max-width:none!important}
 .kp-dice-modal .DialogContent{background:transparent!important;box-shadow:none!important;padding:0!important;width:auto!important;max-width:none!important;min-width:0!important;border:0!important}
 .kp-dice-modal .DialogContent_InnerWidth{width:auto!important;max-width:none!important}
 .kp-legend.kp-legend-hide{opacity:0}
@@ -548,7 +578,7 @@ html[data-kumo-theme=dark] .kp-tab.gpfocus,html[data-kumo-theme=dark] .kp-tab.kp
 html[data-kumo-theme=dark] .kp-tab.kp-green.gpfocus{background:#17A352;color:#fff}
 html[data-kumo-theme=dark] :is(.kp-card,.kp-sel){background:#231D3D;box-shadow:0 6px 16px rgba(0,0,0,.35)}
 html[data-kumo-theme=dark] .kp-chip{background:#33295F;color:#D9CCFF}
-html[data-kumo-theme=dark] :is(.kp-cover,.kp-coll,.kp-stat,.kp-banner,.kp-pill,.kp-banner-title){border-color:#2D2650}
+html[data-kumo-theme=dark] :is(.kp-cover,.kp-coll,.kp-stat,.kp-banner,.kp-pill,.kp-banner-title,.kp-card,.kp-sel){border-color:#2D2650}
 html[data-kumo-theme=dark] :is(.kp-coll,.kp-stat){color:#2A1F3D}
 html[data-kumo-theme=dark] :is(.kp-coll,.kp-stat).kp-light{color:#2A1F3D}
 html[data-kumo-theme=dark] :is(.kp-coll.gpfocus,.kp-game.gpfocus .kp-cover){outline-color:#EEEAFB}
@@ -745,6 +775,14 @@ html[data-kumo-theme=dark] .kp-hltb-stat{border-color:#2D2650}
 .kp-pdbtag i{width:10px;height:10px;border-radius:50%;background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:0 0 0 1.5px rgba(255,255,255,.9)}
 @keyframes kp-pdb-in{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
 .kp-gp .kp-stats{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+/* Fiche : toutes les tuiles réservent la place de la barre de « Succès » (8 + 3 px) : titres et chiffres à la même hauteur. */
+.kp-gp .kp-stats .kp-stat-txt:not(:has(.kp-stat-bar))::after{content:"";display:block;height:11px}
+/* Cartes du bas : tuiles internes sans liseré (invisible sur la carte, il décalait leur bord coloré du texte). */
+.kp-gp .kp-gp-bottom .kp-hltb-stat{border-width:0!important}
+/* Cartes du bas : petites tuiles de même hauteur et même écart dans « À propos » et « Durée de vie ». */
+.kp-gp .kp-gp-bottom :is(.kp-about-stats,.kp-hltb-stats){gap:14px!important}
+.kp-gp .kp-gp-bottom :is(.kp-about-stats,.kp-hltb-stats)>*{min-height:64px;box-sizing:border-box}
+@media (max-width:1400px){.kp-gp .kp-gp-bottom :is(.kp-about-stats,.kp-hltb-stats){gap:8px!important}.kp-gp .kp-gp-bottom :is(.kp-about-stats,.kp-hltb-stats)>*{min-height:56px}}
 .kp-gp .kp-stat{min-height:0;height:78px;flex-direction:row;align-items:center;gap:14px;padding:10px 16px}
 .kp-stat-ic{width:46px;height:46px;flex:none;border-radius:50%;background:rgba(255,255,255,.5);display:flex;align-items:center;justify-content:center;color:#2A1F3D}
 .kp-stat-txt{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
@@ -785,7 +823,7 @@ html[data-kumo-theme=dark] .kp-hltb-stat{border-color:#2D2650}
 .kp-ra-page .kp-art-keyrow .kp-art-field{flex:1}
 .kp-two .kp-hltb-line{font-size:14px}
 /* Écran étroit (Deck en portable) : toujours côte à côte, en plus compact pour tout garder sur l'écran. */
-@media (max-width:1400px){.kp-gp-bottom{gap:10px}.kp-gp-bottom.kp-two>.kp-about{flex:1.15 1 0}
+@media (max-width:1400px){.kp-gp-bottom{gap:14px}.kp-gp-bottom.kp-two>.kp-about{flex:1.15 1 0}
   .kp-gp .kp-gp-bottom>.kp-hltb{padding:10px 14px;gap:8px}
   .kp-gp .kp-gp-bottom .kp-hltb-title{font-size:17px}.kp-gp .kp-gp-bottom .kp-muted{font-size:13px}
   .kp-gp .kp-gp-bottom .kp-hltb-other .kp-tab{height:32px;font-size:13px;padding:0 12px}

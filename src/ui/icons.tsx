@@ -87,4 +87,5 @@ export const IcUser: FC<{ size?: number }> = (p) => <Stroke {...p}><circle cx="1
 export const IcDeck: FC<{ size?: number }> = (p) => <Stroke {...p}><rect x="2.5" y="6" width="19" height="12" rx="4" /><rect x="8" y="9" width="8" height="6" rx="1" /><circle cx="5.5" cy="12" r=".8" /><circle cx="18.5" cy="12" r=".8" /></Stroke>;
 export const IcLayers: FC<{ size?: number }> = (p) => <Stroke {...p}><path d="M12 3l9 5-9 5-9-5z" /><path d="M3 13l9 5 9-5" /></Stroke>;
 export const IcDice: FC<{ size?: number }> = (p) => <Stroke {...p}><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor" /><circle cx="12" cy="12" r="1.3" fill="currentColor" /><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor" /></Stroke>;
+export const IcCamera: FC<{ size?: number }> = (p) => <Stroke {...p}><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></Stroke>;
 export const IcCheck: FC<{ size?: number }> = (p) => <Stroke {...p}><path d="M5 12.5l4.5 4.5L19 7.5" /></Stroke>;
