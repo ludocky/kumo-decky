@@ -62,22 +62,23 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 - Si une mise à jour de Steam casse quelque chose, **Kumo s'efface : Steam reprend la main** et affiche sa page d'origine, au lieu d'un écran d'erreur.
 - Chaque partie (menu, pages, volet de droite) peut être **coupée séparément** dans le menu Decky.
 - Kumo suit la **langue de Steam** : français, ou anglais pour les autres langues.
-- Aucune statistique envoyée : Kumo ne contacte que les services que tu utilises (SteamGridDB, HowLongToBeat, ProtonDB, YouTube, recherche du magasin Steam).
+- Aucune statistique envoyée : Kumo ne contacte que les services que tu utilises (SteamGridDB, HowLongToBeat, ProtonDB, YouTube, recherche du magasin Steam), et GitHub pour savoir s'il existe une nouvelle version.
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.6**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/f1_0HRvNpYM).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.7**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/f1_0HRvNpYM).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
 Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
-**Mise à jour :** même procédure, Decky remplace l'ancienne version. Tes réglages, illustrations et musiques sont conservés.
+**Mise à jour :** depuis la 0.3.7, Kumo prévient quand une nouvelle version sort. Dans le menu Decky de Kumo, « Mettre à jour vers … » la télécharge, et Decky demande de confirmer. Avant la 0.3.7 : même procédure que l'installation. Tes réglages, illustrations et musiques sont conservés.
 
 **Compatibilité :** testé avec Unifideck, CSS Loader et ProtonDB Badges. Kumo est pensé pour le mode Jeu, mais a surtout été testé en Big Picture lancé depuis le bureau (Deck branché à une TV) : les retours en mode portable sont bienvenus. En Big Picture depuis le bureau, c'est le bureau qui gère le Bluetooth (le panneau propose alors « Réglages Steam »).
 
 ## Nouveautés
 
+- **0.3.7** — Kumo vérifie ses mises à jour : notification quand une version sort, et bouton « Mettre à jour » dans son menu Decky (installation par Decky, avec confirmation). Les titres longs des jaquettes défilent de nouveau à chaque sélection.
 - **0.3.6** — Onglet **Icône** dans Illustrations pour les jeux hors Steam (SteamGridDB ou fichier, retour à l'original possible) ; le panneau Kumo affiche l'icône de ces jeux.
 - **0.3.5** — Recherche plus lisible (jeux sans visuel, carte « En voir + ») ; message des Illustrations en notification qui s'efface seule.
 - **0.3.4** — Coins des volets plus propres (ombre et filtre chaud limités à la forme des volets).
