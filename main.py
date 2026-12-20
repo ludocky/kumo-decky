@@ -528,7 +528,7 @@ class Plugin:
     async def sgdb_has_key(self):
         return bool(_load().get("sgdb_key"))
 
-    # Enregistre la clé après l'avoir essayée ; renvoie un message d'erreur en français, ou "".
+    # Enregistre la clé après l'avoir essayée ; renvoie un message d'erreur en français (traduit par l'interface), ou "".
     async def sgdb_set_key(self, key: str = ""):
         key = "".join(c for c in str(key) if c.isalnum())
         if not key:
@@ -538,7 +538,7 @@ class Plugin:
             await _bg(_sgdb, "/search/autocomplete/zelda", key)
         except urllib.error.HTTPError as e:
             decky.logger.warning(f"clé SteamGridDB refusée : HTTP {e.code}")
-            return "Clé refusée par SteamGridDB" if e.code in (401, 403) else f"SteamGridDB a répondu une erreur ({e.code}), réessaie plus tard"
+            return "Clé refusée par SteamGridDB" if e.code in (401, 403) else "SteamGridDB a répondu une erreur, réessaie plus tard"
         except Exception as e:
             decky.logger.warning(f"SteamGridDB injoignable : {e}")
             return "SteamGridDB injoignable : vérifie la connexion"

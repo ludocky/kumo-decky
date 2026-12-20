@@ -11,6 +11,7 @@ import { createElement, ReactNode } from "react";
 import { mainWindow } from "./steam";
 import { KUMO_CSS, PANEL_WIDTH } from "./styles";
 import { Panel } from "./ui/Panel";
+import { Safe } from "./ui/Safe";
 import { themeDoc, unthemeDoc } from "./ui/theme";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -122,7 +123,8 @@ function patchOnce() {
     // Son menu n'est monté que dans l'onglet Steam de Kumo : sinon la référence est vide et tout plante.
     const navRef = (steamMenu as any)?.props?.navRef;
     if (navRef && typeof navRef === "object") guardNavRef(navRef);
-    return createElement(Panel, { open: !!props.menuOpen, steamMenu });
+    // Si le panneau Kumo plante, le menu Steam d'origine reste utilisable.
+    return createElement(Safe, { where: "panneau", fallback: steamMenu }, createElement(Panel, { open: !!props.menuOpen, steamMenu }));
   };
   fiber.type = wrapper;
   if (fiber.alternate) fiber.alternate.type = wrapper;

@@ -9,6 +9,7 @@ import { ArtworkPage, ROUTE_ARTWORK } from "./ui/Artwork";
 import { MusicPage, ROUTE_MUSIC } from "./ui/Music";
 import { stopMusic } from "./music";
 import { getGlyphStyle } from "./ui/glyphs";
+import { Safe, safeRoute } from "./ui/Safe";
 import { themeDoc, unthemeDoc } from "./ui/theme";
 import { CollectionPage, CollectionsPage, GamePage, HomePage, KumoBand, LibraryPage, ROUTE_COLLECTION, ROUTE_COLLECTIONS } from "./ui/Pages";
 
@@ -297,15 +298,16 @@ export function startPages() {
   // À l'ouverture de la recherche, on habille tout de suite (sans attendre le minuteur).
   const doc = mainWindow()?.BrowserWindow?.document as Document | undefined;
   if (doc) { focusDoc = doc; doc.addEventListener("focusin", onFocusIn, true); doc.addEventListener("focusout", onFocusIn, true); }
-  patch("/library/home", () => <HomePage />);
-  patch("/library", (original) => <LibraryPage original={original} />);
-  patch("/library/app/:appid", (original) => <GamePage original={original} />);
+  // Chaque page Kumo est protégée : si elle plante, Steam affiche sa page d'origine.
+  patch("/library/home", (original) => <Safe where="accueil" fallback={original}><HomePage /></Safe>);
+  patch("/library", (original) => <Safe where="bibliothèque" fallback={original}><LibraryPage original={original} /></Safe>);
+  patch("/library/app/:appid", (original) => <Safe where="fiche du jeu" fallback={original}><GamePage original={original} /></Safe>);
   // Résultats de recherche Steam : le bandeau Kumo (logo, horloge) reste en haut.
-  patch("/search", (original) => <><KumoBand className="kp-sr-band" />{original}</>);
-  routerHook.addRoute(ROUTE_COLLECTIONS, CollectionsPage, { exact: true });
-  routerHook.addRoute(ROUTE_COLLECTION, CollectionPage, { exact: true });
-  routerHook.addRoute(ROUTE_ARTWORK, ArtworkPage, { exact: true });
-  routerHook.addRoute(ROUTE_MUSIC, MusicPage, { exact: true });
+  patch("/search", (original) => <><Safe where="bandeau de recherche"><KumoBand className="kp-sr-band" /></Safe>{original}</>);
+  routerHook.addRoute(ROUTE_COLLECTIONS, safeRoute(CollectionsPage, "collections"), { exact: true });
+  routerHook.addRoute(ROUTE_COLLECTION, safeRoute(CollectionPage, "collection"), { exact: true });
+  routerHook.addRoute(ROUTE_ARTWORK, safeRoute(ArtworkPage, "illustrations"), { exact: true });
+  routerHook.addRoute(ROUTE_MUSIC, safeRoute(MusicPage, "musique"), { exact: true });
 }
 
 export function stopPages() {

@@ -4,6 +4,7 @@
 import { callable, openFilePicker } from "@decky/api";
 import { Focusable, TextField } from "@decky/ui";
 import { FC, useEffect, useState } from "react";
+import { t } from "../i18n";
 import * as L from "../library";
 import * as S from "../steam";
 import * as I from "./icons";
@@ -16,12 +17,15 @@ export const ROUTE_ARTWORK = "/kumo/illustrations/:appid";
 type Kind = "capsule" | "hero" | "logo" | "header";
 // Emplacements de Steam (ELibraryAssetType) : 0 jaquette, 1 fond, 2 logo, 3 bannière.
 const KINDS: { k: Kind; label: string; type: number }[] = [
-  { k: "capsule", label: "Jaquette", type: 0 },
-  { k: "hero", label: "Fond", type: 1 },
-  { k: "logo", label: "Logo", type: 2 },
-  { k: "header", label: "Bannière", type: 3 },
+  { k: "capsule", label: t("Jaquette"), type: 0 },
+  { k: "hero", label: t("Fond"), type: 1 },
+  { k: "logo", label: t("Logo"), type: 2 },
+  { k: "header", label: t("Bannière"), type: 3 },
 ];
-const NAMES: Record<Kind, string> = { capsule: "la jaquette", hero: "le fond", logo: "le logo", header: "la bannière" };
+// Phrases entières par emplacement (accords et traduction plus simples).
+const APPLYING: Record<Kind, string> = { capsule: t("Pose de la jaquette…"), hero: t("Pose du fond…"), logo: t("Pose du logo…"), header: t("Pose de la bannière…") };
+const DONE: Record<Kind, string> = { capsule: t("C'est fait : la jaquette est changée."), hero: t("C'est fait : le fond est changé."), logo: t("C'est fait : le logo est changé."), header: t("C'est fait : la bannière est changée.") };
+const RESET: Record<Kind, string> = { capsule: t("Jaquette d'origine remise."), hero: t("Fond d'origine remis."), logo: t("Logo d'origine remis."), header: t("Bannière d'origine remise.") };
 
 interface SGame { id: number; name: string; year: number | null }
 interface Asset { id: number; url: string; thumb: string; w: number; h: number; style: string; author: string }
@@ -56,15 +60,14 @@ const KeyCard: FC<{ onDone: () => void }> = ({ onDone }) => {
   const [msg, setMsg] = useState("");
   return (
     <div className="kp-card kp-art-key">
-      <h2 className="kp-art-h">Clé SteamGridDB</h2>
-      <p className="kp-muted">Pour chercher des images, il faut une clé gratuite et personnelle : crée un compte sur steamgriddb.com,
-        puis Préférences → API → « Générer une clé ». Colle-la ici une seule fois.</p>
+      <h2 className="kp-art-h">{t("Clé SteamGridDB")}</h2>
+      <p className="kp-muted">{t("Pour chercher des images, il faut une clé gratuite et personnelle : crée un compte sur steamgriddb.com, puis Préférences → API → « Générer une clé ». Colle-la ici une seule fois.")}</p>
       <Focusable className="kp-art-keyrow" flow-children="row" noFocusRing>
-        <div className="kp-art-field"><TextField value={v} onChange={(e) => setV(e.target.value)} bIsPassword placeholder="Ta clé SteamGridDB" /></div>
-        <Press className="kp-tab kp-big kp-green" onPress={async () => { setMsg("Vérification…"); const err = await setKey(v); setMsg(err); if (!err) onDone(); }}>Enregistrer</Press>
+        <div className="kp-art-field"><TextField value={v} onChange={(e) => setV(e.target.value)} bIsPassword placeholder={t("Ta clé SteamGridDB")} /></div>
+        <Press className="kp-tab kp-big kp-green" onPress={async () => { setMsg(t("Vérification…")); const err = await setKey(v); setMsg(err ? t(err) : ""); if (!err) onDone(); }}>{t("Enregistrer")}</Press>
       </Focusable>
       {msg && <span className="kp-muted">{msg}</span>}
-      <p className="kp-muted">Sans clé, tu peux quand même choisir une image du Deck avec « Depuis un fichier ».</p>
+      <p className="kp-muted">{t("Sans clé, tu peux quand même choisir une image du Deck avec « Depuis un fichier ».")}</p>
     </div>
   );
 };
@@ -94,8 +97,8 @@ export const ArtworkPage: FC = () => {
       const list = r?.games ?? [];
       setGames(list);
       setGame(list[0] ?? null);
-      if (r?.error === "net") setStatus({ t: "SteamGridDB ne répond pas. Vérifie la connexion." });
-    }).catch(() => live && setStatus({ t: "SteamGridDB ne répond pas. Vérifie la connexion." }));
+      if (r?.error === "net") setStatus({ t: t("SteamGridDB ne répond pas. Vérifie la connexion.") });
+    }).catch(() => live && setStatus({ t: t("SteamGridDB ne répond pas. Vérifie la connexion.") }));
     return () => { live = false; };
   }, [g?.appid, key, search]);
   useEffect(() => {
@@ -107,7 +110,7 @@ export const ArtworkPage: FC = () => {
     return () => { live = false; };
   }, [game?.id, kind]);
 
-  if (!g) return <Page underHeader><TopBar /><div className="kp-empty">Jeu introuvable.</div></Page>;
+  if (!g) return <Page underHeader><TopBar /><div className="kp-empty">{t("Jeu introuvable.")}</div></Page>;
 
   const loadMore = () => {
     if (!game) return;
@@ -115,9 +118,9 @@ export const ArtworkPage: FC = () => {
     getAssets(game.id, kind, p).then((r) => { setAssets((a) => [...(a ?? []), ...(r?.items ?? [])]); setPage(p); setMore((r?.items?.length ?? 0) >= 50); });
   };
   const choose = async (src: string, id?: number) => {
-    setStatus({ t: `Pose de ${NAMES[kind]}…` });
+    setStatus({ t: APPLYING[kind] });
     const ok = await apply(g.appid, type, src);
-    setStatus(ok ? { t: `C'est fait : ${NAMES[kind]} est changé${kind === "capsule" || kind === "header" ? "e" : ""}.`, ok: true } : { t: "Impossible de poser cette image." });
+    setStatus(ok ? { t: DONE[kind], ok: true } : { t: t("Impossible de poser cette image.") });
     if (ok && id !== undefined) setApplied((a) => ({ ...a, [kind]: id }));
   };
   const fromFile = async () => {
@@ -137,29 +140,29 @@ export const ArtworkPage: FC = () => {
     <Page underHeader className="kp-art">
       <TopBar />
       <div className="kp-art-head">
-        <h1 className="kp-pill kp-art-pill">Illustrations</h1>
+        <h1 className="kp-pill kp-art-pill">{t("Illustrations")}</h1>
         <span className="kp-art-game">{g.name}</span>
       </div>
       <Focusable className="kp-art-tools" flow-children="row" noFocusRing onButtonDown={onButtonDown}>
-        <Press className="kp-tab" onPress={() => S.navigate(`/library/app/${g.appid}`)} label="Retour au jeu">‹ Retour</Press>
+        <Press className="kp-tab" onPress={() => S.navigate(`/library/app/${g.appid}`)} label={t("Retour au jeu")}>{t("‹ Retour")}</Press>
         {KINDS.map((x) => (
           <Press key={x.k} className={`kp-tab ${kind === x.k ? "kp-on" : ""}`} onPress={() => setKind(x.k)} autoFocus={x.k === "capsule"}>{x.label}</Press>
         ))}
         <span className="kp-art-gap" />
-        <Press className="kp-tab" onPress={fromFile}><I.IcDisk size={18} />Depuis un fichier</Press>
-        <Press className="kp-tab kp-soft" onPress={async () => { const ok = await reset(g.appid, type); setStatus(ok ? { t: `${KINDS.find((x) => x.k === kind)!.label} d'origine remis${kind === "capsule" || kind === "header" ? "e" : ""}.`, ok: true } : { t: "Rien à remettre." }); setApplied((a) => { const n = { ...a }; delete n[kind]; return n; }); }}>Revenir à l'original</Press>
+        <Press className="kp-tab" onPress={fromFile}><I.IcDisk size={18} />{t("Depuis un fichier")}</Press>
+        <Press className="kp-tab kp-soft" onPress={async () => { const ok = await reset(g.appid, type); setStatus(ok ? { t: RESET[kind], ok: true } : { t: t("Rien à remettre.") }); setApplied((a) => { const n = { ...a }; delete n[kind]; return n; }); }}>{t("Revenir à l'original")}</Press>
       </Focusable>
 
       {key === false && <KeyCard onDone={() => setKeyState(true)} />}
 
       {key && (
         <Focusable className="kp-art-match" flow-children="row" noFocusRing>
-          <span className="kp-muted">SteamGridDB :</span>
+          <span className="kp-muted">{t("SteamGridDB :")}</span>
           {games.slice(0, 4).map((x) => (
             <Press key={x.id} className={`kp-tab ${game?.id === x.id ? "kp-on" : ""}`} onPress={() => setGame(x)}>{x.name}{x.year ? ` (${x.year})` : ""}</Press>
           ))}
           <div className="kp-art-field kp-art-search">
-            <TextField placeholder="Chercher un autre jeu…" onBlur={(e) => { const t = e.currentTarget.value.trim(); if (t) setSearch(t); }}
+            <TextField placeholder={t("Chercher un autre jeu…")} onBlur={(e) => { const t = e.currentTarget.value.trim(); if (t) setSearch(t); }}
               onKeyDown={(e) => { if (e.key === "Enter") { const t = (e.currentTarget as HTMLInputElement).value.trim(); if (t) setSearch(t); } }} />
           </div>
         </Focusable>
@@ -167,18 +170,18 @@ export const ArtworkPage: FC = () => {
 
       {key && game && (
         <Focusable className={`kp-art-grid kp-art-${kind}`} flow-children="grid" noFocusRing onButtonDown={onButtonDown}>
-          {assets === null && <div className="kp-empty">Recherche des images…</div>}
-          {assets?.length === 0 && <div className="kp-empty">Aucune image de ce type pour ce jeu.</div>}
+          {assets === null && <div className="kp-empty">{t("Recherche des images…")}</div>}
+          {assets?.length === 0 && <div className="kp-empty">{t("Aucune image de ce type pour ce jeu.")}</div>}
           {assets?.map((a) => (
-            <Press key={a.id} className={`kp-art-item ${applied[kind] === a.id ? "kp-art-on" : ""}`} onPress={() => choose(a.url, a.id)} label={`Image de ${a.author || "SteamGridDB"}`}>
+            <Press key={a.id} className={`kp-art-item ${applied[kind] === a.id ? "kp-art-on" : ""}`} onPress={() => choose(a.url, a.id)} label={t("Image de {who}", { who: a.author || "SteamGridDB" })}>
               <span className="kp-art-img"><img src={a.thumb} alt="" loading="lazy" /></span>
               <span className="kp-art-by">{a.author || " "}</span>
             </Press>
           ))}
-          {more && <Press className="kp-tab kp-art-more" onPress={loadMore}>Voir plus</Press>}
+          {more && <Press className="kp-tab kp-art-more" onPress={loadMore}>{t("Voir plus")}</Press>}
         </Focusable>
       )}
-      {key && !game && games.length === 0 && <div className="kp-empty">Ce jeu n'est pas trouvé sur SteamGridDB. Essaie « Chercher un autre jeu ».</div>}
+      {key && !game && games.length === 0 && <div className="kp-empty">{t("Ce jeu n'est pas trouvé sur SteamGridDB. Essaie « Chercher un autre jeu ».")}</div>}
 
       {status && <div className={`kp-sel kp-art-status ${status.ok ? "kp-art-ok" : ""}`}>{status.t}</div>}
     </Page>

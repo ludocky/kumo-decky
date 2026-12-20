@@ -2,7 +2,7 @@
 
 **Kumo** est un plugin [Decky Loader](https://decky.xyz) pour Steam Deck (et SteamOS en Big Picture) qui habille l'interface de Steam d'un style doux, coloré et arrondi, et regroupe dans un seul plugin des fonctions qui demandaient jusqu'ici plusieurs plugins.
 
-> 🇬🇧 *Kumo is a Decky Loader plugin that restyles the Steam Deck / Big Picture UI (soft, colourful, rounded) and bundles several features — game artwork, per-game music, HowLongToBeat times, ProtonDB ratings — into one plugin. The UI is in French for now; contributions for other languages are welcome.*
+> 🇬🇧 *Kumo is a Decky Loader plugin that restyles the Steam Deck / Big Picture UI (soft, colourful, rounded) and bundles several features — game artwork, per-game music, HowLongToBeat times, ProtonDB ratings — into one plugin. The UI follows Steam's language: French or English (other languages fall back to English; translations are welcome in `src/i18n.ts`). If a Steam update breaks a Kumo page, Kumo steps aside and shows Steam's original page.*
 
 ## Ce que fait Kumo
 
@@ -25,6 +25,8 @@
 - **Musique des jeux** : un morceau par jeu, joué en fondu sur la fiche et coupé au lancement. Fichier du Deck, **recherche YouTube** (écoute avant de télécharger), et **import des musiques ThemeDeck** sans place en plus sur le disque.
 - **Durée de vie** façon HowLongToBeat.
 - **Note ProtonDB** sur les jaquettes et la fiche du jeu.
+
+Kumo suit la langue de Steam : français, ou anglais pour les autres langues. Si une mise à jour de Steam casse une page Kumo, Kumo s'efface et Steam affiche sa page d'origine.
 
 Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonDB Badges*. Chaque partie (menu, pages, volet de droite) peut être coupée séparément dans le menu Decky.
 

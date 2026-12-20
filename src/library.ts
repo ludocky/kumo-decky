@@ -1,3 +1,4 @@
+import { dec, locale, t } from "./i18n";
 import { stopMusic } from "./music";
 import { installedOverride } from "./stores";
 // Jeux et collections de la bibliothèque Steam, pour l'accueil et les collections de Kumo.
@@ -49,7 +50,7 @@ export function collectionGames(id: string, sort: Sort): { name: string; games: 
     const c = w.collectionStore.GetCollection(id);
     let games: Game[] = (c.visibleApps ?? c.allApps ?? []).map(toGame);
     if (sort === "installed") games = games.filter((g) => g.installed);
-    games.sort((a, b) => (sort === "recent" ? b.lastPlayed - a.lastPlayed : a.name.localeCompare(b.name, "fr")));
+    games.sort((a, b) => (sort === "recent" ? b.lastPlayed - a.lastPlayed : a.name.localeCompare(b.name, locale)));
     return { name: c.displayName, games };
   }, { name: "Collection", games: [] });
 }
@@ -78,13 +79,13 @@ export const onLaunchChange = (f: () => void) => { launchListeners.add(f); retur
 export const hideLaunch = () => { launch = null; emitLaunch(); };
 
 const STEPS: Record<string, string> = {
-  None: "Préparation…", Completed: "C'est parti !", Failed: "Le lancement a échoué",
-  CheckingAvailability: "Vérification de la disponibilité…", SyncingCloud: "Synchronisation des sauvegardes…",
-  ProcessingInstallScript: "Installation des composants…", RunningInstallScript: "Installation des composants…",
-  DownloadingDepots: "Téléchargement…", ShowLaunchOption: "Choix du mode de lancement…", ShowEula: "Conditions d'utilisation…",
-  ShowCDKey: "Clé du jeu…", WaitingAppLock: "Attente de Steam…", CreatingProcess: "Démarrage du jeu…",
-  WaitingGameWindow: "Ouverture de la fenêtre du jeu…", SynchronizingControllerConfig: "Préparation de la manette…",
-  GatheringInfo: "Préparation…", VerifyingFiles: "Vérification des fichiers…", DelayLaunch: "Démarrage du jeu…",
+  None: t("Préparation…"), Completed: t("C'est parti !"), Failed: t("Le lancement a échoué"),
+  CheckingAvailability: t("Vérification de la disponibilité…"), SyncingCloud: t("Synchronisation des sauvegardes…"),
+  ProcessingInstallScript: t("Installation des composants…"), RunningInstallScript: t("Installation des composants…"),
+  DownloadingDepots: t("Téléchargement…"), ShowLaunchOption: t("Choix du mode de lancement…"), ShowEula: t("Conditions d'utilisation…"),
+  ShowCDKey: t("Clé du jeu…"), WaitingAppLock: t("Attente de Steam…"), CreatingProcess: t("Démarrage du jeu…"),
+  WaitingGameWindow: t("Ouverture de la fenêtre du jeu…"), SynchronizingControllerConfig: t("Préparation de la manette…"),
+  GatheringInfo: t("Préparation…"), VerifyingFiles: t("Vérification des fichiers…"), DelayLaunch: t("Démarrage du jeu…"),
 };
 let launchSub: any = null;
 let launchTimer: number | undefined;
@@ -104,7 +105,7 @@ export function playGame(g: Game) {
   // Jeu déjà ouvert : Steam y retourne directement, pas d'écran de lancement.
   if (isRunning(g)) { safe(() => w.SteamClient.Apps.RunGame(g.gameid, "", -1, 100), undefined); return; }
   watchLaunch();
-  launch = { game: g, step: "Préparation…", failed: false };
+  launch = { game: g, step: t("Préparation…"), failed: false };
   emitLaunch();
   if (launchTimer) clearTimeout(launchTimer);
   // Filet de sécurité : sans nouvelles après 2 min, on rend la main.
@@ -116,15 +117,15 @@ export const isRunning = (g: Game): boolean =>
 export function stopLaunchWatch() { safe(() => launchSub?.unregister?.(), undefined); launchSub = null; launch = null; }
 
 export function lastPlayedText(g: Game): string {
-  if (!g.lastPlayed) return "Jamais lancé";
+  if (!g.lastPlayed) return t("Jamais lancé");
   const s = Date.now() / 1000 - g.lastPlayed;
-  if (s < 3600) return "Il y a quelques minutes";
-  if (s < 86400) return `Il y a ${Math.round(s / 3600)} h`;
+  if (s < 3600) return t("Il y a quelques minutes");
+  if (s < 86400) return t("Il y a {n} h", { n: Math.round(s / 3600) });
   const d = Math.round(s / 86400);
-  return d === 1 ? "Hier" : `Il y a ${d} jours`;
+  return d === 1 ? t("Hier") : t("Il y a {n} jours", { n: d });
 }
 export const playtimeText = (g: Game): string =>
-  g.minutes < 60 ? `${g.minutes} min au total` : `${Math.round(g.minutes / 60)} h au total`;
+  g.minutes < 60 ? t("{n} min au total", { n: g.minutes }) : t("{n} h au total", { n: Math.round(g.minutes / 60) });
 
 // ---------- Bibliothèque ----------
 export type Shelf = "all" | "installed" | "nonsteam" | "favorite";
@@ -140,7 +141,7 @@ export function shelfGames(shelf: Shelf, sort: Sort): Game[] {
     if (shelf === "installed") games = games.filter((g: Game) => g.installed);
     if (shelf === "nonsteam") games = games.filter((g: Game) => g.raw.app_type === SHORTCUT_TYPE);
     if (sort === "installed") games = games.filter((g: Game) => g.installed);
-    games.sort((a: Game, b: Game) => (sort === "recent" ? b.lastPlayed - a.lastPlayed : a.name.localeCompare(b.name, "fr")));
+    games.sort((a: Game, b: Game) => (sort === "recent" ? b.lastPlayed - a.lastPlayed : a.name.localeCompare(b.name, locale)));
     return games;
   }, []);
 }
@@ -157,13 +158,13 @@ export const logoImage = (g: Game): string | null =>
     null
   );
 export const sizeText = (b: number): string =>
-  b >= 1e9 ? `${(b / 1e9).toFixed(1).replace(".", ",")} Go` : `${Math.max(1, Math.round(b / 1e6))} Mo`;
+  b >= 1e9 ? t("{n} Go", { n: dec(b / 1e9) }) : t("{n} Mo", { n: Math.max(1, Math.round(b / 1e6)) });
 export function deckCompatText(g: Game): string {
-  if (g.raw.app_type === SHORTCUT_TYPE) return "Raccourci hors Steam";
+  if (g.raw.app_type === SHORTCUT_TYPE) return t("Raccourci hors Steam");
   switch ((g.raw.steam_hw_compat_category_packed ?? 0) & 3) {
-    case 3: return "Vérifié";
-    case 2: return "Jouable";
-    case 1: return "Non pris en charge";
-    default: return "Inconnue";
+    case 3: return t("Vérifié");
+    case 2: return t("Jouable");
+    case 1: return t("Non pris en charge");
+    default: return t("Inconnue");
   }
 }

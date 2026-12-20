@@ -1,6 +1,7 @@
 import { Focusable } from "@decky/ui";
 import { FC, ReactNode, useRef, useState } from "react";
 import { Glyph } from "./glyphs";
+import { pct, t } from "../i18n";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -76,17 +77,17 @@ export const SliderTile: FC<{
     onMoveRight: () => { if (!editRef.current) return false; set(v + step); return true; },
     onMoveUp: () => editRef.current,
     onMoveDown: () => editRef.current,
-    actionDescriptionMap: { 0: editRef.current ? "Valider" : "Régler" },
+    actionDescriptionMap: { 0: editRef.current ? t("Valider") : t("Régler") },
   };
   return (
     <Focusable className={`kumo-tile kumo-${color} ${light ? "kumo-light" : ""} ${editing ? "kumo-editing" : ""}`} noFocusRing role="slider"
       aria-label={title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(v * 100)} {...props}>
-      <div className="kumo-th">{icon}{title}<span className="kumo-right kumo-ts">{value === null ? "—" : `${Math.round(v * 100)} %`}</span></div>
+      <div className="kumo-th">{icon}{title}<span className="kumo-right kumo-ts">{value === null ? "—" : pct(v)}</span></div>
       <div className="kumo-track" onClick={fromPointer}>
         <div className="kumo-fill" style={{ width: `${v * 100}%` }} />
         <div className="kumo-knob" style={{ left: `${v * 100}%` }} />
       </div>
-      <div className="kumo-hint">{editing ? <>◀ ▶ régler ·<Glyph b="confirm" cls="kumo-gl" />valider</> : <><Glyph b="confirm" cls="kumo-gl" />pour régler</>}</div>
+      <div className="kumo-hint">{editing ? <>{t("◀ ▶ régler ·")}<Glyph b="confirm" cls="kumo-gl" />{t("valider")}</> : <><Glyph b="confirm" cls="kumo-gl" />{t("pour régler")}</>}</div>
     </Focusable>
   );
 };

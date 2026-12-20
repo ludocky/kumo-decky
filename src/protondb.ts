@@ -1,8 +1,9 @@
 // Notes ProtonDB : demandées au backend une fois par jeu, puis gardées en mémoire pendant la session.
 import { callable } from "@decky/api";
+import { t } from "./i18n";
 
 export type Tier = "platinum" | "gold" | "silver" | "bronze" | "borked";
-export const TIERS: Record<Tier, string> = { platinum: "Platine", gold: "Or", silver: "Argent", bronze: "Bronze", borked: "Injouable" };
+export const TIERS: Record<Tier, string> = { platinum: t("Platine"), gold: t("Or"), silver: t("Argent"), bronze: t("Bronze"), borked: t("Injouable") };
 
 const get = callable<[appid: number, name: string, steam: boolean], { tier?: string; total?: number; error?: string }>("protondb_get");
 const known = new Map<number, { tier: Tier | null; total: number }>();

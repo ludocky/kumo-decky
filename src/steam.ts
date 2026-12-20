@@ -3,6 +3,7 @@
 // la tuile concernée bascule sur le panneau de Steam au lieu de planter.
 import { findModuleExport, Menu, MenuItem, QuickAccessTab, showContextMenu } from "@decky/ui";
 import { createElement } from "react";
+import { locale, t } from "./i18n";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const w = window as any;
@@ -131,7 +132,7 @@ export const me = (): Me =>
       const p = w.g_FriendsUIApp.FriendStore.self.persona;
       return { name: p.m_strPlayerName, avatar: p.avatar_url_medium ?? null, steamid: w.App?.m_CurrentUser?.strSteamID ?? null };
     },
-    { name: "Joueur", avatar: null, steamid: null }
+    { name: t("Joueur"), avatar: null, steamid: null }
   );
 
 // ---------- Jeu en cours ----------
@@ -214,7 +215,7 @@ export function friends(): Friend[] {
         } as Friend;
       })
       .filter((f) => f.state !== 0)
-      .sort((a, b) => Number(!!b.game) - Number(!!a.game) || a.name.localeCompare(b.name, "fr"));
+      .sort((a, b) => Number(!!b.game) - Number(!!a.game) || a.name.localeCompare(b.name, locale));
   }, []);
 }
 // Nom d'un jeu qu'on ne possède pas forcément (celui d'un ami) : magasin d'infos de Steam,
@@ -224,7 +225,7 @@ function friendGameName(appid: number): string {
   if (info?.name) return info.name;
   safe(() => w.appInfoStore?.EnsureAppInfoForAppIDs?.([appid]), undefined);
   const mine = safe(() => w.appStore?.GetAppOverviewByAppID(appid)?.display_name, null as any);
-  return mine ?? "un jeu";
+  return mine ?? t("un jeu");
 }
 export const friendsCount = (): number =>
   safe(() => (w.g_FriendsUIApp?.FriendStore?.allFriends ?? w.friendStore?.allFriends ?? []).length, 0);
@@ -281,13 +282,13 @@ export function openKumoGameMenu(appid: number, anchor?: EventTarget | null) {
   const name = appName(appid);
   const items: any[] = [];
   // Illustrations : gérées par Kumo (plus besoin du plugin SteamGridDB).
-  items.push(createElement(MenuItem, { key: "art", onSelected: () => navigate(`/kumo/illustrations/${appid}`) }, "Modifier les illustrations…"));
-  items.push(createElement(MenuItem, { key: "music", onSelected: () => navigate(`/kumo/musique/${appid}`) }, "Musique du jeu…"));
+  items.push(createElement(MenuItem, { key: "art", onSelected: () => navigate(`/kumo/illustrations/${appid}`) }, t("Modifier les illustrations…")));
+  items.push(createElement(MenuItem, { key: "music", onSelected: () => navigate(`/kumo/musique/${appid}`) }, t("Musique du jeu…")));
   if (gameMenu())
-    items.push(createElement(MenuItem, { key: "steam", onSelected: () => setTimeout(() => openGameMenu(appid, anchor), 150) }, "Toutes les options Steam…"));
-  items.push(createElement(MenuItem, { key: "props", onSelected: () => navigate(`/app/${appid}/properties`) }, "Propriétés…"));
+    items.push(createElement(MenuItem, { key: "steam", onSelected: () => setTimeout(() => openGameMenu(appid, anchor), 150) }, t("Toutes les options Steam…")));
+  items.push(createElement(MenuItem, { key: "props", onSelected: () => navigate(`/app/${appid}/properties`) }, t("Propriétés…")));
   try {
-    showContextMenu(createElement(Menu, { label: name, cancelText: "Annuler" }, ...items),
+    showContextMenu(createElement(Menu, { label: name, cancelText: t("Annuler") }, ...items),
       (anchor as any) instanceof EventTarget ? (anchor as any) : undefined);
   } catch (e) {
     console.error("[Kumo] menu Options", e);

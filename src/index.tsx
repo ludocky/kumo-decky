@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { ButtonItem, DropdownItem, PanelSection, PanelSectionRow, staticClasses, ToggleField } from "@decky/ui";
 import { definePlugin } from "@decky/api";
 import { useState } from "react";
@@ -10,9 +11,9 @@ import { GLYPH_STYLES, GlyphStyle, setGlyphStyle, useGlyphStyle } from "./ui/gly
 
 // Chaque partie de Kumo peut être coupée séparément depuis le menu Decky.
 const PARTS = {
-  menu: { label: "Remplacer le menu Steam", desc: "Le bouton Steam ouvre le panneau Kumo.", start: startPatcher, stop: stopPatcher },
-  pages: { label: "Remplacer l'accueil", desc: "Accueil et collections aux couleurs de Kumo.", start: startPages, stop: stopPages },
-  qam: { label: "Habiller le volet de droite", desc: "Le menu d'accès rapide (···) aux couleurs de Kumo.", start: startQuickAccessTheme, stop: stopQuickAccessTheme },
+  menu: { label: t("Remplacer le menu Steam"), desc: t("Le bouton Steam ouvre le panneau Kumo."), start: startPatcher, stop: stopPatcher },
+  pages: { label: t("Remplacer l'accueil"), desc: t("Accueil et collections aux couleurs de Kumo."), start: startPages, stop: stopPages },
+  qam: { label: t("Habiller le volet de droite"), desc: t("Le menu d'accès rapide (···) aux couleurs de Kumo."), start: startQuickAccessTheme, stop: stopQuickAccessTheme },
 } as const;
 type Part = keyof typeof PARTS;
 
@@ -42,12 +43,12 @@ function Content() {
         </PanelSectionRow>
       ))}
       <PanelSectionRow>
-        <DropdownItem label="Boutons affichés" description="Selon ta manette. Xbox par défaut."
+        <DropdownItem label={t("Boutons affichés")} description={t("Selon ta manette. Xbox par défaut.")}
           rgOptions={GLYPH_STYLES} selectedOption={glyphs} onChange={(o) => setGlyphStyle(o.data as GlyphStyle)} />
       </PanelSectionRow>
       <PanelSectionRow>
         <ButtonItem layout="below" disabled={!state.menu} onClick={() => { menuStore()?.CloseSideMenus(); setTimeout(() => menuStore()?.OpenMainMenu(), 150); }}>
-          Ouvrir le panneau Kumo
+          {t("Ouvrir le panneau Kumo")}
         </ButtonItem>
       </PanelSectionRow>
     </PanelSection>

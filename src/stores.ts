@@ -2,6 +2,7 @@
 // des jaquettes, et état « installé » réel des jeux ajoutés par Unifideck (Steam croit toujours
 // qu'un raccourci est installé).
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { t } from "./i18n";
 import { callable } from "@decky/api";
 import {
   siBattledotnet, siEa, siEpicgames, siGamejolt, siGogdotcom, siHumblebundle, siItchdotio, siLegacygames,
@@ -46,22 +47,22 @@ export const STORES: Record<StoreId, StoreInfo> = {
   xbox: { label: "Xbox", path: XBOX, fg: "#107C10" },
   geforcenow: { label: "GeForce NOW", path: siNvidia.path, fg: "#76B900" },
   lutris: { label: "Lutris", path: siLutris.path, fg: "#E88B00" },
-  emu: { label: "Émulation", path: CARTRIDGE, fg: "#6C4CF1", evenodd: true },
+  emu: { label: t("Émulation"), path: CARTRIDGE, fg: "#6C4CF1", evenodd: true },
   retroarch: { label: "RetroArch", path: siRetroarch.path, fg: "#2A1F3D" },
   dolphin: { label: "Dolphin (GameCube, Wii)", path: siNintendogamecube.path, fg: "#6A5FBB" },
   cemu: { label: "Cemu (Wii U)", path: siWiiu.path, fg: "#009AC7" },
-  switchemu: { label: "Émulateur Switch", path: siNintendoswitch.path, fg: "#E60012" },
+  switchemu: { label: t("Émulateur Switch"), path: siNintendoswitch.path, fg: "#E60012" },
   pcsx2: { label: "PCSX2 (PlayStation 2)", path: siPlaystation2.path, fg: "#003791" },
   rpcs3: { label: "RPCS3 (PlayStation 3)", path: siPlaystation3.path, fg: "#003791" },
   shadps4: { label: "shadPS4 (PlayStation 4)", path: siPlaystation4.path, fg: "#003791" },
   ppsspp: { label: "PPSSPP (PSP)", path: siPlaystationportable.path, fg: "#003791" },
   vita3k: { label: "Vita3K (PS Vita)", path: siPlaystationvita.path, fg: "#003791" },
-  psx: { label: "Émulateur PlayStation", path: siPlaystation.path, fg: "#003791" },
-  citra: { label: "Émulateur 3DS", path: siNintendo3ds.path, fg: "#D12228" },
-  melonds: { label: "Émulateur DS", path: siNintendods.path, fg: "#D12228" },
-  flycast: { label: "Émulateur Dreamcast", path: siSega.path, fg: "#0089CF" },
-  xemu: { label: "Émulateur Xbox", path: XBOX, fg: "#107C10" },
-  nintendoemu: { label: "Émulateur Nintendo", path: siNintendo.path, fg: "#E60012" },
+  psx: { label: t("Émulateur PlayStation"), path: siPlaystation.path, fg: "#003791" },
+  citra: { label: t("Émulateur 3DS"), path: siNintendo3ds.path, fg: "#D12228" },
+  melonds: { label: t("Émulateur DS"), path: siNintendods.path, fg: "#D12228" },
+  flycast: { label: t("Émulateur Dreamcast"), path: siSega.path, fg: "#0089CF" },
+  xemu: { label: t("Émulateur Xbox"), path: XBOX, fg: "#107C10" },
+  nintendoemu: { label: t("Émulateur Nintendo"), path: siNintendo.path, fg: "#E60012" },
   arcade: { label: "Arcade (TeknoParrot, MAME)", path: ARCADE, fg: "#E8407F", evenodd: true },
   dos: { label: "DOS (DOSBox, ScummVM)", path: FLOPPY, fg: "#2A1F3D", evenodd: true },
 };
