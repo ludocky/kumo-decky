@@ -1,0 +1,229 @@
+// « Je joue à quoi ce soir ? » : tirage au sort d'un jeu dans la bibliothèque, dans une fenêtre
+// façon machine à sous. Les filtres rapides (temps, jeux pas encore lancés, Deck) sont des pastilles ;
+// les autres apparaissent avec « + filtres ». La durée HowLongToBeat et la note ProtonDB ne sont
+// demandées qu'aux jeux tirés, pendant que les jaquettes défilent.
+import { callable } from "@decky/api";
+import { Focusable, ModalRoot, showModal } from "@decky/ui";
+import { FC, useEffect, useRef, useState } from "react";
+import { dec, t } from "../i18n";
+import * as L from "../library";
+import { cachedTier, loadTier, TIERS, Tier } from "../protondb";
+import { storeOf, StoreId } from "../stores";
+import { Glyph } from "./glyphs";
+import * as I from "./icons";
+import { openGame, Press } from "./Pages";
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+const SHORTCUT_TYPE = 1073741824;
+const GAME_TYPE = 1;
+
+type Time = "any" | "short" | "mid" | "long";
+type Played = "never" | "little" | "all";
+interface Filters { time: Time; played: Played; deck: boolean; installed: boolean; proton: boolean; nonsteam: boolean }
+
+// Sélecteurs : toutes les valeurs visibles, l'active en violet.
+const TIMES: [Time, string][] = [["short", "< 3 h"], ["mid", "< 10 h"], ["long", t("Long")], ["any", t("Tout")]];
+const PLAYEDS: [Played, string][] = [["never", t("Jamais lancés")], ["little", t("Peu joués")], ["all", t("Tous")]];
+const KEY = "kumo:dice";
+const DEFAULTS: Filters = { time: "mid", played: "never", deck: true, installed: false, proton: false, nonsteam: true };
+
+const load = (): Filters => { try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch { return DEFAULTS; } };
+const save = (f: Filters) => { try { localStorage.setItem(KEY, JSON.stringify(f)); } catch { /* stockage indisponible */ } };
+
+interface HltbItem { main: number }
+const hltbGet = callable<[appid: number, name: string, other: number], { items?: HltbItem[]; pick?: number; error?: string }>("hltb_get");
+const hours = async (g: L.Game): Promise<number | null> => {
+  try { const r = await hltbGet(g.appid, g.name, 0); const it = r?.items?.[r.pick ?? 0]; return it && it.main > 0 ? it.main : null; } catch { return null; }
+};
+const deckOf = (g: L.Game) => (g.raw?.app_type === SHORTCUT_TYPE ? 0 : (Number(g.raw?.steam_hw_compat_category_packed) || 0) & 3);
+const GOOD: Tier[] = ["platinum", "gold"];
+// Jeux émulés : jamais de note ProtonDB, donc écartés d'office quand ce filtre est actif.
+const EMU = new Set<StoreId>(["emu", "retroarch", "dolphin", "cemu", "switchemu", "pcsx2", "rpcs3", "shadps4", "ppsspp", "vita3k", "psx",
+  "citra", "melonds", "flycast", "xemu", "nintendoemu", "arcade", "dos"]);
+
+// Jeux qui passent les filtres « gratuits » (sans réseau).
+function pool(f: Filters): L.Game[] {
+  return L.shelfGames("all", "alpha").filter((g) => {
+    const type = g.raw?.app_type;
+    if (type !== GAME_TYPE && type !== SHORTCUT_TYPE) return false;
+    if (type === SHORTCUT_TYPE && !f.nonsteam) return false;
+    if (f.played === "never" && g.minutes > 0) return false;
+    if (f.played === "little" && g.minutes >= 60) return false;
+    if (f.installed && !g.installed) return false;
+    if (f.deck && type !== SHORTCUT_TYPE && deckOf(g) < 2) return false;
+    if (f.proton && type === SHORTCUT_TYPE && EMU.has(storeOf(g.raw) as StoreId)) return false;
+    return true;
+  });
+}
+const fitsTime = (f: Filters, h: number | null) =>
+  f.time === "any" || (h !== null && (f.time === "short" ? h < 3 : f.time === "mid" ? h < 10 : h >= 20));
+
+interface Pick { g: L.Game; h: number | null; tier: Tier | null }
+// Parcourt les jeux dans un ordre au hasard, 6 à la fois, jusqu'à en trouver un qui passe aussi
+// la durée et ProtonDB (au plus 120 essais ou 12 s). Sans filtre réseau, le premier suffit.
+async function draw(f: Filters, games: L.Game[], avoid: Set<number>): Promise<{ pick: Pick | null; tried: number }> {
+  const left = games.filter((g) => !avoid.has(g.appid));
+  const src = [...(left.length ? left : games)];
+  for (let i = src.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [src[i], src[j]] = [src[j], src[i]]; }
+  const start = Date.now();
+  let tried = 0;
+  while (tried < src.length && tried < 120 && Date.now() - start < 12000) {
+    const batch = src.slice(tried, tried + 6);
+    tried += batch.length;
+    const res = await Promise.all(batch.map(async (g) => {
+      const h = f.time === "any" ? null : await hours(g);
+      if (!fitsTime(f, h)) return null;
+      let tier = cachedTier(g.appid)?.tier ?? null;
+      if (f.proton) {
+        tier = (await loadTier(g.appid, g.name, g.raw?.app_type !== SHORTCUT_TYPE))?.tier ?? null;
+        if (!tier || !GOOD.includes(tier)) return null;
+      }
+      return { g, h, tier } as Pick;
+    }));
+    const ok = res.find(Boolean);
+    if (ok) return { pick: ok, tried };
+  }
+  return { pick: null, tried };
+}
+
+// Message quand rien ne passe : dit quel filtre bloque, plutôt qu'un simple « élargis les filtres ».
+function noneText(f: Filters, count: number, tried: number): string {
+  if (!count) return t("Aucun jeu ne passe ces filtres : décoche une option.");
+  const strict = [f.time !== "any" ? t("la durée") : "", f.proton ? "ProtonDB Or+" : ""].filter(Boolean);
+  if (!strict.length) return t("Aucun jeu ne correspond : élargis les filtres.");
+  return t("Aucun des {n} jeux essayés ne passe {f} : essaie un autre réglage.", { n: tried, f: strict.join(t(" et ")) });
+}
+
+// Jaquette du rouleau ; sans image (raccourci sans illustration, adresse introuvable), le nom du jeu.
+const Cover: FC<{ g?: L.Game; cls: string }> = ({ g, cls }) => {
+  const src = g ? L.verticalImage(g) : null;
+  const [broken, setBroken] = useState<string | null>(null);
+  const ok = !!src && broken !== src;
+  return (
+    <span className={`kp-dice-cover ${cls} ${ok ? "" : "kp-dice-noart"}`}>
+      {ok ? <img src={src!} alt="" onError={() => setBroken(src)} /> : <span className="kp-dice-name">{g?.name}</span>}
+    </span>
+  );
+};
+
+const DiceModal: FC<{ closeModal?: () => void; onClose: () => void }> = ({ closeModal, onClose }) => {
+  const [f, setF] = useState<Filters>(load);
+  const [reel, setReel] = useState<L.Game[]>([]);
+  const [pick, setPick] = useState<Pick | null>(null);
+  const [state, setState] = useState<"spin" | "done" | "none">("spin");
+  const seen = useRef(new Set<number>());
+  const run = useRef(0);
+  const [count, setCount] = useState(0);
+  const [tried, setTried] = useState(0);
+
+  const roll = async (ff = f) => {
+    const id = ++run.current;
+    const games = pool(ff);
+    setCount(games.length);
+    setPick(null);
+    if (!games.length) { setState("none"); return; }
+    setState("spin");
+    const rnd = () => games[Math.floor(Math.random() * games.length)];
+    let strip = [rnd(), rnd(), rnd(), rnd(), rnd()];
+    setReel(strip);
+    const box: { r?: Pick | null } = {};
+    draw(ff, games, seen.current).then((r) => { box.r = r.pick; setTried(r.tried); }, () => { box.r = null; });
+    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const shift = (next: L.Game) => { strip = [...strip.slice(1), next]; setReel(strip); };
+    // Défilement rapide tant que le tirage cherche (au moins 1 s)…
+    for (let step = 0; step < 14 || box.r === undefined; step++) {
+      await sleep(70);
+      if (id !== run.current) return;
+      shift(rnd());
+    }
+    if (!box.r) { setState("none"); return; }
+    // … puis cinq crans de plus en plus lents : le jeu tiré entre au 3e et s'arrête au centre.
+    const won = box.r;
+    for (const [k, ms] of [100, 150, 210, 280, 360].entries()) {
+      await sleep(ms);
+      if (id !== run.current) return;
+      shift(k === 2 ? won.g : rnd());
+    }
+    seen.current.add(won.g.appid);
+    setPick(won);
+    if (!won.tier) loadTier(won.g.appid, won.g.name, won.g.raw?.app_type !== SHORTCUT_TYPE)
+      .then((v) => { if (id === run.current && v?.tier) setPick({ ...won, tier: v.tier }); }).catch(() => undefined);
+    setState("done");
+  };
+  useEffect(() => { roll(); return () => { run.current++; }; }, []);
+  // Focus de départ sur « Relancer » (comme dans la maquette) ; Steam le pose d'abord sur le
+  // premier élément de la fenêtre, d'où les réessais tant que personne n'a bougé.
+  const again = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const ids = [60, 250, 600].map((ms) => setTimeout(() => {
+      const el = again.current;
+      const active = el?.ownerDocument.activeElement as HTMLElement | null;
+      if (el && (!active || !active.closest(".kp-dice-btns"))) el.focus();
+    }, ms));
+    return () => ids.forEach(clearTimeout);
+  }, []);
+
+  const change = (next: Filters) => { setF(next); save(next); roll(next); };
+  const close = () => { onClose(); closeModal?.(); };
+  const g = pick?.g;
+  const deck = g ? deckOf(g) : 0;
+
+  return (
+    <ModalRoot bAllowFullSize bHideCloseIcon onCancel={close} closeModal={close} modalClassName="kp-dice-modal">
+      <Focusable className="kp-dice" flow-children="column" noFocusRing
+        onOptionsButton={() => roll()} onOptionsActionDescription={t("Relancer")}
+        onSecondaryButton={() => roll()} onSecondaryActionDescription={t("Relancer")}>
+        <div className="kp-dice-head">
+          <span className="kp-dice-title"><span className="kp-dice-ic"><I.IcDice size={24} /></span>{t("Je joue à quoi ce soir ?")}</span>
+          <span className="kp-dice-meta">
+            <span className="kp-dice-count"><b>{count}</b> {t("jeux possibles")}</span>
+            <span className="kp-dice-close" onClick={close}><Glyph b="cancel" />{t("Fermer")}</span>
+          </span>
+        </div>
+        <Focusable className="kp-dice-filters" flow-children="row" noFocusRing>
+          <div className="kp-dice-group"><span className="kp-dice-lab">{t("Temps")}</span>
+            <Focusable className="kp-dice-seg" flow-children="row" noFocusRing>
+              {TIMES.map(([v, label]) => <Press key={v} className={f.time === v ? "on" : ""} onPress={() => f.time !== v && change({ ...f, time: v })}>{label}</Press>)}
+            </Focusable></div>
+          <div className="kp-dice-group"><span className="kp-dice-lab">{t("Jeux")}</span>
+            <Focusable className="kp-dice-seg" flow-children="row" noFocusRing>
+              {PLAYEDS.map(([v, label]) => <Press key={v} className={f.played === v ? "on" : ""} onPress={() => f.played !== v && change({ ...f, played: v })}>{label}</Press>)}
+            </Focusable></div>
+          <div className="kp-dice-group kp-dice-grow"><span className="kp-dice-lab">{t("Options")}</span>
+            <Focusable className="kp-dice-opts" flow-children="row" noFocusRing>
+              {([["deck", t("Deck OK")], ["installed", t("Installés")], ["proton", t("ProtonDB Or+")], ["nonsteam", t("Hors Steam")]] as [keyof Filters, string][]).map(([k, label]) => (
+                <Press key={k} className={`kp-dice-opt ${f[k] ? "on" : ""}`} onPress={() => change({ ...f, [k]: !f[k] })}>
+                  <i>{f[k] ? <I.IcCheck size={11} /> : null}</i>{label}
+                </Press>
+              ))}
+            </Focusable></div>
+        </Focusable>
+        <div className={`kp-dice-reel ${state === "spin" ? "spin" : state === "none" ? "none" : ""}`}>
+          {[0, 1, 2, 3, 4].map((i) => <Cover key={i} g={reel[i]} cls={`s${i}`} />)}
+        </div>
+        <div className="kp-dice-band">
+          <div className="kp-dice-info">
+            {state === "none" ? <p className="kp-dice-none">{noneText(f, count, tried)}</p> : (<>
+              <div className="kp-dice-game">{g ? g.name : t("Tirage…")}</div>
+              <div className="kp-dice-tags">
+                {g && deck > 0 && <span className="kp-dice-tag"><i style={{ background: deck === 3 ? "#3FD07A" : deck === 2 ? "#FFC531" : "#8A8499" }} />{deck === 3 ? t("Vérifié sur Deck") : deck === 2 ? t("Jouable sur Deck") : t("Non pris en charge sur Deck")}</span>}
+                {g && pick?.tier && <span className="kp-dice-tag"><i className={`kp-pdb-${pick.tier}`} style={{ background: "linear-gradient(135deg,var(--c1),var(--c2))" }} />ProtonDB · {TIERS[pick.tier]}</span>}
+                {g && pick?.h ? <span className="kp-dice-tag"><I.IcHourglass size={13} />{t("~{n} h pour l'histoire", { n: dec(Math.round(pick.h * 2) / 2) })}</span> : null}
+              </div>
+            </>)}
+          </div>
+          <Focusable className="kp-dice-btns" flow-children="row" noFocusRing>
+            <Press className="kp-tab kp-big kp-green" onPress={() => { if (g) { close(); L.playGame(g); } }}><Glyph b="confirm" />{t("Jouer")}</Press>
+            <Focusable ref={again} className="kp-tab kp-big" onActivate={() => roll()} onClick={() => roll()} noFocusRing><Glyph b="top" />{t("Relancer")}</Focusable>
+            <Press className="kp-tab kp-big kp-dice-round" label={t("Détails")} onPress={() => { if (g) { close(); openGame(g.appid); } }}><I.IcInfo size={20} /></Press>
+          </Focusable>
+        </div>
+      </Focusable>
+    </ModalRoot>
+  );
+};
+
+export const openDice = () => {
+  let h: { Close: () => void } | null = null;
+  h = showModal(<DiceModal onClose={() => h?.Close()} />);
+};

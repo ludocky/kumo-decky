@@ -11,6 +11,7 @@ import * as I from "./icons";
 import { dec, isFr, locale, pct as pctText, t, tn } from "../i18n";
 import { useOnce } from "./controls";
 import { Glyph } from "./glyphs";
+import { openDice } from "./Dice";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -283,6 +284,27 @@ const CoverLegend: FC = () => {
     const id = setTimeout(find, 600); // la barre peut arriver après la page
     return () => clearTimeout(id);
   }, []);
+  // Steam ajoute parfois des touches dans la barre (options du jeu, fenêtres…) : si l'une touche
+  // la légende, elle s'efface plutôt que de passer dessous.
+  useEffect(() => {
+    if (!host) return;
+    const win = host.ownerDocument.defaultView as any;
+    const check = () => {
+      const leg = host.querySelector(".kp-legend") as HTMLElement | null;
+      if (!leg) return;
+      const r = leg.getBoundingClientRect();
+      const hit = [...host.querySelectorAll("*")].some((el) => {
+        if (leg.contains(el) || el.contains(leg) || !(el as HTMLElement).innerText?.trim() || el.children.length) return false;
+        const o = el.getBoundingClientRect();
+        return o.width > 0 && o.right > r.left - 8 && o.left < r.right + 8 && o.bottom > r.top && o.top < r.bottom;
+      });
+      leg.classList.toggle("kp-legend-hide", hit);
+    };
+    const mo = new win.MutationObserver(() => win.requestAnimationFrame(check));
+    mo.observe(host, { childList: true, subtree: true, characterData: true });
+    const t0 = setTimeout(check, 300);
+    return () => { mo.disconnect(); clearTimeout(t0); };
+  }, [host]);
   return <span ref={ref} hidden>{host && createPortal(<LegendItems />, host)}</span>;
 };
 const LegendItems: FC = () => (
@@ -310,6 +332,21 @@ const CoverInner: FC<{ g: L.Game; onFocus?: () => void; autoFocus?: boolean }> =
     cap.style.setProperty("--kp-shift", `${loop + 40}px`);
     cap.style.setProperty("--kp-dur", `${((loop + 40) / 42).toFixed(1)}s`);
   };
+  // La mesure ne dépend pas du focus : Steam remet parfois le focus sur une jaquette sans
+  // événement (retour sur la page, sélection automatique, Kumo rechargé), et le titre restait figé.
+  // On mesure donc à l'affichage, quand la taille du cadre change et quand la police est chargée.
+  useEffect(() => {
+    const cap = capRef.current;
+    if (!cap) return;
+    const win = cap.ownerDocument.defaultView as any;
+    let raf = 0;
+    const later = () => { win.cancelAnimationFrame(raf); raf = win.requestAnimationFrame(measure); };
+    const ro = win.ResizeObserver ? new win.ResizeObserver(later) : null;
+    ro?.observe(cap);
+    later();
+    cap.ownerDocument.fonts?.ready?.then(later).catch(() => undefined);
+    return () => { ro?.disconnect(); win.cancelAnimationFrame(raf); };
+  }, [g.name]);
   const focus = () => {
     measure();
     // La page peut encore s'afficher (retour d'un jeu, police pas chargée) : on remesure ensuite.
@@ -358,18 +395,19 @@ const collArt = (id: string): string | null => {
 };
 
 // art : vignette d'un jeu au hasard dans le coin (page Collections) ; l'étiquette (Unifideck…) passe alors sous le nom.
-const CollTile: FC<{ c: L.Collection; i: number; autoFocus?: boolean; art?: boolean }> = ({ c, i, autoFocus, art }) => {
+// pic : sur l'accueil, l'icône d'un jeu au hasard, penchée, remplace le pictogramme de la collection.
+const CollTile: FC<{ c: L.Collection; i: number; autoFocus?: boolean; art?: boolean; pic?: boolean }> = ({ c, i, autoFocus, art, pic: withPic }) => {
   const col = COLORS[i % COLORS.length];
   const { tag, label } = splitName(c.name);
-  const pic = useMemo(() => (art ? collArt(c.id) : null), [art, c.id]);
+  const pic = useMemo(() => (art || withPic ? collArt(c.id) : null), [art, withPic, c.id]);
   const [broken, setBroken] = useState(false);
   return (
     <Press className={`kp-coll ${col.light ? "kp-light" : ""}`} style={{ backgroundColor: col.bg }} onPress={() => openCollection(c.id)} label={c.name} autoFocus={autoFocus}>
       <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-        {collIcon(c.id)}
+        {withPic && pic && !broken ? <span className="kp-coll-pic" aria-hidden="true"><img src={pic} alt="" onError={() => setBroken(true)} /></span> : collIcon(c.id)}
         {tag && !art && <span className="kp-coll-tag">{tag}</span>}
       </span>
-      {pic && !broken && <span className="kp-coll-art" aria-hidden="true"><img src={pic} alt="" onError={() => setBroken(true)} /></span>}
+      {art && pic && !broken && <span className="kp-coll-art" aria-hidden="true"><img src={pic} alt="" onError={() => setBroken(true)} /></span>}
       <span>
         <span className="kp-coll-name" style={{ display: "-webkit-box" }}>{label}</span>
         <span className="kp-coll-count">{tn(c.count, "{n} jeu", "{n} jeux")}{tag && art && <span className="kp-coll-tag">{tag}</span>}</span>
@@ -462,7 +500,14 @@ export const HomePage: FC = () => {
 
       <h2 className="kp-sec">{t("Mes collections")}</h2>
       <Focusable className="kp-row kp-home-colls" flow-children="row" noFocusRing>
-        {colls.map((c, i) => <CollTile key={c.id} c={c} i={i} />)}
+        <Press className="kp-coll kp-dice-tile" onPress={openDice} label={t("Je joue à quoi ce soir ?")}>
+          <span style={{ display: "flex", alignItems: "center" }}><span className="kp-coll-pic kp-dice-pic"><I.IcDice size={24} /></span></span>
+          <span>
+            <span className="kp-coll-name" style={{ display: "-webkit-box" }}>{t("Au hasard")}</span>
+            <span className="kp-coll-count">{t("Je joue à quoi ?")}</span>
+          </span>
+        </Press>
+        {colls.map((c, i) => <CollTile key={c.id} c={c} i={i} pic />)}
       </Focusable>
       {rest.length > 0 && <CoverLegend />}
     </Page>

@@ -385,11 +385,69 @@ html[data-kumo-glyph=nintendo] [data-kumo-sr=rb]:is(:has(svg,img),[data-kumo-pad
 .kp-home-covers .kp-game{gap:12px!important;width:calc((100cqh - 48px) * 2 / 3);height:100%;gap:4px}
 .kp-home-covers .kp-cover{height:calc(100cqh - 48px);width:100%;aspect-ratio:auto}
 .kp-home-covers .kp-cap{font-size:13px!important;line-height:17px!important;padding:4px 10px}
-.kp-home .kp-home-colls{flex:0 0 auto;padding-top:20px!important;margin-top:-20px!important}
+.kp-home .kp-home-colls{flex:0 0 auto;padding-top:20px!important;margin-top:-12px!important}
 .kp-home-colls .kp-coll{width:220px;height:auto;min-height:0;padding:10px 14px;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px}
 .kp-home-colls .kp-coll>span:first-child{flex:none;position:static}
 .kp-home-colls .kp-coll-tag{position:absolute;top:-10px;right:12px;font-size:11px;padding:1px 8px;background:#fff}
 .kp-home-colls .kp-coll{position:relative}
+.kp-coll.kp-dice-tile{background:linear-gradient(135deg,#4F7BFF,#8A5CFF)!important;color:#fff}
+.kp-dice-tile .kp-coll-name,.kp-dice-tile .kp-coll-count{color:#fff}
+.kp-coll-pic.kp-dice-pic{display:flex;align-items:center;justify-content:center;background:#fff;color:#6C4CF1}
+.kp-coll-pic.kp-dice-pic svg{width:24px;height:24px}
+.kp-dice{position:relative;display:flex;flex-direction:column;align-items:stretch;width:min(1000px,92vw);height:min(653px,86vh);box-sizing:border-box;overflow:hidden;
+  background:#231D3D;border:3px solid #3A3160;border-radius:30px;box-shadow:0 20px 54px rgba(0,0,0,.6);color:#EEEAFB;font-family:"Kumo Nunito",sans-serif}
+.kp-dice-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:23px 29px 0}
+.kp-dice-title{display:flex;align-items:center;gap:11px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:23px;white-space:nowrap}
+.kp-dice-ic{width:39px;height:39px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#4F7BFF,#8A5CFF);color:#fff;flex:none}
+.kp-dice-meta{display:flex;align-items:center;gap:17px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13px;color:#A9A1C6;white-space:nowrap}
+.kp-dice-count b{color:#FFC531;font-size:17px}
+.kp-dice-close{display:flex;align-items:center;gap:6px;opacity:.85;cursor:pointer}
+.kp-dice-close .kg{width:19px!important;height:19px!important;min-width:0!important;font-size:9px!important}
+.kp-dice-filters{display:flex;align-items:flex-start;gap:14px;margin:15px 29px 0;padding-bottom:15px;border-bottom:1.5px solid #2E2650}
+.kp-dice-group{display:flex;flex-direction:column;gap:7px}
+.kp-dice-grow{flex:1;min-width:0}
+.kp-dice-lab{font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:11px;letter-spacing:.4px;text-transform:uppercase;color:#8C83AE}
+.kp-dice-seg{display:inline-flex;background:#1A1530;border-radius:999px;padding:3px;gap:3px}
+.kp-dice-seg>*{font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13px;line-height:16px;padding:6px 11px;border-radius:999px;color:#A9A1C6;white-space:nowrap;transition:background .12s,color .12s}
+.kp-dice-seg>.on{background:#6C4CF1;color:#fff}
+.kp-dice-opts{display:flex;gap:5px;flex-wrap:nowrap}
+.kp-dice-opt{display:inline-flex;align-items:center;gap:6px;height:32px;box-sizing:border-box;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13px;padding:0 9px 0 6px;border-radius:999px;background:#2E2650;color:#D9D3F0;white-space:nowrap;transition:background .12s,color .12s}
+.kp-dice-opt i{width:16px;height:16px;box-sizing:border-box;border-radius:50%;border:1.5px solid #5B5280;display:inline-flex;align-items:center;justify-content:center;font-style:normal}
+.kp-dice-opt.on{background:rgba(108,76,241,.25);color:#fff}
+.kp-dice-opt.on i{background:#3FD07A;border-color:#3FD07A;color:#10301C}
+.kp-dice-seg>.gpfocus,.kp-dice-opt.gpfocus{background:#fff!important;color:#4B2FD6!important}
+.kp-dice-reel{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:13px}
+.kp-dice-cover{flex:none;display:block;border-radius:15px;overflow:hidden;border:3px solid #3A3160;background:#2E2650;aspect-ratio:2/3;transition:transform .12s}
+.kp-dice-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.kp-dice-name{display:flex;height:100%;align-items:center;justify-content:center;text-align:center;padding:8px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:14px}
+.kp-dice-noart{background:linear-gradient(150deg,#3B2A7A,#E36C8E 65%,#FFB37A)}
+.kp-dice-noart .kp-dice-name{color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.45);font-size:16px;line-height:20px}
+.kp-dice-cover.s2.kp-dice-noart .kp-dice-name{font-size:22px;line-height:27px}
+.kp-dice-cover.s0,.kp-dice-cover.s4{height:min(150px,22vh);opacity:.35}
+.kp-dice-cover.s1,.kp-dice-cover.s3{height:min(180px,26vh);opacity:.6}
+.kp-dice-cover.s0{transform:rotate(-6deg) translateY(9px)}.kp-dice-cover.s4{transform:rotate(6deg) translateY(9px)}
+.kp-dice-cover.s1{transform:rotate(-3deg) translateY(5px)}.kp-dice-cover.s3{transform:rotate(3deg) translateY(5px)}
+.kp-dice-cover.s2{height:min(255px,37vh);border:4px solid #fff;box-shadow:0 0 0 5px #6C4CF1,0 16px 40px rgba(108,76,241,.55);margin:0 5px}
+.kp-dice-reel.spin .kp-dice-cover.s2{box-shadow:0 0 0 5px #3A3160}
+.kp-dice-reel.none .kp-dice-cover{opacity:.18!important;filter:grayscale(1)}
+.kp-dice-reel.none .kp-dice-cover.s2{border-color:#3A3160;box-shadow:none}
+.kp-dice-band{flex:none;height:167px;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:0 32px;background:#1C1733;border-top:1.5px solid #2E2650}
+.kp-dice-info{min-width:0;display:flex;flex-direction:column;gap:9px}
+.kp-dice-game{font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:29px;line-height:35px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kp-dice-tags{display:flex;flex-wrap:wrap;gap:7px;min-height:24px}
+.kp-dice-tag{display:inline-flex;align-items:center;gap:6px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:12px;padding:5px 11px;border-radius:999px;background:rgba(20,14,40,.72);color:#fff}
+.kp-dice-tag i{width:11px;height:11px;border-radius:50%;display:inline-block}
+.kp-dice-none{font-weight:700;font-size:18px;color:#D9D3F0}
+.kp-dice-btns{flex:none;display:flex;gap:9px;align-items:center}
+.kp-dice-btns .kp-tab{height:41px;font-size:16px}
+.kp-dice-btns .kp-tab.kp-dice-round{width:41px;padding:0!important;justify-content:center;background:transparent;border:1.5px solid #3A3160;color:#D9D3F0}
+.kp-dice-btns .kp-tab.gpfocus{background:#fff!important;color:#4B2FD6!important;border-color:#fff!important}
+.kp-dice-btns .kp-tab.gpfocus .kg{background:#4B2FD6!important}
+.kp-dice-modal .DialogContent{background:transparent!important;box-shadow:none!important;padding:0!important;width:auto!important;max-width:none!important;min-width:0!important;border:0!important}
+.kp-dice-modal .DialogContent_InnerWidth{width:auto!important;max-width:none!important}
+.kp-legend.kp-legend-hide{opacity:0}
+.kp-coll-pic{flex:none;display:block;width:40px;height:40px;border:2px solid #fff;border-radius:11px;overflow:hidden;transform:rotate(-10deg);box-shadow:0 4px 10px rgba(20,10,50,.35);background:#fff}
+.kp-coll-pic img{width:100%;height:100%;object-fit:cover;display:block}
 .kp-home-colls .kp-coll-name{font-size:16px;line-height:19px;-webkit-line-clamp:1}
 /* ---------- Horloge à segments (style écran de calculatrice) ---------- */
 .kp-clock{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:10px;padding:0 4px}
