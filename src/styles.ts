@@ -473,6 +473,47 @@ html[data-kumo-glyph=nintendo] [data-kumo-sr=rb]:is(:has(svg,img),[data-kumo-pad
 .kp-shotv-hints span{display:flex;align-items:center;gap:6px}
 .kp-shots-modal .DialogContent{background:transparent!important;box-shadow:none!important;padding:0!important;width:auto!important;max-width:none!important;min-width:0!important;border:0!important}
 .kp-shots-modal .DialogContent_InnerWidth{width:auto!important;max-width:none!important}
+/* Fenêtres (Succès, tirage, captures) : mêmes couleurs que les pages, sinon les boutons sélectionnés n'ont pas de fond. */
+:is(.kp-hunt,.kp-dice,.kp-shotv){--ink:#2A1F3D;--muted:#625B78;--violet:#4B2FD6;--lav:#EFEAFF}
+html[data-kumo-theme=dark] :is(.kp-hunt,.kp-dice,.kp-shotv){--ink:#EEEAFB;--muted:#A9A1C6;--violet:#7B5CFF;--lav:#33295F}
+.kp-hunt{--kh-card:#FFFFFF;--kh-side:#F6F4FB;--kh-row:#F3EFFC;--kh-line:#E4DDF5;--kh-ink:#2A1F3D;--kh-muted:#7A7092;--kh-lab:#8C83AE;--kh-track:#E4DDF5;
+  width:min(1080px,94vw);height:min(593px,calc(100vh - 140px));box-sizing:border-box;padding:20px 29px 24px;display:flex;flex-direction:column;
+  background:var(--kh-card);border:4px solid #fff;border-radius:28px;box-shadow:0 20px 54px rgba(0,0,0,.45);color:var(--kh-ink);font-family:"Kumo Nunito",sans-serif}
+html[data-kumo-theme=dark] .kp-hunt{--kh-card:#231D3D;--kh-side:#1C1733;--kh-row:#2E2650;--kh-line:#2E2650;--kh-ink:#EEEAFB;--kh-muted:#A9A1C6;--kh-lab:#8C83AE;--kh-track:#3A3160;border-color:#2D2650}
+.kp-h-head{flex:none;display:flex;align-items:center;gap:11px}
+.kp-h-title{display:flex;align-items:center;gap:11px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:23px;white-space:nowrap}
+.kp-h-ic{width:39px;height:39px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#FFC531,#FF9A4D);color:#2A1F3D;flex:none}
+.kp-h-game{min-width:0;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:14px;color:var(--kh-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kp-h-meta{margin-left:auto;flex:none;display:flex;align-items:center;gap:16px}
+.kp-hunt .kp-h-link{height:36px;font-size:14px;padding:0 14px}
+.kp-h-close{display:flex;align-items:center;gap:6px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13px;color:var(--kh-muted);white-space:nowrap;cursor:pointer}
+.kp-h-close .kg{width:19px!important;height:19px!important;min-width:0!important;font-size:9px!important}
+.kp-h-wait{margin:auto;color:var(--kh-muted);font-weight:700}
+.kp-h-body{flex:1;min-height:0;margin-top:22px;display:grid;grid-template-columns:267px minmax(0,1fr) minmax(0,1fr);column-gap:20px}
+.kp-h-side{display:flex;flex-direction:column;gap:9px;padding:18px 20px;border-radius:19px;background:var(--kh-side);border:2px solid var(--kh-line);box-sizing:border-box;min-height:0}
+.kp-h-ring{width:min(153px,100%);aspect-ratio:1;align-self:center;flex:0 1 auto;min-height:0}
+.kp-h-big{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:22px;fill:var(--kh-ink)}
+.kp-h-small{font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:8px;fill:var(--kh-muted)}
+.kp-h-lab{font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:11px;line-height:14px;letter-spacing:.4px;text-transform:uppercase;color:var(--kh-lab)}
+.kp-h-side .kp-h-lab{margin-top:8px}
+.kp-h-tier{display:flex;align-items:center;gap:8px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13px}
+.kp-h-tier i{width:11px;height:11px;border-radius:50%;flex:none}
+.kp-h-tier b{margin-left:auto;font-size:16px}
+.kp-h-brag{margin-top:auto;padding:11px 12px;border-radius:13px;background:var(--kh-row);font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:12px;line-height:16px;color:var(--kh-ink)}
+.kp-h-brag b{color:#E8A400}
+html[data-kumo-theme=dark] .kp-h-brag b{color:#FFC531}
+.kp-h-col{display:flex;flex-direction:column;gap:9px;min-height:0;min-width:0}
+.kp-h-rows{flex:1;min-height:0;display:grid;grid-template-rows:repeat(7,minmax(0,1fr));gap:8px}
+.kp-h-row{min-height:0;display:flex;align-items:center;gap:11px;padding:0 11px;border-radius:15px;background:var(--kh-row);overflow:hidden}
+.kp-h-row img{height:min(43px,80%);aspect-ratio:1;border-radius:9px;flex:none;object-fit:cover}
+.kp-h-row img.kp-h-lock{filter:grayscale(1) brightness(.6)}
+.kp-h-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.kp-h-name{font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:14px;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kp-h-sub{font-weight:700;font-size:11px;line-height:14px;color:var(--kh-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kp-h-pill{flex:none;min-width:52px;box-sizing:border-box;text-align:center;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:11px;line-height:14px;padding:4px 9px;border-radius:999px;color:#2A1F3D}
+.kp-h-gold{background:#FFC531}.kp-h-vio{background:#9B6BE0}.kp-h-com{background:#8A8499}
+.kp-h-pill.kp-h-com{color:#fff}
+.kp-h-empty{margin:0;color:var(--kh-muted);font-weight:700;font-size:13px}
 .kp-dice-modal .DialogContent{background:transparent!important;box-shadow:none!important;padding:0!important;width:auto!important;max-width:none!important;min-width:0!important;border:0!important}
 .kp-dice-modal .DialogContent_InnerWidth{width:auto!important;max-width:none!important}
 .kp-legend.kp-legend-hide{opacity:0}

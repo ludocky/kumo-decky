@@ -13,6 +13,7 @@ import { useOnce } from "./controls";
 import { Glyph } from "./glyphs";
 import { openDice } from "./Dice";
 import { ShotsFan } from "./Shots";
+import { openHunt } from "./Hunt";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -901,7 +902,7 @@ export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
           <Press className="kp-tab kp-green kp-big" onPress={() => setSteamView(true)} autoFocus><I.IcDownload size={20} />{t("Installer")}</Press>
         )}
         {ach && ach.nTotal > 0 && (
-          <Press className="kp-tab kp-big" onPress={() => S.navigate(`/library/app/${g.appid}/achievements/my/individual`)}>{t("Succès")}</Press>
+          <Press className="kp-tab kp-big" onPress={() => openHunt(g)}>{t("Succès")}</Press>
         )}
         <OptionsButton appid={g.appid} />
         <Press className="kp-tab kp-big" onPress={() => S.navigate(`/kumo/illustrations/${g.appid}`)}>{t("Illustrations")}</Press>

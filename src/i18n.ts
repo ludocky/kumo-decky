@@ -396,5 +396,18 @@ const EN: Record<string, string> = {
   "Captures": "Screenshots",
   "Afficher dans le dossier": "Show in folder",
   "Précédente / suivante": "Previous / next",
+  "Débloqué le {d}": "Unlocked on {d}",
+  "Succès caché": "Hidden achievement",
+  "Voir dans Steam": "View in Steam",
+  "Chargement des succès…": "Loading achievements…",
+  "Tes succès par rareté": "Your achievements by rarity",
+  "Ultra-rares · moins de 5 %": "Ultra rare · under 5%",
+  "Rares · moins de 20 %": "Rare · under 20%",
+  "Communs": "Common",
+  "Mieux que {p} des joueurs sur « {n} »": "Better than {p} of players on \"{n}\"",
+  "Tes plus rares": "Your rarest",
+  "Aucun succès débloqué pour l'instant.": "No achievement unlocked yet.",
+  "À portée de main": "Within reach",
+  "Tout est débloqué. Bravo !": "Everything unlocked. Well done!",
   // FIN
 };
