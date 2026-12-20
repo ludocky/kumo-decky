@@ -333,6 +333,8 @@ html[data-kumo-onpage] [data-kumo-hdr=bar],html[data-kumo-search] [data-kumo-hdr
 [data-kumo-media]{border-radius:16px!important;overflow:hidden!important;box-shadow:0 0 0 3px #fff,0 8px 18px rgba(60,40,120,.18)!important;transition:box-shadow .24s}
 [data-kumo-sr=card].gpfocus[data-kumo-media],[data-kumo-sr=card].gpfocus [data-kumo-media]{box-shadow:0 0 0 3px #fff,0 16px 30px rgba(60,40,120,.32)!important}
 [data-kumo-sr=card].gpfocus *,[data-kumo-cardbox]:has(.gpfocus) *{color:#2A1F3D!important}
+/* Jeu sans visuel (nom sur fond bleu nuit) et carte « En voir + » (fond gris) : texte blanc (thème clair comme sombre). */
+:is([data-kumo-sr=card] [data-kumo-media],[data-kumo-sr=card][data-kumo-media])[data-kumo-media][data-kumo-media] *{color:#fff!important;text-shadow:0 1px 3px rgba(0,0,0,.55)}
 /* Touches pour changer d'onglet : à la manette, Steam dessine un bumper blanc illisible sur fond clair ;
    on le remplace par celui de la manette choisie dans Kumo (au clavier, F6/F7 restent ceux de Steam). */
 :is([data-kumo-sr=lb],[data-kumo-sr=rb]){position:relative}
