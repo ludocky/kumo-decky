@@ -236,9 +236,17 @@ const ReglagesTab: FC = () => {
         <Btn className={`kumo-big ${theme === "dark" ? "kumo-soft kumo-picked" : ""}`} onPress={() => setTheme("dark")}>
           <I.IcMoon size={20} />{t("Sombre")}
         </Btn>
-        <Btn className="kumo-big" onPress={() => S.openQuickAccess(QuickAccessTab.Settings)}>
-          <I.IcBluetooth size={20} />{t("Bluetooth et plus")}
-        </Btn>
+        {S.bluetoothAvailable() ? (
+          // Mode Jeu : l'interrupteur Bluetooth est en haut des réglages du volet de droite.
+          <Btn className="kumo-big" onPress={() => S.openQuickAccess(QuickAccessTab.Settings)}>
+            <I.IcBluetooth size={20} />{t("Bluetooth et plus")}
+          </Btn>
+        ) : (
+          // Big Picture depuis le bureau : le Bluetooth est géré par le bureau, pas par Steam.
+          <Btn className="kumo-big" onPress={() => S.navigate("/settings")}>
+            <I.IcSliders size={20} />{t("Réglages Steam")}
+          </Btn>
+        )}
       </Focusable>
       <span className="kumo-sub">{t("Boutons affichés")}</span>
       <Focusable className="kumo-grid2" flow-children="grid" noFocusRing>

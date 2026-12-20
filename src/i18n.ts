@@ -300,5 +300,6 @@ const EN: Record<string, string> = {
   "Émulateur Dreamcast": "Dreamcast emulator",
   "Émulateur Xbox": "Xbox emulator",
   "Émulateur Nintendo": "Nintendo emulator",
+  "Réglages Steam": "Steam settings",
   // FIN
 };
