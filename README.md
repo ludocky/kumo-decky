@@ -72,7 +72,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.12**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/f1_0HRvNpYM).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.13**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/f1_0HRvNpYM).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -84,6 +84,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.3.13** — **Bibliothèque fluide** : plus de gel de plusieurs secondes à l'ouverture ; les applications (émulateurs, lanceurs, streaming) ne sortent plus au tirage au sort ; nouvelles captures.
 - **0.3.12** — **Chasseurs de succès** : le bouton Succès de la fiche ouvre un tableau de chasse (progression, succès par rareté, tes plus rares, ceux à portée de main) ; boutons des fenêtres lisibles en thème Clair.
 - **0.3.11** — **Galerie de captures d'écran** sur la fiche d'un jeu (éventail dans la bannière, visionneuse plein écran à la manette) ; **finitions** : tous les blocs alignés au pixel, mêmes cadres, mêmes écarts, sur l'écran du Deck comme sur une TV.
 - **0.3.10** — **« Je joue à quoi ce soir ? »** : tirage au sort façon machine à sous avec filtres ; **menus de Steam** (Marche/arrêt…), **bulles de notification** et **discussion** au style Kumo ; icônes des collections sur l'accueil ; titres longs qui défilent à coup sûr.
