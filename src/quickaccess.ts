@@ -10,7 +10,12 @@ import { NIGHT_CSS, themeDoc, unthemeDoc } from "./ui/theme";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-const INK = "#2A1F3D", MUTED = "#625B78", PEARL = "#F6F4FB", WHITE = "#FFFFFF", LAV = "#EFEAFF", VIOLET = "#4B2FD6", TRACK = "#DDD7EC";
+// Couleurs en variables : elles suivent le thème Clair / Sombre de Kumo (attribut posé sur <html> du volet).
+const INK = "var(--kq-ink)", MUTED = "var(--kq-muted)", PEARL = "var(--kq-pearl)", WHITE = "var(--kq-card)", LAV = "var(--kq-lav)", VIOLET = "var(--kq-violet)", TRACK = "var(--kq-track)";
+const VARS = `:root{--kq-ink:#2A1F3D;--kq-muted:#625B78;--kq-pearl:#F6F4FB;--kq-card:#FFFFFF;--kq-lav:#EFEAFF;--kq-violet:#4B2FD6;--kq-head:#4B2FD6;--kq-track:#DDD7EC;
+  --kq-line:#F0ECF8;--kq-btn:#F3EFFC;--kq-tab:#5E5873;--kq-ring:#C9B8FF;--kq-shadow:rgba(60,40,120,.10);--kq-border:#fff}
+html[data-kumo-theme=dark]{--kq-ink:#EEEAFB;--kq-muted:#A9A1C6;--kq-pearl:#15112A;--kq-card:#231D3D;--kq-lav:#33295F;--kq-violet:#6C4CF1;--kq-head:#B9A6FF;--kq-track:#3A3160;
+  --kq-line:#2D2650;--kq-btn:#2D2650;--kq-tab:#C9C1E8;--kq-ring:#7B5CFF;--kq-shadow:rgba(0,0,0,.35);--kq-border:#2D2650}`;
 const STYLE_ID = "kumo-qam-style";
 
 interface Saved { bg: string; color: string; kind: "surface" | "focus" | "root" | "glass" | "none"; textKind: "ink" | "muted" | "none"; small: boolean; grad?: boolean }
@@ -22,63 +27,68 @@ let pending = false;
 
 const CSS = `${FONT_CSS}
 ${NIGHT_CSS}
+${VARS}
 [data-kumo-qam-root]{font-family:"Kumo Nunito",sans-serif!important;border-radius:28px 0 0 28px;overflow:hidden}
 [data-kumo-qam-root] *{font-family:inherit}
-[data-kumo-qam-tab]{margin:4px 6px;width:44px!important;height:48px!important;border-radius:16px;background:${WHITE}!important;box-shadow:0 3px 8px rgba(60,40,120,.14);color:#5E5873!important}
+[data-kumo-qam-tab]{margin:4px 6px;width:44px!important;height:48px!important;border-radius:16px;background:${WHITE}!important;box-shadow:0 3px 8px var(--kq-shadow);color:var(--kq-tab)!important}
 [data-kumo-qam-tab] svg{color:inherit!important;fill:currentColor}
-[data-kumo-qam-tab][data-kumo-on]{background:${INK}!important;color:${WHITE}!important}
+[data-kumo-qam-tab][data-kumo-on]{background:${INK}!important;color:var(--kq-pearl)!important}
 [data-kumo-qam-tab]{transition:transform .22s cubic-bezier(.2,.8,.2,1),background-color .2s,color .2s}
 [data-kumo-qam-tab].gpfocus{background:${VIOLET}!important;color:#fff!important;transform:scale(1.08)}
 [data-kumo-qam-title]{animation:kumo-qam-pop .4s cubic-bezier(.2,.8,.2,1) both}
 @keyframes kumo-qam-pop{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
 [data-kumo-qam-surface],[data-kumo-qam-focus]{transition:background-color .18s}
 @media (prefers-reduced-motion: reduce){[data-kumo-qam-root] *{animation:none!important;transition:none!important}}
-[data-kumo-qam-title]{align-self:flex-start;width:auto!important;margin:6px 16px 10px!important;padding:4px 20px!important;border:3px solid #fff;border-radius:999px;
+[data-kumo-qam-title]{align-self:flex-start;width:auto!important;margin:6px 16px 10px!important;padding:4px 20px!important;border:3px solid var(--kq-border);border-radius:999px;
   background:linear-gradient(90deg,#4F7BFF,#8A5CFF)!important;color:#fff!important;font-family:"Kumo Fredoka",sans-serif!important;font-weight:700!important;box-shadow:0 6px 16px rgba(90,80,255,.32)!important}
 [data-kumo-qam-title] *{color:#fff!important;font-family:"Kumo Fredoka",sans-serif!important;background-color:transparent!important;box-shadow:none!important}
 [data-kumo-qam-surface]{border-radius:14px}
-[data-kumo-qam-sec]{box-sizing:border-box;margin:0 22px 14px 10px!important;padding:12px 14px 10px!important;background:#fff;border-radius:22px;
-  box-shadow:0 6px 16px rgba(60,40,120,.10);animation:kumo-qam-in .38s cubic-bezier(.2,.8,.2,1) both}
+[data-kumo-qam-sec]{box-sizing:border-box;margin:0 22px 14px 10px!important;padding:12px 14px 10px!important;background:${WHITE};border-radius:22px;
+  box-shadow:0 6px 16px var(--kq-shadow);animation:kumo-qam-in .38s cubic-bezier(.2,.8,.2,1) both}
 [data-kumo-qam-sec]:nth-child(2){animation-delay:.05s}[data-kumo-qam-sec]:nth-child(3){animation-delay:.1s}[data-kumo-qam-sec]:nth-child(n+4){animation-delay:.15s}
 @keyframes kumo-qam-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 [data-kumo-qam-head]{padding:0 2px 4px!important}
 [data-kumo-qam-head],[data-kumo-qam-head] *{font-family:"Kumo Fredoka",sans-serif!important;font-weight:600!important;font-size:13px!important;line-height:17px!important;
-  letter-spacing:.05em;color:${VIOLET}!important}
+  letter-spacing:.05em;color:var(--kq-head)!important}
 [data-kumo-qam-sep]{display:none!important}
 [data-kumo-qam-row]>*{margin-left:-8px!important;margin-right:-8px!important;padding-left:8px!important;padding-right:8px!important;width:auto!important;box-sizing:border-box}
-[data-kumo-qam-row]+[data-kumo-qam-row]{border-top:1.5px solid #F0ECF8}
+[data-kumo-qam-row]+[data-kumo-qam-row]{border-top:1.5px solid var(--kq-line)}
 [data-kumo-qam-row] *{max-width:100%}
 [data-kumo-qam-row] div{min-width:0!important}
-[data-kumo-qam-card]{margin:0 18px 12px 6px!important;border-radius:22px!important;box-shadow:0 6px 16px rgba(60,40,120,.10);overflow:hidden}
+[data-kumo-qam-card]{margin:0 18px 12px 6px!important;border-radius:22px!important;box-shadow:0 6px 16px var(--kq-shadow);overflow:hidden}
 [data-kumo-qam-sec] .DialogButton{border-radius:14px!important;min-height:40px;transition:background-color .2s,color .2s,transform .2s}
-[data-kumo-qam-sec] .DialogButton:not(.gpfocus){background:#F3EFFC!important;color:${INK}!important}
+[data-kumo-qam-sec] .DialogButton:not(.gpfocus){background:var(--kq-btn)!important;color:${INK}!important}
 [data-kumo-qam-sec] .DialogButton.gpfocus{background:${VIOLET}!important;color:#fff!important;transform:scale(1.02)}
 [data-kumo-qam-sec] .DialogButton.gpfocus *{color:#fff!important}
 [data-kumo-qam-sec] .DialogButton>div:has(>svg),[data-kumo-qam-sec] .DialogButton>div:has(>img){justify-content:flex-start!important;gap:14px;width:100%}
 [data-kumo-qam-row] .SliderControl+.Panel div div{font-size:9px!important;letter-spacing:0!important}
-[class*="tab_"] .DialogButton:not([data-kumo-qam-sec] .DialogButton):not([data-kumo-qam-title] .DialogButton){margin-right:22px!important;width:auto!important;border-radius:14px!important;background:#fff!important;box-shadow:0 4px 12px rgba(60,40,120,.10)}
+[class*="tab_"] .DialogButton:not([data-kumo-qam-sec] .DialogButton):not([data-kumo-qam-title] .DialogButton){margin-right:22px!important;width:auto!important;border-radius:14px!important;background:${WHITE}!important;color:${INK}!important;box-shadow:0 4px 12px var(--kq-shadow)}
 /* Sélection / survol : même poids que la règle « fond blanc » ci-dessus (sinon le fond restait blanc et le texte, blanc aussi, disparaissait). */
 [class*="tab_"] .DialogButton:is(.gpfocus,:hover):not([data-kumo-qam-sec] .DialogButton):not([data-kumo-qam-title] .DialogButton){background:${VIOLET}!important;color:#fff!important}
 [class*="tab_"] .DialogButton:is(.gpfocus,:hover):not([data-kumo-qam-sec] .DialogButton):not([data-kumo-qam-title] .DialogButton) *{color:#fff!important}
 [data-kumo-qam-sec] .DialogButton:hover:not(.gpfocus){background:${VIOLET}!important;color:#fff!important}
-.friendlist.GamepadMode{margin:10px 18px 10px 0!important;height:calc(100% - 20px)!important;width:auto!important;border:none!important;border-radius:22px;box-shadow:0 6px 16px rgba(60,40,120,.10);overflow:hidden}
+.friendlist.GamepadMode{margin:10px 18px 10px 0!important;height:calc(100% - 20px)!important;width:auto!important;border:none!important;border-radius:22px;box-shadow:0 6px 16px var(--kq-shadow);overflow:hidden}
 /* Liste d'amis / conversations : titre qui respire, séparateurs discrets, textes coupés proprement (…). */
 .friendlist .TabPanelHeader{padding-top:12px!important;font-family:"Kumo Fredoka",sans-serif!important;font-weight:700!important;font-size:20px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.friendlist .FriendsListSteamDeckTopSection{border-bottom:1.5px solid #F0ECF8!important;margin-bottom:6px}
-.friendlist .friend{border-top:1.5px solid #F0ECF8!important;padding-right:14px!important;box-sizing:border-box;max-width:100%}
+.friendlist .FriendsListSteamDeckTopSection{border-bottom:1.5px solid var(--kq-line)!important;margin-bottom:6px}
+.friendlist .friend{border-top:1.5px solid var(--kq-line)!important;padding-right:14px!important;box-sizing:border-box;max-width:100%}
 .friendlist .friend:first-child,.friendlist [class*=TabList] .friend:first-of-type{border-top:none!important}
 .friendlist .friend div:not(:has(img)){min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-.friendlist .FriendsListTab.Active svg,.friendlist .FriendsListTab.Active{color:${VIOLET}!important;fill:${VIOLET}!important}
+.friendlist .FriendsListTab.Active svg,.friendlist .FriendsListTab.Active{color:var(--kq-head)!important;fill:var(--kq-head)!important}
+/* Thème Sombre : onglets inactifs de la liste d'amis encore lisibles. */
+html[data-kumo-theme=dark] .friendlist .FriendsListTab:not(.Active),html[data-kumo-theme=dark] .friendlist .FriendsListTab:not(.Active) svg{color:#7A70A6!important;fill:#7A70A6!important}
+/* Filtre chaud : limité au volet arrondi (sinon le coin vide en haut à gauche se colore). */
+html[data-kumo-night]::after{border-radius:28px 0 0 28px}
 [data-kumo-qam-row] [class*=SliderControl]{padding-right:6px;box-sizing:border-box}
-[data-kumo-qam-focus]{border-radius:14px;box-shadow:inset 0 0 0 2px #C9B8FF}
+[data-kumo-qam-focus]{border-radius:14px;box-shadow:inset 0 0 0 2px var(--kq-ring)}
 /* Interrupteurs de Steam (rail + bouton rond) aux couleurs de Kumo : rail lavande, rempli de violet quand c'est activé. */
-[data-kumo-qam-root] .Focusable:has(>div:empty+div:empty:last-child)>div:first-child{background:#DDD7EC!important}
+[data-kumo-qam-root] .Focusable:has(>div:empty+div:empty:last-child)>div:first-child{background:${TRACK}!important}
 [data-kumo-qam-root] .Focusable:has(>div:empty+div:empty:last-child)>div:first-child::before{background:#6C4CF1!important}
 [data-kumo-qam-root] .Focusable:has(>div:empty+div:empty:last-child)>div:last-child{background:#fff!important;border:none!important;margin:0!important;box-shadow:0 1px 4px rgba(42,31,61,.35)!important}
-[data-kumo-qam-root] .Focusable.gpfocus:has(>div:empty+div:empty:last-child)::after{background:#C9B8FF!important}
-[data-kumo-qam-root] .Focusable:has(>div:empty+div:empty:last-child):hover{box-shadow:0 0 0 3px #C9B8FF!important}
+[data-kumo-qam-root] .Focusable.gpfocus:has(>div:empty+div:empty:last-child)::after{background:var(--kq-ring)!important}
+[data-kumo-qam-root] .Focusable:has(>div:empty+div:empty:last-child):hover{box-shadow:0 0 0 3px var(--kq-ring)!important}
 [data-kumo-blue]{background-color:#6C4CF1!important}
-[data-kumo-qam-root] .SliderTrack{background-color:#DDD7EC!important}
+[data-kumo-qam-root] .SliderTrack{background-color:${TRACK}!important}
 [data-kumo-qam-root] .SliderTrack::before{background-color:#6C4CF1!important}
 /* Curseurs : graduations toujours lisibles (encre), même au survol. */
 [data-kumo-qam-root] .SliderControlPanelGroup *{color:${INK}!important}
@@ -94,7 +104,7 @@ ${NIGHT_CSS}
 [class*=tab_Notifications] *::before{display:none!important}
 [class*=tab_Notifications] *{font-family:"Kumo Nunito",sans-serif!important}
 [class*=tab_Notifications] .Focusable:not([class*=tab_]){box-sizing:border-box;width:auto!important;margin:0 22px 12px 8px!important;border-radius:18px!important;overflow:hidden;
-  background:#fff!important;box-shadow:0 4px 12px rgba(60,40,120,.10)!important;transition:background-color .18s,box-shadow .18s,transform .2s cubic-bezier(.2,.8,.2,1)}
+  background:${WHITE}!important;box-shadow:0 4px 12px var(--kq-shadow)!important;transition:background-color .18s,box-shadow .18s,transform .2s cubic-bezier(.2,.8,.2,1)}
 [class*=tab_Notifications] .Focusable:not([class*=tab_]) *{background-color:transparent!important;color:${MUTED}!important}
 [class*=tab_Notifications] .Focusable:not([class*=tab_]) img{border-radius:10px!important}
 [class*=tab_Notifications] .Focusable:not([class*=tab_]) .Focusable{margin:0!important;width:auto!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important;transform:none!important}
@@ -104,7 +114,7 @@ ${NIGHT_CSS}
 [class*=tab_Notifications] .Focusable:not([class*=tab_]) div:has(>div+div):has(>div:first-child>div)>div:nth-child(1){height:auto!important;line-height:18px!important;align-items:center}
 [class*=tab_Notifications] .Focusable:not([class*=tab_]) div:has(>div+div):has(>div:first-child>div)>div:nth-child(2){color:${INK}!important;font-weight:700!important;font-size:14px!important;line-height:19px!important}
 [class*=tab_Notifications] .Focusable:not([class*=tab_]) div:has(>div+div):has(>div:first-child>div)>div:nth-child(n+3){font-size:13px!important;line-height:18px!important}
-[class*=tab_Notifications] .Focusable:not([class*=tab_]) svg{color:${VIOLET}!important;fill:${VIOLET}!important}
+[class*=tab_Notifications] .Focusable:not([class*=tab_]) svg{color:var(--kq-head)!important;fill:var(--kq-head)!important}
 [class*=tab_Notifications] .Focusable.gpfocus:not([class*=tab_]){background:${LAV}!important;box-shadow:inset 0 0 0 3px #6C4CF1,0 8px 18px rgba(75,47,214,.22)!important;transform:scale(1.02)}
 `;
 
@@ -188,7 +198,8 @@ function paintInner() {
     // Volet fermé (rien n'est mesurable) : on attend qu'il soit affiché pour trier l'élément.
     if (r.width === 0 && r.height === 0) continue;
     // Le bandeau de titre : sombre, en haut, peu haut, avec un texte court → pilule en dégradé.
-    const title = darkBg && r.top < 90 && r.height > 28 && r.height < 80 && r.width > 200 && (el.textContent ?? "").trim().length < 40;
+    // (Les cartes déjà habillées par Kumo sont sombres en thème Sombre : on ne les prend pas pour le titre.)
+    const title = darkBg && !el.closest("[data-kumo-qam-sec],[data-kumo-qam-card]") && r.top < 90 && r.height > 28 && r.height < 80 && r.width > 200 && (el.textContent ?? "").trim().length < 40;
     const st: Saved = title
       ? { bg: el.style.backgroundColor, color: el.style.color, kind: "none", textKind: "none", small: false }
       : {
