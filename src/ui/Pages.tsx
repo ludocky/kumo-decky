@@ -318,36 +318,70 @@ const LegendItems: FC = () => (
   </div>
 );
 
+// Mesure des titres, groupée : toutes les lectures d'abord, puis toutes les écritures, et seulement
+// si la valeur change. Mesurer jaquette par jaquette (lecture, écriture, lecture…) forçait un recalcul
+// de toute la page à chaque titre : 5 s de blocage en ouvrant la bibliothèque (120 jaquettes).
+function measureCaps(caps: HTMLElement[]) {
+  const reads = caps.map((cap) => {
+    if (!cap.isConnected || !cap.clientWidth) return null;
+    const loop = (cap.querySelector(".kp-t") as HTMLElement | null)?.offsetWidth ?? 0;
+    return { cap, long: cap.scrollWidth - cap.clientWidth > 2, shift: `${loop + 40}px`, dur: `${((loop + 40) / 42).toFixed(1)}s` };
+  });
+  for (const r of reads) {
+    if (!r) continue;
+    if (r.cap.classList.contains("kp-long") !== r.long) r.cap.classList.toggle("kp-long", r.long);
+    // Boucle : le titre part à gauche et sa copie revient par la droite (vitesse constante).
+    if (r.cap.style.getPropertyValue("--kp-shift") !== r.shift) r.cap.style.setProperty("--kp-shift", r.shift);
+    if (r.cap.style.getPropertyValue("--kp-dur") !== r.dur) r.cap.style.setProperty("--kp-dur", r.dur);
+  }
+}
+// Un seul observateur par fenêtre et une seule passe par image : les titres à mesurer s'accumulent
+// et sont traités ensemble au prochain rafraîchissement.
+const capQueue = new Map<Window, Set<HTMLElement>>();
+const capObs = new WeakMap<Window, any>();
+function queueCap(cap: HTMLElement) {
+  const win = cap.ownerDocument.defaultView as any;
+  if (!win) return;
+  let q = capQueue.get(win);
+  if (!q) {
+    q = new Set();
+    capQueue.set(win, q);
+    win.requestAnimationFrame(() => { const list = [...(capQueue.get(win) ?? [])]; capQueue.delete(win); measureCaps(list); });
+  }
+  q.add(cap);
+}
+function watchCap(cap: HTMLElement) {
+  const win = cap.ownerDocument.defaultView as any;
+  if (!win) return;
+  let ro = capObs.get(win);
+  if (!ro && win.ResizeObserver) {
+    ro = new win.ResizeObserver((es: any[]) => es.forEach((e) => queueCap(e.target)));
+    capObs.set(win, ro);
+    cap.ownerDocument.fonts?.ready?.then(() => cap.ownerDocument.querySelectorAll<HTMLElement>(".kp-cap-win").forEach(queueCap)).catch(() => undefined);
+  }
+  ro?.observe(cap);
+  queueCap(cap);
+}
+function unwatchCap(cap: HTMLElement) {
+  const win = cap.ownerDocument.defaultView as any;
+  capObs.get(win)?.unobserve(cap);
+}
+
 // Jaquette verticale ; si l'image manque, on garde le dégradé avec le nom du jeu.
 const CoverInner: FC<{ g: L.Game; onFocus?: () => void; autoFocus?: boolean }> = ({ g, onFocus, autoFocus }) => {
   const [broken, setBroken] = useState(false);
   const src = L.verticalImage(g);
   const capRef = useRef<HTMLSpanElement>(null);
   // Titre trop long : on mesure ce qui dépasse pour le faire défiler pendant la sélection.
-  const measure = () => {
-    const cap = capRef.current;
-    if (!cap || !cap.clientWidth) return;
-    const shift = cap.scrollWidth - cap.clientWidth;
-    cap.classList.toggle("kp-long", shift > 2);
-    // Boucle : le titre part à gauche et sa copie revient par la droite (vitesse constante).
-    const loop = (cap.querySelector(".kp-t") as HTMLElement | null)?.offsetWidth ?? 0;
-    cap.style.setProperty("--kp-shift", `${loop + 40}px`);
-    cap.style.setProperty("--kp-dur", `${((loop + 40) / 42).toFixed(1)}s`);
-  };
+  const measure = () => { if (capRef.current) measureCaps([capRef.current]); };
   // La mesure ne dépend pas du focus : Steam remet parfois le focus sur une jaquette sans
   // événement (retour sur la page, sélection automatique, Kumo rechargé), et le titre restait figé.
   // On mesure donc à l'affichage, quand la taille du cadre change et quand la police est chargée.
   useEffect(() => {
     const cap = capRef.current;
     if (!cap) return;
-    const win = cap.ownerDocument.defaultView as any;
-    let raf = 0;
-    const later = () => { win.cancelAnimationFrame(raf); raf = win.requestAnimationFrame(measure); };
-    const ro = win.ResizeObserver ? new win.ResizeObserver(later) : null;
-    ro?.observe(cap);
-    later();
-    cap.ownerDocument.fonts?.ready?.then(later).catch(() => undefined);
-    return () => { ro?.disconnect(); win.cancelAnimationFrame(raf); };
+    watchCap(cap);
+    return () => unwatchCap(cap);
   }, [g.name]);
   const focus = () => {
     measure();
