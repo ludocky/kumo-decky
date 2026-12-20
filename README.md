@@ -20,7 +20,7 @@
 | | |
 |:---:|:---:|
 | <img src="docs/screenshots/game-dark.png" alt="Fiche d'un jeu, thème Sombre" width="420"> | <img src="docs/screenshots/game-light.png" alt="Fiche d'un jeu, thème Clair" width="420"> |
-| Fiche d'un jeu : ProtonDB, succès et durée de vie HowLongToBeat | La même en thème Clair |
+| Fiche d'un jeu : ProtonDB, succès, avis Steam et durée de vie HowLongToBeat | La même en thème Clair |
 | <img src="docs/screenshots/library-dark.png" alt="Bibliothèque avec le logo de la boutique et la note ProtonDB sur chaque jaquette" width="420"> | <img src="docs/screenshots/collections-light.png" alt="Collections sur un seul écran" width="420"> |
 | Bibliothèque : boutique d'origine et note ProtonDB sur chaque jaquette | Collections sur un seul écran |
 | <img src="docs/screenshots/artwork-dark.png" alt="Choix des illustrations depuis SteamGridDB" width="420"> | <img src="docs/screenshots/music-light.png" alt="Musique d'un jeu : fichier, recherche YouTube, volume" width="420"> |
@@ -47,7 +47,7 @@
 ### Les pages
 - **Accueil** : le dernier jeu à reprendre, les jeux récents, tes collections, les amis en ligne, la batterie.
 - **Bibliothèque et collections** : sur chaque jaquette, le **logo de la boutique** d'origine (Steam, Epic, GOG, Amazon, Ubisoft, EA, Battle.net, itch.io… et, pour l'émulation, l'émulateur ou la console émulée) et la **note ProtonDB** (Platine, Or, Argent…), jeux hors Steam compris (retrouvés sur Steam par leur nom).
-- **Fiche d'un jeu** : temps de jeu, dernière partie, succès, place sur le disque, développeur, compatibilité Deck, version de Proton, note ProtonDB, et **durée de vie HowLongToBeat** (histoire, extras, 100 %) avec ta progression et le temps restant.
+- **Fiche d'un jeu** : temps de jeu, dernière partie, succès, place sur le disque, développeur, compatibilité Deck, version de Proton, note ProtonDB, **À propos** (description de la boutique Steam, avis des joueurs Steam, note Metacritic) et **durée de vie HowLongToBeat** (histoire, extras, 100 %) avec ta progression et le temps restant.
 - **Panneau Kumo** (bouton Steam) : luminosité, volume, Wi-Fi, mode avion, mode nuit (filtre chaud doux, ou filtre Kumo sur les TV qui ne gèrent pas les couleurs), ne pas déranger, performance, téléchargements, amis, et **Quitter** le jeu en cours (jeux hors Steam compris).
 - **Volet de droite** (···) : notifications, amis et discussions, réglages, performance… en cartes.
 
@@ -66,7 +66,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.7**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/f1_0HRvNpYM).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.8**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/f1_0HRvNpYM).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -78,6 +78,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.3.8** — Carte **À propos** sur la fiche d'un jeu : description de la boutique Steam, avis des joueurs Steam et note Metacritic, à côté de la durée de vie. La fiche tient toujours sur un écran, TV comme Deck.
 - **0.3.7** — Kumo vérifie ses mises à jour : notification quand une version sort, et bouton « Mettre à jour » dans son menu Decky (installation par Decky, avec confirmation). Les titres longs des jaquettes défilent de nouveau à chaque sélection.
 - **0.3.6** — Onglet **Icône** dans Illustrations pour les jeux hors Steam (SteamGridDB ou fichier, retour à l'original possible) ; le panneau Kumo affiche l'icône de ces jeux.
 - **0.3.5** — Recherche plus lisible (jeux sans visuel, carte « En voir + ») ; message des Illustrations en notification qui s'efface seule.
