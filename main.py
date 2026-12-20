@@ -62,7 +62,12 @@ def _shortcuts_file(account: str = ""):
         return _shortcuts_file("")
     files = list({os.path.realpath(f) for f in files})
     files = [f for f in files if "/userdata/0/" not in f] or files
-    return max(files, key=os.path.getmtime) if files else None
+    def mtime(f):
+        try:
+            return os.path.getmtime(f)
+        except OSError:
+            return 0
+    return max(files, key=mtime) if files else None
 
 
 # ---------- Illustrations : SteamGridDB (clé de l'utilisateur) et fichiers locaux ----------
@@ -90,6 +95,13 @@ def _load():
             return json.load(f)
     except Exception:
         return {}
+
+
+def _update(fn):
+    data = _load()
+    out = fn(data)
+    _save(data)
+    return out
 
 
 def _save(data):
@@ -140,10 +152,16 @@ def _game(g):
     y = g.get("release_date")
     try:
         import datetime
-        y = datetime.datetime.utcfromtimestamp(int(y)).year if y else None
+        y = datetime.datetime.fromtimestamp(int(y), datetime.timezone.utc).year if y else None
     except Exception:
         y = None
     return {"id": g.get("id"), "name": g.get("name", ""), "year": y}
+
+
+# Fichiers locaux : seulement ceux de l'utilisateur (dossier personnel, cartes SD et disques montés).
+def _in_home(path):
+    home = os.path.realpath(getattr(decky, "DECKY_USER_HOME", None) or os.path.expanduser("~"))
+    return any(path.startswith(p + os.sep) for p in (home, "/run/media", "/media", "/mnt"))
 
 
 # ---------- Musique des jeux ----------
@@ -163,19 +181,22 @@ def _music_dir(appid=None):
 def _store_audio(appid, src):
     src = os.path.realpath(os.path.expanduser(src))
     ext = os.path.splitext(src)[1].lower().lstrip(".")
-    if ext not in AUDIO or not os.path.isfile(src) or os.path.getsize(src) > MAX_AUDIO:
+    if not _in_home(src) or ext not in AUDIO or not os.path.isfile(src) or os.path.getsize(src) > MAX_AUDIO:
         raise ValueError("format")
-    d = _music_dir(appid)
-    for f in os.listdir(d):
-        try:
-            os.remove(os.path.join(d, f))
-        except OSError:
-            pass
+    d = os.path.realpath(_music_dir(appid))
     dst = os.path.join(d, os.path.basename(src))
-    try:
-        os.link(src, dst)
-    except OSError:
-        shutil.copy2(src, dst)
+    for f in os.listdir(d):
+        p = os.path.join(d, f)
+        if p != src:  # le fichier choisi peut déjà être dans ce dossier : on le garde
+            try:
+                os.remove(p)
+            except OSError:
+                pass
+    if src != dst:
+        try:
+            os.link(src, dst)
+        except OSError:
+            shutil.copy2(src, dst)
     return dst
 
 
@@ -257,8 +278,12 @@ async def _run(cmd, env, timeout):
     proc = await asyncio.create_subprocess_exec(*cmd, env=env, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
     try:
         out, err = await asyncio.wait_for(proc.communicate(), timeout)
-    except asyncio.TimeoutError:
-        proc.kill()
+    except (asyncio.TimeoutError, asyncio.CancelledError):
+        try:
+            proc.kill()
+            await proc.wait()
+        except ProcessLookupError:
+            pass
         raise
     return proc.returncode, out.decode("utf-8", "replace"), err.decode("utf-8", "replace")
 
@@ -277,6 +302,33 @@ def _yt_base():
 HLTB = "https://howlongtobeat.com"
 HLTB_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
 HLTB_TTL = 7 * 24 * 3600
+HLTB_MAX = 400  # jeux gardés en cache au plus
+
+
+def _hltb_cache_path():
+    return os.path.join(os.path.dirname(_settings_path()), "hltb.json")
+
+
+def _hltb_load():
+    try:
+        with open(_hltb_cache_path(), encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+def _hltb_store(key, value):
+    import time
+    cache = _hltb_load()
+    cache[key] = value
+    now = time.time()
+    cache = {k: v for k, v in cache.items() if now - v.get("at", 0) < 30 * 24 * 3600}
+    if len(cache) > HLTB_MAX:
+        cache = dict(sorted(cache.items(), key=lambda kv: kv[1].get("at", 0))[-HLTB_MAX:])
+    p = _hltb_cache_path()
+    with open(p + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(cache, f, ensure_ascii=False)
+    os.replace(p + ".tmp", p)
 _hltb = {"url": "/api/search/site", "auth": None}
 
 
@@ -387,6 +439,12 @@ def _hltb_item(g):
 class Plugin:
     async def _main(self):
         decky.logger.info("Kumo démarré")
+        # Ancienne place du cache HowLongToBeat (dans kumo.json) : on la libère.
+        try:
+            if "hltb" in _load():
+                _update(lambda d: d.pop("hltb", None))
+        except Exception:
+            pass
 
     async def _unload(self):
         decky.logger.info("Kumo arrêté")
@@ -487,7 +545,7 @@ class Plugin:
             else:
                 path = os.path.realpath(os.path.expanduser(src))
                 ext = os.path.splitext(path)[1].lower().lstrip(".")
-                if ext not in ("png", "jpg", "jpeg") or os.path.getsize(path) > MAX_IMAGE:
+                if not _in_home(path) or ext not in ("png", "jpg", "jpeg") or os.path.getsize(path) > MAX_IMAGE:
                     return {"error": "format"}
                 with open(path, "rb") as f:
                     data = f.read()
@@ -549,20 +607,19 @@ class Plugin:
 
     # Reprend les musiques choisies dans ThemeDeck (liens physiques : rien n'est dupliqué sur le disque).
     async def music_import_themedeck(self):
-        data = _load(); music = data.setdefault("music", {})
-        n = 0
+        have = _load().get("music") or {}
+        new = {}
         for appid, t in _themedeck_tracks().items():
-            if appid in music and os.path.isfile(music[appid].get("path", "")):
+            if appid in have and os.path.isfile(have[appid].get("path", "")):
                 continue
             try:
                 dst = await _bg(_store_audio, int(appid), t["path"])
             except Exception as e:
                 decky.logger.warning(f"import ThemeDeck {appid} : {e}")
                 continue
-            music[appid] = {"path": dst, "title": _title(dst), "volume": float(t.get("volume", 1.0)), "offset": float(t.get("start_offset", 0.0))}
-            n += 1
-        _save(data)
-        return n
+            new[appid] = {"path": dst, "title": _title(dst), "volume": float(t.get("volume", 1.0)), "offset": float(t.get("start_offset", 0.0))}
+        _update(lambda d: d.setdefault("music", {}).update(new))
+        return len(new)
 
     # --- YouTube ---
     async def yt_status(self):
@@ -628,19 +685,20 @@ class Plugin:
         if not vid:
             return {"error": "id"}
         cmd, env = base
-        tmp = os.path.join(_yt_dir(), "tmp")
-        shutil.rmtree(tmp, ignore_errors=True)
-        os.makedirs(tmp, exist_ok=True)
+        import tempfile
+        tmp = tempfile.mkdtemp(prefix="dl-", dir=_yt_dir())
         try:
             code, out, err = await _run(cmd + ["-f", "bestaudio[ext=m4a]/bestaudio[ext=webm]/bestaudio", "--fixup", "never", "--restrict-filenames",
                                                "-P", tmp, "-o", "%(title).120B [%(id)s].%(ext)s", f"https://www.youtube.com/watch?v={vid}"], env, 600)
         except Exception as e:
             decky.logger.warning(f"téléchargement YouTube : {e}")
+            shutil.rmtree(tmp, ignore_errors=True)
             return {"error": "net"}
         files = [os.path.join(tmp, f) for f in os.listdir(tmp)]
         files = [f for f in files if os.path.splitext(f)[1].lower().lstrip(".") in AUDIO]
         if code != 0 or not files:
             decky.logger.warning(f"téléchargement YouTube échoué : {err[-400:]}")
+            shutil.rmtree(tmp, ignore_errors=True)
             return {"error": "net"}
         src = files[0]
         title = await self.music_set_file(int(appid), src)
@@ -653,6 +711,8 @@ class Plugin:
         if not base:
             return {"error": "notool"}
         vid = "".join(c for c in str(video) if c.isalnum() or c in "-_")[:20]
+        if not vid:
+            return {"error": "id"}
         cmd, env = base
         try:
             code, out, err = await _run(cmd + ["-f", "bestaudio[ext=m4a]/bestaudio", "-g", f"https://www.youtube.com/watch?v={vid}"], env, 60)
@@ -670,9 +730,7 @@ class Plugin:
     async def hltb_get(self, appid: int = 0, name: str = "", other: int = 0):
         import time
         key = str(int(appid))
-        data = _load()
-        cache = data.setdefault("hltb", {})
-        c = cache.get(key)
+        c = _hltb_load().get(key)
         if c and not other and time.time() - c.get("at", 0) < (HLTB_TTL if c.get("items") else 24 * 3600) and c.get("name") == name:
             return c
         res = await _bg(_hltb_search, _norm(name) or name)
@@ -693,6 +751,5 @@ class Plugin:
             if pick >= 8:
                 out["items"] = [items[pick]] + items[:7]
                 out["pick"] = 0
-        cache[key] = out
-        _save(data)
+        _hltb_store(key, out)
         return out

@@ -16,7 +16,6 @@ html,body{background:transparent!important}
 @keyframes kumo-in{from{transform:translateX(-24px);opacity:.4}}
 @media (prefers-reduced-motion: reduce){.kumo-root{animation:none}}
 .kumo-root *{box-sizing:border-box}
-.kumo-f{font-family:"Kumo Fredoka",sans-serif}
 
 /* Colonne des rubriques */
 .kumo-rail{width:132px;flex:none;padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;
@@ -195,7 +194,6 @@ export const PAGE_CSS = `${FONT_CSS}
 .kp-page *{box-sizing:border-box}
 .kp-f{font-family:"Kumo Fredoka",sans-serif}
 .kp-top{min-height:52px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-.kp-logo{display:flex;align-items:center;gap:8px;font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:28px;color:var(--violet);margin-right:8px}
 .kp-tab{height:44px;padding:0 20px;border:3px solid #fff;border-radius:999px;background:#fff;color:var(--ink);font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:17px;
   box-shadow:0 4px 10px rgba(60,40,120,.12);display:inline-flex;align-items:center;gap:8px;white-space:nowrap;flex:none}
 .kp-tab.kp-on{background:var(--ink);color:#fff}
@@ -274,7 +272,6 @@ export const PAGE_CSS = `${FONT_CSS}
 .kp-stat-num{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:28px;line-height:32px}
 .kp-stat-bar{height:10px;border-radius:999px;background:rgba(255,255,255,.8);overflow:hidden}
 .kp-stat-bar>div{height:100%;background:var(--ink)}
-.kp-infos{padding:16px 22px;display:flex;flex-wrap:wrap;gap:10px 28px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:16px}
 .kp-fixed{overflow:hidden;padding-bottom:58px}
 .kp-page.kp-fixed>.kp-grid-scroll{flex:1 1 0;min-height:0;overflow-y:auto;padding:24px 12px 12px;margin:2px -12px -12px;scrollbar-width:none}
 .kp-grid-scroll::-webkit-scrollbar{display:none}

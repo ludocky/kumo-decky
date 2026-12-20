@@ -1,11 +1,12 @@
 import { callable } from "@decky/api";
 import { Focusable } from "@decky/ui";
-import { FC, FocusEvent, ReactNode, useEffect, useRef, useState } from "react";
+import { FC, FocusEvent, memo, ReactNode, useEffect, useRef, useState } from "react";
 import * as L from "../library";
 import { playFor, stopMusic } from "../music";
 import * as S from "../steam";
 import { STORES, installedOverride, onSourcesChange, storeOf } from "../stores";
 import * as I from "./icons";
+import { useOnce } from "./controls";
 import { Glyph } from "./glyphs";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -16,11 +17,6 @@ let currentCollection = "favorite";
 const openCollection = (id: string) => { currentCollection = id; S.navigate(ROUTE_COLLECTION); };
 export const openGame = (appid: number) => S.navigate(`/library/app/${appid}`);
 
-// Un appui ne déclenche qu'une action, même si la souris envoie aussi un clic.
-function useOnce(fn?: () => void) {
-  const last = useRef(0);
-  return () => { if (Date.now() - last.current > 250) { last.current = Date.now(); fn?.(); } };
-}
 
 // La manette déplace le focus sans faire défiler nos pages : on amène l'élément focalisé à l'écran.
 // Le conteneur qui défile est la grille (pages bibliothèque/collection) ou la page entière.
@@ -248,7 +244,7 @@ const CoverMarks: FC<{ g: L.Game }> = ({ g }) => {
 };
 
 // Jaquette verticale ; si l'image manque, on garde le dégradé avec le nom du jeu.
-const Cover: FC<{ g: L.Game; onFocus?: () => void; autoFocus?: boolean }> = ({ g, onFocus, autoFocus }) => {
+const CoverInner: FC<{ g: L.Game; onFocus?: () => void; autoFocus?: boolean }> = ({ g, onFocus, autoFocus }) => {
   const [broken, setBroken] = useState(false);
   const src = L.verticalImage(g);
   const capRef = useRef<HTMLSpanElement>(null);
@@ -276,6 +272,8 @@ const Cover: FC<{ g: L.Game; onFocus?: () => void; autoFocus?: boolean }> = ({ g
     </Press>
   );
 };
+// Une jaquette ne se redessine que si son jeu change (pas à chaque déplacement de la manette dans la grille).
+const Cover = memo(CoverInner, (a, b) => a.g === b.g && a.autoFocus === b.autoFocus);
 
 const COLORS = [
   { bg: "#FFC531", light: false }, { bg: "#8E6BFF", light: true }, { bg: "#34C3EE", light: false },
@@ -427,11 +425,14 @@ export const CollectionsPage: FC = () => {
 // Grille de jeux commune à une collection et à la bibliothèque.
 const SORTS: [L.Sort, string][] = [["recent", "Récents"], ["alpha", "A → Z"], ["installed", "Installés"]];
 const GameGrid: FC<{ games: L.Game[]; header: ReactNode; section: Section; sort: L.Sort; setSort: (s: L.Sort) => void }> = ({ games, header, section, sort, setSort }) => {
-  const [sel, setSel] = useState<L.Game | null>(null);
+  const [sel, setSel] = useState<number | null>(null); // numéro du jeu : la liste peut être relue entre-temps
   // Les grandes bibliothèques (1 500 jeux…) se chargent par paquets, à mesure qu'on descend.
   const [limit, setLimit] = useState(120);
+  const limitRef = useRef(limit);
+  limitRef.current = limit;
+  useEffect(() => { setLimit(120); }, [sort]); // nouveau tri : on repart du début
   const shown = games.slice(0, limit);
-  const g = sel && shown.includes(sel) ? sel : shown[0] ?? null;
+  const g = shown.find((x) => x.appid === sel) ?? shown[0] ?? null;
   return (
     <Page underHeader fixed section={section}>
       <TopBar on={section} />
@@ -459,7 +460,7 @@ const GameGrid: FC<{ games: L.Game[]; header: ReactNode; section: Section; sort:
         <Focusable className="kp-grid" flow-children="grid" noFocusRing>
           {shown.map((x, i) => (
             <Cover key={x.appid} g={x} autoFocus={i === 0}
-              onFocus={() => { setSel(x); if (i > limit - 30 && limit < games.length) setLimit(limit + 120); }} />
+              onFocus={() => { setSel(x.appid); const l = limitRef.current; if (i > l - 30 && l < games.length) setLimit(l + 120); }} />
           ))}
         </Focusable>
       </Focusable>
@@ -528,7 +529,9 @@ const hltbGet = callable<[appid: number, name: string, other: number], { items?:
 const hrs = (h: number) => (h <= 0 ? "—" : h < 1 ? `${Math.round(h * 60)} min` : h >= 100 ? `${Math.round(h)} h` : `${String(Math.round(h * 2) / 2).replace(".", ",")} h`);
 const HowLong: FC<{ g: L.Game }> = ({ g }) => {
   const [r, setR] = useState<{ items?: HltbItem[]; pick?: number; error?: string } | null>(null);
-  const load = (other = 0) => hltbGet(g.appid, g.name, other).then(setR).catch(() => setR({ error: "net" }));
+  const cur = useRef(g.appid); cur.current = g.appid;
+  // Une réponse arrivée après un changement de jeu est ignorée.
+  const load = (other = 0) => { const id = g.appid; hltbGet(id, g.name, other).then((x) => cur.current === id && setR(x)).catch(() => cur.current === id && setR({ error: "net" })); };
   useEffect(() => { setR(null); load(); }, [g.appid]);
   if (!r) return <div className="kp-card kp-hltb"><span className="kp-hltb-title">Durée de vie</span><span className="kp-muted">Recherche sur HowLongToBeat…</span></div>;
   const it = r.items?.[r.pick ?? 0];
@@ -586,6 +589,7 @@ export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
   }, [appid]);
   const [heroBroken, setHeroBroken] = useState(false);
   const [logoBroken, setLogoBroken] = useState(false);
+  useEffect(() => { setHeroBroken(false); setLogoBroken(false); }, [appid]);
   const g = appid ? L.gameById(appid) : null;
   if (!g || steamView) return <SteamView original={original} onBack={() => setSteamView(false)} />;
   const d = L.details(g.appid);

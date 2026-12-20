@@ -25,7 +25,7 @@ let audio: HTMLAudioElement | null = null;
 let current: number | null = null;
 let fadeTimer: number | undefined;
 let state: MusicState | null = null;
-const urls = new Map<number, { url: string; volume: number; offset: number }>(); // derniers morceaux décodés
+const urls = new Map<number, { url: string; volume: number; offset: number; win: any }>(); // derniers morceaux décodés
 let token = 0;
 
 // Tant que ThemeDeck est installé, il joue déjà sa musique : Kumo attend qu'on l'active.
@@ -59,15 +59,14 @@ async function load(appid: number) {
   if (hit) return hit;
   const r = await musicAudio(appid);
   if (!r?.data) return null;
-  const bin = atob(r.data);
-  const buf = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  // Décodage par le navigateur (pas de boucle qui fige l'interface sur un gros fichier).
+  const buf = await (await fetch(`data:${r.mime};base64,${r.data}`)).arrayBuffer();
   const win: any = mainWindow()?.BrowserWindow ?? window;
   const url = win.URL.createObjectURL(new win.Blob([buf], { type: r.mime }));
-  const v = { url, volume: r.volume, offset: r.offset };
+  const v = { url, volume: r.volume, offset: r.offset, win };
   urls.set(appid, v);
   // On garde les 4 derniers morceaux en mémoire.
-  while (urls.size > 4) { const [k, o] = urls.entries().next().value!; try { win.URL.revokeObjectURL(o.url); } catch { /* rien */ } urls.delete(k); }
+  while (urls.size > 4) { const [k, o] = urls.entries().next().value!; try { o.win.URL.revokeObjectURL(o.url); } catch { /* rien */ } urls.delete(k); }
   return v;
 }
 
@@ -114,7 +113,6 @@ export async function previewUrl(url: string) {
   if (!a.paused) fadeTo(0, 200, go); else go();
   return () => my === token;
 }
-export const isPreviewing = () => current === -1 && !!audio && !audio.paused;
 
 // Départ de la fiche, lancement d'un jeu…
 export function stopMusic(ms = 600) {
@@ -128,10 +126,8 @@ export function stopMusic(ms = 600) {
 export const isPlaying = (appid: number) => current === appid && !!audio && !audio.paused;
 export function forgetMusic(appid: number) {
   const o = urls.get(appid);
-  if (o) { try { URL.revokeObjectURL(o.url); } catch { /* rien */ } urls.delete(appid); }
+  if (o) { try { o.win.URL.revokeObjectURL(o.url); } catch { /* rien */ } urls.delete(appid); }
 }
 export function setLiveVolume(v: number) {
   if (audio && !audio.paused) { if (fadeTimer) { window.clearInterval(fadeTimer); fadeTimer = undefined; } audio.volume = Math.max(0, Math.min(1, v)); }
 }
-// Pour le diagnostic depuis la console : état du lecteur.
-(window as any).__kumoMusic = () => audio ? { paused: audio.paused, volume: audio.volume, time: audio.currentTime, duration: audio.duration, current, error: audio.error?.code ?? null } : null;

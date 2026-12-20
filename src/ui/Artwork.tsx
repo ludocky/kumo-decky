@@ -12,7 +12,6 @@ import { Page, Press, TopBar } from "./Pages";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 export const ROUTE_ARTWORK = "/kumo/illustrations/:appid";
-export const openArtwork = (appid: number) => S.navigate(`/kumo/illustrations/${appid}`);
 
 type Kind = "capsule" | "hero" | "logo" | "header";
 // Emplacements de Steam (ELibraryAssetType) : 0 jaquette, 1 fond, 2 logo, 3 bannière.
@@ -89,17 +88,23 @@ export const ArtworkPage: FC = () => {
   // Jeu correspondant sur SteamGridDB : par numéro Steam, sinon par nom.
   useEffect(() => {
     if (!g || !key) return;
+    let live = true; // une réponse arrivée après un autre choix est ignorée
     findGames(g.appid, search ?? g.name, search === null && g.raw?.app_type !== SHORTCUT).then((r) => {
+      if (!live) return;
       const list = r?.games ?? [];
       setGames(list);
       setGame(list[0] ?? null);
       if (r?.error === "net") setStatus({ t: "SteamGridDB ne répond pas. Vérifie la connexion." });
-    });
+    }).catch(() => live && setStatus({ t: "SteamGridDB ne répond pas. Vérifie la connexion." }));
+    return () => { live = false; };
   }, [g?.appid, key, search]);
   useEffect(() => {
     setAssets(null); setPage(0); setMore(false);
     if (!game) return;
-    getAssets(game.id, kind, 0).then((r) => { setAssets(r?.items ?? []); setMore((r?.items?.length ?? 0) >= 50); });
+    let live = true;
+    getAssets(game.id, kind, 0).then((r) => { if (live) { setAssets(r?.items ?? []); setMore((r?.items?.length ?? 0) >= 50); } })
+      .catch(() => live && setAssets([]));
+    return () => { live = false; };
   }, [game?.id, kind]);
 
   if (!g) return <Page underHeader><TopBar /><div className="kp-empty">Jeu introuvable.</div></Page>;

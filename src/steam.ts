@@ -257,7 +257,6 @@ function gameMenu(): any {
     safe(() => findModuleExport(isGameMenu), null as any) ?? safe(() => findInModuleScopes(isGameMenu), null as any);
   return gameMenuComponent;
 }
-export const gameMenuAvailable = () => !!gameMenu();
 export function openGameMenu(appid: number, anchor?: EventTarget | null): boolean {
   const Comp = gameMenu();
   const overview = safe(() => w.appStore?.GetAppOverviewByAppID(appid), null as any);
@@ -276,10 +275,6 @@ export function openGameMenu(appid: number, anchor?: EventTarget | null): boolea
     return false;
   }
 }
-
-// Plugins Decky installés (pour proposer leurs pages dans le menu Options de Kumo).
-export const hasPlugin = (name: string): boolean =>
-  safe(() => (w.DeckyPluginLoader?.plugins ?? []).some((p: any) => p?.name === name), false);
 
 // Menu Options de Kumo : raccourcis des plugins (illustrations, musique) + le menu complet de Steam.
 export function openKumoGameMenu(appid: number, anchor?: EventTarget | null) {

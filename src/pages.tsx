@@ -23,10 +23,11 @@ function injectStyle() {
   if (!doc) return;
   themeDoc(doc);
   const old = doc.getElementById(STYLE_ID);
-  if (old?.textContent === PAGE_CSS) return;
+  if (old && old.dataset.kumoLen === String(PAGE_CSS.length)) return; // déjà là (sans relire 90 Ko de texte)
   old?.remove();
   const st = doc.createElement("style");
   st.id = STYLE_ID;
+  st.dataset.kumoLen = String(PAGE_CSS.length);
   st.textContent = PAGE_CSS;
   doc.head.appendChild(st);
 }
@@ -54,7 +55,9 @@ function tuneHeader() {
   if (!onKumo && !onSearch) { restoreHeader(doc); return; }
   if (!onSearch) clearSearchResults(doc);
   const W = win!.innerWidth;
-  for (const x of [W * 0.4, W * 0.92]) {
+  // Repérage de la barre du haut : une seule fois (elementFromPoint force un recalcul de la page).
+  const known = doc.querySelector<HTMLElement>("[data-kumo-hdr=bar]");
+  if (!known?.isConnected) for (const x of [W * 0.4, W * 0.92]) {
     let e = doc.elementFromPoint(x, 20) as HTMLElement | null;
     for (let i = 0; e && i < 6; i++, e = e.parentElement) {
       if (e.closest(".kp-page")) break;
@@ -122,13 +125,15 @@ function tuneHeader() {
   // résultats, la pastille reste ouverte même quand la manette est sur les résultats.
   doc.querySelector<HTMLElement>("[data-kumo-hdr=search]")?.toggleAttribute("data-kumo-open", onSearch);
   if (onSearch) tuneSearchResults(doc, win!);
-  if (!onKumo) return;
-  for (const el of Array.from(doc.querySelectorAll<HTMLElement>("body *"))) {
-    if (el.children.length || el.closest(".kp-page")) continue;
-    const t = (el.textContent ?? "").trim();
-    if (!/^\d{1,2}:\d{2}( ?[AP]M)?$/i.test(t)) continue;
-    const r = el.getBoundingClientRect();
-    if (r.top >= 0 && r.top < 30 && r.left > W * 0.6) el.dataset.kumoHdr = "time";
+  if (!onKumo || !bar || bar.querySelector("[data-kumo-hdr=time]")) return;
+  // Heure de Steam (remplacée par l'horloge Kumo) : cherchée dans la barre seulement, une fois.
+  for (const el of Array.from(bar.querySelectorAll<HTMLElement>("*"))) {
+    if (el.children.length) continue;
+    if (!/^\d{1,2}:\d{2}( ?[AP]M)?$/i.test((el.textContent ?? "").trim())) continue;
+    let box: HTMLElement = el;
+    while (box.parentElement && box.parentElement !== bar) box = box.parentElement;
+    box.dataset.kumoHdr = "time";
+    break;
   }
 }
 // Résultats de la recherche Steam : un calque sombre posé sur la page Kumo. On marque son fond,
@@ -274,7 +279,13 @@ function restoreHeader(doc: Document) {
 }
 
 let focusDoc: Document | undefined;
-const onFocusIn = () => { requestAnimationFrame(() => { try { tuneHeader(); } catch { /* idem */ } }); };
+// Recherche : habillage immédiat quand le champ prend ou perd la main, ou sur la page de résultats.
+// (Pas à chaque déplacement de la manette : ce serait un recalcul de page à chaque appui.)
+const onFocusIn = (e: Event) => {
+  const t = e.target as HTMLElement | null;
+  if (t?.tagName !== "INPUT" && !/\/search(\/|$)/.test(window.location?.pathname ?? "")) return;
+  requestAnimationFrame(() => { try { tuneHeader(); } catch { /* idem */ } });
+};
 
 export function startPages() {
   stopPages();

@@ -5,7 +5,7 @@ import { Glyph } from "./glyphs";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 // Un clic souris déclenche parfois onClick ET onActivate : on ne garde qu'un seul appel.
-function useOnce(fn?: () => void) {
+export function useOnce(fn?: () => void) {
   const last = useRef(0);
   return () => {
     const now = Date.now();

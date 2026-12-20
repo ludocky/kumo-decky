@@ -29,7 +29,6 @@ const XBOX = "M12 2.2a9.8 9.8 0 0 0-6.3 2.3c1.7-.6 4.3 1 6.3 2.6 2-1.6 4.6-3.2 6
 const ARCADE = "M12 2a3.2 3.2 0 1 1 0 6.4A3.2 3.2 0 0 1 12 2zM10.9 8.4h2.2V14h-2.2zM4.5 14h15a2 2 0 0 1 2 2v3.5a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2V16a2 2 0 0 1 2-2zm12.5 2.6a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3zm-3.4 0a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3z";
 const FLOPPY = "M5 3h12l3.5 3.5V19a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm2.5 0v5.5h8V3zm5 1.2v3.1h1.8V4.2zM7 13v8h10v-8z";
 const CARTRIDGE = "M6 2h12a2 2 0 0 1 2 2v14.5l-1.5 1.5V22h-13v-2L4 18.5V4a2 2 0 0 1 2-2zm2 3v7h8V5zm0 12.5V20h1.4v-2.5zm3.3 0V20h1.4v-2.5zm3.3 0V20H16v-2.5z";
-const PAD = "M7 6h10a5 5 0 0 1 5 5v2.5a3.5 3.5 0 0 1-6.2 2.2L14.5 14h-5l-1.3 1.7A3.5 3.5 0 0 1 2 13.5V11a5 5 0 0 1 5-5zm-.2 3.2v1.6H5.2v1.4h1.6v1.6h1.4v-1.6h1.6v-1.4H8.2V9.2zm9.7.3a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm-2 2a1 1 0 1 0 0 2 1 1 0 0 0 0-2z";
 
 export const STORES: Record<StoreId, StoreInfo> = {
   steam: { label: "Steam", path: siSteam.path, fg: "#1B2838" },
@@ -123,10 +122,8 @@ interface Source { store: StoreId | null; installed?: boolean }
 const sources = new Map<number, Source>();
 let shortcuts: Record<string, [string, string]> = {};
 const unifi = new Map<number, { store: string; installed: boolean }>();
-let version = 0;
 const listeners = new Set<() => void>();
 export const onSourcesChange = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f); }; };
-export const sourcesVersion = () => version;
 
 function classify(appid: number): Source {
   const u = unifi.get(appid);
@@ -174,11 +171,15 @@ async function loadUnifideck() {
   for (const g of list) if (g && typeof g.app_id === "number") unifi.set(g.app_id >>> 0, { store: String(g.store ?? ""), installed: !!g.installed });
 }
 
+let lastSig = "";
 async function refresh() {
   try { const id = accountId(); shortcuts = (await shortcutSources(id && id !== "0" && !id.startsWith("-") ? id : "")) ?? {}; } catch { shortcuts = {}; }
   try { await loadUnifideck(); } catch { /* Unifideck absent ou d'une autre version */ }
+  // Rien n'a changé : on ne fait pas redessiner les jaquettes.
+  const sig = JSON.stringify(shortcuts) + JSON.stringify(Array.from(unifi.entries()));
+  if (sig === lastSig) return;
+  lastSig = sig;
   sources.clear();
-  version++;
   listeners.forEach((f) => f());
 }
 
@@ -193,4 +194,3 @@ export function stopStores() {
   if (timer) window.clearInterval(timer);
   timer = undefined;
 }
-export const refreshStores = refresh;

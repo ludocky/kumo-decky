@@ -14,7 +14,7 @@ const INK = "#2A1F3D", MUTED = "#625B78", PEARL = "#F6F4FB", WHITE = "#FFFFFF", 
 const STYLE_ID = "kumo-qam-style";
 
 interface Saved { bg: string; color: string; kind: "surface" | "focus" | "root" | "glass" | "none"; textKind: "ink" | "muted" | "none"; small: boolean; grad?: boolean }
-const saved = new Map<HTMLElement, Saved>();
+let saved = new WeakMap<HTMLElement, Saved>(); // un nœud retiré par Steam est oublié tout seul
 let observer: MutationObserver | null = null;
 let doc: Document | null = null;
 let timer: number | undefined;
@@ -128,15 +128,8 @@ function tabsColumn(root: HTMLElement): HTMLElement | null {
   return null;
 }
 
-// Mesure : temps passé à habiller le volet (pour vérifier qu'il ne ralentit pas son ouverture).
-const stats = { n: 0, ms: 0, max: 0 };
-(window as any).__kumoQamStats = () => ({ ...stats });
 function paint() {
-  const t0 = performance.now();
-  try { paintInner(); } finally {
-    const d = performance.now() - t0;
-    stats.n++; stats.ms += d; stats.max = Math.max(stats.max, d);
-  }
+  try { paintInner(); } catch (e) { console.error("[Kumo] volet", e); }
 }
 function paintInner() {
   pending = false;
@@ -303,7 +296,7 @@ function clean(d: Document) {
 function detach() {
   observer?.disconnect();
   observer = null;
-  saved.clear();
+  saved = new WeakMap();
   if (doc) {
     clean(doc);
     doc.getElementById(STYLE_ID)?.remove();

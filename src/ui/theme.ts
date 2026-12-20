@@ -30,7 +30,6 @@ export function setKumoNight(on: boolean) {
   listeners.forEach((l) => l(current));
 }
 
-export const getTheme = () => current;
 export function setTheme(t: Theme) {
   current = t;
   try { localStorage.setItem(KEY, t); } catch { /* stockage indisponible */ }
