@@ -742,7 +742,7 @@ const About: FC<{ g: L.Game }> = ({ g }) => {
 };
 
 // RetroAchievements : progression d'un jeu d'émulation (compte de l'utilisateur), à la place de « À propos ».
-interface RaInfo { unsupported?: boolean; nokey?: boolean; notfound?: boolean; error?: string; console?: string; gameId?: number; title?: string; choices?: number;
+interface RaInfo { unsupported?: boolean; nokey?: boolean; notfound?: boolean; error?: string; console?: string; consoleId?: number; gameId?: number; title?: string; choices?: number;
   total?: number; earned?: number; points?: number; pointsTotal?: number; badges?: { url: string; on: boolean; title: string }[] }
 const raGame = callable<[appid: number, name: string, account: string, other: number], RaInfo>("ra_game");
 const raAccount = (): string => {
@@ -756,7 +756,8 @@ const RetroCard: FC<{ g: L.Game; onShow: (on: boolean) => void }> = ({ g, onShow
     raGame(id, g.name, raAccount(), other).then((x) => cur.current === id && setR(x)).catch(() => cur.current === id && setR({ error: "net" }));
   };
   useEffect(() => { setR(null); if (g.raw?.app_type === SHORTCUT_TYPE) load(); }, [g.appid]);
-  const show = !!r && !r.unsupported && !r.notfound && !r.error;
+  // Jeu d'émulation sans succès sur le site : la carte le dit, plutôt que de rester vide.
+  const show = !!r && !r.unsupported && !r.error;
   useEffect(() => onShow(show), [show]);
   if (!r || !show) return null;
   const head = (
@@ -766,8 +767,14 @@ const RetroCard: FC<{ g: L.Game; onShow: (on: boolean) => void }> = ({ g, onShow
       <Focusable className="kp-hltb-other" flow-children="row" noFocusRing>
         {(r.choices ?? 0) > 1 && <Press className="kp-tab" onPress={() => load(1)} label={t("Autre jeu trouvé")}>{t("Pas le bon jeu ?")}</Press>}
         {r.gameId ? <Press className="kp-tab" onPress={() => S.openExternal(`https://retroachievements.org/game/${r.gameId}`)}>{t("Voir sur le site")}</Press>
+          : r.notfound ? <Press className="kp-tab" onPress={() => S.openExternal(`https://retroachievements.org/system/${r.consoleId}/games`)}>{t("Voir les jeux {c}", { c: r.console ?? "" })}</Press>
           : <Press className="kp-tab" onPress={() => S.navigate("/kumo/retroachievements")}>{t("Relier mon compte")}</Press>}
       </Focusable>
+    </div>
+  );
+  if (r.notfound) return (
+    <div className="kp-card kp-hltb kp-about kp-ra">{head}
+      <p className="kp-about-text">{t("Pas de succès RetroAchievements pour ce jeu {c} : le site n'en propose pas encore.", { c: r.console ?? "" })}</p>
     </div>
   );
   if (r.nokey) return (

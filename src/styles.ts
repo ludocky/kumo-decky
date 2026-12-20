@@ -709,6 +709,7 @@ html[data-kumo-theme=dark] .kp-hltb-stat{border-color:#2D2650}
 .kp-gp-bottom{flex:none;display:flex;gap:14px;align-items:stretch}
 .kp-gp-bottom>*{flex:1 1 0;min-width:0}
 .kp-gp-bottom.kp-two>.kp-about{flex:1.35 1 0}
+.kp-gp .kp-gp-bottom>:only-child{flex:1 1 auto}
 .kp-about-text{margin:0;font-weight:700;font-size:16px;line-height:23px;opacity:.92;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .kp-about-stats{display:grid;grid-template-columns:1.6fr 1fr;gap:14px;margin-top:auto}
 .kp-about-stats>:only-child{grid-column:1/-1}

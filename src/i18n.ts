@@ -353,5 +353,7 @@ const EN: Record<string, string> = {
   "Réglages Steam": "Steam settings",
   "Vérifié Steam Deck": "Steam Deck Verified",
   "Boutique d'origine": "Original store",
+  "Pas de succès RetroAchievements pour ce jeu {c} : le site n'en propose pas encore.": "No RetroAchievements for this {c} game: the site doesn't offer any yet.",
+  "Voir les jeux {c}": "See {c} games",
   // FIN
 };
