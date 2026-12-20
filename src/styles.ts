@@ -643,6 +643,8 @@ html[data-kumo-theme=dark] .kp-hltb-stat{border-color:#2D2650}
 .kp-banner-chips{position:absolute;right:18px;bottom:16px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;max-width:58%;z-index:1;animation:kp-in .6s cubic-bezier(.2,.8,.2,1) .3s both}
 .kp-chip2{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;background:rgba(20,15,46,.58);backdrop-filter:blur(8px);color:#fff;
   font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13px;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.kp-pdb-dot{width:11px;height:11px;border-radius:50%;background:var(--pdb);box-shadow:0 0 0 2px rgba(255,255,255,.85)}
+.kp-pdb-platinum{--pdb:#B4C7DC}.kp-pdb-gold{--pdb:#CFB53B}.kp-pdb-silver{--pdb:#A6A6A6}.kp-pdb-bronze{--pdb:#CD7F32}.kp-pdb-borked{--pdb:#FF3B3B}.kp-pdb-pending{--pdb:#6E6A8C}
 .kp-gp .kp-stats{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
 .kp-gp .kp-stat{min-height:0;height:78px;flex-direction:row;align-items:center;gap:14px;padding:10px 16px}
 .kp-stat-ic{width:46px;height:46px;flex:none;border-radius:50%;background:rgba(255,255,255,.5);display:flex;align-items:center;justify-content:center;color:#2A1F3D}

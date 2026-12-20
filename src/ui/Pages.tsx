@@ -523,6 +523,20 @@ const currentAppId = (): number | null => {
 
 
 // ---------------------------------------------------------------------------------------------
+// Note ProtonDB : avis de la communauté sur le jeu lancé avec Proton.
+const protondbGet = callable<[appid: number], { tier?: string; total?: number; error?: string }>("protondb_get");
+const TIERS: Record<string, string> = { platinum: "Platine", gold: "Or", silver: "Argent", bronze: "Bronze", borked: "Injouable", pending: "En attente" };
+const ProtonDb: FC<{ appid: number }> = ({ appid }) => {
+  const [r, setR] = useState<{ appid: number; tier: string; total: number } | null>(null);
+  useEffect(() => {
+    let live = true;
+    protondbGet(appid).then((x) => live && x?.tier && setR({ appid, tier: x.tier, total: x.total ?? 0 })).catch(() => { /* site injoignable : pas de pastille */ });
+    return () => { live = false; };
+  }, [appid]);
+  if (!r || r.appid !== appid || !TIERS[r.tier]) return null;
+  return <span className={`kp-chip2 kp-pdb kp-pdb-${r.tier}`} title={`${r.total} rapports`}><span className="kp-pdb-dot" />ProtonDB · {TIERS[r.tier]}</span>;
+};
+
 // Durée de vie (HowLongToBeat) : temps pour finir le jeu, comparé au temps déjà joué.
 interface HltbItem { id: number; name: string; year: number | null; main: number; plus: number; full: number }
 const hltbGet = callable<[appid: number, name: string, other: number], { items?: HltbItem[]; pick?: number; error?: string }>("hltb_get");
@@ -610,6 +624,7 @@ export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
           {d?.strDeveloperName && <span className="kp-chip2"><I.IcUser size={15} />{d.strDeveloperName}</span>}
           <span className="kp-chip2"><I.IcDeck size={15} />{L.deckCompatText(g)}</span>
           {d?.strCompatToolDisplayName && <span className="kp-chip2"><I.IcLayers size={15} />{d.strCompatToolDisplayName}</span>}
+          {g.raw?.app_type !== 1073741824 && <ProtonDb appid={g.appid} />}
         </div>
       </div>
 

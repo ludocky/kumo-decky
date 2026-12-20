@@ -305,6 +305,26 @@ HLTB_TTL = 7 * 24 * 3600
 HLTB_MAX = 400  # jeux gardés en cache au plus
 
 
+def _json_file(name):
+    try:
+        with open(os.path.join(os.path.dirname(_settings_path()), name), encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+# Petit cache à part (une entrée par jeu), limité aux plus récentes.
+def _json_store(name, key, value, cap):
+    cache = _json_file(name)
+    cache[key] = value
+    if len(cache) > cap:
+        cache = dict(sorted(cache.items(), key=lambda kv: kv[1].get("at", 0))[-cap:])
+    p = os.path.join(os.path.dirname(_settings_path()), name)
+    with open(p + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(cache, f, ensure_ascii=False)
+    os.replace(p + ".tmp", p)
+
+
 def _hltb_cache_path():
     return os.path.join(os.path.dirname(_settings_path()), "hltb.json")
 
@@ -724,6 +744,29 @@ class Plugin:
             decky.logger.warning(f"écoute YouTube échouée : {err[-300:]}")
             return {"error": "net"}
         return {"url": url}
+
+    # --- ProtonDB ---
+    # Note de la communauté pour un jeu Steam (platinum, gold…) ; gardée 3 jours, 1 jour si inconnue.
+    async def protondb_get(self, appid: int = 0):
+        import time
+        key = str(int(appid))
+        cache = _json_file("protondb.json")
+        c = cache.get(key)
+        if c and time.time() - c.get("at", 0) < (3 if c.get("tier") else 1) * 24 * 3600:
+            return c
+        try:
+            data, _ = await _bg(_http, f"https://www.protondb.com/api/v1/reports/summaries/{key}.json", None, 64 * 1024)
+            j = json.loads(data.decode("utf-8"))
+            out = {"tier": str(j.get("tier") or ""), "total": int(j.get("total") or 0), "at": time.time()}
+        except urllib.error.HTTPError as e:
+            if e.code != 404:
+                return c or {"error": "net"}
+            out = {"tier": "", "total": 0, "at": time.time()}  # aucun rapport pour ce jeu
+        except Exception as e:
+            decky.logger.warning(f"ProtonDB {key} : {e}")
+            return c or {"error": "net"}
+        _json_store("protondb.json", key, out, 1500)
+        return out
 
     # --- HowLongToBeat ---
     # Durées du jeu (heures) : meilleur résultat pour ce nom, ou celui choisi à la main ; gardé 7 jours.
