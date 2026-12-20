@@ -156,7 +156,13 @@ export const appName = (appid: number): string =>
 export const appIcon = (appid: number): string | null =>
   safe(() => {
     const o = w.appStore?.GetAppOverviewByAppID(appid);
-    return o?.icon_hash ? `/assets/${appid}/${o.icon_hash}.jpg` : null;
+    if (!o) return null;
+    if (o.icon_hash) return `/assets/${appid}/${o.icon_hash}.jpg`;
+    // Jeu hors Steam : icône du raccourci (gardée par Steam), sinon sa jaquette personnalisée.
+    if (o.icon_data) return `data:image/${o.icon_data_format || "png"};base64,${o.icon_data}`;
+    const url = safe(() => w.appStore.GetIconURLForApp?.(o), null as any);
+    if (typeof url === "string" && url) return url;
+    return safe(() => w.appStore.GetCustomVerticalCapsuleURLs?.(o)?.[0], null as any) || null;
   }, null);
 
 // ---------- Téléchargements ----------
