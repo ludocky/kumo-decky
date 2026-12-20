@@ -6,7 +6,12 @@
 
 **Kumo** est un plugin [Decky Loader](https://decky.xyz) gratuit et open source qui redessine l'interface de Steam sur Steam Deck (et SteamOS en Big Picture) : des couleurs franches, des cartes arrondies, des textes bien lisibles, même de loin sur une TV. Tout se pilote à la manette, et chaque page montre les infos utiles. Un seul plugin, à la place de quatre.
 
-> 🇬🇧 ***Your Steam Deck. Cleaner, prettier, and easier to navigate.*** *Kumo is a free, open-source Decky Loader plugin that redesigns the Steam Deck / Big Picture interface: clearer pages, faster controller navigation (L1/R1 between Home, Library and Collections), and the info you need — store logo and ProtonDB rating on every cover, HowLongToBeat times on the game page, SteamGridDB artwork and per-game music, all in one plugin. The UI follows Steam's language: French or English (other languages fall back to English; translations are welcome in `src/i18n.ts`). If a Steam update breaks a Kumo page, Kumo steps aside and shows Steam's original page.*
+> 🇬🇧 ***Your Steam Deck. Cleaner, prettier, and easier to navigate.*** *Trailer: https://youtu.be/f1_0HRvNpYM.* *Kumo is a free, open-source Decky Loader plugin that redesigns the Steam Deck / Big Picture interface: clearer pages, faster controller navigation (L1/R1 between Home, Library and Collections), and the info you need — store logo and ProtonDB rating on every cover, HowLongToBeat times on the game page, SteamGridDB artwork and per-game music, all in one plugin. The UI follows Steam's language: French or English (other languages fall back to English; translations are welcome in `src/i18n.ts`). If a Steam update breaks a Kumo page, Kumo steps aside and shows Steam's original page.*
+
+## Vidéo de présentation
+
+<p align="center"><a href="https://youtu.be/f1_0HRvNpYM"><img src="docs/video-miniature.png" alt="Voir la bande-annonce de Kumo sur YouTube" width="640"></a></p>
+<p align="center"><a href="https://youtu.be/f1_0HRvNpYM">▶ Voir la bande-annonce sur YouTube</a> (1 min 30)</p>
 
 ## Aperçu
 
