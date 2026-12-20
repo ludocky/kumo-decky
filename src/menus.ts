@@ -1,0 +1,95 @@
+// Menus de Steam (Marche/arrêt, menu « Options » d'un jeu…) aux couleurs de Kumo, en Clair comme en Sombre.
+// Les classes viennent de Decky (elles changent à chaque mise à jour de Steam). Les actions connues
+// du menu Marche/arrêt reçoivent une icône, reconnue d'après leur libellé en français ou en anglais.
+import { gamepadContextMenuClasses } from "@decky/ui";
+import { getGlyphStyle } from "./ui/glyphs";
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+const C: any = gamepadContextMenuClasses ?? {};
+const sel = (k: string) => (C[k] ? `.${C[k]}` : null);
+
+export function menuCss(): string {
+  const box = sel("BasicContextMenuContainer"), item = sel("contextMenuItem"), sep = sel("ContextMenuSeparator"), head = sel("BasicContextMenuHeader"), focused = sel("Focused");
+  if (!box || !item) return "";
+  const foc = [focused ? `${item}${focused}` : "", `${item}.gpfocus`, `${item}:hover`].filter(Boolean).join(",");
+  return `
+:root{--kmn-card:#FFFFFF;--kmn-line:#E4DDF5;--kmn-ink:#2A1F3D;--kmn-muted:#7A7092;--kmn-ic:#8A7FB0;--kmn-fbg:#6C4CF1;--kmn-fink:#FFFFFF;--kmn-fic:#FFFFFF}
+html[data-kumo-theme=dark]{--kmn-card:#231D3D;--kmn-line:#3A3160;--kmn-ink:#E2DCF5;--kmn-muted:#A9A1C6;--kmn-ic:#A9A1C6;--kmn-fbg:#FFFFFF;--kmn-fink:#4B2FD6;--kmn-fic:#6C4CF1}
+${box}{display:flex!important;flex-direction:column!important;align-items:stretch!important;background:var(--kmn-card)!important;border:3px solid var(--kmn-line)!important;border-radius:28px!important;padding:12px!important;box-sizing:border-box;min-width:400px;
+  box-shadow:0 22px 56px rgba(0,0,0,.5)!important;overflow:hidden}
+${box} > *{background:transparent!important;width:100%!important;max-width:none!important;box-sizing:border-box}
+${item}{display:flex!important;align-items:center;gap:12px;min-height:43px;height:auto!important;margin:1px 0!important;padding:0 16px!important;border-radius:999px!important;border:none!important;
+  background:transparent!important;color:var(--kmn-ink)!important;font-family:"Kumo Fredoka",sans-serif!important;font-weight:600!important;font-size:17px!important;box-shadow:none!important}
+${item} .kmn-ic{flex:none;display:flex;width:20px;height:20px;color:var(--kmn-ic)}
+${item} .kmn-ic svg{width:100%;height:100%}
+${foc}{background:var(--kmn-fbg)!important;color:var(--kmn-fink)!important}
+${[focused ? `${item}${focused} .kmn-ic` : "", `${item}.gpfocus .kmn-ic`, `${item}:hover .kmn-ic`].filter(Boolean).join(",")}{color:var(--kmn-fic)}
+${item}[data-kmn=cancel]:not(.gpfocus${focused ? `):not(${focused}` : ""}){color:var(--kmn-muted)!important}
+${sep ? `${sep}{height:1.5px!important;background:var(--kmn-line)!important;margin:7px 14px!important;border:none!important}` : ""}
+${head ? `${head}[data-kmn-hidden]{visibility:hidden}` : ""}
+.kmn-head{display:flex;align-items:center;gap:11px;padding:4px 8px 12px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:21px;color:var(--kmn-ink)}
+.kmn-head i{width:37px;height:37px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#4F7BFF,#8A5CFF);color:#fff;flex:none}
+.kmn-head i svg{width:22px;height:22px}
+.kmn-b{flex:none;width:20px;height:20px;border-radius:50%;background:#14101F;display:flex;align-items:center;justify-content:center;font-family:"Kumo Fredoka",sans-serif;font-size:10px;font-weight:700;color:#E85A5E}
+.kmn-b svg{width:9px;height:9px}
+`;
+}
+
+const svg = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const ICONS: [RegExp, string, string][] = [
+  [/veille|^sleep|suspend/i, "sleep", '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'],
+  [/^arrêter$|^éteindre|shut ?down|power off/i, "off", '<path d="M12 3v9M6.5 6.5a8 8 0 1 0 11 0"/>'],
+  [/redémarrer|restart|reboot/i, "restart", '<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/>'],
+  [/bureau|desktop/i, "desktop", '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'],
+  [/compte|account|switch user/i, "account", '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M17 8h4M19 6l2 2-2 2"/>'],
+  [/déconnexion|se déconnecter|sign out|log ?out/i, "logout", '<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h11"/>'],
+  [/réduire|minimi/i, "minimize", '<path d="M5 19h14"/>'],
+  [/big picture/i, "exitbp", '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6M8 11h8"/>'],
+  [/quitter steam|exit steam|quit steam/i, "quit", '<path d="M6 6l12 12M18 6L6 18"/>'],
+];
+const POWER = '<path d="M12 3v9M6.5 6.5a8 8 0 1 0 11 0"/>';
+const isCancel = (s: string) => /^(annuler|cancel)$/i.test(s);
+const B_LABEL: Record<string, string> = { xbox: "B", steam: "B", playstation: "", nintendo: "A" };
+const bGlyph = () => {
+  const s = getGlyphStyle();
+  return s === "playstation"
+    ? '<svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.1" fill="none" stroke="currentColor" stroke-width="2"/></svg>'
+    : B_LABEL[s] ?? "B";
+};
+
+// Ajoute icônes et en-tête aux menus ouverts (appelé quand la page change).
+export function decorateMenus(doc: Document) {
+  const item = C.contextMenuItem, box = C.BasicContextMenuContainer, head = C.BasicContextMenuHeader;
+  if (!item || !box) return;
+  for (const el of Array.from(doc.querySelectorAll<HTMLElement>(`.${item}:not([data-kmn])`))) {
+    const label = (el.textContent ?? "").trim();
+    if (isCancel(label)) {
+      el.dataset.kmn = "cancel";
+      const b = doc.createElement("span"); b.className = "kmn-b"; b.innerHTML = bGlyph(); el.prepend(b);
+      continue;
+    }
+    const hit = ICONS.find(([re]) => re.test(label));
+    el.dataset.kmn = hit ? hit[1] : "";
+    if (hit) { const i = doc.createElement("span"); i.className = "kmn-ic"; i.innerHTML = svg(hit[2]); el.prepend(i); }
+  }
+  // En-tête dans la carte : titre de Steam repris, avec une pastille pour le menu Marche/arrêt.
+  for (const b of Array.from(doc.querySelectorAll<HTMLElement>(`.${box}:not([data-kmn-box])`))) {
+    b.dataset.kmnBox = "";
+    const h = head ? b.parentElement?.querySelector<HTMLElement>(`.${head}`) : null;
+    const title = (h?.textContent ?? "").trim();
+    if (!h || !title) continue;
+    const power = /marche|power/i.test(title) || !!b.querySelector('[data-kmn="sleep"],[data-kmn="off"]');
+    const div = doc.createElement("div");
+    div.className = "kmn-head";
+    div.innerHTML = (power ? `<i>${svg(POWER)}</i>` : "") + `<span></span>`;
+    div.querySelector("span")!.textContent = title;
+    b.prepend(div);
+    h.dataset.kmnHidden = "";
+  }
+}
+
+export function undecorateMenus(doc: Document | undefined) {
+  if (!doc) return;
+  doc.querySelectorAll(".kmn-ic,.kmn-b,.kmn-head").forEach((e) => e.remove());
+  doc.querySelectorAll("[data-kmn],[data-kmn-box],[data-kmn-hidden]").forEach((e) => { e.removeAttribute("data-kmn"); e.removeAttribute("data-kmn-box"); e.removeAttribute("data-kmn-hidden"); });
+}

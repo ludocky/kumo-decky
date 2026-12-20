@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { startPages, stopPages } from "./pages";
 import { startPatcher, stopPatcher } from "./patcher";
 import { startQuickAccessTheme, stopQuickAccessTheme } from "./quickaccess";
+import { startToastTheme, stopToastTheme } from "./toasts";
 import { menuStore } from "./steam";
 import { KumoMark } from "./ui/icons";
 import { checkUpdate, installUpdate, notifyUpdate, UpdateInfo } from "./update";
@@ -14,7 +15,8 @@ import { GLYPH_STYLES, GlyphStyle, setGlyphStyle, useGlyphStyle } from "./ui/gly
 const PARTS = {
   menu: { label: t("Remplacer le menu Steam"), desc: t("Le bouton Steam ouvre le panneau Kumo."), start: startPatcher, stop: stopPatcher },
   pages: { label: t("Remplacer l'accueil"), desc: t("Accueil et collections aux couleurs de Kumo."), start: startPages, stop: stopPages },
-  qam: { label: t("Habiller le volet de droite"), desc: t("Le menu d'accès rapide (···) aux couleurs de Kumo."), start: startQuickAccessTheme, stop: stopQuickAccessTheme },
+  qam: { label: t("Habiller le volet de droite"), desc: t("Le menu d'accès rapide (···) et les notifications aux couleurs de Kumo."),
+    start: () => { startQuickAccessTheme(); startToastTheme(); }, stop: () => { stopQuickAccessTheme(); stopToastTheme(); } },
 } as const;
 type Part = keyof typeof PARTS;
 

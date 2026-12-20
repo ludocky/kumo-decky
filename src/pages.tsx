@@ -1,5 +1,6 @@
 // Pages de Kumo : accueil, bibliothèque et fiche d'un jeu (à la place de celles de Steam),
 // plus deux pages de collections. La page d'origine reste accessible (« Vue Steam »).
+import { decorateMenus, menuCss, undecorateMenus } from "./menus";
 import { routerHook } from "@decky/api";
 import { stopLaunchWatch } from "./library";
 import { startStores, stopStores } from "./stores";
@@ -17,6 +18,7 @@ import { CollectionPage, CollectionsPage, GamePage, HomePage, KumoBand, LibraryP
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 const STYLE_ID = "kumo-page-style";
+const FULL_CSS = PAGE_CSS + menuCss();
 const patches: [string, any][] = [];
 let styleTimer: number | undefined;
 
@@ -25,13 +27,27 @@ function injectStyle() {
   if (!doc) return;
   themeDoc(doc);
   const old = doc.getElementById(STYLE_ID);
-  if (old && old.dataset.kumoLen === String(PAGE_CSS.length)) return; // déjà là (sans relire 90 Ko de texte)
+  watchMenus(doc);
+  if (old && old.dataset.kumoLen === String(FULL_CSS.length)) return; // déjà là (sans relire 90 Ko de texte)
   old?.remove();
   const st = doc.createElement("style");
   st.id = STYLE_ID;
-  st.dataset.kumoLen = String(PAGE_CSS.length);
-  st.textContent = PAGE_CSS;
+  st.dataset.kumoLen = String(FULL_CSS.length);
+  st.textContent = FULL_CSS;
   doc.head.appendChild(st);
+}
+
+// Menus de Steam (Marche/arrêt, Options d'un jeu…) : icônes et en-tête ajoutés à l'ouverture.
+let menuObs: MutationObserver | null = null;
+let menuDoc: Document | null = null;
+function watchMenus(doc: Document) {
+  if (menuDoc === doc && menuObs) return;
+  menuObs?.disconnect();
+  menuDoc = doc;
+  let queued = false;
+  const run = () => { queued = false; try { decorateMenus(doc); } catch { /* menu en train de se fermer */ } };
+  menuObs = new (doc.defaultView as any).MutationObserver(() => { if (!queued) { queued = true; doc.defaultView?.requestAnimationFrame(run); } });
+  menuObs!.observe(doc.body, { childList: true, subtree: true });
 }
 
 function patch(path: string, render: (original: any) => any) {
@@ -333,6 +349,8 @@ export function stopPages() {
     routerHook.removeRoute(ROUTE_RA);
     routerHook.removeRoute(ROUTE_MUSIC);
   }
+  menuObs?.disconnect(); menuObs = null; menuDoc = null;
+  undecorateMenus(mainWindow()?.BrowserWindow?.document);
   mainWindow()?.BrowserWindow?.document?.getElementById(STYLE_ID)?.remove();
   unthemeDoc(mainWindow()?.BrowserWindow?.document);
 }

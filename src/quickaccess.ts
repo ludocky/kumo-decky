@@ -13,9 +13,9 @@ import { NIGHT_CSS, nightOn, themeDoc, unthemeDoc } from "./ui/theme";
 // Couleurs en variables : elles suivent le thème Clair / Sombre de Kumo (attribut posé sur <html> du volet).
 const INK = "var(--kq-ink)", MUTED = "var(--kq-muted)", PEARL = "var(--kq-pearl)", WHITE = "var(--kq-card)", LAV = "var(--kq-lav)", VIOLET = "var(--kq-violet)", TRACK = "var(--kq-track)";
 const VARS = `:root{--kq-ink:#2A1F3D;--kq-muted:#625B78;--kq-pearl:#F6F4FB;--kq-card:#FFFFFF;--kq-lav:#EFEAFF;--kq-violet:#4B2FD6;--kq-head:#4B2FD6;--kq-track:#DDD7EC;
-  --kq-line:#F0ECF8;--kq-btn:#F3EFFC;--kq-tab:#5E5873;--kq-ring:#C9B8FF;--kq-shadow:rgba(60,40,120,.10);--kq-border:#fff}
+  --kq-line:#F0ECF8;--kq-btn:#F3EFFC;--kq-tab:#5E5873;--kq-ring:#C9B8FF;--kq-shadow:rgba(60,40,120,.10);--kq-border:#fff;--kq-bubble:#EFEAFF;--kq-input:#F6F4FB}
 html[data-kumo-theme=dark]{--kq-ink:#EEEAFB;--kq-muted:#A9A1C6;--kq-pearl:#15112A;--kq-card:#231D3D;--kq-lav:#33295F;--kq-violet:#6C4CF1;--kq-head:#B9A6FF;--kq-track:#3A3160;
-  --kq-line:#2D2650;--kq-btn:#2D2650;--kq-tab:#C9C1E8;--kq-ring:#7B5CFF;--kq-shadow:rgba(0,0,0,.35);--kq-border:#2D2650}`;
+  --kq-line:#2D2650;--kq-btn:#2D2650;--kq-tab:#C9C1E8;--kq-ring:#7B5CFF;--kq-shadow:rgba(0,0,0,.35);--kq-border:#2D2650;--kq-bubble:#2E2650;--kq-input:#1A1530}`;
 const STYLE_ID = "kumo-qam-style";
 
 interface Saved { bg: string; color: string; kind: "surface" | "focus" | "root" | "glass" | "none"; textKind: "ink" | "muted" | "none"; small: boolean; grad?: boolean }
@@ -77,6 +77,37 @@ ${VARS}
 .friendlist .FriendsListTab.Active svg,.friendlist .FriendsListTab.Active{color:var(--kq-head)!important;fill:var(--kq-head)!important}
 /* Thème Sombre : onglets inactifs de la liste d'amis encore lisibles. */
 html[data-kumo-theme=dark] .friendlist .FriendsListTab:not(.Active),html[data-kumo-theme=dark] .friendlist .FriendsListTab:not(.Active) svg{color:#7A70A6!important;fill:#7A70A6!important}
+/* Colonne d'icônes : en haut, alignée sur la carte, plutôt que centrée en hauteur. */
+[data-kumo-qam-rail]>*{margin-top:6px!important;margin-bottom:auto!important}
+/* Liste d'amis : police Kumo, nom en gras arrondi. */
+.friendlist .friend,.friendlist .friend *{font-family:"Kumo Nunito",sans-serif!important}
+.friendlist .friend .labelHolder>*:first-child,.friendlist .friend .labelHolder>*:first-child *{font-family:"Kumo Fredoka",sans-serif!important;font-weight:600!important}
+.friendlist .friend img,.chatWindow .avatarHolder img,.chatWindow .speakerAvatar img{border-radius:50%!important}
+/* Discussion : en-tête simple (avatar, nom, statut) et messages en bulles ; les miens en dégradé, à droite. */
+.chatWindow .chatHeader{background:transparent!important;background-image:none!important;border:none!important;border-bottom:1.5px solid var(--kq-line)!important;border-radius:0!important;box-shadow:none!important;margin:0!important}
+.chatWindow .chatHeader *{background-image:none!important}
+.chatWindow .chatHeader .friend{background:transparent!important;border-radius:0!important;box-shadow:none!important;border:none!important}
+.chatWindow .chatHeader .labelHolder>*:first-child,.chatWindow .chatHeader .labelHolder>*:first-child *{font-family:"Kumo Fredoka",sans-serif!important;font-weight:600!important;color:${INK}!important}
+.chatWindow .chatHeader .labelHolder>*:not(:first-child),.chatWindow .chatHeader .labelHolder>*:not(:first-child) *{color:${MUTED}!important}
+.chatWindow .chatHeader .ingame .labelHolder>*:not(:first-child),.chatWindow .chatHeader .in-game,.chatWindow .chatHeader .in-game *{color:#3FD07A!important}
+.chatWindow .chatHeader button,.chatWindow .chatHeader .Focusable:not(.friend){border-radius:999px!important}
+.chatWindow .speakerName{font-family:"Kumo Fredoka",sans-serif!important;font-weight:600!important;color:${INK}!important}
+.chatWindow .speakerTimeStamp,.chatWindow .FriendChatTimeStamp{color:${MUTED}!important}
+.chatWindow .ChatMessageBlock .msg{width:fit-content!important;max-width:82%;box-sizing:border-box;margin:3px 0!important;padding:7px 14px!important;border-radius:6px 18px 18px 18px!important;background:var(--kq-bubble)!important}
+.chatWindow .ChatMessageBlock .msg .msgText,.chatWindow .ChatMessageBlock .msg .msgText *{color:${INK}!important}
+.chatWindow .ChatMessageBlock:has(>.isCurrentUser){display:flex!important;flex-direction:column;align-items:flex-end}
+.chatWindow .ChatMessageBlock:has(>.isCurrentUser)>.isCurrentUser .speakerAvatar{display:none!important}
+.chatWindow .ChatMessageBlock:has(>.isCurrentUser) .msg{border-radius:18px 6px 18px 18px!important;background:linear-gradient(135deg,#4F7BFF,#8A5CFF)!important}
+.chatWindow .ChatMessageBlock:has(>.isCurrentUser) .msg .msgText,.chatWindow .ChatMessageBlock:has(>.isCurrentUser) .msg .msgText *{color:#fff!important}
+.chatWindow .ChatMessageBlock .msg.gpfocus{box-shadow:0 0 0 3px #6C4CF1!important}
+.chatWindow .timeDivision *{color:${MUTED}!important;font-family:"Kumo Fredoka",sans-serif!important}
+.chatWindow .horizDivider,.chatWindow .preHorizDivider{background:var(--kq-line)!important;border-color:var(--kq-line)!important}
+.chatWindow .chatEntry form{display:flex;align-items:center;gap:10px}
+.chatWindow .chatEntry textarea{background:var(--kq-input)!important;border:1.5px solid var(--kq-line)!important;border-radius:22px!important;color:${INK}!important;padding:10px 18px!important;font-family:"Kumo Nunito",sans-serif!important;box-sizing:border-box}
+.chatWindow .chatEntry textarea.gpfocus,.chatWindow .chatEntry textarea:focus{border-color:#6C4CF1!important;outline:none!important}
+.chatWindow .chatEntry button{width:44px!important;height:44px!important;min-width:44px;border-radius:50%!important;background:#6C4CF1!important;color:#fff!important;display:flex!important;align-items:center;justify-content:center;border:none!important}
+.chatWindow .chatEntry button svg{fill:#fff!important;color:#fff!important}
+.chatWindow .chatEntry button.gpfocus{box-shadow:0 0 0 3px var(--kq-ring)!important}
 /* Filtre chaud : posé sur le volet lui-même (voir nightOn). */
 [data-kumo-qam-root]{position:relative}
 ${nightOn("[data-kumo-qam-root]")}
@@ -162,6 +193,8 @@ function paintInner() {
 
   // Onglets
   const col = tabsColumn(root);
+  // Colonne d'icônes calée en haut, au niveau de la carte (Steam la centre en hauteur).
+  if (col?.parentElement) col.parentElement.dataset.kumoQamRail = "";
   if (col) {
     const kids = Array.from(col.children) as HTMLElement[];
     const maxClasses = Math.max(...kids.map((k) => k.classList.length));
@@ -200,7 +233,7 @@ function paintInner() {
     if (r.width === 0 && r.height === 0) continue;
     // Le bandeau de titre : sombre, en haut, peu haut, avec un texte court → pilule en dégradé.
     // (Les cartes déjà habillées par Kumo sont sombres en thème Sombre : on ne les prend pas pour le titre.)
-    const title = darkBg && !el.closest("[data-kumo-qam-sec],[data-kumo-qam-card]") && r.top < 90 && r.height > 28 && r.height < 80 && r.width > 200 && (el.textContent ?? "").trim().length < 40;
+    const title = darkBg && !el.closest("[data-kumo-qam-sec],[data-kumo-qam-card],.friendsui-container,.chatWindow") && r.top < 90 && r.height > 28 && r.height < 80 && r.width > 200 && (el.textContent ?? "").trim().length < 40;
     const st: Saved = title
       ? { bg: el.style.backgroundColor, color: el.style.color, kind: "none", textKind: "none", small: false }
       : {
@@ -210,7 +243,8 @@ function paintInner() {
         kind: glassBg ? "glass" : !darkBg ? "none" : el.classList.contains("gpfocus") ? "focus" : "surface",
         textKind: lightFg ? "ink" : greyFg ? "muted" : "none",
         // Rails de curseur, fonds d'interrupteur… : gris lavande plutôt que blanc, pour rester visibles.
-        small: r.height > 0 && r.height < 40,
+        // (Sauf les fins séparateurs de la discussion, qui prennent la couleur du fond.)
+        small: r.height > 0 && r.height < 40 && !(r.height < 12 && r.width > 200 && !!el.closest(".chatWindow")),
       };
     fresh.push([el, st, title]);
   }
@@ -300,7 +334,7 @@ function clean(d: Document) {
     delete e.dataset.kumoOb; delete e.dataset.kumoOc; delete e.dataset.kumoObi;
   });
   d.querySelectorAll<HTMLElement>("[data-kumo-qam-root]").forEach((e) => e.style.removeProperty("background-color"));
-  for (const a of ["data-kumo-qam-card", "data-kumo-qam-sec", "data-kumo-qam-head", "data-kumo-qam-row", "data-kumo-qam-sep", "data-kumo-qam-surface", "data-kumo-qam-focus", "data-kumo-qam-tab", "data-kumo-qam-title", "data-kumo-qam-root", "data-kumo-on"]) {
+  for (const a of ["data-kumo-qam-card", "data-kumo-qam-sec", "data-kumo-qam-head", "data-kumo-qam-row", "data-kumo-qam-sep", "data-kumo-qam-surface", "data-kumo-qam-focus", "data-kumo-qam-tab", "data-kumo-qam-title", "data-kumo-qam-root", "data-kumo-qam-rail", "data-kumo-on"]) {
     d.querySelectorAll(`[${a}]`).forEach((e) => e.removeAttribute(a));
   }
 }
