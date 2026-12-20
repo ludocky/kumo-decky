@@ -6,6 +6,7 @@ import { startStores, stopStores } from "./stores";
 import { mainWindow, me } from "./steam";
 import { PAGE_CSS } from "./styles";
 import { ArtworkPage, ROUTE_ARTWORK } from "./ui/Artwork";
+import { RetroAccountPage, ROUTE_RA } from "./ui/Retro";
 import { MusicPage, ROUTE_MUSIC } from "./ui/Music";
 import { stopMusic } from "./music";
 import { getGlyphStyle } from "./ui/glyphs";
@@ -307,6 +308,7 @@ export function startPages() {
   routerHook.addRoute(ROUTE_COLLECTIONS, safeRoute(CollectionsPage, "collections"), { exact: true });
   routerHook.addRoute(ROUTE_COLLECTION, safeRoute(CollectionPage, "collection"), { exact: true });
   routerHook.addRoute(ROUTE_ARTWORK, safeRoute(ArtworkPage, "illustrations"), { exact: true });
+  routerHook.addRoute(ROUTE_RA, safeRoute(RetroAccountPage, "retroachievements"), { exact: true });
   routerHook.addRoute(ROUTE_MUSIC, safeRoute(MusicPage, "musique"), { exact: true });
 }
 
@@ -328,6 +330,7 @@ export function stopPages() {
     routerHook.removeRoute(ROUTE_COLLECTIONS);
     routerHook.removeRoute(ROUTE_COLLECTION);
     routerHook.removeRoute(ROUTE_ARTWORK);
+    routerHook.removeRoute(ROUTE_RA);
     routerHook.removeRoute(ROUTE_MUSIC);
   }
   mainWindow()?.BrowserWindow?.document?.getElementById(STYLE_ID)?.remove();

@@ -121,6 +121,72 @@ def _version_tuple(v):
     return tuple(out)
 
 
+# ---------- RetroAchievements (compte et clé Web API de l'utilisateur) ----------
+RA_API = "https://retroachievements.org/API/"
+RA_MEDIA = "https://media.retroachievements.org"
+# Dossier de ROM (EmuDeck, RetroDECK, ES-DE…) → console RetroAchievements (numéro, nom).
+RA_FOLDERS = {
+    "megadrive": (1, "Mega Drive"), "genesis": (1, "Mega Drive"), "n64": (2, "Nintendo 64"), "snes": (3, "Super Nintendo"),
+    "sfc": (3, "Super Nintendo"), "gb": (4, "Game Boy"), "gba": (5, "Game Boy Advance"), "gbc": (6, "Game Boy Color"),
+    "nes": (7, "NES"), "famicom": (7, "NES"), "pcengine": (8, "PC Engine"), "tg16": (8, "PC Engine"), "segacd": (9, "Mega-CD"),
+    "megacd": (9, "Mega-CD"), "sega32x": (10, "32X"), "mastersystem": (11, "Master System"), "psx": (12, "PlayStation"),
+    "ps1": (12, "PlayStation"), "lynx": (13, "Atari Lynx"), "ngp": (14, "Neo Geo Pocket"), "ngpc": (14, "Neo Geo Pocket"),
+    "gamegear": (15, "Game Gear"), "gc": (16, "GameCube"), "gamecube": (16, "GameCube"), "atarijaguar": (17, "Jaguar"),
+    "nds": (18, "Nintendo DS"), "ps2": (21, "PlayStation 2"), "atari2600": (25, "Atari 2600"), "arcade": (27, "Arcade"),
+    "fbneo": (27, "Arcade"), "mame": (27, "Arcade"), "virtualboy": (28, "Virtual Boy"), "msx": (29, "MSX"), "sg-1000": (33, "SG-1000"),
+    "saturn": (39, "Saturn"), "dreamcast": (40, "Dreamcast"), "psp": (41, "PSP"), "3do": (43, "3DO"), "colecovision": (44, "ColecoVision"),
+    "atari7800": (51, "Atari 7800"), "wonderswan": (53, "WonderSwan"), "wonderswancolor": (53, "WonderSwan"), "pcenginecd": (76, "PC Engine CD"),
+}
+# Sans dossier reconnaissable, l'émulateur suffit pour quelques consoles.
+RA_EMULATORS = [("dolphin", (16, "GameCube")), ("pcsx2", (21, "PlayStation 2")), ("ppsspp", (41, "PSP")),
+                ("duckstation", (12, "PlayStation")), ("swanstation", (12, "PlayStation")), ("melonds", (18, "Nintendo DS"))]
+
+
+def _ra_norm(name):
+    """Nom comparable : sans (Europe), [!], extension, ponctuation ni articles déplacés."""
+    import re
+    import unicodedata
+    n = os.path.basename(str(name))
+    n = re.sub(r"\.(zip|7z|rvz|iso|chd|cso|bin|cue|nds|gba|gbc|gb|sfc|smc|n64|z64|v64|nes|md|gen|sms|gg|pbp|m3u|rom|wbfs|gcz)$", "", n, flags=re.I)
+    n = re.sub(r"\([^)]*\)|\[[^\]]*\]", " ", n)
+    n = unicodedata.normalize("NFKD", n).encode("ascii", "ignore").decode().lower()
+    n = re.sub(r",\s*the\b", "", n)
+    n = re.sub(r"^the\s+", "", n)
+    n = re.sub(r"[^a-z0-9]+", " ", n)
+    return " ".join(n.split())
+
+
+def _ra_call(endpoint, key, **params):
+    params["y"] = key
+    data, _ = _http(RA_API + endpoint + "?" + urllib.parse.urlencode(params), None, 8 * 1024 * 1024)
+    return json.loads(data)
+
+
+def _shortcut_launch(vdf, appid):
+    """Exe et options de lancement d'un raccourci (pour trouver la console de la ROM)."""
+    try:
+        with open(vdf, "rb") as f:
+            root = _read_vdf(f.read())
+        for sc in (root.get("shortcuts") or {}).values():
+            if isinstance(sc, dict) and ((sc.get("appid") or sc.get("AppID") or 0) & 0xFFFFFFFF) == appid:
+                return (sc.get("Exe") or sc.get("exe") or "") + " " + (sc.get("LaunchOptions") or sc.get("launchoptions") or "")
+    except Exception:
+        pass
+    return ""
+
+
+def _ra_console(launch):
+    import re
+    low = launch.lower()
+    for m in re.finditer(r"/roms/([^/\s\"']+)/", low):
+        if m.group(1) in RA_FOLDERS:
+            return RA_FOLDERS[m.group(1)], m
+    for emu, cons in RA_EMULATORS:
+        if emu in low:
+            return cons, None
+    return None, None
+
+
 def _settings_path():
     d = getattr(decky, "DECKY_PLUGIN_SETTINGS_DIR", None) or os.path.expanduser("~/homebrew/settings/Kumo")
     os.makedirs(d, exist_ok=True)
@@ -885,6 +951,122 @@ class Plugin:
         return {"url": url}
 
     # --- ProtonDB ---
+    # --- RetroAchievements ---
+    async def ra_status(self):
+        st = _load()
+        return {"user": st.get("ra_user") or "", "ok": bool(st.get("ra_user") and st.get("ra_key"))}
+
+    # Vérifie le compte auprès de RetroAchievements avant de l'enregistrer ("" = c'est bon).
+    async def ra_set(self, user: str = "", key: str = ""):
+        user = "".join(c for c in str(user) if c.isalnum() or c in "_-.")[:40]
+        key = "".join(c for c in str(key) if c.isalnum())[:64]
+        if not user or not key:
+            _update(lambda d: (d.pop("ra_user", None), d.pop("ra_key", None)))
+            return ""
+        try:
+            prof = await _bg(_ra_call, "API_GetUserProfile.php", key, u=user)
+        except urllib.error.HTTPError as e:
+            decky.logger.warning(f"RetroAchievements a refusé le compte : HTTP {e.code}")
+            return "Pseudo ou clé refusés par RetroAchievements" if e.code in (401, 403, 404, 422) else "RetroAchievements a répondu une erreur, réessaie plus tard"
+        except Exception as e:
+            decky.logger.warning(f"RetroAchievements injoignable : {e}")
+            return "RetroAchievements injoignable : vérifie la connexion"
+        if not isinstance(prof, dict) or not (prof.get("User") or prof.get("ULID")):
+            return "Pseudo ou clé refusés par RetroAchievements"
+        _update(lambda d: d.update({"ra_user": prof.get("User") or user, "ra_key": key}))
+        _update(lambda d: d.pop("ra_pick", None))
+        return ""
+
+    # Carte d'un jeu d'émulation : console, jeu retrouvé par son nom, progression de l'utilisateur.
+    # other : passe au candidat suivant (« Pas le bon jeu ? »), retenu pour ce raccourci.
+    async def ra_game(self, appid: int = 0, name: str = "", account: str = "", other: int = 0):
+        import time
+        appid = int(appid) & 0xFFFFFFFF
+        vdf = _shortcuts_file("".join(c for c in str(account) if c.isdigit()))
+        launch = _shortcut_launch(vdf, appid) if vdf else ""
+        cons, m = _ra_console(launch)
+        if not cons:
+            return {"unsupported": True}
+        cid, cname = cons
+        st = _load()
+        user, key = st.get("ra_user"), st.get("ra_key")
+        out = {"console": cname, "consoleId": cid}
+        if not (user and key):
+            out["nokey"] = True
+            return out
+        # Liste des jeux de la console (avec succès), gardée 7 jours.
+        lst = _json_file("ra_games.json").get(str(cid))
+        if not lst or time.time() - lst.get("at", 0) > 7 * 24 * 3600:
+            try:
+                games = await _bg(_ra_call, "API_GetGameList.php", key, i=cid, f=1)
+                lst = {"at": time.time(), "games": [[g.get("ID"), g.get("Title", ""), g.get("NumAchievements", 0)] for g in games or [] if g.get("ID")]}
+                _json_store("ra_games.json", str(cid), lst, 80)
+            except Exception as e:
+                decky.logger.warning(f"liste RetroAchievements : {e}")
+                if not lst:
+                    out["error"] = "net"
+                    return out
+        # Candidats : nom du raccourci, puis nom du fichier de la ROM.
+        rom = ""
+        if m:
+            rest = launch[m.end():]
+            rom = rest.split('"')[0].split("'")[0].strip()
+        wanted = [w for w in {_ra_norm(name), _ra_norm(rom)} if w]
+        scored = []
+        for gid, title, n in lst["games"]:
+            if "~" in title:  # hacks, homebrew, tests…
+                continue
+            t = _ra_norm(title)
+            best = 0
+            for w in wanted:
+                if t == w:
+                    best = max(best, 100)
+                elif t.startswith(w + " ") or w.startswith(t + " "):
+                    best = max(best, 80)
+                else:
+                    a, b = set(t.split()), set(w.split())
+                    if a and b:
+                        best = max(best, int(60 * len(a & b) / len(a | b)))
+            if best >= 35:
+                scored.append((best, gid, title))
+        scored.sort(key=lambda x: -x[0])
+        if not scored:
+            out["notfound"] = True
+            return out
+        picks = st.get("ra_pick") or {}
+        idx = int(picks.get(str(appid), 0))
+        if other:
+            idx = (idx + 1) % min(len(scored), 5)
+            _update(lambda d: d.setdefault("ra_pick", {}).__setitem__(str(appid), idx))
+        idx = min(idx, len(scored) - 1)
+        gid, title = scored[idx][1], scored[idx][2]
+        out.update({"gameId": gid, "title": title, "choices": min(len(scored), 5)})
+        # Progression : gardée 15 minutes.
+        ck = f"{gid}:{user}"
+        c = _json_file("ra_progress.json").get(ck)
+        if not c or time.time() - c.get("at", 0) > 15 * 60:
+            try:
+                info = await _bg(_ra_call, "API_GetGameInfoAndUserProgress.php", key, g=gid, u=user)
+            except Exception as e:
+                decky.logger.warning(f"progression RetroAchievements : {e}")
+                if not c:
+                    out["error"] = "net"
+                    return out
+                info = None
+            if info is not None:
+                achs = list((info.get("Achievements") or {}).values())
+                earned = [a for a in achs if a.get("DateEarned") or a.get("DateEarnedHardcore")]
+                earned.sort(key=lambda a: a.get("DateEarnedHardcore") or a.get("DateEarned") or "", reverse=True)
+                locked = sorted([a for a in achs if not (a.get("DateEarned") or a.get("DateEarnedHardcore"))], key=lambda a: a.get("DisplayOrder", 0))
+                badges = [{"url": f"{RA_MEDIA}/Badge/{a.get('BadgeName')}.png", "on": True, "title": a.get("Title", "")} for a in earned[:8]]
+                badges += [{"url": f"{RA_MEDIA}/Badge/{a.get('BadgeName')}_lock.png", "on": False, "title": a.get("Title", "")} for a in locked[:max(0, 8 - len(badges))]]
+                c = {"at": time.time(), "total": len(achs), "earned": len(earned),
+                     "points": sum(int(a.get("Points") or 0) for a in earned),
+                     "pointsTotal": sum(int(a.get("Points") or 0) for a in achs), "badges": badges}
+                _json_store("ra_progress.json", ck, c, 500)
+        out.update({k: v for k, v in c.items() if k != "at"})
+        return out
+
     # Description courte d'un jeu Steam (API publique de la boutique, dans la langue de Steam).
     # Gardée 7 jours ; le texte est seulement affiché sur la fiche, avec un lien vers la boutique.
     async def steam_about(self, appid: int = 0, lang: str = "english"):

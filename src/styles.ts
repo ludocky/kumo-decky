@@ -224,6 +224,10 @@ export const PAGE_CSS = `${FONT_CSS}
 .kp-badge{position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;z-index:1}
 .kp-store{position:absolute;bottom:8px;right:8px;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.94);display:flex;align-items:center;justify-content:center;z-index:1;box-shadow:0 3px 8px rgba(20,10,60,.28)}
 .kp-store svg{width:16px;height:16px}
+.kp-deck{position:absolute;bottom:8px;left:8px;width:28px;height:28px;border-radius:50%;border:2px solid #fff;display:flex;align-items:center;justify-content:center;z-index:1;box-shadow:0 3px 8px rgba(20,10,60,.3)}
+.kp-deck svg{width:15px;height:15px}
+.kp-deck-ok{background:#3FD07A;color:#fff}.kp-deck-play{background:#FFC531;color:#3A2600}.kp-deck-no{background:#8A8499;color:#fff}
+.kp-deck-no svg{stroke-width:3}
 .kp-coll{width:230px;height:140px;flex:none;border:4px solid #fff;border-radius:24px;box-shadow:0 8px 18px rgba(60,40,120,.16);padding:14px 16px;
   display:flex;flex-direction:column;justify-content:space-between;background-image:radial-gradient(rgba(255,255,255,.28) 1.5px,transparent 1.7px);background-size:14px 14px;color:var(--ink)}
 .kp-coll.kp-light{color:#2A1F3D}
@@ -233,6 +237,16 @@ export const PAGE_CSS = `${FONT_CSS}
 .kp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
 .kp-grid .kp-game{width:auto}
 .kp-collgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.kp-coll-count{display:flex;align-items:center;gap:8px;font-weight:800;font-size:13px;min-width:0}
+/* Vignette d'un jeu de la collection (écrin givré, coin haut droit). */
+.kp-coll{position:relative}
+.kp-coll-art{position:absolute;top:12px;right:12px;width:54px;height:54px;padding:5px;border-radius:16px;background:rgba(255,255,255,.38);
+  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.6),0 6px 14px rgba(20,10,60,.25);backdrop-filter:blur(6px);pointer-events:none}
+.kp-coll-art img{width:100%;height:100%;object-fit:cover;border-radius:11px;display:block}
+.kp-colls-fit [data-rows="4"] .kp-coll-art{width:46px;height:46px;top:10px;right:10px;padding:4px;border-radius:14px}
+.kp-colls-fit [data-rows="5"] .kp-coll-art{width:38px;height:38px;top:8px;right:8px;padding:3px;border-radius:12px}
+.kp-colls-fit [data-rows="5"] .kp-coll-art img{border-radius:9px}
+.kp-colls-title{margin-bottom:10px!important}
 .kp-collgrid .kp-coll{width:auto}
 .kp-colls-fit{gap:14px}
 .kp-colls-fit .kp-pill{font-size:20px;line-height:26px;padding:4px 20px}
@@ -693,6 +707,15 @@ html[data-kumo-theme=dark] .kp-hltb-stat{border-color:#2D2650}
 .kp-about-stats b{display:flex;align-items:baseline;gap:8px;white-space:nowrap;overflow:hidden}
 .kp-about-stats b small{font-family:"Kumo Nunito",sans-serif;font-weight:800;font-size:14px;opacity:.85;overflow:hidden;text-overflow:ellipsis}
 .kp-two .kp-hltb-stats{gap:12px}
+/* RetroAchievements */
+.kp-ra-logo{display:inline-flex;width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,#FFD24D,#E8A400);color:#2A1F3D;align-items:center;justify-content:center}
+.kp-ra-badges{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden}
+.kp-ra-badges img{width:40px;height:40px;flex:none;border-radius:10px;border:2px solid rgba(255,255,255,.85);box-shadow:0 3px 8px rgba(0,0,0,.3);background:#231D3D}
+.kp-ra-badges img.kp-ra-lock{border-color:#3A3160;opacity:.8}
+.kp-ra-more{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:14px;opacity:.75;margin-left:4px;white-space:nowrap}
+.kp-ra .kp-stat-bar{display:block;height:8px;margin-top:3px;border-radius:999px;background:rgba(255,255,255,.6);overflow:hidden}
+.kp-ra .kp-stat-bar>span{display:block;height:100%;background:#2A1F3D;border-radius:999px}
+.kp-ra-page .kp-art-keyrow .kp-art-field{flex:1}
 .kp-two .kp-hltb-line{font-size:14px}
 /* Écran étroit (Deck en portable) : toujours côte à côte, en plus compact pour tout garder sur l'écran. */
 @media (max-width:1400px){.kp-gp-bottom{gap:10px}.kp-gp-bottom.kp-two>.kp-about{flex:1.15 1 0}
@@ -705,7 +728,8 @@ html[data-kumo-theme=dark] .kp-hltb-stat{border-color:#2D2650}
   .kp-gp .kp-gp-bottom .kp-hltb-stat .kp-stat-ic{width:30px;height:30px}
   .kp-gp .kp-gp-bottom .kp-hltb-stat b{font-size:18px;line-height:22px}
   .kp-about-stats b small{font-size:12px}
-  .kp-two .kp-hltb-line{font-size:12px}}
+  .kp-two .kp-hltb-line{font-size:12px}
+  .kp-ra-badges{gap:6px}.kp-ra-badges img{width:30px;height:30px;border-radius:8px}}
 
 /* Touches de la barre d'aide : dessin Kumo de la manette choisie (rond sombre, symbole de couleur). */
 [data-kumo-g]{position:relative}

@@ -1,6 +1,6 @@
 import { callable } from "@decky/api";
 import { Focusable } from "@decky/ui";
-import { FC, FocusEvent, memo, ReactNode, useEffect, useRef, useState } from "react";
+import { FC, FocusEvent, memo, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import * as L from "../library";
 import { playFor, stopMusic } from "../music";
 import * as S from "../steam";
@@ -230,6 +230,27 @@ const Check: FC = () => (
 // Logo de la boutique d'origine (Steam, Epic, GOG…) dans le coin inférieur droit de la jaquette.
 // Coche « installé » (état corrigé par Unifideck quand il le connaît) et logo de boutique ;
 // redessinés quand les sources arrivent.
+const SHORTCUT_TYPE = 1073741824; // app_type d'un raccourci hors Steam
+// Compatibilité Steam Deck (donnée de Steam) : pastille ronde en bas à gauche, en face de la boutique.
+// Vérifié ✓ vert, Jouable i jaune, Non pris en charge ⊘ gris ; rien si inconnue ou jeu hors Steam.
+const DECK_MARKS: Record<number, { cls: string; label: string; path: string }> = {
+  3: { cls: "kp-deck-ok", label: t("Vérifié"), path: "M5 12.5l4.5 4.5L19 7.5" },
+  2: { cls: "kp-deck-play", label: t("Jouable"), path: "M12 11v7M12 6v.5" },
+  1: { cls: "kp-deck-no", label: t("Non pris en charge"), path: "M6.5 17.5l11-11" },
+};
+const DeckMark: FC<{ g: L.Game }> = ({ g }) => {
+  if (g.raw?.app_type === SHORTCUT_TYPE) return null;
+  const m = DECK_MARKS[(Number(g.raw?.steam_hw_compat_category_packed) || 0) & 3];
+  if (!m) return null;
+  return (
+    <span className={`kp-deck ${m.cls}`} aria-label={`Steam Deck : ${m.label}`}>
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round">
+        {m.cls === "kp-deck-no" && <circle cx="12" cy="12" r="8" />}<path d={m.path} />
+      </svg>
+    </span>
+  );
+};
+
 const CoverMarks: FC<{ g: L.Game }> = ({ g }) => {
   const [, bump] = useState(0);
   useEffect(() => onSourcesChange(() => bump((n) => n + 1)), []);
@@ -239,6 +260,7 @@ const CoverMarks: FC<{ g: L.Game }> = ({ g }) => {
   return (<>
     {installed && <Check />}
     <PdbTag g={g} />
+    <DeckMark g={g} />
     {st && 
 <span className={`kp-store kp-store-${id}`} aria-label={st.label} style={st.bg ? { background: st.bg } : undefined}>
       <svg aria-hidden="true" viewBox={st.viewBox ?? "0 0 24 24"} fill={st.fg}><path d={st.path} fillRule={st.evenodd ? "evenodd" : undefined} /></svg>
@@ -299,18 +321,32 @@ const splitName = (name: string): { tag: string | null; label: string } => {
   return m ? { tag: m[1], label: m[2] } : { tag: null, label: name };
 };
 
-const CollTile: FC<{ c: L.Collection; i: number; autoFocus?: boolean }> = ({ c, i, autoFocus }) => {
+// Icône d'un jeu de la collection, tiré au hasard (icône Steam, icône du raccourci ou jaquette).
+const collArt = (id: string): string | null => {
+  const apps: any[] = (window as any).collectionStore?.GetCollection?.(id)?.allApps ?? [];
+  for (let k = 0; k < 12 && apps.length; k++) {
+    const u = S.appIcon(apps[Math.floor(Math.random() * apps.length)]?.appid);
+    if (u) return u;
+  }
+  return null;
+};
+
+// art : vignette d'un jeu au hasard dans le coin (page Collections) ; l'étiquette (Unifideck…) passe alors sous le nom.
+const CollTile: FC<{ c: L.Collection; i: number; autoFocus?: boolean; art?: boolean }> = ({ c, i, autoFocus, art }) => {
   const col = COLORS[i % COLORS.length];
   const { tag, label } = splitName(c.name);
+  const pic = useMemo(() => (art ? collArt(c.id) : null), [art, c.id]);
+  const [broken, setBroken] = useState(false);
   return (
     <Press className={`kp-coll ${col.light ? "kp-light" : ""}`} style={{ backgroundColor: col.bg }} onPress={() => openCollection(c.id)} label={c.name} autoFocus={autoFocus}>
       <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
         {collIcon(c.id)}
-        {tag && <span className="kp-coll-tag">{tag}</span>}
+        {tag && !art && <span className="kp-coll-tag">{tag}</span>}
       </span>
+      {pic && !broken && <span className="kp-coll-art" aria-hidden="true"><img src={pic} alt="" onError={() => setBroken(true)} /></span>}
       <span>
         <span className="kp-coll-name" style={{ display: "-webkit-box" }}>{label}</span>
-        <span style={{ fontWeight: 800, fontSize: 13 }}>{tn(c.count, "{n} jeu", "{n} jeux")}</span>
+        <span className="kp-coll-count">{tn(c.count, "{n} jeu", "{n} jeux")}{tag && art && <span className="kp-coll-tag">{tag}</span>}</span>
       </span>
     </Press>
   );
@@ -418,14 +454,14 @@ export const CollectionsPage: FC = () => {
   return (
     <Page underHeader fixed={fits} section="collections" className={fits ? "kp-colls-fit" : ""}>
       <TopBar on="collections" />
-      <h1 className="kp-pill" style={{ alignSelf: "flex-start", background: "linear-gradient(90deg,#4F7BFF,#8A5CFF)", color: "#fff" }}>
+      <h1 className="kp-pill kp-colls-title" style={{ alignSelf: "flex-start", background: "linear-gradient(90deg,#4F7BFF,#8A5CFF)", color: "#fff" }}>
         {t("Mes collections")}<span className="kp-pill-count">{colls.length}</span>
       </h1>
       {colls.length === 0 && <div className="kp-card kp-empty">{t("Aucune collection")}</div>}
       <Focusable className="kp-collgrid" flow-children="grid" noFocusRing
         style={fits ? { gridTemplateColumns: `repeat(${cols},minmax(0,1fr))`, gridTemplateRows: `repeat(${rows},minmax(0,1fr))` } : undefined}
         data-rows={rows}>
-        {colls.map((c, i) => <CollTile key={c.id} c={c} i={i} autoFocus={i === 0} />)}
+        {colls.map((c, i) => <CollTile key={c.id} c={c} i={i} autoFocus={i === 0} art />)}
       </Focusable>
     </Page>
   );
@@ -643,7 +679,6 @@ export const aboutData = (g: L.Game) => {
   const pct = Number(o.review_percentage_without_bombs || o.review_percentage_with_bombs) || 0;
   return { steam: o.app_type !== SHORTCUT_TYPE, score, pct, meta: Number(o.metacritic_score) || 0 };
 };
-const SHORTCUT_TYPE = 1073741824;
 const About: FC<{ g: L.Game }> = ({ g }) => {
   const [text, setText] = useState<string | null>(null);
   const cur = useRef(g.appid); cur.current = g.appid;
@@ -679,6 +714,61 @@ const About: FC<{ g: L.Game }> = ({ g }) => {
   );
 };
 
+// RetroAchievements : progression d'un jeu d'émulation (compte de l'utilisateur), à la place de « À propos ».
+interface RaInfo { unsupported?: boolean; nokey?: boolean; notfound?: boolean; error?: string; console?: string; gameId?: number; title?: string; choices?: number;
+  total?: number; earned?: number; points?: number; pointsTotal?: number; badges?: { url: string; on: boolean; title: string }[] }
+const raGame = callable<[appid: number, name: string, account: string, other: number], RaInfo>("ra_game");
+const raAccount = (): string => {
+  try { return String(BigInt((window as any).App?.m_CurrentUser?.strSteamID ?? "0") - 76561197960265728n); } catch { return ""; }
+};
+const RetroCard: FC<{ g: L.Game; onShow: (on: boolean) => void }> = ({ g, onShow }) => {
+  const [r, setR] = useState<RaInfo | null>(null);
+  const cur = useRef(g.appid); cur.current = g.appid;
+  const load = (other = 0) => {
+    const id = g.appid;
+    raGame(id, g.name, raAccount(), other).then((x) => cur.current === id && setR(x)).catch(() => cur.current === id && setR({ error: "net" }));
+  };
+  useEffect(() => { setR(null); if (g.raw?.app_type === SHORTCUT_TYPE) load(); }, [g.appid]);
+  const show = !!r && !r.unsupported && !r.notfound && !r.error;
+  useEffect(() => onShow(show), [show]);
+  if (!r || !show) return null;
+  const head = (
+    <div className="kp-hltb-head">
+      <span className="kp-hltb-title"><span className="kp-ra-logo"><I.IcTrophy size={16} /></span>RetroAchievements</span>
+      <span className="kp-muted">{r.console}{r.title ? ` · ${r.title}` : ""}</span>
+      <Focusable className="kp-hltb-other" flow-children="row" noFocusRing>
+        {(r.choices ?? 0) > 1 && <Press className="kp-tab" onPress={() => load(1)} label={t("Autre jeu trouvé")}>{t("Pas le bon jeu ?")}</Press>}
+        {r.gameId ? <Press className="kp-tab" onPress={() => S.openExternal(`https://retroachievements.org/game/${r.gameId}`)}>{t("Voir sur le site")}</Press>
+          : <Press className="kp-tab" onPress={() => S.navigate("/kumo/retroachievements")}>{t("Relier mon compte")}</Press>}
+      </Focusable>
+    </div>
+  );
+  if (r.nokey) return (
+    <div className="kp-card kp-hltb kp-about kp-ra">{head}
+      <p className="kp-about-text">{t("Relie ton compte RetroAchievements pour voir tes succès sur ce jeu {c}.", { c: r.console ?? "" })}</p>
+    </div>
+  );
+  const total = r.total ?? 0, earned = r.earned ?? 0;
+  const rest = Math.max(0, total - (r.badges?.length ?? 0));
+  return (
+    <div className="kp-card kp-hltb kp-about kp-ra">{head}
+      {total > 0 ? (<>
+        <div className="kp-ra-badges">
+          {r.badges?.map((b, i) => <img key={i} className={b.on ? "" : "kp-ra-lock"} src={b.url} alt="" title={b.title} />)}
+          {rest > 0 && <span className="kp-ra-more">+ {rest}</span>}
+        </div>
+        <div className="kp-about-stats">
+          <div className="kp-hltb-stat kp-yellow"><span className="kp-stat-ic"><I.IcTrophy size={20} /></span>
+            <span className="kp-stat-txt"><span>{t("Succès")}</span><b>{earned} / {total}<small>{pctText(earned / total)}</small></b>
+              <span className="kp-stat-bar"><span style={{ width: `${(earned / total) * 100}%` }} /></span></span></div>
+          <div className="kp-hltb-stat kp-violet"><span className="kp-stat-ic"><I.IcStar size={20} /></span>
+            <span className="kp-stat-txt"><span>{t("Points")}</span><b>{r.points ?? 0}<small>{t("sur {n}", { n: r.pointsTotal ?? 0 })}</small></b></span></div>
+        </div>
+      </>) : <p className="kp-about-text">{t("Ce jeu n'a pas encore de succès sur RetroAchievements.")}</p>}
+    </div>
+  );
+};
+
 export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
   const appid = currentAppId();
   const [steamView, setSteamView] = useState(false);
@@ -694,6 +784,8 @@ export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
     playFor(appid);
     return () => stopMusic();
   }, [appid]);
+  const [raOn, setRaOn] = useState(false);
+  useEffect(() => setRaOn(false), [appid]);
   const [heroBroken, setHeroBroken] = useState(false);
   const [logoBroken, setLogoBroken] = useState(false);
   useEffect(() => { setHeroBroken(false); setLogoBroken(false); }, [appid]);
@@ -767,9 +859,10 @@ export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
         )}
       </div>
 
-      <div className={`kp-gp-bottom ${aboutData(g).steam ? "kp-two" : ""}`}>
+      <div className={`kp-gp-bottom ${aboutData(g).steam || raOn ? "kp-two" : ""}`}>
         <About g={g} />
-        <HowLong g={g} compact={aboutData(g).steam} />
+        <RetroCard g={g} onShow={setRaOn} />
+        <HowLong g={g} compact={aboutData(g).steam || raOn} />
       </div>
     </Page>
   );

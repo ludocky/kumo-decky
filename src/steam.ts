@@ -248,6 +248,12 @@ export const openQuickAccess = (tab: QuickAccessTab) =>
 export const openPowerMenu = () => safe(() => w.SteamUIStore.OpenPowerMenu(), undefined);
 // Steam ne pilote le Bluetooth qu'en mode Jeu (en Big Picture depuis le bureau, c'est le bureau qui s'en charge).
 export const bluetoothAvailable = (): boolean => safe(() => !!w.SteamClient?.System?.Bluetooth, false);
+// Site externe (RetroAchievements…) dans le navigateur de Big Picture.
+export const openExternal = (url: string) =>
+  safe(() => {
+    menuStore()?.CloseSideMenus();
+    w.DFL?.Navigation?.NavigateToExternalWeb?.(url);
+  }, undefined);
 // Page d'un jeu sur la boutique Steam, dans le navigateur de Big Picture.
 export const openStorePage = (appid: number) =>
   safe(() => {
