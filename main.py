@@ -80,7 +80,21 @@ KINDS = {
     "header": ("grids", {"dimensions": "460x215,920x430"}),
     "hero": ("heroes", {}),
     "logo": ("logos", {}),
+    "icon": ("icons", {}),
 }
+
+
+def _shortcut_icon(vdf, appid):
+    """Icône actuelle d'un raccourci dans shortcuts.vdf ("" si aucune)."""
+    try:
+        with open(vdf, "rb") as f:
+            root = _read_vdf(f.read())
+        for sc in (root.get("shortcuts") or {}).values():
+            if isinstance(sc, dict) and ((sc.get("appid") or sc.get("AppID") or 0) & 0xFFFFFFFF) == appid:
+                return sc.get("icon") or sc.get("Icon") or ""
+    except Exception:
+        pass
+    return ""
 
 
 def _settings_path():
@@ -573,7 +587,7 @@ class Plugin:
             return {"error": "kind"}
         ep, extra = KINDS[kind]
         params = {"types": "static", "nsfw": "false", "humor": "any", "page": int(page), **extra}
-        params["mimes"] = "image/png" if kind == "logo" else "image/png,image/jpeg"
+        params["mimes"] = "image/png" if kind in ("logo", "icon") else "image/png,image/jpeg"
         try:
             items = await _bg(_sgdb, f"/{ep}/game/{int(game_id)}", key, params)
         except Exception as e:
@@ -604,6 +618,51 @@ class Plugin:
         except Exception as e:
             decky.logger.warning(f"image illisible : {e}")
             return {"error": "net"}
+
+    # Icône d'un raccourci (jeu hors Steam) : Steam ne la prend que depuis un fichier, rangé
+    # dans le dossier grid du compte comme les autres illustrations (<appid>_icon.png).
+    # L'icône d'origine est notée au premier changement pour pouvoir la remettre.
+    async def icon_save(self, appid: int = 0, src: str = "", account: str = ""):
+        appid = int(appid) & 0xFFFFFFFF
+        vdf = _shortcuts_file("".join(c for c in str(account) if c.isdigit()))
+        if not appid or not vdf:
+            return {"error": "path"}
+        img = await self.image_b64(src)
+        if not img.get("data"):
+            return {"error": img.get("error", "net")}
+        try:
+            grid = os.path.join(os.path.dirname(vdf), "grid")
+            os.makedirs(grid, exist_ok=True)
+            st = _load()
+            orig = st.setdefault("icons_orig", {})
+            if str(appid) not in orig:
+                # Icône d'origine notée avant tout ; si c'est un fichier que Kumo va remplacer
+                # (<appid>_icon.*), il est d'abord mis de côté en <appid>_icon_orig.*.
+                cur = _shortcut_icon(vdf, appid)
+                real = os.path.realpath(cur) if cur else ""
+                if real and os.path.dirname(real) == os.path.realpath(grid) and os.path.basename(real).startswith(f"{appid}_icon.") and os.path.isfile(real):
+                    keep = os.path.join(grid, f"{appid}_icon_orig{os.path.splitext(real)[1]}")
+                    shutil.copy2(real, keep)
+                    cur = keep
+                orig[str(appid)] = cur
+                _save(st)
+            for old in glob.glob(os.path.join(grid, f"{appid}_icon.*")):
+                os.remove(old)
+            path = os.path.join(grid, f"{appid}_icon.{img['ext']}")
+            with open(path, "wb") as f:
+                f.write(base64.b64decode(img["data"]))
+            return {"path": path}
+        except Exception as e:
+            decky.logger.warning(f"icône non enregistrée : {e}")
+            return {"error": "write"}
+
+    async def icon_original(self, appid: int = 0):
+        st = _load()
+        orig = (st.get("icons_orig") or {}).pop(str(int(appid) & 0xFFFFFFFF), None)
+        if orig is None:
+            return {"none": True}
+        _save(st)
+        return {"path": orig}
 
     # --- Musique ---
     # Réglages généraux + morceaux par jeu : {appid: {title, volume, offset}}.

@@ -1,4 +1,4 @@
-// Illustrations d'un jeu (jaquette, fond, logo, bannière) sans autre plugin : images de SteamGridDB
+// Illustrations d'un jeu (jaquette, fond, logo, bannière, icône des jeux hors Steam) sans autre plugin : images de SteamGridDB
 // (avec la clé gratuite de l'utilisateur) ou fichier du Deck, posées par la fonction officielle de Steam.
 // Elles sont gardées par Steam lui-même : elles restent même si Kumo est désinstallé.
 import { callable, openFilePicker } from "@decky/api";
@@ -14,19 +14,22 @@ import { Page, Press, TopBar } from "./Pages";
 
 export const ROUTE_ARTWORK = "/kumo/illustrations/:appid";
 
-type Kind = "capsule" | "hero" | "logo" | "header";
+type Kind = "capsule" | "hero" | "logo" | "header" | "icon";
 // Emplacements de Steam (ELibraryAssetType) : 0 jaquette, 1 fond, 2 logo, 3 bannière.
-const KINDS: { k: Kind; label: string; type: number }[] = [
+// L'icône n'en est pas un : Steam ne la change que pour un raccourci, depuis un fichier (ICON).
+const ICON = -1;
+const ALL_KINDS: { k: Kind; label: string; type: number }[] = [
   { k: "capsule", label: t("Jaquette"), type: 0 },
   { k: "hero", label: t("Fond"), type: 1 },
   { k: "logo", label: t("Logo"), type: 2 },
   { k: "header", label: t("Bannière"), type: 3 },
+  { k: "icon", label: t("Icône"), type: ICON },
 ];
 // Phrases entières par emplacement (accords et traduction plus simples).
-const APPLYING: Record<Kind, string> = { capsule: t("Pose de la jaquette…"), hero: t("Pose du fond…"), logo: t("Pose du logo…"), header: t("Pose de la bannière…") };
+const APPLYING: Record<Kind, string> = { capsule: t("Pose de la jaquette…"), hero: t("Pose du fond…"), logo: t("Pose du logo…"), header: t("Pose de la bannière…"), icon: t("Pose de l'icône…") };
 const TOAST_MS = 3500; // durée d'affichage d'une notification (l'animation CSS dure autant)
-const DONE: Record<Kind, string> = { capsule: t("C'est fait : la jaquette est changée."), hero: t("C'est fait : le fond est changé."), logo: t("C'est fait : le logo est changé."), header: t("C'est fait : la bannière est changée.") };
-const RESET: Record<Kind, string> = { capsule: t("Jaquette d'origine remise."), hero: t("Fond d'origine remis."), logo: t("Logo d'origine remis."), header: t("Bannière d'origine remise.") };
+const DONE: Record<Kind, string> = { capsule: t("C'est fait : la jaquette est changée."), hero: t("C'est fait : le fond est changé."), logo: t("C'est fait : le logo est changé."), header: t("C'est fait : la bannière est changée."), icon: t("C'est fait : l'icône est changée.") };
+const RESET: Record<Kind, string> = { capsule: t("Jaquette d'origine remise."), hero: t("Fond d'origine remis."), logo: t("Logo d'origine remis."), header: t("Bannière d'origine remise."), icon: t("Icône d'origine remise.") };
 
 interface SGame { id: number; name: string; year: number | null }
 interface Asset { id: number; url: string; thumb: string; w: number; h: number; style: string; author: string }
@@ -36,6 +39,12 @@ const setKey = callable<[key: string], string>("sgdb_set_key");
 const findGames = callable<[appid: number, name: string, steam: boolean], { games?: SGame[]; error?: string }>("sgdb_find");
 const getAssets = callable<[gameId: number, kind: string, page: number], { items?: Asset[]; error?: string }>("sgdb_assets");
 const imageB64 = callable<[src: string], { data?: string; ext?: string; error?: string }>("image_b64");
+const iconSave = callable<[appid: number, src: string, account: string], { path?: string; error?: string }>("icon_save");
+const iconOriginal = callable<[appid: number], { path?: string; none?: boolean }>("icon_original");
+// Numéro de compte (32 bits) de l'utilisateur connecté : son dossier userdata.
+const accountId = (): string => {
+  try { return String(BigInt((window as any).App?.m_CurrentUser?.strSteamID ?? "0") - 76561197960265728n); } catch { return ""; }
+};
 
 const SHORTCUT = 1073741824;
 const appidFromPath = (): number | null => {
@@ -44,6 +53,11 @@ const appidFromPath = (): number | null => {
 };
 
 async function apply(appid: number, type: number, src: string): Promise<boolean> {
+  if (type === ICON) {
+    const r = await iconSave(appid, src, accountId());
+    if (!r?.path) return false;
+    try { await (window as any).SteamClient.Apps.SetShortcutIcon(appid, r.path); return true; } catch (e) { console.error("[Kumo] icône", e); return false; }
+  }
   const img = await imageB64(src);
   if (!img?.data) return false;
   try {
@@ -52,6 +66,11 @@ async function apply(appid: number, type: number, src: string): Promise<boolean>
   } catch (e) { console.error("[Kumo] illustration", e); return false; }
 }
 async function reset(appid: number, type: number) {
+  if (type === ICON) {
+    const r = await iconOriginal(appid);
+    if (r?.none) return false;
+    try { await (window as any).SteamClient.Apps.SetShortcutIcon(appid, r?.path ?? ""); return true; } catch { return false; }
+  }
   try { await (window as any).SteamClient.Apps.ClearCustomArtworkForApp(appid, type); return true; } catch { return false; }
 }
 
@@ -86,7 +105,9 @@ export const ArtworkPage: FC = () => {
   const [more, setMore] = useState(false);
   const [status, setStatus] = useState<{ t: string; ok?: boolean; wait?: boolean } | null>(null);
   const [applied, setApplied] = useState<Record<string, number>>({});
-  const type = KINDS.find((x) => x.k === kind)!.type;
+  // L'icône ne se change que pour un jeu hors Steam (raccourci).
+  const KINDS = g?.raw?.app_type === SHORTCUT ? ALL_KINDS : ALL_KINDS.filter((x) => x.k !== "icon");
+  const type = (KINDS.find((x) => x.k === kind) ?? KINDS[0]).type;
 
   useEffect(() => { hasKey().then(setKeyState).catch(() => setKeyState(false)); }, []);
   // Message en notification : il s'efface tout seul (sauf « en cours… ») et quand on change d'onglet.
