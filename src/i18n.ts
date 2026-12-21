@@ -93,6 +93,8 @@ const EN: Record<string, string> = {
   "{a} sur {b}": "{a} of {b}",
   "Encore {d} environ": "About {d} left",
   "Chargée": "Charged",
+  "Précédente": "Previous",
+  "Suivante": "Next",
   "Branche ton Deck !": "Plug in your Deck!",
   "Assez pour environ": "Enough for about",
   "de jeu": "of play",

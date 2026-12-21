@@ -453,8 +453,8 @@ html[data-kumo-glyph=nintendo] [data-kumo-sr=rb]:is(:has(svg,img),[data-kumo-pad
 .kp-shots-fan .f1{left:24.8%;top:19%;transform:rotate(-1deg);z-index:1}
 .kp-shots-cap{position:absolute;left:15px;bottom:11px;display:flex;align-items:center;gap:7px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:16px;line-height:20px;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.5)}
 .kp-shots-cap b{font-size:11px;line-height:16px;padding:0 7px;border-radius:999px;background:#6C4CF1;text-shadow:none}
-.kp-shotv{width:100vw;height:calc(100vh - 130px);box-sizing:border-box;padding:4px 40px 4px;color:#EEEAFB;background:rgba(10,8,25,.6);backdrop-filter:blur(14px);font-family:"Kumo Nunito",sans-serif;
-  display:grid;grid-template-columns:auto auto auto;grid-template-rows:auto minmax(0,1fr) auto auto auto;justify-content:center;column-gap:32px}
+.kp-shotv{width:100vw;height:calc(100vh - 130px);box-sizing:border-box;padding:10px 40px 4px;color:#EEEAFB;background:rgba(10,8,25,.6);backdrop-filter:blur(14px);font-family:"Kumo Nunito",sans-serif;
+  display:grid;grid-template-columns:auto auto auto;grid-template-rows:auto minmax(0,1fr) auto auto auto;justify-content:center;column-gap:32px;row-gap:20px}
 /* Grille : barre du haut, miniatures et aide prennent exactement la largeur « LB + image + RB » (sans l'élargir). */
 .kp-shotv>.kp-shotv-top,.kp-shotv>.kp-shotv-date,.kp-shotv>.kp-shotv-thumbs,.kp-shotv>.kp-shotv-hints{grid-column:1/-1;width:0;min-width:100%;box-sizing:border-box}
 .kp-shotv-top{display:flex;align-items:center;gap:11px}
@@ -462,15 +462,23 @@ html[data-kumo-glyph=nintendo] [data-kumo-sr=rb]:is(:has(svg,img),[data-kumo-pad
 .kp-shotv-count{min-width:0;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:15px;color:#D9D3F0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kp-shotv-close{margin-left:auto;flex:none;display:flex;align-items:center;gap:6px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13px;color:#A9A1C6;white-space:nowrap;cursor:pointer}
 .kp-shotv-close .kg{width:19px!important;height:19px!important;min-width:0!important;font-size:9px!important}
-.kp-shotv-big{grid-row:2;grid-column:2;align-self:center;height:min(100%,calc(min(800px,64vw) * 9 / 16));width:auto;aspect-ratio:16/9;object-fit:cover;border-radius:19px;border:3px solid #fff;box-sizing:border-box;box-shadow:0 16px 40px rgba(0,0,0,.6);margin-top:14px}
-.kp-shotv-nav{grid-row:2;align-self:center;width:43px;height:43px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(35,29,61,.85);border:1.5px solid #3A3160;box-sizing:border-box;cursor:pointer;margin-top:14px}
-.kp-shotv-date{margin-top:14px;text-align:center;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:15px;color:#D9D3F0}
-.kp-shotv-thumbs{margin-top:12px;display:flex;justify-content:safe center;gap:12px;overflow-x:auto;padding:6px;scrollbar-width:none}
+.kp-shotv-big{grid-row:2;grid-column:2;align-self:center;height:min(100%,calc(min(1280px,64vw) * 9 / 16));width:auto;aspect-ratio:16/9;object-fit:cover;border-radius:19px;border:3px solid #fff;box-sizing:border-box;box-shadow:0 16px 40px rgba(0,0,0,.6)}
+.kp-shotv-nav{grid-row:2;align-self:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:64px;padding:14px 0;border-radius:999px;
+  background:#231D3D;border:4px solid #2D2650;box-sizing:border-box;box-shadow:0 8px 20px rgba(0,0,0,.45);color:#EEEAFB;cursor:pointer;transition:transform .2s,background-color .2s}
+.kp-shotv-prev svg{transform:rotate(180deg)}
+.kp-shotv-nav:active{transform:scale(.94);background:#6C4CF1}
+/* Touches LB / RB de la visionneuse : forme de gâchette avec un liseré, comme dans le panneau Kumo. */
+.kp-shotv .kg.kg-bump{box-shadow:0 0 0 2px #3A3160}
+.kp-shotv-hints .kg{margin:0 1px}
+.kp-shotv-date{text-align:center;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:15px;color:#D9D3F0}
+.kp-shotv-thumbs{margin:-6px 0;display:flex;justify-content:safe center;gap:12px;overflow-x:auto;padding:6px;scrollbar-width:none}
 .kp-shotv-thumb{flex:none;width:147px;aspect-ratio:16/9;border-radius:11px;border:3px solid #3A3160;box-sizing:border-box;overflow:hidden;opacity:.6;transition:opacity .15s,box-shadow .15s}
 .kp-shotv-thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .kp-shotv-thumb.on,.kp-shotv-thumb.gpfocus{opacity:1;border-color:#fff;box-shadow:0 0 0 4px #6C4CF1}
-.kp-shotv-hints{margin-top:12px;display:flex;justify-content:center;gap:23px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13px;color:#A9A1C6}
+.kp-shotv-hints{display:flex;justify-content:center;gap:23px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13px;color:#A9A1C6}
 .kp-shotv-hints span{display:flex;align-items:center;gap:6px}
+/* Le cadre des fenêtres Steam a 24 px de marge intérieure : la visionneuse plein écran débordait à droite. */
+.kp-shots-modal:has(.kp-shotv){padding:0!important}
 .kp-shots-modal .DialogContent{background:transparent!important;box-shadow:none!important;padding:0!important;width:auto!important;max-width:none!important;min-width:0!important;border:0!important}
 .kp-shots-modal .DialogContent_InnerWidth{width:auto!important;max-width:none!important}
 /* Fenêtres (Succès, tirage, captures) : mêmes couleurs que les pages, sinon les boutons sélectionnés n'ont pas de fond. */

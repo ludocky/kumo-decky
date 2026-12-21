@@ -79,7 +79,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.15**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.16**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -91,6 +91,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.3.16** — **Visionneuse de captures** : l'image reste fixe quand on passe d'une capture à l'autre, boutons LB / RB au style Kumo, espacements réguliers, image plus grande sur une TV.
 - **0.3.15** — **Batterie** : la tuile de l'accueil change de couleur selon la charge, et Kumo estime **combien de temps tu peux jouer à ton jeu** sur batterie, d'après sa consommation mesurée. **Pastille « Nouveau patch »** sur les jeux installés mis à jour cette semaine, et encadré **Nouveautés** sur leur fiche (Y pour lire les notes, X pour masquer).
 - **0.3.14** — **À propos pour les jeux hors Steam** : un jeu PC (Epic, GOG…) retrouvé sur Steam affiche sa description et sa note Metacritic ; un jeu émulé affiche le résumé Wikipédia dans une tuile alignée sur la fiche.
 - **0.3.13** — **Bibliothèque fluide** : plus de gel de plusieurs secondes à l'ouverture ; les applications (émulateurs, lanceurs, streaming) ne sortent plus au tirage au sort ; nouvelles captures.
