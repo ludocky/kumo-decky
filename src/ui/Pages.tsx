@@ -939,20 +939,23 @@ const BatteryWidget: FC<{ bat: S.Battery; game: L.Game }> = ({ bat, game }) => {
   const est = usePowerEstimate(bat.present ? game.appid : undefined);
   const lvl = batLevel(bat);
   const full = bat.charging && bat.level >= 0.995;
-  const sub = !bat.present ? "" : full ? t("Chargée") : bat.charging ? t("En charge")
-    : lvl === "crit" ? t("Branche ton Deck !") : bat.secondsLeft > 0 ? t("Encore {d} environ", { d: hm(bat.secondsLeft / 60) }) : "";
+  const crit = bat.present && !bat.charging && lvl === "crit";
+  // Une seule durée : celle du jeu à reprendre quand Kumo l'a mesurée, sinon l'estimation de Steam.
   const gameMin = bat.present && !bat.charging && est?.minutes ? est.minutes : 0;
+  const gameTxt = gameMin > 0 && (
+    <span className="kp-bat-gtxt">≈ <b>{hm(gameMin)}</b> {t("de jeu")}<span className="kp-bat-gname">{game.name}</span></span>
+  );
+  const sub = !bat.present ? "" : full ? t("Chargée") : bat.charging ? t("En charge")
+    : crit ? t("Branche ton Deck !") : bat.secondsLeft > 0 ? t("Encore {d} environ", { d: hm(bat.secondsLeft / 60) }) : "";
   return (
-    <div className={`kp-card kp-widget kp-bat kp-bat-${lvl} ${gameMin > 0 ? "kp-bat-has-game" : ""}`}>
+    <div className={`kp-card kp-widget kp-bat kp-bat-${lvl} ${crit && gameMin > 0 ? "kp-bat-has-game" : ""}`}>
       <div className="kp-bat-top">
         <span className="kp-f kp-bat-pct">{bat.present ? pctText(bat.level) : t("Secteur")}</span>
-        <span className="kp-muted kp-bat-sub">{bat.charging && !full && <I.IcBolt size={14} />}{sub}</span>
+        {gameMin > 0 && !crit ? gameTxt
+          : <span className={`kp-muted kp-bat-sub ${crit ? "kp-bat-plug" : ""}`}>{bat.charging && !full && <I.IcBolt size={14} />}{sub}</span>}
       </div>
       <div className={`kp-bat-bar ${bat.charging && !full ? "kp-bat-chg" : ""}`}><i style={{ width: `${(bat.present ? bat.level : 1) * 100}%` }} /></div>
-      {gameMin > 0 && (
-        <div className="kp-bat-game"><span className="kp-bat-gname">{game.name}</span>
-          <span className="kp-bat-gtxt">{t("Assez pour environ")} <b>{hm(gameMin)}</b> {t("de jeu")}</span></div>
-      )}
+      {crit && gameMin > 0 && <div className="kp-bat-game">{gameTxt}</div>}
     </div>
   );
 };

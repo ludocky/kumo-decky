@@ -929,8 +929,12 @@ html[data-kumo-theme=dark] .kp-bat-pct{color:var(--c)}
 .kp-bat-crit .kp-bat-pct{animation:kp-bat-pulse 1.6s ease-in-out infinite}
 @keyframes kp-bat-pulse{50%{opacity:.6}}
 .kp-bat-game{display:flex;align-items:center;gap:8px;font-size:13.5px;min-width:0}
-.kp-bat-gname{flex:none;max-width:45%;padding:2px 9px;border-radius:999px;background:var(--lav);color:var(--violet);font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kp-bat-gtxt{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kp-bat-gname{flex:0 1 auto;min-width:0;max-width:160px;margin-left:8px;padding:2px 9px;border-radius:999px;background:var(--lav);color:var(--violet);font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kp-bat-gtxt{display:inline-flex;align-items:center;align-self:center;min-width:0;font-size:14px;color:var(--ink);white-space:nowrap}
+.kp-bat-gtxt b{font-weight:900;margin:0 4px}
+.kp-bat-plug{color:#E8407F}
+.kp-bat-game .kp-bat-gtxt{font-size:13.5px}
+.kp-bat-game .kp-bat-gname{order:-1;margin:0 4px 0 0}
 /* Pastille « Nouveau patch » en bas de la jaquette, entre la compatibilité et la boutique. */
 .kp-cover{container-type:inline-size}
 .kp-patch{position:absolute;left:50%;bottom:9.5px;transform:translateX(-50%);z-index:2;display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;

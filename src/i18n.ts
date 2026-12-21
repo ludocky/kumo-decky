@@ -96,7 +96,6 @@ const EN: Record<string, string> = {
   "Précédente": "Previous",
   "Suivante": "Next",
   "Branche ton Deck !": "Plug in your Deck!",
-  "Assez pour environ": "Enough for about",
   "de jeu": "of play",
   "Nouveau patch": "New patch",
   "Patch": "Patch",
