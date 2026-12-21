@@ -9,6 +9,8 @@ import { startToastTheme, stopToastTheme } from "./toasts";
 import { menuStore } from "./steam";
 import { KumoMark } from "./ui/icons";
 import { checkUpdate, installUpdate, notifyUpdate, UpdateInfo } from "./update";
+import { startPower, stopPower } from "./power";
+import { patchesOn, setPatchesOn } from "./patches";
 import { GLYPH_STYLES, GlyphStyle, setGlyphStyle, useGlyphStyle } from "./ui/glyphs";
 
 // Chaque partie de Kumo peut être coupée séparément depuis le menu Decky.
@@ -39,6 +41,7 @@ function Content() {
   const [state, setState] = useState(() => Object.fromEntries((Object.keys(PARTS) as Part[]).map((p) => [p, isOn(p)])) as Record<Part, boolean>);
   const [upd, setUpd] = useState<UpdateInfo | null>(null);
   const [updMsg, setUpdMsg] = useState("");
+  const [patches, setPatches] = useState(patchesOn());
   useEffect(() => { checkUpdate(false).then(setUpd); }, []);
   const recheck = async () => {
     setUpdMsg(t("Vérification…"));
@@ -54,6 +57,10 @@ function Content() {
             onChange={(v) => { setState({ ...state, [p]: v }); setOn(p, v); }} />
         </PanelSectionRow>
       ))}
+      <PanelSectionRow>
+        <ToggleField label={t("Pastille « Nouveau patch »")} description={t("Sur les jeux installés mis à jour cette semaine, d'après les actualités Steam.")}
+          checked={patches} onChange={(v) => { setPatches(v); setPatchesOn(v); }} />
+      </PanelSectionRow>
       <PanelSectionRow>
         <DropdownItem label={t("Boutons affichés")} description={t("Selon ta manette. Xbox par défaut.")}
           rgOptions={GLYPH_STYLES} selectedOption={glyphs} onChange={(o) => setGlyphStyle(o.data as GlyphStyle)} />
@@ -82,6 +89,7 @@ function Content() {
 
 export default definePlugin(() => {
   (Object.keys(PARTS) as Part[]).forEach((p) => { if (isOn(p)) PARTS[p].start(); });
+  startPower(); // mesure de la consommation pendant les parties sur batterie
   setTimeout(() => { notifyUpdate(); }, 15000); // après le démarrage de Steam, sans le ralentir
   return {
     name: "Kumo",
@@ -90,6 +98,7 @@ export default definePlugin(() => {
     icon: <KumoMark size={20} face={false} />,
     onDismount() {
       (Object.keys(PARTS) as Part[]).forEach((p) => PARTS[p].stop());
+      stopPower();
     },
   };
 });

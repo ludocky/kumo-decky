@@ -254,6 +254,12 @@ export const openExternal = (url: string) =>
     menuStore()?.CloseSideMenus();
     w.DFL?.Navigation?.NavigateToExternalWeb?.(url);
   }, undefined);
+// Page du site Steam (actualités…), avec la session Steam, dans le navigateur de Big Picture.
+export const openSteamWeb = (url: string) =>
+  safe(() => {
+    menuStore()?.CloseSideMenus();
+    w.DFL?.Navigation?.NavigateToSteamWeb?.(url);
+  }, undefined);
 // Page d'un jeu sur la boutique Steam, dans le navigateur de Big Picture.
 export const openStorePage = (appid: number) =>
   safe(() => {

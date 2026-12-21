@@ -639,6 +639,91 @@ def _hltb_item(g):
             "img": f"{HLTB}/games/{g['game_image']}" if g.get("game_image") else ""}
 
 
+# ---------- Batterie : consommation mesurée par jeu ----------
+# Le Deck donne l'intensité et la tension de la batterie : on en tire la puissance (W) et l'énergie
+# restante (Wh). Kumo relève la puissance chaque minute pendant les parties sur batterie.
+POWER_MIN_SAMPLES = 20  # minutes de mesure avant d'afficher une estimation
+POWER_MAX_SAMPLES = 600  # au-delà, les anciennes mesures pèsent de moins en moins
+
+
+def _sysfs(path):
+    try:
+        with open(path, encoding="ascii") as f:
+            return f.read().strip()
+    except Exception:
+        return None
+
+
+def _bat_read():
+    base = "/sys/class/power_supply"
+    try:
+        names = sorted(os.listdir(base))
+    except Exception:
+        return None
+    for name in names:
+        d = os.path.join(base, name)
+        if _sysfs(os.path.join(d, "type")) != "Battery":
+            continue
+        num = lambda k: (lambda v: abs(float(v)) if v not in (None, "") else None)(_sysfs(os.path.join(d, k)))
+        volt = num("voltage_now")
+        watts = num("power_now")
+        if watts is not None:
+            watts /= 1e6
+        elif volt and num("current_now") is not None:
+            watts = num("current_now") * volt / 1e12
+        wh = num("energy_now")
+        if wh is not None:
+            wh /= 1e6
+        elif volt and num("charge_now") is not None:
+            wh = num("charge_now") * volt / 1e12
+        return {"w": watts or 0.0, "wh": wh or 0.0, "discharging": _sysfs(os.path.join(d, "status")) == "Discharging"}
+    return None
+
+
+# ---------- Notes de mise à jour (actualités Steam) ----------
+NEWS_API = "https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/"
+NEWS_TTL = 6 * 3600
+NEWS_DAYS = 7
+
+
+def _bb_lines(text, n=3, width=120):
+    import re
+    s = re.sub(r"\[/\*\]", " ", text or "")
+    s = re.sub(r"\[\*\]", "\n• ", s)
+    s = re.sub(r"<li[^>]*>", "\n• ", s)
+    s = re.sub(r"\[/?[a-zA-Z0-9]+(=[^\]]*)?\]|<[^>]+>|\{STEAM_CLAN_IMAGE\}\S*|https?://\S+", " ", s)
+    out = []
+    bullets = [l.strip(" •-\t") for l in s.split("\n") if l.strip().startswith(("•", "- ", "* "))]
+    pool = bullets or [l.strip() for l in s.split("\n")]
+    for l in pool:
+        l = re.sub(r"\s+", " ", l).strip(" •-*\t:")
+        if len(l) < 4:
+            continue
+        out.append(l if len(l) <= width else l[: width - 1].rsplit(" ", 1)[0] + "…")
+        if len(out) >= n:
+            break
+    return out
+
+
+def _patch_fetch(appid):
+    import time
+    url = NEWS_API + "?" + urllib.parse.urlencode({"appid": appid, "count": 8, "maxlength": 0, "format": "json",
+                                                   "feeds": "steam_community_announcements"})
+    data, _ = _http(url, None, 6 * 1024 * 1024)
+    items = (json.loads(data).get("appnews") or {}).get("newsitems") or []
+    limit = time.time() - NEWS_DAYS * 86400
+    for it in items:
+        tags = it.get("tags") or []
+        if "patchnotes" not in tags or "betachannel" in tags or "previewchannel" in tags:
+            continue
+        if int(it.get("date") or 0) < limit:
+            break
+        return {"gid": str(it.get("gid", "")), "title": _clean_text(it.get("title", ""), 90), "date": int(it["date"]),
+                "url": f"https://store.steampowered.com/news/app/{appid}/view/{it.get('gid', '')}",
+                "lines": _bb_lines(it.get("contents", ""))}
+    return None
+
+
 class Plugin:
     # --- Mises à jour ---
     # Dernière release publiée sur GitHub, comparée à la version installée. Interrogé au plus
@@ -1228,3 +1313,48 @@ class Plugin:
                 out["pick"] = 0
         _hltb_store(key, out)
         return out
+
+
+    # --- Batterie : autonomie par jeu ---
+    # Appelé chaque minute pendant une partie : on garde la puissance moyenne du jeu, sur batterie seulement.
+    async def power_sample(self, appid: int = 0):
+        import time
+        b = _bat_read()
+        if not b or not appid or not b["discharging"] or b["w"] < 0.5:
+            return {"ok": False}
+        key = str(int(appid))
+        cur = _json_file("power.json").get(key) or {"sum": 0.0, "n": 0}
+        if cur["n"] >= POWER_MAX_SAMPLES:
+            cur["sum"] *= 0.9
+            cur["n"] = int(cur["n"] * 0.9)
+        cur = {"sum": cur["sum"] + b["w"], "n": cur["n"] + 1, "at": time.time()}
+        _json_store("power.json", key, cur, 500)
+        return {"ok": True, "n": cur["n"]}
+
+    # Combien de temps ce jeu peut tourner avec la charge actuelle (minutes), si on l'a assez mesuré.
+    async def power_estimate(self, appid: int = 0):
+        b = _bat_read()
+        if not b:
+            return {"battery": False}
+        c = _json_file("power.json").get(str(int(appid))) or {}
+        n = int(c.get("n", 0))
+        if n < POWER_MIN_SAMPLES or not b["wh"]:
+            return {"battery": True, "samples": n}
+        avg = c["sum"] / n
+        return {"battery": True, "samples": n, "watts": round(avg, 1), "minutes": int(b["wh"] / avg * 60)}
+
+    # --- Notes de mise à jour ---
+    # Dernière note de patch publiée sur Steam depuis moins de 7 jours (sinon null), gardée 6 heures.
+    async def patch_news(self, appid: int = 0):
+        import time
+        key = str(int(appid))
+        c = _json_file("patches.json").get(key)
+        if c and time.time() - c.get("at", 0) < NEWS_TTL:
+            return c.get("item")
+        try:
+            item = await _bg(_patch_fetch, int(appid))
+        except Exception as e:
+            decky.logger.warning(f"actualités {appid} : {e}")
+            return c.get("item") if c else None
+        _json_store("patches.json", key, {"at": time.time(), "item": item}, 600)
+        return item

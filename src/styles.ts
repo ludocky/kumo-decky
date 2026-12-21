@@ -904,6 +904,52 @@ html[data-kumo-theme=dark] .kp-hltb-stat{border-color:#2D2650}
 .kp-yt-spin{width:16px;height:16px;border-radius:50%;border:3px solid rgba(20,48,31,.25);border-top-color:#14301F;animation:kp-spin .8s linear infinite;flex:none}
 .kp-yt-dl .kp-yt-thumb{animation:kp-yt-pulse 1.2s ease-in-out infinite}
 @keyframes kp-yt-pulse{50%{opacity:.6}}
+/* Tuile batterie de l'accueil : couleur selon la charge (vert ≥ 50 %, jaune ≥ 30 %, orange ≥ 15 %, rose sinon). */
+.kp-widget.kp-bat{flex-direction:column;align-items:stretch;justify-content:center;gap:8px;--c:#3FD07A}
+.kp-bat.kp-bat-mid{--c:#FFC531;--ct:#C98F00}.kp-bat.kp-bat-low{--c:#FF9A4D}.kp-bat.kp-bat-crit{--c:#E8407F}
+.kp-bat>*{flex:none}
+.kp-home .kp-widget.kp-bat-has-game{flex:1.35;gap:6px}
+.kp-bat-top{display:flex;align-items:baseline;gap:10px;min-width:0}
+.kp-bat-pct{font-weight:700;font-size:26px;color:var(--ct,var(--c));font-variant-numeric:tabular-nums;flex:none}
+html[data-kumo-theme=dark] .kp-bat-pct{color:var(--c)}
+.kp-bat-sub{display:inline-flex;align-items:center;gap:4px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kp-bat-sub svg{flex:none}
+.kp-bat-bar{height:12px;border-radius:999px;background:var(--lav);overflow:hidden}
+.kp-bat-bar>i{display:block;height:100%;border-radius:999px;background:var(--c);transition:width .6s cubic-bezier(.2,.8,.2,1),background-color .4s}
+.kp-bat-chg>i{background-image:repeating-linear-gradient(-45deg,rgba(255,255,255,.32) 0 8px,transparent 8px 16px);background-size:22.6px 22.6px;animation:kp-bat-flow 1s linear infinite}
+@keyframes kp-bat-flow{to{background-position:22.6px 0}}
+.kp-bat-crit .kp-bat-pct{animation:kp-bat-pulse 1.6s ease-in-out infinite}
+@keyframes kp-bat-pulse{50%{opacity:.6}}
+.kp-bat-game{display:flex;align-items:center;gap:8px;font-size:13.5px;min-width:0}
+.kp-bat-gname{flex:none;max-width:45%;padding:2px 9px;border-radius:999px;background:var(--lav);color:var(--violet);font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kp-bat-gtxt{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Pastille « Nouveau patch » en bas de la jaquette, entre la compatibilité et la boutique. */
+.kp-cover{container-type:inline-size}
+.kp-patch{position:absolute;left:50%;bottom:9.5px;transform:translateX(-50%);z-index:2;display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;
+  background:#E8407F;color:#fff;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:12.5px;line-height:15px;white-space:nowrap;box-shadow:0 4px 10px rgba(0,0,0,.35)}
+.kp-patch svg{flex:none}
+.kp-patch-short{display:none}
+/* Jaquette étroite (écran du Deck) : la pastille passe juste au-dessus des deux icônes, en entier.
+   Largeurs = contenu de la jaquette (sans ses 10 px de marge intérieure). */
+@container (max-width:187px){.kp-patch{bottom:46px}}
+@container (max-width:105px){.kp-patch-long{display:none}.kp-patch-short{display:inline}}
+.kp-chip2.kp-chip-patch{background:#E8407F}
+/* Encadré « Nouveautés » de la fiche d'un jeu. */
+.kp-news{display:flex;align-items:center;gap:18px;padding:12px 18px;min-width:0}
+.kp-news-ic{width:48px;height:48px;flex:none;border-radius:50%;background:#E8407F;color:#fff;display:flex;align-items:center;justify-content:center}
+.kp-news-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.kp-news-t{display:flex;align-items:baseline;gap:10px;min-width:0}
+.kp-news-t b{font-size:20px;font-weight:700;flex:none}
+.kp-news-t .kp-muted{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kp-news ul{margin:0;padding:0 0 0 6px;font-size:14px;line-height:21px;list-style:none}
+.kp-news li{position:relative;padding-left:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kp-news li::before{content:"";position:absolute;left:0;top:8px;width:6px;height:6px;border-radius:50%;background:#E8407F}
+.kp-news-act{display:flex;gap:10px;flex:none;padding:4px}
+.kp-tab.kp-news-read,html[data-kumo-theme=dark] .kp-tab.kp-news-read{background:#E8407F;border-color:#E8407F;color:#fff}
+.kp-tab.kp-news-read.gpfocus,html[data-kumo-theme=dark] .kp-tab.kp-news-read.gpfocus{background:#B8235B;border-color:#B8235B;color:#fff;box-shadow:0 8px 18px rgba(232,64,127,.4)}
+@media (max-height:820px){.kp-news li:nth-child(n+3){display:none}}
+@media (max-width:1400px){.kp-news-t b{font-size:17px}.kp-news-t .kp-muted{font-size:13px}.kp-news ul{font-size:13px;line-height:20px}.kp-news li::before{top:7px}}
+@media (prefers-reduced-motion: reduce){.kp-bat-chg>i,.kp-bat-crit .kp-bat-pct{animation:none!important}}
 ${NIGHT_CSS}
 ${GLYPH_CSS}
 `;

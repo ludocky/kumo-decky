@@ -3,7 +3,7 @@
 import { FC, useEffect, useState } from "react";
 
 export type GlyphStyle = "xbox" | "steam" | "playstation" | "nintendo";
-export type GlyphButton = "confirm" | "cancel" | "top" | "lb" | "rb";
+export type GlyphButton = "confirm" | "cancel" | "top" | "left" | "lb" | "rb";
 
 export const GLYPH_STYLES: { data: GlyphStyle; label: string }[] = [
   { data: "xbox", label: "Xbox (A, B, LB, RB)" },
@@ -33,12 +33,13 @@ export function useGlyphStyle(): GlyphStyle {
   return s;
 }
 
-// Boutons par position : « confirm » = bouton du bas, « cancel » = bouton de droite, « top » = bouton du haut.
+// Boutons par position : « confirm » = bouton du bas, « cancel » = bouton de droite, « top » = bouton du haut,
+// « left » = bouton de gauche.
 const LABELS: Record<GlyphStyle, Record<GlyphButton, string>> = {
-  xbox: { confirm: "A", cancel: "B", top: "Y", lb: "LB", rb: "RB" },
-  steam: { confirm: "A", cancel: "B", top: "Y", lb: "L1", rb: "R1" },
-  playstation: { confirm: "✕", cancel: "○", top: "△", lb: "L1", rb: "R1" },
-  nintendo: { confirm: "B", cancel: "A", top: "X", lb: "L", rb: "R" },
+  xbox: { confirm: "A", cancel: "B", top: "Y", left: "X", lb: "LB", rb: "RB" },
+  steam: { confirm: "A", cancel: "B", top: "Y", left: "X", lb: "L1", rb: "R1" },
+  playstation: { confirm: "✕", cancel: "○", top: "△", left: "□", lb: "L1", rb: "R1" },
+  nintendo: { confirm: "B", cancel: "A", top: "X", left: "Y", lb: "L", rb: "R" },
 };
 
 // Dessins dans l'esprit des icônes officielles : boutons ronds sombres à symbole de couleur,
@@ -52,6 +53,9 @@ const PsCircle = () => (
 const PsTriangle = () => (
   <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M6 2.2L10 9.4H2z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>
 );
+const PsSquare = () => (
+  <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><rect x="2.3" y="2.3" width="7.4" height="7.4" rx=".6" fill="none" stroke="currentColor" strokeWidth="1.8" /></svg>
+);
 const isBump = (b: GlyphButton) => b === "lb" || b === "rb";
 
 export const Glyph: FC<{ b: GlyphButton; cls?: string }> = ({ b, cls = "kp-gl" }) => {
@@ -59,8 +63,8 @@ export const Glyph: FC<{ b: GlyphButton; cls?: string }> = ({ b, cls = "kp-gl" }
   const ps = s === "playstation" && !isBump(b);
   const t = LABELS[s][b];
   return (
-    <span className={`${cls} kg kg-${s} kg-${b} ${isBump(b) ? "kg-bump" : "kg-face"}`} aria-label={t === "✕" ? "Croix" : t === "○" ? "Rond" : t === "△" ? "Triangle" : t}>
-      {ps ? (b === "confirm" ? <PsCross /> : b === "cancel" ? <PsCircle /> : <PsTriangle />) : t}
+    <span className={`${cls} kg kg-${s} kg-${b} ${isBump(b) ? "kg-bump" : "kg-face"}`} aria-label={t === "✕" ? "Croix" : t === "○" ? "Rond" : t === "△" ? "Triangle" : t === "□" ? "Carré" : t}>
+      {ps ? (b === "confirm" ? <PsCross /> : b === "cancel" ? <PsCircle /> : b === "left" ? <PsSquare /> : <PsTriangle />) : t}
     </span>
   );
 };
@@ -84,9 +88,9 @@ export const GlyphPreview: FC<{ s: GlyphStyle }> = ({ s }) => (
 export const GLYPH_CSS = `
 .kg svg{display:block}
 .kg.kg-face{border-radius:50%!important;padding:0!important;min-width:0!important;width:26px;background:#14101F!important;font-weight:700}
-.kg-xbox.kg-confirm{color:#5BD18B!important}.kg-xbox.kg-cancel{color:#E85A5E!important}.kg-xbox.kg-top{color:#F5C542!important}
-.kg-playstation.kg-confirm{color:#86AEF5!important}.kg-playstation.kg-cancel{color:#F27A8A!important}.kg-playstation.kg-top{color:#4FD1B5!important}
-.kg-nintendo.kg-confirm{color:#F7C948!important}.kg-nintendo.kg-cancel{color:#EE5050!important}.kg-nintendo.kg-top{color:#4C8DF0!important}
+.kg-xbox.kg-confirm{color:#5BD18B!important}.kg-xbox.kg-cancel{color:#E85A5E!important}.kg-xbox.kg-top{color:#F5C542!important}.kg-xbox.kg-left{color:#5AA9F5!important}
+.kg-playstation.kg-confirm{color:#86AEF5!important}.kg-playstation.kg-cancel{color:#F27A8A!important}.kg-playstation.kg-top{color:#4FD1B5!important}.kg-playstation.kg-left{color:#E58FD0!important}
+.kg-nintendo.kg-confirm{color:#F7C948!important}.kg-nintendo.kg-cancel{color:#EE5050!important}.kg-nintendo.kg-top{color:#4C8DF0!important}.kg-nintendo.kg-left{color:#53C67A!important}
 .kg-steam.kg-face{color:#fff!important}
 .kg.kg-bump{min-width:36px;height:24px;padding:0 7px;font-size:12px;letter-spacing:.02em;font-weight:700;
   border-radius:14px 14px 5px 5px / 11px 11px 5px 5px!important;background:#14101F!important;color:#fff!important}

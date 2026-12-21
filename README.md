@@ -6,7 +6,7 @@
 
 **Kumo** est un plugin [Decky Loader](https://decky.xyz) gratuit et open source qui redessine l'interface de Steam sur Steam Deck (et SteamOS en Big Picture) : des couleurs franches, des cartes arrondies, des textes bien lisibles, même de loin sur une TV. Tout se pilote à la manette, et chaque page montre les infos utiles. Un seul plugin, à la place de quatre.
 
-> 🇬🇧 ***Your Steam Deck. Cleaner, prettier, and easier to navigate.*** *Trailer: https://youtu.be/ZYM80Z58WyA.* *Kumo is a free, open-source Decky Loader plugin that redesigns the Steam Deck / Big Picture interface: clearer pages, faster controller navigation (L1/R1 between Home, Library and Collections), and the info you need — store logo, ProtonDB rating and Steam Deck compatibility on every cover, HowLongToBeat times, Steam reviews, Metacritic (or a Wikipedia summary for emulated and non-Steam games) and RetroAchievements progress on the game page, an achievement hunter board (your rarest, what's within reach), a screenshot gallery, a "What do I play tonight?" random picker, Steam menus and notifications restyled, SteamGridDB artwork and per-game music, all in one plugin. The UI follows Steam's language: French or English (other languages fall back to English; translations are welcome in `src/i18n.ts`). If a Steam update breaks a Kumo page, Kumo steps aside and shows Steam's original page.*
+> 🇬🇧 ***Your Steam Deck. Cleaner, prettier, and easier to navigate.*** *Trailer: https://youtu.be/ZYM80Z58WyA.* *Kumo is a free, open-source Decky Loader plugin that redesigns the Steam Deck / Big Picture interface: clearer pages, faster controller navigation (L1/R1 between Home, Library and Collections), and the info you need — store logo, ProtonDB rating and Steam Deck compatibility on every cover, HowLongToBeat times, Steam reviews, Metacritic (or a Wikipedia summary for emulated and non-Steam games) and RetroAchievements progress on the game page, a color-coded battery tile with a per-game battery-life estimate, a "New patch" badge with the latest patch notes, an achievement hunter board (your rarest, what's within reach), a screenshot gallery, a "What do I play tonight?" random picker, Steam menus and notifications restyled, SteamGridDB artwork and per-game music, all in one plugin. The UI follows Steam's language: French or English (other languages fall back to English; translations are welcome in `src/i18n.ts`). If a Steam update breaks a Kumo page, Kumo steps aside and shows Steam's original page.*
 
 ## Vidéo de présentation
 
@@ -19,6 +19,8 @@
 
 | | |
 |:---:|:---:|
+| <img src="docs/screenshots/batterie-dark.png" alt="Accueil, thème Sombre : tuile batterie colorée selon la charge, autonomie estimée pour le jeu à reprendre, pastille Nouveau patch sur une jaquette" width="420"> | <img src="docs/screenshots/nouveautes-light.png" alt="Fiche d'un jeu, thème Clair : pastille Mise à jour dans la bannière et encadré Nouveautés" width="420"> |
+| Batterie en couleur, autonomie par jeu, pastille « Nouveau patch » | Fiche d'un jeu : les nouveautés du dernier patch |
 | <img src="docs/screenshots/game-dark.png" alt="Fiche d'un jeu, thème Sombre, avec l'éventail de captures" width="420"> | <img src="docs/screenshots/game-light.png" alt="Fiche d'un jeu, thème Clair" width="420"> |
 | Fiche d'un jeu : captures, succès, avis Steam, durée de vie HowLongToBeat | La même en thème Clair |
 | <img src="docs/screenshots/succes-dark.png" alt="Chasseurs de succès : tes plus rares et ceux à portée de main" width="420"> | <img src="docs/screenshots/dice-dark.png" alt="Je joue à quoi ce soir ? : roulette et filtres" width="420"> |
@@ -50,6 +52,8 @@
 
 ### Les pages
 - **Accueil** : le dernier jeu à reprendre, les jeux récents, tes collections (chacune avec l'icône d'un de ses jeux), les amis en ligne, la batterie, et une **légende discrète des icônes** dans la barre du bas.
+- **Batterie** : la tuile de l'accueil change de couleur selon la charge (vert, jaune, orange, puis rose qui clignote sous 15 %). En portable, Kumo mesure ce que consomme chaque jeu et affiche **combien de temps tu peux encore jouer au jeu à reprendre** (après 20 minutes de jeu sur batterie).
+- **Pastille « Nouveau patch »** sur la jaquette des jeux installés qui ont publié une mise à jour cette semaine (d'après les actualités Steam). Elle s'efface quand tu ouvres la fiche, qui montre l'encadré **Nouveautés** : titre et premières lignes des notes, **Y** pour les lire en entier, **X** pour masquer. Désactivable dans le menu Decky.
 - **« Je joue à quoi ce soir ? »** (tuile **Au hasard** de l'accueil) : une roulette tire un jeu de ta bibliothèque selon le temps que tu as (< 3 h, < 10 h, long), les jeux jamais lancés ou peu joués, la compatibilité Deck, les jeux installés et la note ProtonDB. **A** pour jouer, **Y** pour relancer.
 - **Bibliothèque et collections** : sur chaque jaquette, le **logo de la boutique** d'origine (Steam, Epic, GOG, Amazon, Ubisoft, EA, Battle.net, itch.io… et, pour l'émulation, l'émulateur ou la console émulée) la **note ProtonDB** (Platine, Or, Argent…), jeux hors Steam compris (retrouvés sur Steam par leur nom), et une **pastille Steam Deck** (Vérifié, Jouable, Non pris en charge). Chaque collection montre l'icône d'un de ses jeux, tiré au hasard.
 - **Fiche d'un jeu** : temps de jeu, dernière partie, succès, place sur le disque, développeur, compatibilité Deck, version de Proton, note ProtonDB, **À propos** (description de la boutique Steam, avis des joueurs Steam, note Metacritic ; pour un jeu hors Steam, sa fiche Steam retrouvée par son nom ou le résumé Wikipédia), **tableau de chasse des succès** (tes plus rares, ce qui reste à portée de main, d'après le pourcentage mondial de Steam), **galerie de tes captures d'écran** (éventail dans la bannière, visionneuse LB / RB), **progression RetroAchievements** pour les jeux d'émulation (badges, succès, points ; compte gratuit et clé personnelle) et **durée de vie HowLongToBeat** (histoire, extras, 100 %) avec ta progression et le temps restant.
@@ -68,11 +72,11 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 - Si une mise à jour de Steam casse quelque chose, **Kumo s'efface : Steam reprend la main** et affiche sa page d'origine, au lieu d'un écran d'erreur.
 - Chaque partie (menu, pages, volet de droite) peut être **coupée séparément** dans le menu Decky.
 - Kumo suit la **langue de Steam** : français, ou anglais pour les autres langues.
-- Aucune statistique envoyée : Kumo ne contacte que les services que tu utilises (SteamGridDB, HowLongToBeat, ProtonDB, YouTube, RetroAchievements, Wikipédia, recherche du magasin Steam), et GitHub pour savoir s'il existe une nouvelle version.
+- Aucune statistique envoyée : Kumo ne contacte que les services que tu utilises (SteamGridDB, HowLongToBeat, ProtonDB, YouTube, RetroAchievements, Wikipédia, recherche et actualités du magasin Steam), et GitHub pour savoir s'il existe une nouvelle version.
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.14**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.15**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -84,6 +88,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.3.15** — **Batterie** : la tuile de l'accueil change de couleur selon la charge, et Kumo estime **combien de temps tu peux jouer à ton jeu** sur batterie, d'après sa consommation mesurée. **Pastille « Nouveau patch »** sur les jeux installés mis à jour cette semaine, et encadré **Nouveautés** sur leur fiche (Y pour lire les notes, X pour masquer).
 - **0.3.14** — **À propos pour les jeux hors Steam** : un jeu PC (Epic, GOG…) retrouvé sur Steam affiche sa description et sa note Metacritic ; un jeu émulé affiche le résumé Wikipédia dans une tuile alignée sur la fiche.
 - **0.3.13** — **Bibliothèque fluide** : plus de gel de plusieurs secondes à l'ouverture ; les applications (émulateurs, lanceurs, streaming) ne sortent plus au tirage au sort ; nouvelles captures.
 - **0.3.12** — **Chasseurs de succès** : le bouton Succès de la fiche ouvre un tableau de chasse (progression, succès par rareté, tes plus rares, ceux à portée de main) ; boutons des fenêtres lisibles en thème Clair.

@@ -4,6 +4,8 @@ import { createPortal } from "react-dom";
 import { FC, FocusEvent, memo, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import * as L from "../library";
 import { playFor, stopMusic } from "../music";
+import { usePowerEstimate } from "../power";
+import { hidePatch, loadPatch, markSeen, patchOf, showBadge, showCard, usePatches } from "../patches";
 import * as S from "../steam";
 import { cachedTier, loadTier, TIERS } from "../protondb";
 import { EMU_STORES, STORES, installedOverride, onSourcesChange, storeOf } from "../stores";
@@ -63,7 +65,8 @@ const scrollToFocus = (e: FocusEvent<HTMLElement>) => {
 // L1 / R1 passent d'une section à l'autre, comme dans le panneau Kumo.
 const SECTIONS: [Section, string][] = [["accueil", "/library/home"], ["bibliotheque", "/library"], ["collections", ROUTE_COLLECTIONS]];
 
-export const Page: FC<{ underHeader?: boolean; fixed?: boolean; section?: Section; className?: string; children: ReactNode }> = ({ underHeader, fixed, section, className = "", children }) => {
+type PadAction = { label: string; run: () => void };
+export const Page: FC<{ underHeader?: boolean; fixed?: boolean; section?: Section; className?: string; top?: PadAction; left?: PadAction; children: ReactNode }> = ({ underHeader, fixed, section, className = "", top, left, children }) => {
   const ref = useRef<HTMLDivElement>(null);
   // À l'arrivée, la manette se pose sur l'action principale (Jouer, première jaquette…) au lieu de nulle part.
   // Steam replace parfois son propre focus juste après l'arrivée : on réessaie quelques fois.
@@ -87,9 +90,13 @@ export const Page: FC<{ underHeader?: boolean; fixed?: boolean; section?: Sectio
     const i = SECTIONS.findIndex(([s]) => s === section) + (b === 6 ? 1 : -1);
     S.navigate(SECTIONS[(i + SECTIONS.length) % SECTIONS.length][1]);
   };
+  // Touches Y (haut) et X (gauche) propres à la page, valables où que soit la manette.
+  const pad: Record<string, unknown> = {};
+  if (top) { pad.onOptionsButton = top.run; pad.onOptionsActionDescription = top.label; }
+  if (left) { pad.onSecondaryButton = left.run; pad.onSecondaryActionDescription = left.label; }
   return (
     <Focusable ref={ref} className={`kp-page ${underHeader ? "kp-under-header" : ""} ${fixed ? "kp-fixed" : ""} ${className}`} flow-children="column" noFocusRing
-      onFocusCapture={scrollToFocus} onButtonDown={onButtonDown}>
+      onFocusCapture={scrollToFocus} onButtonDown={onButtonDown} {...pad}>
       {children}
       <LaunchOverlay />
     </Focusable>
@@ -255,6 +262,17 @@ const DeckMark: FC<{ g: L.Game }> = ({ g }) => {
   );
 };
 
+// Pastille rose « Nouveau patch » en bas de la jaquette (jeux Steam installés, note de moins de 7 jours).
+const PatchMark: FC<{ appid: number }> = ({ appid }) => {
+  usePatches();
+  useEffect(() => loadPatch(appid), [appid]);
+  if (!showBadge(appid)) return null;
+  return (
+    <span className="kp-patch" aria-label={t("Nouveau patch")}><I.IcSparkle size={12} />
+      <span className="kp-patch-long">{t("Nouveau patch")}</span><span className="kp-patch-short">{t("Patch")}</span></span>
+  );
+};
+
 const CoverMarks: FC<{ g: L.Game }> = ({ g }) => {
   const [, bump] = useState(0);
   useEffect(() => onSourcesChange(() => bump((n) => n + 1)), []);
@@ -265,6 +283,7 @@ const CoverMarks: FC<{ g: L.Game }> = ({ g }) => {
     {installed && <Check />}
     <PdbTag g={g} />
     <DeckMark g={g} />
+    {installed && g.raw?.app_type !== SHORTCUT_TYPE && <PatchMark appid={g.appid} />}
     {st && 
 <span className={`kp-store kp-store-${id}`} aria-label={st.label} style={st.bg ? { background: st.bg } : undefined}>
       <svg aria-hidden="true" viewBox={st.viewBox ?? "0 0 24 24"} fill={st.fg}><path d={st.path} fillRule={st.evenodd ? "evenodd" : undefined} /></svg>
@@ -512,15 +531,7 @@ export const HomePage: FC = () => {
                 <span style={{ fontWeight: 700, fontSize: 13, color: "#1E7A45" }}>{inGame ? t("{n} en jeu en ce moment", { n: inGame }) : t("Personne en jeu")}</span>
               </div>
             </div>
-            <div className="kp-card kp-widget" style={{ flexDirection: "column", alignItems: "stretch", justifyContent: "center", gap: 8 }}>
-              <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
-                <span className="kp-f" style={{ fontWeight: 700, fontSize: 26, color: "#4B2FD6" }}>{bat.present ? pctText(bat.level) : t("Secteur")}</span>
-                <span className="kp-muted">{bat.charging ? t("En charge") : bat.secondsLeft > 0 ? t("Encore {d} environ", { d: `${Math.floor(bat.secondsLeft / 3600)} h ${String(Math.round((bat.secondsLeft % 3600) / 60)).padStart(2, "0")}` }) : ""}</span>
-              </div>
-              <div style={{ height: 12, borderRadius: 999, background: "#EFEAFF", overflow: "hidden" }}>
-                <div style={{ width: `${bat.level * 100}%`, height: "100%", background: bat.level < 0.2 ? "#E8407F" : "#3FD07A" }} />
-              </div>
-            </div>
+            <BatteryWidget bat={bat} game={last} />
           </div>
         </div>
       ) : (
@@ -917,6 +928,54 @@ const RetroCard: FC<{ g: L.Game; onShow: (on: boolean) => void }> = ({ g, onShow
   );
 };
 
+// Tuile batterie de l'accueil : sa couleur suit la charge (vert, jaune, orange, rose qui pulse sous 15 %),
+// rayures qui défilent en charge, et autonomie estimée pour le jeu à reprendre quand Kumo l'a mesurée.
+const hm = (min: number) => `${Math.floor(min / 60)} h ${String(Math.round(min % 60)).padStart(2, "0")}`;
+const batLevel = (b: S.Battery) => (b.charging || b.level >= 0.5 ? "ok" : b.level >= 0.3 ? "mid" : b.level >= 0.15 ? "low" : "crit");
+const BatteryWidget: FC<{ bat: S.Battery; game: L.Game }> = ({ bat, game }) => {
+  const est = usePowerEstimate(bat.present ? game.appid : undefined);
+  const lvl = batLevel(bat);
+  const full = bat.charging && bat.level >= 0.995;
+  const sub = !bat.present ? "" : full ? t("Chargée") : bat.charging ? t("En charge")
+    : lvl === "crit" ? t("Branche ton Deck !") : bat.secondsLeft > 0 ? t("Encore {d} environ", { d: hm(bat.secondsLeft / 60) }) : "";
+  const gameMin = bat.present && !bat.charging && est?.minutes ? est.minutes : 0;
+  return (
+    <div className={`kp-card kp-widget kp-bat kp-bat-${lvl} ${gameMin > 0 ? "kp-bat-has-game" : ""}`}>
+      <div className="kp-bat-top">
+        <span className="kp-f kp-bat-pct">{bat.present ? pctText(bat.level) : t("Secteur")}</span>
+        <span className="kp-muted kp-bat-sub">{bat.charging && !full && <I.IcBolt size={14} />}{sub}</span>
+      </div>
+      <div className={`kp-bat-bar ${bat.charging && !full ? "kp-bat-chg" : ""}`}><i style={{ width: `${(bat.present ? bat.level : 1) * 100}%` }} /></div>
+      {gameMin > 0 && (
+        <div className="kp-bat-game"><span className="kp-bat-gname">{game.name}</span>
+          <span className="kp-bat-gtxt">{t("Assez pour environ")} <b>{hm(gameMin)}</b> {t("de jeu")}</span></div>
+      )}
+    </div>
+  );
+};
+
+// « il y a 2 jours » à partir d'une date Steam (secondes).
+const daysAgo = (sec: number) => {
+  const d = Math.floor((Date.now() / 1000 - sec) / 86400);
+  return d <= 0 ? t("aujourd'hui") : d === 1 ? t("hier") : t("il y a {n} jours", { n: d });
+};
+// Encadré « Nouveautés » de la fiche : titre de la note, ses premières lignes (dans la langue de l'éditeur),
+// et deux boutons, aussi accessibles par Y et X où que soit la manette.
+const PatchCard: FC<{ appid: number; patch: import("../patches").Patch }> = ({ appid, patch }) => (
+  <div className="kp-card kp-news">
+    <span className="kp-news-ic"><I.IcSparkle size={26} /></span>
+    <div className="kp-news-body">
+      <div className="kp-news-t"><b className="kp-f">{t("Nouveautés")}</b>
+        <span className="kp-muted">{patch.title} · {new Date(patch.date * 1000).toLocaleDateString(locale, { day: "numeric", month: "long" })}</span></div>
+      {patch.lines.length > 0 && <ul>{patch.lines.map((l, i) => <li key={i}>{l}</li>)}</ul>}
+    </div>
+    <Focusable className="kp-news-act" flow-children="row" noFocusRing>
+      <Press className="kp-tab kp-news-read" onPress={() => S.openSteamWeb(patch.url)}><Glyph b="top" />{t("Lire les notes")}</Press>
+      <Press className="kp-tab" onPress={() => hidePatch(appid)}><Glyph b="left" />{t("Masquer")}</Press>
+    </Focusable>
+  </div>
+);
+
 export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
   const appid = currentAppId();
   const [steamView, setSteamView] = useState(false);
@@ -939,6 +998,11 @@ export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
   useEffect(() => { setHeroBroken(false); setLogoBroken(false); }, [appid]);
   const g = appid ? L.gameById(appid) : null;
   const sc = useGameAbout(g);
+  usePatches();
+  const patchable = !!g && g.installed && g.raw?.app_type !== SHORTCUT_TYPE;
+  useEffect(() => { if (appid && patchable) loadPatch(appid); }, [appid, patchable]);
+  const patch = appid && patchable ? patchOf(appid) : null;
+  useEffect(() => { if (appid && patch) markSeen(appid); }, [appid, patch?.gid]);
   if (!g || steamView) return <SteamView original={original} onBack={() => setSteamView(false)} />;
   const d = L.details(g.appid);
   const hero = L.heroImage(g);
@@ -953,7 +1017,9 @@ export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
   const storeAbout = sc?.src === "steam";
 
   return (
-    <Page underHeader fixed className="kp-gp">
+    <Page underHeader fixed className="kp-gp"
+      top={patch && showCard(g.appid) ? { label: t("Lire les notes"), run: () => S.openSteamWeb(patch.url) } : undefined}
+      left={patch && showCard(g.appid) ? { label: t("Masquer"), run: () => hidePatch(g.appid) } : undefined}>
       <TopBar />
       <div className="kp-banner">
         {hero && !heroBroken ? <img className="kp-banner-img" src={hero} alt="" onError={() => setHeroBroken(true)} /> : <div className="kp-banner-img" aria-hidden="true" />}
@@ -961,6 +1027,7 @@ export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
           : <h1 className="kp-banner-title">{g.name}</h1>}
         {/* Infos du jeu en pastilles sur l'image (développeur, compatibilité, Proton). */}
         <div className="kp-banner-chips">
+          {patch && <span className="kp-chip2 kp-chip-patch"><I.IcSparkle size={15} />{t("Mise à jour · {d}", { d: daysAgo(patch.date) })}</span>}
           {d?.strDeveloperName && <span className="kp-chip2"><I.IcUser size={15} />{d.strDeveloperName}</span>}
           <span className="kp-chip2"><I.IcDeck size={15} />{L.deckCompatText(g)}</span>
           {d?.strCompatToolDisplayName && <span className="kp-chip2"><I.IcLayers size={15} />{d.strCompatToolDisplayName}</span>}
@@ -985,6 +1052,8 @@ export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
         <Press className="kp-tab kp-big" onPress={() => S.navigate(`/app/${g.appid}/properties`)}>{t("Propriétés")}</Press>
         <Press className="kp-tab kp-big kp-soft" onPress={() => setSteamView(true)}>{t("Vue Steam")}</Press>
       </Focusable>
+
+      {patch && showCard(g.appid) && <PatchCard appid={g.appid} patch={patch} />}
 
       <div className={wiki ? "kp-stats kp-stats-4" : "kp-stats"}>
         <div className="kp-stat kp-yellow">
