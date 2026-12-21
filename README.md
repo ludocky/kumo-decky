@@ -37,6 +37,9 @@
 <p align="center"><img src="docs/screenshots/batterie-couleurs.png" alt="Tuile batterie de l'accueil à 64, 41, 22 et 9 % : vert, jaune, orange et rose, avec l'autonomie estimée pour SSX 3" width="860"></p>
 <p align="center">La tuile batterie suit la charge, et estime combien de temps tu peux encore jouer au jeu à reprendre.</p>
 
+<p align="center"><img src="docs/screenshots/patch-nouveautes.png" alt="Pastille Nouveau patch sur la jaquette de Slay the Spire 2, pastille Mise à jour dans la bannière et encadré Nouveautés de la fiche" width="860"></p>
+<p align="center">Un jeu vient d'être mis à jour : pastille sur la jaquette, puis les nouveautés sur sa fiche (Y pour lire les notes, X pour masquer).</p>
+
 *Captures en 1280×800, la résolution de l'écran du Steam Deck.*
 
 ## Ce que fait Kumo
