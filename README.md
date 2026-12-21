@@ -1,17 +1,17 @@
 # Kumo · Breathe. Play.
 
-[![Dernière version](https://img.shields.io/github/v/release/ludocky/kumo-decky?label=version&color=6C4CF1)](https://github.com/ludocky/kumo-decky/releases/latest) [![Licence BSD-3](https://img.shields.io/badge/licence-BSD--3-8A5CFF)](LICENSE) [![Bande-annonce YouTube](https://img.shields.io/badge/bande--annonce-YouTube-FF0000?logo=youtube&logoColor=white)](https://youtu.be/f1_0HRvNpYM)
+[![Dernière version](https://img.shields.io/github/v/release/ludocky/kumo-decky?label=version&color=6C4CF1)](https://github.com/ludocky/kumo-decky/releases/latest) [![Licence BSD-3](https://img.shields.io/badge/licence-BSD--3-8A5CFF)](LICENSE) [![Bande-annonce YouTube](https://img.shields.io/badge/bande--annonce-YouTube-FF0000?logo=youtube&logoColor=white)](https://youtu.be/ZYM80Z58WyA)
 
 ### Ton Steam Deck. Plus clair, plus beau, et plus simple à piloter.
 
 **Kumo** est un plugin [Decky Loader](https://decky.xyz) gratuit et open source qui redessine l'interface de Steam sur Steam Deck (et SteamOS en Big Picture) : des couleurs franches, des cartes arrondies, des textes bien lisibles, même de loin sur une TV. Tout se pilote à la manette, et chaque page montre les infos utiles. Un seul plugin, à la place de quatre.
 
-> 🇬🇧 ***Your Steam Deck. Cleaner, prettier, and easier to navigate.*** *Trailer: https://youtu.be/f1_0HRvNpYM.* *Kumo is a free, open-source Decky Loader plugin that redesigns the Steam Deck / Big Picture interface: clearer pages, faster controller navigation (L1/R1 between Home, Library and Collections), and the info you need — store logo, ProtonDB rating and Steam Deck compatibility on every cover, HowLongToBeat times, Steam reviews, Metacritic (or a Wikipedia summary for emulated and non-Steam games) and RetroAchievements progress on the game page, an achievement hunter board (your rarest, what's within reach), a screenshot gallery, a "What do I play tonight?" random picker, Steam menus and notifications restyled, SteamGridDB artwork and per-game music, all in one plugin. The UI follows Steam's language: French or English (other languages fall back to English; translations are welcome in `src/i18n.ts`). If a Steam update breaks a Kumo page, Kumo steps aside and shows Steam's original page.*
+> 🇬🇧 ***Your Steam Deck. Cleaner, prettier, and easier to navigate.*** *Trailer: https://youtu.be/ZYM80Z58WyA.* *Kumo is a free, open-source Decky Loader plugin that redesigns the Steam Deck / Big Picture interface: clearer pages, faster controller navigation (L1/R1 between Home, Library and Collections), and the info you need — store logo, ProtonDB rating and Steam Deck compatibility on every cover, HowLongToBeat times, Steam reviews, Metacritic (or a Wikipedia summary for emulated and non-Steam games) and RetroAchievements progress on the game page, an achievement hunter board (your rarest, what's within reach), a screenshot gallery, a "What do I play tonight?" random picker, Steam menus and notifications restyled, SteamGridDB artwork and per-game music, all in one plugin. The UI follows Steam's language: French or English (other languages fall back to English; translations are welcome in `src/i18n.ts`). If a Steam update breaks a Kumo page, Kumo steps aside and shows Steam's original page.*
 
 ## Vidéo de présentation
 
-<p align="center"><a href="https://youtu.be/f1_0HRvNpYM"><img src="docs/video-miniature.png" alt="Voir la bande-annonce de Kumo sur YouTube" width="640"></a></p>
-<p align="center"><a href="https://youtu.be/f1_0HRvNpYM">▶ Voir la bande-annonce sur YouTube</a> (1 min 30)</p>
+<p align="center"><a href="https://youtu.be/ZYM80Z58WyA"><img src="docs/video-miniature.png" alt="Voir la bande-annonce de Kumo sur YouTube" width="640"></a></p>
+<p align="center"><a href="https://youtu.be/ZYM80Z58WyA">▶ Voir la bande-annonce sur YouTube</a> (2 min 13, audio français ou anglais)</p>
 
 ## Aperçu
 
@@ -72,7 +72,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.14**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/f1_0HRvNpYM).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.14**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
