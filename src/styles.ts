@@ -217,16 +217,28 @@ export const PAGE_CSS = `${FONT_CSS}
 .kp-row{display:flex;gap:16px;overflow-x:auto;padding:6px;margin:-6px;scrollbar-width:none}
 .kp-row::-webkit-scrollbar{display:none}
 .kp-game{width:176px;flex:none;display:flex;flex-direction:column;gap:6px;border-radius:22px}
-.kp-cover{position:relative;width:100%;aspect-ratio:2/3;border:4px solid #fff;border-radius:20px;overflow:hidden;box-shadow:0 8px 18px rgba(60,40,120,.16);
+.kp-cover{position:relative;width:100%;aspect-ratio:2/3;border:2px solid #fff;border-radius:16px;overflow:hidden;box-shadow:0 8px 18px rgba(60,40,120,.16);
   background:linear-gradient(160deg,#3B2A7A,#E36C8E);display:flex;align-items:flex-end;padding:10px;color:#fff;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:14px}
 .kp-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.kp-game.gpfocus .kp-cover{outline:4px solid var(--ink);outline-offset:2px;transform:translateY(-3px)}
+.kp-game.gpfocus .kp-cover{outline:2px solid var(--ink);outline-offset:3px;transform:translateY(-3px)}
 .kp-cap{font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:15px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kp-badge{position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;z-index:1}
-.kp-store{position:absolute;bottom:8px;right:8px;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.94);display:flex;align-items:center;justify-content:center;z-index:1;box-shadow:0 3px 8px rgba(20,10,60,.28)}
-.kp-store svg{width:16px;height:16px}
-.kp-deck{position:absolute;bottom:8px;left:8px;width:28px;height:28px;border-radius:50%;border:2px solid #fff;display:flex;align-items:center;justify-content:center;z-index:1;box-shadow:0 3px 8px rgba(20,10,60,.3)}
-.kp-deck svg{width:15px;height:15px}
+/* Boutique d'origine : icône ronde et fine dans le titre, de la couleur du texte. */
+.kp-cap{display:flex!important;align-items:center;justify-content:center;gap:6px}
+.kp-cap-win{min-width:0;flex:0 1 auto}
+.kp-store{flex:none;width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1.5px rgba(42,31,61,.28);color:inherit}
+.kp-store svg{width:11px;height:11px;fill:currentColor}
+html[data-kumo-theme=dark] .kp-store{box-shadow:inset 0 0 0 1.5px rgba(238,234,251,.3)}
+.kp-game.gpfocus .kp-store{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}
+/* Filet du bas de la jaquette : compatibilité Deck et note ProtonDB, sur fond sombre translucide. */
+.kp-strip{position:absolute;left:0;right:0;bottom:0;z-index:1;height:28px;display:flex;align-items:center;gap:7px;padding:0 9px;box-sizing:border-box;
+  background:linear-gradient(to top,rgba(14,10,32,.86),rgba(14,10,32,.6));backdrop-filter:blur(6px);color:#fff}
+.kp-strip:not(:has(.kp-deck,.kp-pdbtag:not(.kp-pdb-none))){display:none}
+.kp-deck{flex:none;width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.kp-deck svg{width:10px;height:10px}
+/* Jeu non installé : jaquette grisée. */
+.kp-uninst{display:none}
+.kp-cover:has(.kp-uninst) img{filter:saturate(.35) brightness(.72)}
 .kp-legend{position:absolute!important;left:0;right:0;top:0;bottom:0;margin:auto!important;width:max-content;z-index:1;height:25px;padding:0 13px;border-radius:999px;background:rgba(20,14,45,.28);display:flex;align-items:center;gap:17px;
   font-family:"Kumo Nunito",sans-serif;font-weight:800;font-size:11.5px;color:rgba(255,255,255,.78);white-space:nowrap;pointer-events:none}
 .kp-legend span{display:flex;align-items:center;gap:6px}
@@ -565,7 +577,7 @@ html[data-kumo-theme=dark] .kp-h-brag b{color:#FFC531}
 .kp-tab.kp-green.gpfocus{background:#17A352;color:#fff;box-shadow:0 8px 18px rgba(23,163,82,.4)}
 .kp-tab.gpfocus .kp-gl{background:#fff;color:var(--violet)}
 .kp-coll.gpfocus{transform:translateY(-3px) scale(1.04);box-shadow:0 16px 28px rgba(60,40,120,.28);outline:4px solid var(--ink)}
-.kp-cover{outline:4px solid transparent;outline-offset:2px}
+.kp-cover{outline:2px solid transparent;outline-offset:3px}
 .kp-game.gpfocus .kp-cover{transform:translateY(-2px) scale(1.025);box-shadow:0 18px 32px rgba(60,40,120,.32);outline-color:var(--ink)}
 .kp-cover img{transition:transform .5s cubic-bezier(.2,.8,.2,1)}
 .kp-game.gpfocus .kp-cover img{transform:scale(1.05)}
@@ -818,7 +830,7 @@ html[data-kumo-theme=dark] .kp-hltb-stat{border-color:#2D2650}
 .kp-pdb-dot{width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.85)}
 .kp-pdb-dot{background:linear-gradient(135deg,var(--c1),var(--c2))}
 .kp-pdb-platinum{--c1:#F2F7FF;--c2:#9DB3D3}.kp-pdb-gold{--c1:#FFE680;--c2:#D6A21E}.kp-pdb-silver{--c1:#F4F4F8;--c2:#A3A3B3}.kp-pdb-bronze{--c1:#F5B985;--c2:#B5652A}.kp-pdb-borked{--c1:#FF8A8A;--c2:#D62828}
-.kp-pdbtag{position:absolute;top:8px;left:8px;z-index:1;display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 6px;border-radius:999px;background:rgba(20,15,46,.74);color:#fff;
+.kp-pdbtag{position:static;display:inline-flex;align-items:center;gap:5px;min-width:0;padding:0;border-radius:0;background:none;color:#fff;box-shadow:none!important;
   font:700 11px/1 "Kumo Fredoka",sans-serif;letter-spacing:.06em;text-transform:uppercase;box-shadow:0 3px 8px rgba(0,0,0,.3);animation:kp-pdb-in .3s ease-out}
 .kp-pdbtag.kp-pdb-none{padding:0;width:1px;height:1px;background:none;box-shadow:none;backdrop-filter:none;animation:none}
 .kp-pdbtag i{width:10px;height:10px;border-radius:50%;background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:0 0 0 1.5px rgba(255,255,255,.9)}
@@ -936,15 +948,8 @@ html[data-kumo-theme=dark] .kp-bat-pct{color:var(--c)}
 .kp-bat-game .kp-bat-gtxt{font-size:13.5px}
 .kp-bat-game .kp-bat-gname{order:-1;margin:0 4px 0 0}
 /* Pastille « Nouveau patch » en bas de la jaquette, entre la compatibilité et la boutique. */
-.kp-cover{container-type:inline-size}
-.kp-patch{position:absolute;left:50%;bottom:9.5px;transform:translateX(-50%);z-index:2;display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;
-  background:#E8407F;color:#fff;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:12.5px;line-height:15px;white-space:nowrap;box-shadow:0 4px 10px rgba(0,0,0,.35)}
-.kp-patch svg{flex:none}
-.kp-patch-short{display:none}
-/* Jaquette étroite (écran du Deck) : la pastille passe juste au-dessus des deux icônes, en entier.
-   Largeurs = contenu de la jaquette (sans ses 10 px de marge intérieure). */
-@container (max-width:187px){.kp-patch{bottom:46px}}
-@container (max-width:105px){.kp-patch-long{display:none}.kp-patch-short{display:inline}}
+.kp-patch{position:absolute;top:0;right:0;z-index:2;width:44px;height:44px;background:#E8407F;clip-path:polygon(0 0,100% 0,100% 100%);color:#fff}
+.kp-patch svg{position:absolute;top:6px;right:6px}
 .kp-chip2.kp-chip-patch{background:#E8407F}
 /* Encadré « Nouveautés » de la fiche d'un jeu. */
 .kp-news{display:flex;align-items:center;gap:18px;padding:12px 18px;min-width:0}
@@ -962,6 +967,16 @@ html[data-kumo-theme=dark] .kp-bat-pct{color:var(--c)}
 @media (max-height:820px){.kp-news li:nth-child(n+3){display:none}}
 @media (max-width:1400px){.kp-news-t b{font-size:17px}.kp-news-t .kp-muted{font-size:13px}.kp-news ul{font-size:13px;line-height:20px}.kp-news li::before{top:7px}}
 @media (prefers-reduced-motion: reduce){.kp-bat-chg>i,.kp-bat-crit .kp-bat-pct{animation:none!important}}
+/* Reflet de lumière qui traverse la jaquette sélectionnée, une fois. */
+.kp-cover::after{content:"";position:absolute;inset:-20%;z-index:3;pointer-events:none;opacity:0;transform:translateX(-70%);
+  background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.08) 44%,rgba(255,255,255,.5) 50%,rgba(255,255,255,.08) 56%,transparent 62%)}
+.kp-game.gpfocus .kp-cover::after{animation:kp-shine 1.1s cubic-bezier(.3,.6,.3,1) .12s 1 both}
+@keyframes kp-shine{0%{opacity:1;transform:translateX(-70%)}100%{opacity:1;transform:translateX(70%)}}
+/* Légende du bas : nouveaux repères. */
+.kp-legend .kp-lg-store{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.6)}
+.kp-legend .kp-lg-store svg{width:9px;height:9px;fill:#fff;stroke:none}
+.kp-legend .kp-lg-patch{border-radius:0;width:12px;height:12px;background:#E8407F;clip-path:polygon(0 0,100% 0,100% 100%)}
+.kp-legend .kp-lg-off{border-radius:4px;width:12px;height:16px;background:linear-gradient(160deg,#8C8799,#55506A)}
 ${NIGHT_CSS}
 ${GLYPH_CSS}
 `;

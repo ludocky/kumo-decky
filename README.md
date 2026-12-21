@@ -59,9 +59,9 @@
 ### Les pages
 - **Accueil** : le dernier jeu à reprendre, les jeux récents, tes collections (chacune avec l'icône d'un de ses jeux), les amis en ligne, la batterie, et une **légende discrète des icônes** dans la barre du bas.
 - **Batterie** : la tuile de l'accueil change de couleur selon la charge (vert, jaune, orange, puis rose qui clignote sous 15 %). En portable, Kumo mesure ce que consomme chaque jeu et affiche **combien de temps tu peux encore jouer au jeu à reprendre** (après 20 minutes de jeu sur batterie).
-- **Pastille « Nouveau patch »** sur la jaquette des jeux installés qui ont publié une mise à jour cette semaine (d'après les actualités Steam). Elle s'efface quand tu ouvres la fiche, qui montre l'encadré **Nouveautés** : titre et premières lignes des notes, **Y** pour les lire en entier, **X** pour masquer. Désactivable dans le menu Decky.
+- **Coin rose « Nouveau patch »** sur la jaquette des jeux installés qui ont publié une mise à jour cette semaine (d'après les actualités Steam). Il s'efface quand tu ouvres la fiche, qui montre l'encadré **Nouveautés** : titre et premières lignes des notes, **Y** pour les lire en entier, **X** pour masquer. Désactivable dans le menu Decky.
 - **« Je joue à quoi ce soir ? »** (tuile **Au hasard** de l'accueil) : une roulette tire un jeu de ta bibliothèque selon le temps que tu as (< 3 h, < 10 h, long), les jeux jamais lancés ou peu joués, la compatibilité Deck, les jeux installés et la note ProtonDB. **A** pour jouer, **Y** pour relancer.
-- **Bibliothèque et collections** : sur chaque jaquette, le **logo de la boutique** d'origine (Steam, Epic, GOG, Amazon, Ubisoft, EA, Battle.net, itch.io… et, pour l'émulation, l'émulateur ou la console émulée) la **note ProtonDB** (Platine, Or, Argent…), jeux hors Steam compris (retrouvés sur Steam par leur nom), et une **pastille Steam Deck** (Vérifié, Jouable, Non pris en charge). Chaque collection montre l'icône d'un de ses jeux, tiré au hasard.
+- **Bibliothèque et collections** : des jaquettes légères. Un **filet fin en bas** donne la **pastille Steam Deck** (Vérifié, Jouable, Non pris en charge) et la **note ProtonDB** (Platine, Or, Argent…), jeux hors Steam compris (retrouvés sur Steam par leur nom). La **boutique d'origine** (Steam, Epic, GOG, Amazon, Ubisoft, EA, Battle.net, itch.io… et, pour l'émulation, l'émulateur ou la console émulée) est une petite icône ronde devant le nom. Un jeu **non installé** est grisé, et un **reflet de lumière** traverse la jaquette sélectionnée. Chaque collection montre l'icône d'un de ses jeux, tiré au hasard.
 - **Fiche d'un jeu** : temps de jeu, dernière partie, succès, place sur le disque, développeur, compatibilité Deck, version de Proton, note ProtonDB, **À propos** (description de la boutique Steam, avis des joueurs Steam, note Metacritic ; pour un jeu hors Steam, sa fiche Steam retrouvée par son nom ou le résumé Wikipédia), **tableau de chasse des succès** (tes plus rares, ce qui reste à portée de main, d'après le pourcentage mondial de Steam), **galerie de tes captures d'écran** (éventail dans la bannière, visionneuse LB / RB), **progression RetroAchievements** pour les jeux d'émulation (badges, succès, points ; compte gratuit et clé personnelle) et **durée de vie HowLongToBeat** (histoire, extras, 100 %) avec ta progression et le temps restant.
 - **Panneau Kumo** (bouton Steam) : luminosité, volume, Wi-Fi, mode avion, mode nuit (filtre chaud doux, ou filtre Kumo sur les TV qui ne gèrent pas les couleurs), ne pas déranger, performance, téléchargements, amis, et **Quitter** le jeu en cours (jeux hors Steam compris).
 - **Volet de droite** (···) : notifications, amis et discussions (messages en bulles), réglages, performance… en cartes.
@@ -82,7 +82,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.17**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.18**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -94,6 +94,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.3.18** — **Jaquettes plus légères** : filet fin en bas (compatibilité Deck, note ProtonDB), coin rose pour un nouveau patch, jeux non installés grisés, boutique en icône ronde et fine devant le nom (toutes de la même couleur), cadre plus fin et reflet de lumière sur la jaquette sélectionnée.
 - **0.3.17** — **Batterie plus claire** : une seule durée dans la tuile de l'accueil, celle du jeu à reprendre quand Kumo l'a mesurée (« 64 % ≈ 2 h 09 de jeu »), sinon l'estimation de Steam.
 - **0.3.16** — **Visionneuse de captures** : l'image reste fixe quand on passe d'une capture à l'autre, boutons LB / RB au style Kumo, espacements réguliers, image plus grande sur une TV.
 - **0.3.15** — **Batterie** : la tuile de l'accueil change de couleur selon la charge, et Kumo estime **combien de temps tu peux jouer à ton jeu** sur batterie, d'après sa consommation mesurée. **Pastille « Nouveau patch »** sur les jeux installés mis à jour cette semaine, et encadré **Nouveautés** sur leur fiche (Y pour lire les notes, X pour masquer).

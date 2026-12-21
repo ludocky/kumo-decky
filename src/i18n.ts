@@ -98,7 +98,6 @@ const EN: Record<string, string> = {
   "Branche ton Deck !": "Plug in your Deck!",
   "de jeu": "of play",
   "Nouveau patch": "New patch",
-  "Patch": "Patch",
   "Mise à jour · {d}": "Update · {d}",
   "aujourd'hui": "today",
   "hier": "yesterday",

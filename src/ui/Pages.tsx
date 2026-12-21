@@ -232,12 +232,6 @@ const Clock: FC = () => {
   );
 };
 
-const Check: FC = () => (
-  <span className="kp-badge" aria-label={t("Installé")}>
-    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1E9E55" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5 9-10" /></svg>
-  </span>
-);
-
 // Logo de la boutique d'origine (Steam, Epic, GOG…) dans le coin inférieur droit de la jaquette.
 // Coche « installé » (état corrigé par Unifideck quand il le connaît) et logo de boutique ;
 // redessinés quand les sources arrivent.
@@ -262,33 +256,42 @@ const DeckMark: FC<{ g: L.Game }> = ({ g }) => {
   );
 };
 
-// Pastille rose « Nouveau patch » en bas de la jaquette (jeux Steam installés, note de moins de 7 jours).
+// Coin rose biseauté « Nouveau patch » en haut à droite de la jaquette (jeux Steam installés, note de moins de 7 jours).
 const PatchMark: FC<{ appid: number }> = ({ appid }) => {
   usePatches();
   useEffect(() => loadPatch(appid), [appid]);
   if (!showBadge(appid)) return null;
   return (
-    <span className="kp-patch" aria-label={t("Nouveau patch")}><I.IcSparkle size={12} />
-      <span className="kp-patch-long">{t("Nouveau patch")}</span><span className="kp-patch-short">{t("Patch")}</span></span>
+    <span className="kp-patch" aria-label={t("Nouveau patch")}><I.IcSparkle size={13} /></span>
   );
 };
 
+// Infos posées sur la jaquette, le plus léger possible : un filet fin en bas (compatibilité Deck et note
+// ProtonDB), un coin rose pour un nouveau patch, et la jaquette grisée si le jeu n'est pas installé.
+// La boutique d'origine est dans le titre, sous la jaquette (StoreMark).
 const CoverMarks: FC<{ g: L.Game }> = ({ g }) => {
   const [, bump] = useState(0);
   useEffect(() => onSourcesChange(() => bump((n) => n + 1)), []);
   const installed = installedOverride(g.appid) ?? g.installed;
+  return (<>
+    {!installed && <span className="kp-uninst" aria-label={t("Non installé")} />}
+    {installed && g.raw?.app_type !== SHORTCUT_TYPE && <PatchMark appid={g.appid} />}
+    <span className="kp-strip"><DeckMark g={g} /><PdbTag g={g} /></span>
+  </>);
+};
+
+// Boutique d'origine en petite icône ronde et fine, d'une seule couleur (celle du titre), devant le nom.
+const StoreMark: FC<{ g: L.Game }> = ({ g }) => {
+  const [, bump] = useState(0);
+  useEffect(() => onSourcesChange(() => bump((n) => n + 1)), []);
   const id = storeOf(g.raw);
   const st = id ? STORES[id] : null;
-  return (<>
-    {installed && <Check />}
-    <PdbTag g={g} />
-    <DeckMark g={g} />
-    {installed && g.raw?.app_type !== SHORTCUT_TYPE && <PatchMark appid={g.appid} />}
-    {st && 
-<span className={`kp-store kp-store-${id}`} aria-label={st.label} style={st.bg ? { background: st.bg } : undefined}>
-      <svg aria-hidden="true" viewBox={st.viewBox ?? "0 0 24 24"} fill={st.fg}><path d={st.path} fillRule={st.evenodd ? "evenodd" : undefined} /></svg>
-    </span>}
-  </>);
+  if (!st) return null;
+  return (
+    <span className={`kp-store kp-store-${id}`} aria-label={st.label}>
+      <svg aria-hidden="true" viewBox={st.viewBox ?? "0 0 24 24"}><path d={st.path} fillRule={st.evenodd ? "evenodd" : undefined} /></svg>
+    </span>
+  );
 };
 
 // Légende des icônes des jaquettes, discrète, au centre de la barre du bas de Steam (accueil seulement).
@@ -331,9 +334,10 @@ const CoverLegend: FC = () => {
 const LegendItems: FC = () => (
   <div className="kp-legend" aria-hidden="true">
     <span><i className="kp-lg-pdb kp-pdb-platinum"><b />{TIERS.platinum}</i>ProtonDB</span>
-    <span><i className="kp-lg-w"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10" stroke="#1E9E55" /></svg></i>{t("Installé")}</span>
     <span><i className="kp-lg-deck"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#fff" /></svg></i>{t("Vérifié Steam Deck")}</span>
-    <span><i className="kp-lg-w"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" stroke="#1B2838" /><circle cx="15" cy="10" r="2.2" fill="#1B2838" stroke="none" /></svg></i>{t("Boutique d'origine")}</span>
+    <span><i className="kp-lg-store"><svg viewBox="0 0 24 24"><path d={STORES.steam.path} /></svg></i>{t("Boutique d'origine")}</span>
+    <span><i className="kp-lg-patch" />{t("Nouveau patch")}</span>
+    <span><i className="kp-lg-off" />{t("Non installé")}</span>
   </div>
 );
 
@@ -417,7 +421,7 @@ const CoverInner: FC<{ g: L.Game; onFocus?: () => void; autoFocus?: boolean }> =
         {src && !broken ? <img src={src} alt="" onError={() => setBroken(true)} /> : g.name}
         <CoverMarks g={g} />
       </div>
-      <span className="kp-cap"><span className="kp-cap-win" ref={capRef}><span className="kp-cap-in"><span className="kp-t">{g.name}</span><span className="kp-dup" aria-hidden="true">{g.name}</span></span></span></span>
+      <span className="kp-cap"><StoreMark g={g} /><span className="kp-cap-win" ref={capRef}><span className="kp-cap-in"><span className="kp-t">{g.name}</span><span className="kp-dup" aria-hidden="true">{g.name}</span></span></span></span>
     </Press>
   );
 };
