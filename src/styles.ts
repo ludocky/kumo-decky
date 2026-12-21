@@ -232,7 +232,7 @@ html[data-kumo-theme=dark] .kp-store{box-shadow:inset 0 0 0 1.5px rgba(238,234,2
 .kp-game.gpfocus .kp-store{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}
 /* Filet du bas de la jaquette : compatibilité Deck et note ProtonDB, sur fond sombre translucide. */
 .kp-strip{position:absolute;left:0;right:0;bottom:0;z-index:1;height:28px;display:flex;align-items:center;gap:7px;padding:0 9px;box-sizing:border-box;
-  background:linear-gradient(to top,rgba(14,10,32,.86),rgba(14,10,32,.6));backdrop-filter:blur(6px);color:#fff}
+  background:linear-gradient(to top,rgba(14,10,32,.9),rgba(14,10,32,.72));color:#fff}
 .kp-strip:not(:has(.kp-deck,.kp-pdbtag:not(.kp-pdb-none))){display:none}
 .kp-deck{flex:none;width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center}
 .kp-deck svg{width:10px;height:10px}
@@ -936,8 +936,11 @@ html[data-kumo-theme=dark] .kp-bat-pct{color:var(--c)}
 .kp-bat-sub svg{flex:none}
 .kp-bat-bar{height:12px;border-radius:999px;background:var(--lav);overflow:hidden}
 .kp-bat-bar>i{display:block;height:100%;border-radius:999px;background:var(--c);transition:width .6s cubic-bezier(.2,.8,.2,1),background-color .4s}
-.kp-bat-chg>i{background-image:repeating-linear-gradient(-45deg,rgba(255,255,255,.32) 0 8px,transparent 8px 16px);background-size:22.6px 22.6px;animation:kp-bat-flow 1s linear infinite}
-@keyframes kp-bat-flow{to{background-position:22.6px 0}}
+/* Rayures de charge : une bande plus large qui glisse par transform (carte graphique), sans redessiner la tuile. */
+.kp-bat-chg>i{position:relative;overflow:hidden}
+.kp-bat-chg>i::after{content:"";position:absolute;top:0;bottom:0;left:-22.6px;right:0;background-image:repeating-linear-gradient(-45deg,rgba(255,255,255,.32) 0 8px,transparent 8px 16px);
+  background-size:22.6px 22.6px;will-change:transform;animation:kp-bat-flow 1s linear infinite}
+@keyframes kp-bat-flow{from{transform:translate3d(0,0,0)}to{transform:translate3d(22.6px,0,0)}}
 .kp-bat-crit .kp-bat-pct{animation:kp-bat-pulse 1.6s ease-in-out infinite}
 @keyframes kp-bat-pulse{50%{opacity:.6}}
 .kp-bat-game{display:flex;align-items:center;gap:8px;font-size:13.5px;min-width:0}
@@ -966,12 +969,16 @@ html[data-kumo-theme=dark] .kp-bat-pct{color:var(--c)}
 .kp-tab.kp-news-read.gpfocus,html[data-kumo-theme=dark] .kp-tab.kp-news-read.gpfocus{background:#B8235B;border-color:#B8235B;color:#fff;box-shadow:0 8px 18px rgba(232,64,127,.4)}
 @media (max-height:820px){.kp-news li:nth-child(n+3){display:none}}
 @media (max-width:1400px){.kp-news-t b{font-size:17px}.kp-news-t .kp-muted{font-size:13px}.kp-news ul{font-size:13px;line-height:20px}.kp-news li::before{top:7px}}
-@media (prefers-reduced-motion: reduce){.kp-bat-chg>i,.kp-bat-crit .kp-bat-pct{animation:none!important}}
-/* Reflet de lumière qui traverse la jaquette sélectionnée, une fois. */
-.kp-cover::after{content:"";position:absolute;inset:-20%;z-index:3;pointer-events:none;opacity:0;transform:translateX(-70%);
-  background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.08) 44%,rgba(255,255,255,.5) 50%,rgba(255,255,255,.08) 56%,transparent 62%)}
-.kp-game.gpfocus .kp-cover::after{animation:kp-shine 1.1s cubic-bezier(.3,.6,.3,1) .12s 1 both}
-@keyframes kp-shine{0%{opacity:1;transform:translateX(-70%)}100%{opacity:1;transform:translateX(70%)}}
+@media (prefers-reduced-motion: reduce){.kp-bat-chg>i::after,.kp-bat-crit .kp-bat-pct{animation:none!important}}
+/* Reflet de lumière qui traverse la jaquette sélectionnée, une fois. Il a sa propre couche graphique
+   (will-change) et ne bouge que par transform : la jaquette n'est pas redessinée pendant le passage. */
+.kp-cover::after{content:"";position:absolute;top:-10%;bottom:-10%;left:0;width:60%;z-index:3;pointer-events:none;opacity:0;
+  background:linear-gradient(105deg,transparent 0%,rgba(255,255,255,.12) 32%,rgba(255,255,255,.42) 50%,rgba(255,255,255,.12) 68%,transparent 100%);
+  transform:translate3d(-110%,0,0);will-change:transform,opacity;backface-visibility:hidden}
+/* Pendant la sélection, la jaquette et son image ont leur propre couche : le zoom et le reflet ne redessinent rien. */
+.kp-game.gpfocus .kp-cover,.kp-game.gpfocus .kp-cover img{will-change:transform}
+.kp-game.gpfocus .kp-cover::after{animation:kp-shine .95s cubic-bezier(.4,0,.2,1) .1s 1 both}
+@keyframes kp-shine{0%{opacity:1;transform:translate3d(-110%,0,0)}100%{opacity:1;transform:translate3d(190%,0,0)}}
 /* Légende du bas : nouveaux repères. */
 .kp-legend .kp-lg-store{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.6)}
 .kp-legend .kp-lg-store svg{width:9px;height:9px;fill:#fff;stroke:none}
