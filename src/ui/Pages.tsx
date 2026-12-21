@@ -930,7 +930,10 @@ const RetroCard: FC<{ g: L.Game; onShow: (on: boolean) => void }> = ({ g, onShow
 
 // Tuile batterie de l'accueil : sa couleur suit la charge (vert, jaune, orange, rose qui pulse sous 15 %),
 // rayures qui défilent en charge, et autonomie estimée pour le jeu à reprendre quand Kumo l'a mesurée.
-const hm = (min: number) => `${Math.floor(min / 60)} h ${String(Math.round(min % 60)).padStart(2, "0")}`;
+const hm = (min: number) => {
+  const m = Math.round(min);
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`;
+};
 const batLevel = (b: S.Battery) => (b.charging || b.level >= 0.5 ? "ok" : b.level >= 0.3 ? "mid" : b.level >= 0.15 ? "low" : "crit");
 const BatteryWidget: FC<{ bat: S.Battery; game: L.Game }> = ({ bat, game }) => {
   const est = usePowerEstimate(bat.present ? game.appid : undefined);

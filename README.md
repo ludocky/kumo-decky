@@ -34,6 +34,9 @@
 | <img src="docs/screenshots/quickaccess-dark.png" alt="Volet de droite habillé" width="190"> | |
 | Volet de droite (···) habillé | |
 
+<p align="center"><img src="docs/screenshots/batterie-couleurs.png" alt="Tuile batterie de l'accueil à 64, 41, 22 et 9 % : vert, jaune, orange et rose, avec l'autonomie estimée pour SSX 3" width="860"></p>
+<p align="center">La tuile batterie suit la charge, et estime combien de temps tu peux encore jouer au jeu à reprendre.</p>
+
 *Captures en 1280×800, la résolution de l'écran du Steam Deck.*
 
 ## Ce que fait Kumo
