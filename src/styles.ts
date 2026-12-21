@@ -1,4 +1,5 @@
 import { GLYPH_CSS } from "./ui/glyphs";
+import { BUBBLE_CSS } from "./ui/bubbles";
 import { FONT_CSS } from "./fonts.generated";
 import { NIGHT_CSS, nightOn } from "./ui/theme";
 
@@ -253,7 +254,6 @@ html[data-kumo-theme=dark] .kp-store{box-shadow:inset 0 0 0 1.5px rgba(238,234,2
   display:flex;flex-direction:column;justify-content:space-between;background-image:radial-gradient(rgba(255,255,255,.28) 1.5px,transparent 1.7px);background-size:14px 14px;color:var(--ink)}
 .kp-coll.kp-light{color:#2A1F3D}
 .kp-coll svg{flex:none;width:30px;height:30px}
-.kp-coll.gpfocus{outline:4px solid var(--ink);outline-offset:2px}
 .kp-coll-name{font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:19px;line-height:23px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .kp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
 .kp-grid .kp-game{width:auto}
@@ -576,7 +576,10 @@ html[data-kumo-theme=dark] .kp-h-brag b{color:#FFC531}
 .kp-tab.gpfocus,.kp-tab.kp-on.gpfocus,.kp-tab.kp-soft.gpfocus{background:var(--violet);color:#fff;outline-color:transparent;box-shadow:0 8px 18px rgba(75,47,214,.35)}
 .kp-tab.kp-green.gpfocus{background:#17A352;color:#fff;box-shadow:0 8px 18px rgba(23,163,82,.4)}
 .kp-tab.gpfocus .kp-gl{background:#fff;color:var(--violet)}
-.kp-coll.gpfocus{transform:translateY(-3px) scale(1.04);box-shadow:0 16px 28px rgba(60,40,120,.28);outline:4px solid var(--ink)}
+.kp-coll.gpfocus{transform:translateY(-3px) scale(1.04);box-shadow:0 16px 28px rgba(60,40,120,.28);outline-color:transparent;will-change:transform;
+  animation:kp-coll-beat 2.6s ease-in-out .3s infinite}
+/* Tuile de collection sélectionnée : pas de contour, un battement très doux. */
+@keyframes kp-coll-beat{0%,100%{transform:translateY(-3px) scale(1.04)}50%{transform:translateY(-4px) scale(1.065)}}
 .kp-cover{outline:2px solid transparent;outline-offset:3px}
 .kp-game.gpfocus .kp-cover{transform:translateY(-2px) scale(1.025);box-shadow:0 18px 32px rgba(60,40,120,.32);outline-color:var(--ink)}
 .kp-cover img{transition:transform .5s cubic-bezier(.2,.8,.2,1)}
@@ -642,7 +645,7 @@ html[data-kumo-theme=dark] .kp-chip{background:#33295F;color:#D9CCFF}
 html[data-kumo-theme=dark] :is(.kp-cover,.kp-coll,.kp-stat,.kp-banner,.kp-pill,.kp-banner-title,.kp-card,.kp-sel){border-color:#2D2650}
 html[data-kumo-theme=dark] :is(.kp-coll,.kp-stat){color:#2A1F3D}
 html[data-kumo-theme=dark] :is(.kp-coll,.kp-stat).kp-light{color:#2A1F3D}
-html[data-kumo-theme=dark] :is(.kp-coll.gpfocus,.kp-game.gpfocus .kp-cover){outline-color:#EEEAFB}
+html[data-kumo-theme=dark] .kp-game.gpfocus .kp-cover{outline-color:#EEEAFB}
 html[data-kumo-theme=dark] .kp-pill{color:#2A1F3D}
 html[data-kumo-theme=dark] .kp-cap{background:rgba(35,29,61,.9);color:var(--ink);box-shadow:inset 0 0 0 1.5px rgba(160,140,255,.18)}
 html[data-kumo-theme=dark] .kp-game.gpfocus .kp-cap{color:#fff}
@@ -984,6 +987,14 @@ html[data-kumo-theme=dark] .kp-bat-pct{color:var(--c)}
 .kp-legend .kp-lg-store svg{width:9px;height:9px;fill:#fff;stroke:none}
 .kp-legend .kp-lg-patch{border-radius:0;width:12px;height:12px;background:#E8407F;clip-path:polygon(0 0,100% 0,100% 100%)}
 .kp-legend .kp-lg-off{border-radius:4px;width:12px;height:16px;background:linear-gradient(160deg,#8C8799,#55506A)}
+/* Fiche : capsules (avis, Metacritic, durées, RetroAchievements) à la place des grosses tuiles. */
+.kp-caps{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;min-width:0}
+.kp-caps-foot{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:13.5px;font-weight:800;color:var(--muted);margin-top:auto}
+.kp-caps-foot b{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:15px;color:var(--ink)}
+.kp-caps-hint{font-size:12.5px;opacity:.85}
+.kp-hltb-title .kb{width:26px;height:26px}
+.kp-hltb-title .kb svg{width:60%;height:60%}
+${BUBBLE_CSS}
 ${NIGHT_CSS}
 ${GLYPH_CSS}
 `;

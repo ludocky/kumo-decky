@@ -13,6 +13,7 @@ import * as I from "./icons";
 import { dec, isFr, locale, pct as pctText, t, tn } from "../i18n";
 import { useOnce } from "./controls";
 import { Glyph } from "./glyphs";
+import { Bubble, BubbleColor, Capsule } from "./bubbles";
 import { openDice } from "./Dice";
 import { ShotsFan } from "./Shots";
 import { openHunt } from "./Hunt";
@@ -749,38 +750,27 @@ const HowLong: FC<{ g: L.Game; compact?: boolean }> = ({ g, compact }) => {
   if (!r) return <div className="kp-card kp-hltb"><span className="kp-hltb-title">{t("Durée de vie")}</span><span className="kp-muted">{t("Recherche sur HowLongToBeat…")}</span></div>;
   const it = r.items?.[r.pick ?? 0];
   if (!it) return null; // jeu inconnu de HowLongToBeat (ou site injoignable) : pas de carte
+  // Durées moyennes des joueurs, et ton temps de jeu à côté : jamais comparés (avoir beaucoup joué
+  // ne veut pas dire avoir fini le jeu).
   const played = g.minutes / 60;
-  // Objectif : la première étape pas encore atteinte (histoire, puis extras, puis 100 %).
-  const tiers: [number, string][] = ([[it.main, t("l'histoire")], [it.plus, t("histoire + extras")], [it.full, t("le 100 %")]] as [number, string][]).filter(([h]) => h > 0);
-  const [goal, goalName] = tiers.find(([h]) => played < h) ?? tiers[tiers.length - 1] ?? [0, ""];
-  const ratio = goal ? Math.min(1, played / goal) : 0;
-  const left = Math.max(0, goal - played);
-  const recent = (Number(g.raw?.minutes_playtime_last_two_weeks) || 0) / 60 / 2; // heures par semaine
-  const weeks = recent > 0.2 && left > 0 ? Math.ceil(left / recent) : 0;
   return (
     <div className="kp-card kp-hltb">
       <div className="kp-hltb-head">
-        <span className="kp-hltb-title"><I.IcHourglass size={22} />{t("Durée de vie")}</span>
+        <span className="kp-hltb-title"><Bubble k="duree" c="ink" />{t("Durée de vie")}</span>
         <span className="kp-muted">{compact ? "HowLongToBeat" : <>HowLongToBeat · {it.name}{it.year ? ` (${it.year})` : ""}</>}</span>
         {(r.items?.length ?? 0) > 1 && (
           <Focusable className="kp-hltb-other" noFocusRing><Press className="kp-tab" onPress={() => load(1)} label={t("Autre jeu trouvé")}>{t("Pas le bon jeu ?")}</Press></Focusable>
         )}
       </div>
-      <div className="kp-hltb-stats">
-        <div className="kp-hltb-stat kp-yellow"><span className="kp-stat-ic"><I.IcBook size={20} /></span><span className="kp-stat-txt"><span>{t("Histoire")}</span><b>{hrs(it.main)}</b></span></div>
-        <div className="kp-hltb-stat kp-cyan"><span className="kp-stat-ic"><I.IcSparkle size={20} /></span><span className="kp-stat-txt"><span>{compact ? t("+ extras") : t("Histoire + extras")}</span><b>{hrs(it.plus)}</b></span></div>
-        <div className="kp-hltb-stat kp-violet"><span className="kp-stat-ic"><I.IcStar size={20} /></span><span className="kp-stat-txt"><span>{compact ? t("100 %") : t("Complétion 100 %")}</span><b>{hrs(it.full)}</b></span></div>
+      <div className="kp-caps">
+        {it.main > 0 && <Capsule k="histoire" c="yellow" value={hrs(it.main)} label={t("Histoire")} />}
+        {it.plus > 0 && <Capsule k="extras" c="cyan" value={hrs(it.plus)} label={t("+ extras")} />}
+        {it.full > 0 && <Capsule k="cent" c="purple" value={hrs(it.full)} label={t("100 %")} />}
       </div>
-      {goal > 0 && (
-        <div className="kp-hltb-prog">
-          <div className="kp-hltb-line">
-            <span>{t("Tu as joué")} <b>{hrs(played)}</b> {t("sur")} ~{hrs(goal)} · <b>{pctText(ratio)}</b></span>
-            <span>{left > 0 ? <>{t("environ")} <b>{hrs(left)}</b> {t("pour")} {goalName}</> : <b>{t("Temps du 100 % atteint ✓")}</b>}</span>
-          </div>
-          <div className="kp-hltb-bar"><div style={{ width: `${ratio * 100}%` }} /></div>
-          {weeks > 0 && <span className="kp-muted">{tn(weeks, "À ton rythme (≈ {h} par semaine), fini dans ~{n} semaine.", "À ton rythme (≈ {h} par semaine), fini dans ~{n} semaines.", { h: hrs(recent) })}</span>}
-        </div>
-      )}
+      <div className="kp-caps-foot">
+        {played > 0 ? <><Bubble k="manette" c="yellow" size={22} />{t("Tu as joué")} <b>{hrs(played)}</b></> : t("Pas encore joué")}
+        <span className="kp-caps-hint">· {t("durées moyennes des joueurs")}</span>
+      </div>
     </div>
   );
 };
@@ -794,8 +784,8 @@ const REVIEW_WORDS: Record<number, string> = {
   9: t("Extrêmement positives"), 8: t("Très positives"), 7: t("Positives"), 6: t("Plutôt positives"), 5: t("Moyennes"),
   4: t("Plutôt négatives"), 3: t("Négatives"), 2: t("Très négatives"), 1: t("Extrêmement négatives"),
 };
-const reviewColor = (score: number) => (score >= 6 ? "kp-green" : score === 5 ? "kp-yellow" : "kp-red");
-const metaColor = (n: number) => (n >= 75 ? "kp-green" : n >= 50 ? "kp-yellow" : "kp-red");
+// Couleur d'une note : 2 = bonne (vert), 1 = moyenne (jaune), 0 = mauvaise (rose).
+const capColor = (lvl: number): BubbleColor => (lvl >= 2 ? "good" : lvl === 1 ? "mid" : "bad");
 // « À propos » d'un jeu hors Steam : sa fiche Steam retrouvée par son nom, ou le résumé Wikipédia.
 interface GameAbout { src?: "steam" | "wiki" | ""; sid?: number; text?: string; meta?: number; url?: string; title?: string; error?: string }
 const gameAbout = callable<[appid: number, name: string, lang: string, emulated: boolean], GameAbout>("game_about");
@@ -849,21 +839,15 @@ const About: FC<{ g: L.Game; sc?: GameAbout | null }> = ({ g, sc }) => {
   return (
     <div className="kp-card kp-hltb kp-about">
       <div className="kp-hltb-head">
-        <span className="kp-hltb-title"><I.IcInfo size={22} />{t("À propos")}</span>
+        <span className="kp-hltb-title"><Bubble k="info" c="ink" />{t("À propos")}</span>
         <span className="kp-muted">{t("Boutique Steam")}</span>
         <Focusable className="kp-hltb-other" noFocusRing><Press className="kp-tab" onPress={() => S.openStorePage(fromStore ? sc!.sid! : g.appid)}>{t("Voir sur la boutique")}</Press></Focusable>
       </div>
       <p className="kp-about-text">{shown === null ? t("Chargement…") : shown || t("Pas de description sur la boutique.")}</p>
       {(a.score > 0 || a.meta > 0) && (
-        <div className="kp-about-stats">
-          {a.score > 0 && (
-            <div className={`kp-hltb-stat kp-about-reviews ${reviewColor(a.score)}`}><span className="kp-stat-ic"><I.IcThumb size={20} /></span>
-              <span className="kp-stat-txt"><span>{t("Avis Steam")}</span><b>{a.pct > 0 ? pctText(a.pct / 100) : "—"}<small>{REVIEW_WORDS[a.score] ?? ""}</small></b></span></div>
-          )}
-          {a.meta > 0 && (
-            <div className={`kp-hltb-stat kp-about-meta ${metaColor(a.meta)}`}><span className="kp-stat-ic"><I.IcStar size={20} /></span>
-              <span className="kp-stat-txt"><span>Metacritic</span><b>{a.meta}<small>{t("presse")}</small></b></span></div>
-          )}
+        <div className="kp-caps">
+          {a.score > 0 && <Capsule k="avis" c={capColor(a.score >= 6 ? 2 : a.score === 5 ? 1 : 0)} value={a.pct > 0 ? pctText(a.pct / 100) : "—"} label={REVIEW_WORDS[a.score] ?? t("Avis Steam")} />}
+          {a.meta > 0 && <Capsule k="presse" c={capColor(a.meta >= 75 ? 2 : a.meta >= 50 ? 1 : 0)} value={String(a.meta)} label="Metacritic" />}
         </div>
       )}
     </div>
@@ -920,12 +904,9 @@ const RetroCard: FC<{ g: L.Game; onShow: (on: boolean) => void }> = ({ g, onShow
           {r.badges?.map((b, i) => <img key={i} className={b.on ? "" : "kp-ra-lock"} src={b.url} alt="" title={b.title} />)}
           {rest > 0 && <span className="kp-ra-more">+ {rest}</span>}
         </div>
-        <div className="kp-about-stats">
-          <div className="kp-hltb-stat kp-yellow"><span className="kp-stat-ic"><I.IcTrophy size={20} /></span>
-            <span className="kp-stat-txt"><span>{t("Succès")}</span><b>{earned} / {total}<small>{pctText(earned / total)}</small></b>
-              <span className="kp-stat-bar"><span style={{ width: `${(earned / total) * 100}%` }} /></span></span></div>
-          <div className="kp-hltb-stat kp-violet"><span className="kp-stat-ic"><I.IcStar size={20} /></span>
-            <span className="kp-stat-txt"><span>{t("Points")}</span><b>{r.points ?? 0}<small>{t("sur {n}", { n: r.pointsTotal ?? 0 })}</small></b></span></div>
+        <div className="kp-caps">
+          <Capsule k="trophee" c="yellow" value={`${earned} / ${total}`} label={`${t("Succès")} · ${pctText(earned / total)}`} />
+          <Capsule k="extras" c="purple" value={String(r.points ?? 0)} label={t("points sur {n}", { n: r.pointsTotal ?? 0 })} />
         </div>
       </>) : <p className="kp-about-text">{t("Ce jeu n'a pas encore de succès sur RetroAchievements.")}</p>}
     </div>

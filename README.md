@@ -21,8 +21,8 @@
 |:---:|:---:|
 | <img src="docs/screenshots/batterie-dark.png" alt="Accueil, thème Sombre : tuile batterie colorée selon la charge, autonomie estimée pour le jeu à reprendre, pastille Nouveau patch sur une jaquette" width="420"> | <img src="docs/screenshots/nouveautes-light.png" alt="Fiche d'un jeu, thème Clair : pastille Mise à jour dans la bannière et encadré Nouveautés" width="420"> |
 | Batterie en couleur, autonomie par jeu, pastille « Nouveau patch » | Fiche d'un jeu : les nouveautés du dernier patch |
-| <img src="docs/screenshots/game-dark.png" alt="Fiche d'un jeu, thème Sombre, avec l'éventail de captures" width="420"> | <img src="docs/screenshots/game-light.png" alt="Fiche d'un jeu, thème Clair" width="420"> |
-| Fiche d'un jeu : captures, succès, avis Steam, durée de vie HowLongToBeat | La même en thème Clair |
+| <img src="docs/screenshots/game-dark.png" alt="Fiche d'un jeu, thème Sombre : avis Steam, Metacritic et durées HowLongToBeat en capsules" width="420"> | <img src="docs/screenshots/game-light.png" alt="Fiche d'un jeu, thème Clair" width="420"> |
+| Fiche d'un jeu : avis Steam, Metacritic et durée de vie en capsules légères | La même en thème Clair |
 | <img src="docs/screenshots/succes-dark.png" alt="Chasseurs de succès : tes plus rares et ceux à portée de main" width="420"> | <img src="docs/screenshots/dice-dark.png" alt="Je joue à quoi ce soir ? : roulette et filtres" width="420"> |
 | Chasseurs de succès : tes plus rares, ceux à portée de main | « Je joue à quoi ce soir ? » : la roulette et ses filtres |
 | <img src="docs/screenshots/library-dark.png" alt="Bibliothèque avec le logo de la boutique et la note ProtonDB sur chaque jaquette" width="420"> | <img src="docs/screenshots/collections-light.png" alt="Collections sur un seul écran" width="420"> |
@@ -62,7 +62,7 @@
 - **Coin rose « Nouveau patch »** sur la jaquette des jeux installés qui ont publié une mise à jour cette semaine (d'après les actualités Steam). Il s'efface quand tu ouvres la fiche, qui montre l'encadré **Nouveautés** : titre et premières lignes des notes, **Y** pour les lire en entier, **X** pour masquer. Désactivable dans le menu Decky.
 - **« Je joue à quoi ce soir ? »** (tuile **Au hasard** de l'accueil) : une roulette tire un jeu de ta bibliothèque selon le temps que tu as (< 3 h, < 10 h, long), les jeux jamais lancés ou peu joués, la compatibilité Deck, les jeux installés et la note ProtonDB. **A** pour jouer, **Y** pour relancer.
 - **Bibliothèque et collections** : des jaquettes légères. Un **filet fin en bas** donne la **pastille Steam Deck** (Vérifié, Jouable, Non pris en charge) et la **note ProtonDB** (Platine, Or, Argent…), jeux hors Steam compris (retrouvés sur Steam par leur nom). La **boutique d'origine** (Steam, Epic, GOG, Amazon, Ubisoft, EA, Battle.net, itch.io… et, pour l'émulation, l'émulateur ou la console émulée) est une petite icône ronde devant le nom. Un jeu **non installé** est grisé, et un **reflet de lumière** traverse la jaquette sélectionnée. Chaque collection montre l'icône d'un de ses jeux, tiré au hasard.
-- **Fiche d'un jeu** : temps de jeu, dernière partie, succès, place sur le disque, développeur, compatibilité Deck, version de Proton, note ProtonDB, **À propos** (description de la boutique Steam, avis des joueurs Steam, note Metacritic ; pour un jeu hors Steam, sa fiche Steam retrouvée par son nom ou le résumé Wikipédia), **tableau de chasse des succès** (tes plus rares, ce qui reste à portée de main, d'après le pourcentage mondial de Steam), **galerie de tes captures d'écran** (éventail dans la bannière, visionneuse LB / RB), **progression RetroAchievements** pour les jeux d'émulation (badges, succès, points ; compte gratuit et clé personnelle) et **durée de vie HowLongToBeat** (histoire, extras, 100 %) avec ta progression et le temps restant.
+- **Fiche d'un jeu** : temps de jeu, dernière partie, succès, place sur le disque, développeur, compatibilité Deck, version de Proton, note ProtonDB, **À propos** (description de la boutique Steam, avis des joueurs Steam, note Metacritic ; pour un jeu hors Steam, sa fiche Steam retrouvée par son nom ou le résumé Wikipédia), **tableau de chasse des succès** (tes plus rares, ce qui reste à portée de main, d'après le pourcentage mondial de Steam), **galerie de tes captures d'écran** (éventail dans la bannière, visionneuse LB / RB), **progression RetroAchievements** pour les jeux d'émulation (badges, succès, points ; compte gratuit et clé personnelle) et **durée de vie HowLongToBeat** (histoire, extras, 100 %) en capsules légères avec des icônes « bulles » de Kumo, et ton temps de jeu à côté (sans prétendre que le jeu est fini).
 - **Panneau Kumo** (bouton Steam) : luminosité, volume, Wi-Fi, mode avion, mode nuit (filtre chaud doux, ou filtre Kumo sur les TV qui ne gèrent pas les couleurs), ne pas déranger, performance, téléchargements, amis, et **Quitter** le jeu en cours (jeux hors Steam compris).
 - **Volet de droite** (···) : notifications, amis et discussions (messages en bulles), réglages, performance… en cartes.
 - **Menus et notifications de Steam** aux couleurs de Kumo : menu **Marche/arrêt** avec une icône par action, menu des options d'un jeu, bulles de notification (messages d'amis, téléchargements…), en Clair comme en Sombre.
@@ -82,7 +82,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.19**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.20**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -94,6 +94,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.3.20** — **Fiche plus légère** : avis Steam, Metacritic, durées HowLongToBeat et RetroAchievements en capsules fines avec de nouvelles icônes « bulles pleines » ; la durée de vie affiche les durées moyennes et ton temps de jeu, sans plus annoncer de jeu « terminé ». **Collections** : plus de contour sur la tuile sélectionnée, un battement très doux à la place.
 - **0.3.19** — **Plus fluide** : le reflet et le zoom de la jaquette sélectionnée sont calculés par la carte graphique (environ 30 % de dessin en moins), et l'accueil ne redessine plus rien au repos (rayures de la batterie en charge).
 - **0.3.18** — **Jaquettes plus légères** : filet fin en bas (compatibilité Deck, note ProtonDB), coin rose pour un nouveau patch, jeux non installés grisés, boutique en icône ronde et fine devant le nom (toutes de la même couleur), cadre plus fin et reflet de lumière sur la jaquette sélectionnée.
 - **0.3.17** — **Batterie plus claire** : une seule durée dans la tuile de l'accueil, celle du jeu à reprendre quand Kumo l'a mesurée (« 64 % ≈ 2 h 09 de jeu »), sinon l'estimation de Steam.
