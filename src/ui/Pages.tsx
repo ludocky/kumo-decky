@@ -804,7 +804,7 @@ function useGameAbout(g: L.Game | null): GameAbout | null {
 // Tuile « À propos » (Wikipédia) dans la rangée des tuiles : elle prend la place laissée libre.
 const WikiTile: FC<{ a: GameAbout; span: number }> = ({ a, span }) => (
   <div className="kp-stat kp-violet kp-light kp-wiki" style={{ gridColumn: `span ${span}` }}>
-    <span className="kp-stat-ic"><I.IcBook size={24} /></span>
+    <span className="kp-stat-ic kp-stat-bub"><Bubble k="histoire" c="ink" /></span>
     <span className="kp-wiki-txt">
       <span className="kp-stat-label">{t("À propos")}<i>Wikipédia</i></span>
       <span className="kp-wiki-text">{a.text}</span>
@@ -1048,19 +1048,19 @@ export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
 
       <div className={wiki ? "kp-stats kp-stats-4" : "kp-stats"}>
         <div className="kp-stat kp-yellow">
-          <span className="kp-stat-ic"><I.IcClock size={24} /></span>
+          <span className="kp-stat-ic kp-stat-bub"><Bubble k="manette" c="ink" /></span>
           <span className="kp-stat-txt"><span className="kp-stat-label">{t("Temps de jeu")}</span>
             <span className="kp-stat-num">{g.minutes < 60 ? `${g.minutes} min` : `${Math.round(g.minutes / 60)} h`}</span></span>
         </div>
         <div className="kp-stat kp-cyan">
-          <span className="kp-stat-ic"><I.IcCalendar size={24} /></span>
+          <span className="kp-stat-ic kp-stat-bub"><Bubble k="calendrier" c="ink" /></span>
           <span className="kp-stat-txt"><span className="kp-stat-label">{t("Dernière partie")}</span>
             <span className="kp-stat-num">{L.lastPlayedText(g)}</span></span>
         </div>
         {/* Les tuiles sans donnée (raccourcis hors Steam…) ne s'affichent pas. */}
         {hasAch && (
           <div className="kp-stat kp-violet kp-light">
-            <span className="kp-stat-ic"><I.IcTrophy size={24} /></span>
+            <span className="kp-stat-ic kp-stat-bub"><Bubble k="trophee" c="ink" /></span>
             <span className="kp-stat-txt"><span className="kp-stat-label">{t("Succès")}</span>
               <span className="kp-stat-num">{`${ach.nAchieved} / ${ach.nTotal}`}</span>
               <span className="kp-stat-bar"><span style={{ width: `${achPct * 100}%` }} /></span></span>
@@ -1068,7 +1068,7 @@ export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
         )}
         {hasDisk && (
           <div className="kp-stat kp-green">
-            <span className="kp-stat-ic"><I.IcDisk size={24} /></span>
+            <span className="kp-stat-ic kp-stat-bub"><Bubble k="disque" c="ink" /></span>
             <span className="kp-stat-txt"><span className="kp-stat-label">{t("Sur le disque")}</span>
               <span className="kp-stat-num">{Number(d?.lDiskUsageBytes) > 0 ? L.sizeText(Number(d.lDiskUsageBytes)) : t("Non installé")}</span></span>
           </div>

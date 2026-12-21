@@ -56,7 +56,7 @@ html,body{background:transparent!important}
 .kumo-tile{border:4px solid #fff;border-radius:24px;box-shadow:0 8px 18px rgba(60,40,120,.16);padding:10px 14px;
   display:flex;flex-direction:column;gap:7px;position:relative;overflow:hidden;color:var(--ink);
   background-image:radial-gradient(rgba(255,255,255,.28) 1.5px,transparent 1.7px);background-size:14px 14px;transition:transform .1s}
-.kumo-tile.gpfocus,.kumo-tile:focus-within{outline:4px solid var(--ink);outline-offset:2px}
+.kumo-tile.gpfocus,.kumo-tile:focus-within{outline-color:transparent}
 /* Tuiles de couleur : textes et icônes toujours foncés (pas de mélange blanc/noir). */
 .kumo-tile.kumo-light{color:#2A1F3D}
 .kumo-th{display:flex;align-items:center;gap:10px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:19px;line-height:24px}
@@ -93,7 +93,6 @@ html,body{background:transparent!important}
 .kumo-bar{height:16px;border-radius:999px;background:rgba(255,255,255,.8);overflow:hidden}
 .kumo-bar>div{height:100%;border-radius:999px;background:var(--ink)}
 .kumo-list-item{min-height:72px;display:flex;align-items:center;gap:14px;padding:10px 12px}
-.kumo-list-item.gpfocus{outline:3px solid var(--ink);outline-offset:2px}
 .kumo-av{width:48px;height:48px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 6px rgba(60,40,120,.2);flex:none;object-fit:cover;
   display:flex;align-items:center;justify-content:center;font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:20px}
 .kumo-dot{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block}
@@ -114,7 +113,10 @@ html,body{background:transparent!important}
 .kumo-scroll>*:nth-child(4){animation-delay:.12s}.kumo-scroll>*:nth-child(5){animation-delay:.16s}.kumo-scroll>*:nth-child(n+6){animation-delay:.2s}
 .kumo-tile,.kumo-btn,.kumo-nav,.kumo-list-item,.kumo-card{transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s cubic-bezier(.2,.8,.2,1),background-color .2s,color .2s,outline-color .18s}
 .kumo-tile{outline:4px solid transparent;outline-offset:2px}
-.kumo-tile.gpfocus{transform:translateY(-2px) scale(1.03);box-shadow:0 14px 26px rgba(60,40,120,.26);outline-color:var(--ink)}
+.kumo-tile.gpfocus{transform:translateY(-2px) scale(1.03);box-shadow:0 14px 26px rgba(60,40,120,.26);outline-color:transparent;will-change:transform;
+  animation:kumo-beat 2.6s ease-in-out .3s infinite}
+/* Tuile choisie du panneau : pas de contour, un léger grossissement qui bat très doucement. */
+@keyframes kumo-beat{0%,100%{transform:translateY(-2px) scale(1.03)}50%{transform:translateY(-3px) scale(1.05)}}
 .kumo-btn{outline:3px solid transparent;outline-offset:2px}
 .kumo-btn.gpfocus{transform:scale(1.06)}
 /* Boutons sélectionnés : ils changent de couleur au lieu d'être entourés. */
@@ -126,7 +128,7 @@ html,body{background:transparent!important}
 .kumo-nav svg{transition:transform .25s cubic-bezier(.2,.8,.2,1)}
 .kumo-nav.gpfocus svg,.kumo-nav.kumo-on svg{transform:scale(1.12)}
 .kumo-list-item{outline:3px solid transparent;outline-offset:2px}
-.kumo-list-item.gpfocus{transform:translateX(4px);outline-color:var(--ink)}
+.kumo-list-item.gpfocus{transform:translateX(4px) scale(1.015);outline-color:transparent;box-shadow:0 10px 22px rgba(60,40,120,.22)}
 .kumo-fill{transition:width .18s ease}.kumo-knob{transition:left .18s ease}
 .kumo-tile[role=slider]{position:relative;padding-bottom:24px}
 .kumo-tile .kumo-hint{display:flex;align-items:center;justify-content:center;gap:5px;bottom:5px}
@@ -171,12 +173,10 @@ html[data-kumo-theme=dark] .kumo-sep{background:#3A3160}
 html[data-kumo-theme=dark] .kumo-pill{border-color:#2D2650}
 html[data-kumo-theme=dark] .kumo-tile{border-color:#2D2650;color:#2A1F3D}
 html[data-kumo-theme=dark] .kumo-tile.kumo-light{color:#2A1F3D}
-html[data-kumo-theme=dark] .kumo-tile.gpfocus{outline-color:#EEEAFB}
 html[data-kumo-theme=dark] :is(.kumo-fill,.kumo-bar>div,.kumo-sw.kumo-on){background:#2A1F3D}
 html[data-kumo-theme=dark] .kumo-knob{border-color:#2A1F3D}
 html[data-kumo-theme=dark] .kumo-gl{background:#0E0B1E}
 html[data-kumo-theme=dark] .kg{box-shadow:0 0 0 1.5px #3A3160}
-html[data-kumo-theme=dark] .kumo-list-item.gpfocus{outline-color:#EEEAFB}
 html[data-kumo-theme=dark] .kumo-num[style*="rgb(75, 47, 214)"]{color:#B9A6FF!important}
 html[data-kumo-theme=dark] .kumo-num[style*="rgb(15, 111, 143)"]{color:#6FD3F2!important}
 html[data-kumo-theme=dark] .kumo-num[style*="rgb(168, 74, 10)"]{color:#FFB37A!important}
@@ -988,6 +988,9 @@ html[data-kumo-theme=dark] .kp-bat-pct{color:var(--c)}
 .kp-legend .kp-lg-patch{border-radius:0;width:12px;height:12px;background:#E8407F;clip-path:polygon(0 0,100% 0,100% 100%)}
 .kp-legend .kp-lg-off{border-radius:4px;width:12px;height:16px;background:linear-gradient(160deg,#8C8799,#55506A)}
 /* Fiche : capsules (avis, Metacritic, durées, RetroAchievements) à la place des grosses tuiles. */
+.kp-stat-bub{background:none!important}
+.kp-stat-bub .kb{width:100%;height:100%}
+.kp-stat-bub .kb svg{width:52%;height:52%}
 .kp-caps{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;min-width:0}
 .kp-caps-foot{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:13.5px;font-weight:800;color:var(--muted);margin-top:auto}
 .kp-caps-foot b{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:15px;color:var(--ink)}

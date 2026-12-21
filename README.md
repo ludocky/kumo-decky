@@ -82,7 +82,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.20**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.21**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -94,6 +94,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.3.21** — Icônes « bulles pleines » aussi sur les tuiles du haut de la fiche (temps de jeu, dernière partie, succès, disque). **Panneau Kumo** : plus de contour sur la tuile ou la ligne choisie ; la tuile grossit légèrement et bat très doucement.
 - **0.3.20** — **Fiche plus légère** : avis Steam, Metacritic, durées HowLongToBeat et RetroAchievements en capsules fines avec de nouvelles icônes « bulles pleines » ; la durée de vie affiche les durées moyennes et ton temps de jeu, sans plus annoncer de jeu « terminé ». **Collections** : plus de contour sur la tuile sélectionnée, un battement très doux à la place.
 - **0.3.19** — **Plus fluide** : le reflet et le zoom de la jaquette sélectionnée sont calculés par la carte graphique (environ 30 % de dessin en moins), et l'accueil ne redessine plus rien au repos (rayures de la batterie en charge).
 - **0.3.18** — **Jaquettes plus légères** : filet fin en bas (compatibilité Deck, note ProtonDB), coin rose pour un nouveau patch, jeux non installés grisés, boutique en icône ronde et fine devant le nom (toutes de la même couleur), cadre plus fin et reflet de lumière sur la jaquette sélectionnée.
