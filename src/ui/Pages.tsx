@@ -8,11 +8,11 @@ import { usePowerEstimate } from "../power";
 import { useLogoTone } from "../logotone";
 import { logScreen } from "../diag";
 import { useCompact } from "../compact";
-import { PBand, PCheck, PortableCollections, PortableHome, PortableLibrary, verified } from "./Portable";
+import { ConsoleMark, PBand, PCheck, PortableCollections, PortableHome, PortableLibrary, useSources, verified } from "./Portable";
 import { hidePatch, loadPatch, markSeen, patchOf, showBadge, showCard, usePatches } from "../patches";
 import * as S from "../steam";
 import { cachedTier, loadTier, TIERS } from "../protondb";
-import { EMU_STORES, STORES, installedOverride, onSourcesChange, storeOf } from "../stores";
+import { EMU_STORES, STORES, emuInfo, installedOverride, onSourcesChange, storeOf } from "../stores";
 import * as I from "./icons";
 import { dec, isFr, locale, pct as pctText, t, tn } from "../i18n";
 import { useOnce } from "./controls";
@@ -1153,7 +1153,7 @@ const PAbout: FC<{ g: L.Game; sc: GameAbout | null }> = ({ g, sc }) => {
   return (
     <div className="kp-pgcard kp-pgabout">
       <span className="kp-pgcard-t">{t("À propos")}{src && <i>{src}</i>}</span>
-      <span className="kp-pgabout-txt">{shown === null ? t("Chargement…") : shown || t("Pas de description sur la boutique.")}</span>
+      <span className="kp-pgabout-txt">{shown === null ? t("Chargement…") : shown || (a0.steam || fromStore ? t("Pas de description sur la boutique.") : t("Pas de résumé trouvé pour ce jeu."))}</span>
       {(a0.score > 0 || meta > 0) && (
         <span className="kp-pgchips">
           {a0.score > 0 && <span className="kp-pgchip"><i style={{ background: a0.score >= 6 ? "#3FD07A" : a0.score === 5 ? "#FFC531" : "#E8407F" }} />{a0.pct > 0 ? `${pctText(a0.pct / 100)} ${t("positives")}` : REVIEW_WORDS[a0.score]}</span>}
@@ -1193,6 +1193,8 @@ const PGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null; s
   useEffect(() => { setHeroBroken(false); setLogoBroken(false); }, [g.appid]);
   useEffect(() => { let on = true; setShots([]); shotsFor(g).then((s) => on && setShots(s)); return () => { on = false; }; }, [g.appid]);
   const tier = useTier(g, true);
+  useSources();
+  const emu = emuInfo(g.raw);
   const hero = L.heroImage(g);
   const logo = L.logoImage(g);
   const tone = useLogoTone(logo && !logoBroken ? logo : null);
@@ -1222,7 +1224,8 @@ const PGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null; s
             <div className="kp-pvit-pic">
               {hero && !heroBroken ? <img src={hero} alt="" onError={() => setHeroBroken(true)} /> : <div aria-hidden="true" />}
             </div>
-            {verified(g) && <span className="kp-pgdeck" role="img" aria-label={t("Vérifié Steam Deck")}><PCheck size={16} color="#fff" /></span>}
+            {emu ? <ConsoleMark id={emu.id} size={32} glyph={19} cls="kp-pgconsole" />
+              : verified(g) && <span className="kp-pgdeck" role="img" aria-label={t("Vérifié Steam Deck")}><PCheck size={16} color="#fff" /></span>}
             {patch && <span className="kp-pgpatch"><I.IcSparkle size={14} />{t("Mise à jour · {d}", { d: daysAgo(patch.date) })}</span>}
             <Focusable className="kp-pvit-info kp-pgvit-info" flow-children="column" noFocusRing>
               {logo && !logoBroken
@@ -1243,7 +1246,10 @@ const PGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null; s
               <span className="kp-pgstat-t"><span>{t("Temps de jeu")}</span><b>{g.minutes < 60 ? `${g.minutes} min` : `${Math.round(g.minutes / 60)} h`}</b></span></div>
             <div className="kp-pgstat kp-pf-cyan"><span className="kp-pgstat-ic"><Bubble k="calendrier" c="ink" /></span>
               <span className="kp-pgstat-t"><span>{t("Dernière partie")}</span><b>{L.lastPlayedText(g)}</b></span></div>
-            {(disk > 0 || !g.installed) && (
+            {emu ? (
+              <div className="kp-pgstat kp-pf-violet kp-pgstat-light"><span className="kp-pgstat-ic"><ConsoleMark id={emu.id} size={32} glyph={19} /></span>
+                <span className="kp-pgstat-t"><span>{t("Console")}</span><b>{emu.console}</b></span></div>
+            ) : (disk > 0 || !g.installed) && (
               <div className="kp-pgstat kp-pf-green"><span className="kp-pgstat-ic"><Bubble k="disque" c="ink" /></span>
                 <span className="kp-pgstat-t"><span>{t("Sur le disque")}</span><b>{disk > 0 ? L.sizeText(disk) : t("Non installé")}</b></span></div>
             )}
@@ -1251,11 +1257,19 @@ const PGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null; s
           <div className="kp-pgbottom">
             <div className="kp-pgleft">
               <PAbout g={g} sc={sc} />
+              {emu ? (
+                <div className="kp-pginfo kp-pginfo-emu">
+                  <span><ConsoleMark id={emu.id} size={24} glyph={15} />{emu.console}</span>
+                  {emu.emulator && <span><I.IcLayers size={14} />{emu.emulator}</span>}
+                  {emu.folder && <span className="kp-pgfolder">roms/{emu.folder}</span>}
+                </div>
+              ) : (
               <div className="kp-pginfo">
                 {dev && <span><I.IcUser size={14} />{dev}</span>}
                 {tier?.tier ? <span><i className={`kp-pgpdb kp-pdb-${tier.tier}`} />ProtonDB {TIERS[tier.tier]}</span> : <span><I.IcDeck size={14} />{L.deckCompatText(g)}</span>}
                 {tool && <span><I.IcLayers size={14} />{tool}</span>}
               </div>
+              )}
             </div>
             <PHowLong g={g} />
           </div>

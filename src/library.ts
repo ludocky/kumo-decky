@@ -1,6 +1,6 @@
 import { dec, locale, t } from "./i18n";
 import { stopMusic } from "./music";
-import { installedOverride } from "./stores";
+import { EMU_STORES, installedOverride, storeOf } from "./stores";
 // Jeux et collections de la bibliothèque Steam, pour l'accueil et les collections de Kumo.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const w = window as any;
@@ -129,7 +129,7 @@ export const playtimeText = (g: Game): string =>
   g.minutes < 60 ? t("{n} min au total", { n: g.minutes }) : t("{n} h au total", { n: Math.round(g.minutes / 60) });
 
 // ---------- Bibliothèque ----------
-export type Shelf = "all" | "installed" | "nonsteam" | "favorite";
+export type Shelf = "all" | "installed" | "nonsteam" | "favorite" | "consoles";
 const SHORTCUT_TYPE = 1073741824; // raccourcis hors Steam
 export function shelfGames(shelf: Shelf, sort: Sort): Game[] {
   return safe(() => {
@@ -141,6 +141,7 @@ export function shelfGames(shelf: Shelf, sort: Sort): Game[] {
     let games = (src ?? []).map(toGame);
     if (shelf === "installed") games = games.filter((g: Game) => g.installed);
     if (shelf === "nonsteam") games = games.filter((g: Game) => g.raw.app_type === SHORTCUT_TYPE);
+    if (shelf === "consoles") games = games.filter((g: Game) => g.raw.app_type === SHORTCUT_TYPE && EMU_STORES.has(storeOf(g.raw) as any));
     if (sort === "installed") games = games.filter((g: Game) => g.installed);
     games.sort((a: Game, b: Game) => (sort === "recent" ? b.lastPlayed - a.lastPlayed : a.name.localeCompare(b.name, locale)));
     return games;

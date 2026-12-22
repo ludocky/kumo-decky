@@ -6,6 +6,7 @@ import { FC, memo, ReactNode, useEffect, useMemo, useRef, useState } from "react
 import * as L from "../library";
 import * as S from "../steam";
 import { useLogoTone } from "../logotone";
+import { emuInfo, onSourcesChange, SNES, STORES, StoreId } from "../stores";
 import { t, tn } from "../i18n";
 import * as I from "./icons";
 import { Glyph } from "./glyphs";
@@ -18,6 +19,21 @@ const Check: FC<{ size: number; color: string }> = ({ size, color }) => (
   <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 12.5l4 4 8-9" /></svg>
 );
 export const PCheck = Check;
+// Console d'un jeu émulé : un rond blanc avec son logo (ou le dessin Kumo).
+export const ConsoleMark: FC<{ id: StoreId; size: number; glyph?: number; cls?: string }> = ({ id, size, glyph, cls = "" }) => {
+  const st = STORES[id];
+  const g = glyph ?? Math.round(size * 0.6);
+  return (
+    <span className={`kp-pcmark ${cls}`} style={{ width: size, height: size }} role="img" aria-label={st.label}>
+      <svg aria-hidden="true" width={g} height={g} viewBox={st.viewBox ?? "0 0 24 24"}><path d={st.path} fill={st.fg} fillRule={st.evenodd ? "evenodd" : undefined} /></svg>
+    </span>
+  );
+};
+// Redessine quand Kumo a fini de lire les raccourcis (boutiques, consoles).
+export function useSources() {
+  const [, bump] = useState(0);
+  useEffect(() => onSourcesChange(() => bump((n) => n + 1)), []);
+}
 
 // Tant qu'une page Portable est affichée, la fenêtre le sait (heure de Steam visible, barre recalée).
 function usePortableDoc(ref: { current: HTMLElement | null }) {
@@ -51,15 +67,17 @@ export const PBand: FC<{ on: Sec }> = ({ on }) => {
 const PCoverInner: FC<{ g: L.Game; info?: boolean; autoFocus?: boolean; onFocus?: () => void }> = ({ g, info, autoFocus, onFocus }) => {
   const [broken, setBroken] = useState(false);
   const src = L.verticalImage(g);
+  const emu = info ? emuInfo(g.raw) : null;
   return (
     <Press className="kp-pcover" label={g.name} onPress={() => L.playGame(g)} onFocus={onFocus} autoFocus={autoFocus}
       onMenu={(e) => S.openKumoGameMenu(g.appid, e?.currentTarget)}>
       {src && !broken ? <img src={src} alt="" onError={() => setBroken(true)} /> : <span className="kp-pcover-name">{g.name}</span>}
       {info && verified(g) && <span className="kp-pdeck" role="img" aria-label={t("Vérifié Steam Deck")}><Check size={13} color="#fff" /></span>}
+      {emu && <ConsoleMark id={emu.id} size={26} glyph={16} cls="kp-pdeck kp-pcmark-cover" />}
       {info && (
         <span className="kp-pcap">
           <b>{g.name}</b>
-          <span>{L.playtimeText(g)}{g.installed ? ` · ${t("Installé")}` : ""}</span>
+          <span>{emu ? [emu.console, emu.emulator].filter(Boolean).join(" · ") : <>{L.playtimeText(g)}{g.installed ? ` · ${t("Installé")}` : ""}</>}</span>
         </span>
       )}
     </Press>
@@ -135,16 +153,32 @@ const FILTERS: { k: L.Shelf; cls: string; label: string; icon: ReactNode }[] = [
   { k: "favorite", cls: "kp-pf-pink", label: t("Favoris"), icon: (
     <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24"><path d="M12 20.5c-.4 0-8.8-4.9-8.8-10.8A4.7 4.7 0 0 1 12 7.2a4.7 4.7 0 0 1 8.8 2.5c0 5.9-8.4 10.8-8.8 10.8z" fill="#fff" /><path d="M6.6 10a2.2 2.2 0 0 1 2-2" fill="none" stroke="#E8407F" strokeWidth="1.8" strokeLinecap="round" /></svg>
   ) },
+  { k: "consoles", cls: "kp-pf-violet", label: t("Consoles"), icon: (
+    <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24"><path d={SNES} fill="#fff" fillRule="evenodd" /></svg>
+  ) },
 ];
 const SortIcon = () => (
   <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="11" height="3.4" rx="1.7" fill="#3D1A00" /><rect x="2.5" y="10.3" width="8" height="3.4" rx="1.7" fill="#3D1A00" fillOpacity=".7" /><rect x="2.5" y="16.1" width="5" height="3.4" rx="1.7" fill="#3D1A00" fillOpacity=".45" /><path d="M18 4.5v10" stroke="#3D1A00" strokeWidth="2.8" strokeLinecap="round" /><path d="M14.4 14.2h7.2l-3 4.6a.7.7 0 0 1-1.2 0z" fill="#3D1A00" stroke="#3D1A00" strokeWidth="1.4" strokeLinejoin="round" /></svg>
 );
 
-export const PortableLibrary: FC<{ games: L.Game[]; shelf: L.Shelf; setShelf: (s: L.Shelf) => void; sort: L.Sort; setSort: (s: L.Sort) => void }> = ({ games, shelf, setShelf, sort, setSort }) => {
+// Filtre Consoles : une pastille par machine (de la plus fournie à la moins fournie), avec son nombre de jeux.
+let lastConsole: StoreId | null = null;
+export const PortableLibrary: FC<{ games: L.Game[]; shelf: L.Shelf; setShelf: (s: L.Shelf) => void; sort: L.Sort; setSort: (s: L.Sort) => void }> = ({ games: all, shelf, setShelf, sort, setSort }) => {
+  useSources();
+  const groups = useMemo(() => {
+    if (shelf !== "consoles") return [];
+    const m = new Map<StoreId, number>();
+    for (const g of all) { const e = emuInfo(g.raw); if (e) m.set(e.id, (m.get(e.id) ?? 0) + 1); }
+    return [...m.entries()].sort((x, y) => y[1] - x[1]);
+  }, [all, shelf]);
+  const [cons, setConsState] = useState<StoreId | null>(lastConsole);
+  const setCons = (c: StoreId) => { lastConsole = c; setConsState(c); };
+  const pick = groups.find(([id]) => id === cons)?.[0] ?? groups[0]?.[0] ?? null;
+  const games = shelf === "consoles" && pick ? all.filter((g) => emuInfo(g.raw)?.id === pick) : all;
   const [limit, setLimit] = useState(120);
   const limitRef = useRef(limit);
   limitRef.current = limit;
-  useEffect(() => { setLimit(120); }, [sort, shelf]);
+  useEffect(() => { setLimit(120); }, [sort, shelf, pick]);
   const shown = games.slice(0, limit);
   const sel = useRef<number | null>(null);
   const fiche = () => { const id = sel.current ?? shown[0]?.appid; if (id) openGame(id); };
@@ -159,6 +193,16 @@ export const PortableLibrary: FC<{ games: L.Game[]; shelf: L.Shelf; setShelf: (s
           <Press className="kp-pfilter kp-pf-orange" label={t("Trier : {s}", { s: SORT_LABEL[sort] })} onPress={() => setSort(SORT_NEXT[sort])}><SortIcon /></Press>
           <span className="kp-pcount"><b>{games.length}</b><span>{tn(games.length, "jeu", "jeux")}</span></span>
         </Focusable>
+        <div className="kp-plibmain">
+        {shelf === "consoles" && groups.length > 0 && (
+          <Focusable className="kp-pchips" flow-children="row" noFocusRing>
+            {groups.map(([id, n]) => (
+              <Press key={id} className={`kp-pchip ${id === pick ? "kp-on" : ""}`} label={STORES[id].label} onPress={() => setCons(id)}>
+                <ConsoleMark id={id} size={26} glyph={16} />{STORES[id].label}<i>{n}</i>
+              </Press>
+            ))}
+          </Focusable>
+        )}
         {shown.length === 0 ? <div className="kp-card kp-empty" style={{ flex: 1 }}>{t("Aucun jeu ici")}</div> : (
           <Focusable className="kp-grid-scroll kp-pgrid-scroll" flow-children="column" noFocusRing>
             <Focusable className="kp-pgrid" flow-children="grid" noFocusRing>
@@ -169,6 +213,7 @@ export const PortableLibrary: FC<{ games: L.Game[]; shelf: L.Shelf; setShelf: (s
             </Focusable>
           </Focusable>
         )}
+        </div>
       </Focusable>
     </Page>
   );
@@ -298,7 +343,7 @@ html[data-kumo-theme=dark] .kp-pvit-logo.kp-logo-dark{filter:drop-shadow(0 0 1px
 .kp-pcover.gpfocus :is(.kp-pdeck,.kp-pcap){display:flex}
 /* Bibliothèque */
 .kp-plib{display:flex;gap:16px;padding:12px 24px 0 16px;flex:1 1 0;min-height:0}
-.kp-prail{width:64px;flex:none;display:flex;flex-direction:column;align-items:center;gap:14px;padding-top:6px}
+.kp-prail{width:64px;flex:none;display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:6px}
 .kp-pfilter{width:50px;height:50px;flex:none;box-sizing:border-box;border-radius:50%;border:3px solid var(--pv-edge);display:flex;align-items:center;justify-content:center;transition:transform .15s,box-shadow .15s}
 .kp-pfilter.kp-on{border-color:#fff;box-shadow:0 0 0 3px #7B5CFF}
 .kp-pfilter.gpfocus{box-shadow:0 0 0 3px #7B5CFF,0 8px 18px rgba(123,92,255,.45);transform:scale(1.08)}
@@ -372,4 +417,22 @@ html[data-kumo-theme=dark] .kp-pvit-logo.kp-logo-dark{filter:drop-shadow(0 0 1px
 .kp-pglife b{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:14px}
 .kp-pgmuted{font-size:11.5px;line-height:15px;color:var(--muted)}
 .kp-pglife-foot{margin-top:auto}
+/* Consoles des jeux émulés */
+.kp-pcmark{flex:none;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+.kp-pcover .kp-pcmark-cover{width:26px;height:26px;background:#fff;left:7px;top:7px;display:none}
+.kp-pcover.gpfocus .kp-pcmark-cover{display:flex}
+.kp-plibmain{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:12px;min-height:0}
+.kp-pchips{display:flex;gap:8px;flex:none;overflow-x:auto;scrollbar-width:none;padding:4px;margin:-4px}
+.kp-pchips::-webkit-scrollbar{display:none}
+.kp-pchip{height:36px;flex:none;padding:0 12px 0 5px;border-radius:999px;background:var(--pv-card);border:2px solid var(--pv-edge);box-sizing:border-box;display:flex;align-items:center;gap:7px;
+  font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13.5px;color:var(--ink);white-space:nowrap;transition:transform .15s,box-shadow .15s}
+.kp-pchip i{font-style:normal;font-size:11.5px;opacity:.65}
+.kp-pchip .kp-pcmark{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--ink) 15%,transparent)}
+.kp-pchip.kp-on{background:#fff;border-color:#fff;color:#2A1F3D}
+.kp-pchip.gpfocus{box-shadow:0 0 0 3px #7B5CFF,0 6px 14px rgba(123,92,255,.4);transform:scale(1.05)}
+.kp-pgconsole{position:absolute;z-index:2;left:12px;top:12px;width:32px;height:32px;box-shadow:0 0 0 3px var(--pv-card)}
+.kp-pgstat-light{color:#fff}
+.kp-pgstat-light .kp-pgstat-ic{background:#fff}
+.kp-pginfo-emu{padding-left:6px}
+.kp-pgfolder{font-family:monospace;font-size:11.5px;color:var(--muted)}
 `;
