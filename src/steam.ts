@@ -136,6 +136,29 @@ export const me = (): Me =>
   );
 
 // ---------- Jeu en cours ----------
+// Fenêtres « overlay » de Steam (une par jeu lancé) : en jeu, le bouton Steam y ouvre aussi la colonne du jeu
+// (Reprendre, Manette, Notes…) et une page, qui se superposent au panneau Kumo.
+export const overlayDocs = (): Document[] =>
+  safe(() => ((w.SteamUIStore?.WindowStore?.SteamUIWindows ?? []) as any[])
+    .filter((x) => x?.WindowType === 1 || x?.IsOverlayWindow?.())
+    .map((x) => x?.BrowserWindow?.document as Document | undefined)
+    .filter((d): d is Document => !!d), [] as Document[]);
+const OVERLAY_STYLE = "kumo-overlay-hide";
+// Panneau Kumo ouvert en jeu : le contenu de l'overlay est caché, puis rendu à la fermeture du panneau.
+export function hideOverlay(on: boolean) {
+  for (const d of overlayDocs()) {
+    try {
+      if (on && !d.getElementById(OVERLAY_STYLE)) {
+        const st = d.createElement("style");
+        st.id = OVERLAY_STYLE;
+        st.textContent = "html[data-kumo-panel] body *{visibility:hidden!important}";
+        d.head.appendChild(st);
+      }
+      d.documentElement.toggleAttribute("data-kumo-panel", on);
+    } catch { /* fenêtre en train de se fermer */ }
+  }
+}
+
 export interface RunningGame { appid: number; name: string; startedAt: number }
 const firstSeen = new Map<number, number>();
 export function runningGame(): RunningGame | null {

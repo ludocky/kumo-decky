@@ -7,6 +7,8 @@ import { playFor, stopMusic } from "../music";
 import { usePowerEstimate } from "../power";
 import { useLogoTone } from "../logotone";
 import { logScreen } from "../diag";
+import { useCompact } from "../compact";
+import { PortableHome, PortableLibrary } from "./Portable";
 import { hidePatch, loadPatch, markSeen, patchOf, showBadge, showCard, usePatches } from "../patches";
 import * as S from "../steam";
 import { cachedTier, loadTier, TIERS } from "../protondb";
@@ -535,7 +537,8 @@ const PressMenu: FC<{ appid: number }> = ({ appid }) => {
   return <Press className="kp-tab kp-hero-round" label={t("Options du jeu")} onPress={open} onMenu={open}><span ref={ref} style={{ display: "contents" }}><I.IcGear size={20} /></span></Press>;
 };
 
-export const HomePage: FC = () => {
+export const HomePage: FC = () => (useCompact() ? <PortableHome /> : <DockHome />);
+const DockHome: FC = () => {
   const [, tick] = useState(0);
   useEffect(() => { const id = setInterval(() => tick((n) => n + 1), 5000); return () => clearInterval(id); }, []);
   const recent = L.recentGames(14);
@@ -687,8 +690,10 @@ export const LibraryPage: FC<{ original: ReactNode }> = ({ original }) => {
   const [shelf, setShelfState] = useState<L.Shelf>(lastShelf);
   const setShelf = (s: L.Shelf) => { lastShelf = s; setShelfState(s); };
   const [sort, setSort] = useState<L.Sort>("alpha");
+  const compact = useCompact();
   if (steamView) return <SteamView original={original} onBack={() => setSteamView(false)} />;
   const games = L.shelfGames(shelf, sort);
+  if (compact) return <PortableLibrary games={games} shelf={shelf} setShelf={setShelf} sort={sort} setSort={setSort} />;
   const header = (
     <>
       {SHELVES.map(([k, label]) => (

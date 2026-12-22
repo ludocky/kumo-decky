@@ -82,7 +82,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.23**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.24**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -94,6 +94,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.3.24** — **Style « Portable »** sur le Deck en mode Jeu : accueil en grande vitrine (jeu à reprendre en diagonale avec son logo, rangée de grandes jaquettes) et bibliothèque avec des filtres en boutons ronds de couleur et 4 grandes jaquettes par rangée ; **A** pour jouer, **Y** pour la fiche. **En jeu**, l'overlay de Steam (Reprendre, Manette, Notes…) ne passe plus par-dessus le panneau Kumo.
 - **0.3.23** — **Correctif mode Jeu sur le Deck** : Steam y agrandit son interface ×1,5, ce qui écrasait Kumo (jaquettes minuscules, textes et tuiles coupés). Sur un petit écran, Kumo se met maintenant à l'échelle et retrouve sa mise en page : pages, panneau et fenêtres. Un vrai style « Portable » avec de plus grosses tuiles est en préparation.
 - **0.3.22** — **Nouvelle tuile « Reprendre »** sur l'accueil : image coupée en diagonale, **logo du jeu** à la place du titre (contour automatique si le logo est trop clair ou trop sombre pour le thème), pastille Vérifié Deck sur l'image, et à côté de **Jouer** deux petits boutons ronds : **fiche du jeu** et **options**. Le **logo blanc de la boutique** revient en bas à droite des jaquettes, et la collection sélectionnée retrouve un **fin liseré**.
 - **0.3.21** — Icônes « bulles pleines » aussi sur les tuiles du haut de la fiche (temps de jeu, dernière partie, succès, disque). **Panneau Kumo** : plus de contour sur la tuile ou la ligne choisie ; la tuile grossit légèrement et bat très doucement.

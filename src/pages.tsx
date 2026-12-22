@@ -14,12 +14,13 @@ import { getGlyphStyle } from "./ui/glyphs";
 import { Safe, safeRoute } from "./ui/Safe";
 import { themeDoc, unthemeDoc } from "./ui/theme";
 import { compactDoc, COMPACT_CSS, uncompactDoc } from "./compact";
+import { PORTABLE_CSS } from "./ui/Portable";
 import { CollectionPage, CollectionsPage, GamePage, HomePage, KumoBand, LibraryPage, ROUTE_COLLECTION, ROUTE_COLLECTIONS } from "./ui/Pages";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 const STYLE_ID = "kumo-page-style";
-const FULL_CSS = PAGE_CSS + menuCss() + COMPACT_CSS;
+const FULL_CSS = PAGE_CSS + menuCss() + COMPACT_CSS + PORTABLE_CSS;
 const patches: [string, any][] = [];
 let styleTimer: number | undefined;
 

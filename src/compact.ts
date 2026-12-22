@@ -2,6 +2,8 @@
 // qu'environ 853×533 px au lieu des 1280×800 de sa mise en page. Sous 1100 px de large, on réduit
 // les pages et le panneau de Kumo dans la même proportion : ils retrouvent leur mise en page prévue
 // (attribut data-kumo-compact et variable --kumo-z sur <html>, lus par les styles).
+import { useEffect, useState } from "react";
+import { mainWindow } from "./steam";
 export const DESIGN_WIDTH = 1280;
 const COMPACT_BELOW = 1100;
 
@@ -52,3 +54,17 @@ html[data-kumo-compact] .kp-hunt{width:1080px;height:593px}
 html[data-kumo-compact] .kp-shotv{width:1280px;height:670px}
 html[data-kumo-compact] .kp-shotv-big{height:min(100%,461px)}
 `;
+
+// Petit écran en ce moment (fenêtre principale de Steam) : l'accueil et la bibliothèque passent au style Portable.
+export const isCompact = (): boolean => zoomFor(mainWindow()?.BrowserWindow?.innerWidth ?? 0) < 1;
+export function useCompact(): boolean {
+  const [c, set] = useState(isCompact());
+  useEffect(() => {
+    const win: Window | undefined = mainWindow()?.BrowserWindow;
+    const f = () => set(isCompact());
+    f();
+    win?.addEventListener("resize", f);
+    return () => win?.removeEventListener("resize", f);
+  }, []);
+  return c;
+}

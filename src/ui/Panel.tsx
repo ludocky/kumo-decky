@@ -54,6 +54,13 @@ export const Panel: FC<{ open: boolean; steamMenu: ReactNode }> = ({ open, steam
     const m = setTimeout(() => logScreen(S.runningGame() ? "panneau en jeu" : "panneau", railRef.current), 900); // mesure d'écran (journal)
     return () => { clearTimeout(id); clearTimeout(m); };
   }, [open]);
+  // En jeu, Steam ouvre aussi la colonne du jeu de son overlay, qui passe par-dessus le panneau : cachée tant qu'il est ouvert.
+  useEffect(() => {
+    if (!open || !S.runningGame()) return;
+    S.hideOverlay(true);
+    const again = setTimeout(() => S.hideOverlay(true), 400); // l'overlay peut s'ouvrir juste après le menu
+    return () => { clearTimeout(again); S.hideOverlay(false); };
+  }, [open]);
   const focusTab = (x: Tab) => { if (Date.now() - openedAt.current > 400) setTab(x); };
 
   const onButtonDown = (evt: any) => {
