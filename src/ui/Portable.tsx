@@ -2,21 +2,22 @@
 // Deck en mode Jeu (~854×533 px), à la place de la réduction des pages. Rubriques dans le bandeau, grande
 // vitrine du jeu à reprendre, grosses jaquettes ; A lance le jeu, Y ouvre sa fiche, ≡ ses options.
 import { Focusable } from "@decky/ui";
-import { FC, memo, ReactNode, useEffect, useRef, useState } from "react";
+import { FC, memo, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import * as L from "../library";
 import * as S from "../steam";
 import { useLogoTone } from "../logotone";
 import { t, tn } from "../i18n";
 import * as I from "./icons";
 import { Glyph } from "./glyphs";
-import { openGame, Page, Press, ROUTE_COLLECTIONS } from "./Pages";
+import { collIcon, openCollection, openGame, Page, Press, ROUTE_COLLECTIONS, splitName } from "./Pages";
 
 const SHORTCUT_TYPE = 1073741824;
-const verified = (g: L.Game) =>
+export const verified = (g: L.Game) =>
   g.raw?.app_type !== SHORTCUT_TYPE && ((Number(g.raw?.steam_hw_compat_category_packed) || 0) & 3) === 3;
 const Check: FC<{ size: number; color: string }> = ({ size, color }) => (
   <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 12.5l4 4 8-9" /></svg>
 );
+export const PCheck = Check;
 
 // Tant qu'une page Portable est affichée, la fenêtre le sait (heure de Steam visible, barre recalée).
 function usePortableDoc(ref: { current: HTMLElement | null }) {
@@ -29,8 +30,8 @@ function usePortableDoc(ref: { current: HTMLElement | null }) {
 }
 
 // Bandeau : logo et rubriques à gauche ; les icônes de Steam (loupe, batterie, profil…) se posent à droite.
-type Sec = "accueil" | "bibliotheque";
-const PBand: FC<{ on: Sec }> = ({ on }) => {
+type Sec = "accueil" | "bibliotheque" | "collections";
+export const PBand: FC<{ on: Sec }> = ({ on }) => {
   const ref = useRef<HTMLDivElement>(null);
   usePortableDoc(ref);
   return (
@@ -39,7 +40,7 @@ const PBand: FC<{ on: Sec }> = ({ on }) => {
       <Focusable className="kp-ptabs" flow-children="row" noFocusRing>
         <Press className={`kp-ptab ${on === "accueil" ? "kp-on" : ""}`} onPress={() => S.navigate("/library/home")}>{t("Accueil")}</Press>
         <Press className={`kp-ptab ${on === "bibliotheque" ? "kp-on" : ""}`} onPress={() => S.navigate("/library")}>{t("Bibliothèque")}</Press>
-        <Press className="kp-ptab" onPress={() => S.navigate(ROUTE_COLLECTIONS)}>{t("Collections")}</Press>
+        <Press className={`kp-ptab ${on === "collections" ? "kp-on" : ""}`} onPress={() => S.navigate(ROUTE_COLLECTIONS)}>{t("Collections")}</Press>
         <Press className="kp-ptab" onPress={() => S.navigate("/steamweb")}>{t("Magasin")}</Press>
       </Focusable>
     </div>
@@ -150,7 +151,7 @@ export const PortableLibrary: FC<{ games: L.Game[]; shelf: L.Shelf; setShelf: (s
   return (
     <Page underHeader fixed section="bibliotheque" className="kp-portable kp-plibpage" top={shown.length ? { label: t("Fiche du jeu"), run: fiche } : undefined}>
       <PBand on="bibliotheque" />
-      <div className="kp-plib">
+      <Focusable className="kp-plib" flow-children="row" noFocusRing>
         <Focusable className="kp-prail" flow-children="column" noFocusRing>
           {FILTERS.map((f) => (
             <Press key={f.k} className={`kp-pfilter ${f.cls} ${shelf === f.k ? "kp-on" : ""}`} label={f.label} onPress={() => setShelf(f.k)}>{f.icon}</Press>
@@ -168,7 +169,81 @@ export const PortableLibrary: FC<{ games: L.Game[]; shelf: L.Shelf; setShelf: (s
             </Focusable>
           </Focusable>
         )}
-      </div>
+      </Focusable>
+    </Page>
+  );
+};
+
+// Collections (maquette C) : 6 grandes tuiles de couleur par écran, 3 jaquettes de la collection en éventail,
+// repère de page en bas ; la grille avance d'un écran entier quand la sélection passe à la rangée suivante.
+const PCOLL = [
+  { bg: "#FFC531", ink: "#3A2600" }, { bg: "#8B5CF6", ink: "#fff" }, { bg: "#34C3EE", ink: "#08303D" },
+  { bg: "#3FD07A", ink: "#14301F" }, { bg: "#E8407F", ink: "#fff" }, { bg: "#FF9A4A", ink: "#3D1A00" },
+];
+const PER_PAGE = 6;
+// Trois jaquettes de jeux de la collection, tirées au hasard.
+const collCovers = (id: string): string[] => {
+  const apps: any[] = (window as any).collectionStore?.GetCollection?.(id)?.allApps ?? [];
+  const out: string[] = [];
+  const seen = new Set<number>();
+  for (let k = 0; k < 40 && out.length < 3 && seen.size < apps.length; k++) {
+    const a = apps[Math.floor(Math.random() * apps.length)];
+    if (!a || seen.has(a.appid)) continue;
+    seen.add(a.appid);
+    const g = L.gameById(a.appid);
+    const u = g && L.verticalImage(g);
+    if (u) out.push(u);
+  }
+  return out;
+};
+const hideImg = (e: any) => { e.currentTarget.style.display = "none"; };
+const PCollTile: FC<{ c: L.Collection; i: number; autoFocus?: boolean; onFocus: () => void }> = ({ c, i, autoFocus, onFocus }) => {
+  const col = PCOLL[i % PCOLL.length];
+  const { tag, label } = splitName(c.name);
+  const covers = useMemo(() => collCovers(c.id), [c.id]);
+  return (
+    <Press className="kp-pcoll" style={{ backgroundColor: col.bg, color: col.ink }} label={c.name} onPress={() => openCollection(c.id)} onFocus={onFocus} autoFocus={autoFocus}>
+      <span className="kp-pcoll-ic">{collIcon(c.id)}</span>
+      <span className="kp-pcoll-fan" aria-hidden="true">
+        {covers.map((u, k) => <img key={k} className={`f${covers.length === 1 ? 1 : k}`} src={u} alt="" onError={hideImg} />)}
+      </span>
+      <span className="kp-pcoll-txt">
+        <b>{label}</b>
+        <span>{tn(c.count, "{n} jeu", "{n} jeux")}{tag && <i>{tag}</i>}</span>
+      </span>
+    </Press>
+  );
+};
+export const PortableCollections: FC = () => {
+  const colls = L.collections();
+  const [page, setPage] = useState(0);
+  const box = useRef<HTMLDivElement>(null);
+  const pages = Math.ceil(colls.length / PER_PAGE);
+  // Un écran = deux rangées : la grille se cale sur l'écran de la tuile choisie (Steam fait défiler au plus juste).
+  const show = (i: number) => {
+    const p = Math.floor(i / PER_PAGE);
+    setPage(p);
+    const el = box.current;
+    const tile = el?.querySelector<HTMLElement>(".kp-pcoll");
+    if (!el || !tile) return;
+    const top = p * 2 * (tile.offsetHeight + 14);
+    el.ownerDocument.defaultView?.setTimeout(() => el.scrollTo({ top, behavior: "smooth" }), 0);
+  };
+  return (
+    <Page underHeader fixed section="collections" className="kp-portable kp-pcollpage">
+      <PBand on="collections" />
+      {colls.length === 0 ? <div className="kp-card kp-empty" style={{ margin: "12px 24px 0" }}>{t("Aucune collection")}</div> : (
+        <Focusable className="kp-pcolls-box" flow-children="column" noFocusRing ref={box}>
+          <Focusable className="kp-pcolls" flow-children="grid" noFocusRing>
+            {colls.map((c, i) => <PCollTile key={c.id} c={c} i={i} autoFocus={i === 0} onFocus={() => show(i)} />)}
+          </Focusable>
+        </Focusable>
+      )}
+      {pages > 1 && (
+        <div className="kp-pdots" aria-hidden="true">
+          {Array.from({ length: pages }, (_, k) => <i key={k} className={k === page ? "kp-on" : ""} />)}
+        </div>
+      )}
     </Page>
   );
 };
@@ -234,4 +309,67 @@ html[data-kumo-theme=dark] .kp-pvit-logo.kp-logo-dark{filter:drop-shadow(0 0 1px
 .kp-page .kp-pgrid-scroll{flex:1 1 0;min-width:0;overflow-y:auto;scrollbar-width:none;padding:8px 8px 16px;margin:-8px -8px 0}
 .kp-pgrid-scroll::-webkit-scrollbar{display:none}
 .kp-pgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+/* Collections */
+.kp-page .kp-pcolls-box{flex:none;height:410px;overflow:hidden;padding:8px 16px;margin:4px 8px 0}
+.kp-pcolls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.kp-pcoll{position:relative;height:190px;border-radius:22px;border:3px solid var(--pv-edge);box-sizing:border-box;overflow:hidden;
+  background-image:radial-gradient(rgba(255,255,255,.2) 1.6px,transparent 1.8px);background-size:14px 14px;transition:transform .15s,box-shadow .15s}
+.kp-pcoll.gpfocus{border:4px solid #fff;box-shadow:0 0 0 4px #7B5CFF,0 12px 26px rgba(123,92,255,.45)}
+.kp-pcoll-ic{position:absolute;left:14px;top:14px;display:flex}
+.kp-pcoll-ic svg{width:24px;height:24px}
+.kp-pcoll-fan img{position:absolute;width:66px;height:99px;border-radius:10px;border:2px solid rgba(255,255,255,.85);object-fit:cover;box-sizing:border-box;box-shadow:0 6px 14px rgba(20,16,31,.35);transition:transform .2s}
+.kp-pcoll-fan .f0{right:118px;top:24px;transform:rotate(-12deg)}
+.kp-pcoll-fan .f1{right:72px;top:14px;z-index:1}
+.kp-pcoll-fan .f2{right:26px;top:24px;transform:rotate(12deg)}
+.kp-pcoll.gpfocus .kp-pcoll-fan .f0{transform:rotate(-16deg) translateX(-4px)}
+.kp-pcoll.gpfocus .kp-pcoll-fan .f2{transform:rotate(16deg) translateX(4px)}
+.kp-pcoll-txt{position:absolute;left:16px;right:16px;bottom:14px;display:flex;flex-direction:column;gap:1px}
+.kp-pcoll-txt b{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:19px;line-height:23px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kp-pcoll-txt>span{font-size:12.5px;line-height:16px;opacity:.78;display:flex;align-items:center;gap:6px}
+.kp-pcoll-txt i{font-style:normal;font-size:10.5px;padding:1px 7px;border-radius:999px;background:rgba(255,255,255,.55);color:#2A1F3D}
+.kp-pdots{display:flex;justify-content:center;align-items:center;gap:6px;padding-top:4px}
+.kp-pdots i{width:8px;height:8px;border-radius:999px;background:color-mix(in srgb,var(--ink) 30%,transparent);transition:width .2s}
+.kp-pdots i.kp-on{width:22px;background:var(--ink)}
+/* Fiche du jeu */
+.kp-pf-violet{background:#8B5CF6}
+.kp-pgbody{display:flex;gap:16px;padding:12px 24px 12px 16px;flex:1 1 0;min-height:0}
+.kp-pgrail{gap:12px;padding-top:0;position:relative;z-index:5}
+.kp-ptip{position:relative}
+.kp-ptip-txt{display:none;position:absolute;left:58px;top:50%;transform:translateY(-50%);z-index:6;white-space:nowrap;padding:5px 11px;border-radius:999px;background:#14101F;color:#fff;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13px;box-shadow:0 6px 14px rgba(0,0,0,.3)}
+.kp-ptip.gpfocus .kp-ptip-txt{display:block}
+.kp-pgmain{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:12px}
+.kp-pvit.kp-pgvit{margin:0;height:184px}
+.kp-pgvit .kp-pvit-pic{width:56%}
+.kp-pgvit-info.kp-pvit-info{left:52%;right:0;width:auto;padding:0 18px;box-sizing:border-box}
+.kp-pgvit .kp-pvit-logo{max-width:100%;max-height:100px}
+.kp-pgdeck{position:absolute;z-index:2;left:12px;top:12px;width:28px;height:28px;border-radius:50%;background:#17A352;box-shadow:0 0 0 3px var(--pv-card);display:flex;align-items:center;justify-content:center}
+.kp-pgpatch{position:absolute;z-index:2;left:48px;top:13px;height:26px;padding:0 10px;border-radius:999px;background:#E8407F;color:#fff;display:flex;align-items:center;gap:5px;font-size:12px;font-weight:800}
+.kp-pgstats{display:flex;gap:12px;flex:none}
+.kp-pgstat{flex:1 1 0;min-width:0;height:54px;border-radius:18px;background-image:radial-gradient(rgba(255,255,255,.2) 1.6px,transparent 1.8px);background-size:14px 14px;display:flex;align-items:center;gap:10px;padding:0 14px;box-sizing:border-box;color:#2A1F3D}
+.kp-pgstat-ic{width:32px;height:32px;flex:none;border-radius:50%;background:rgba(255,255,255,.85);display:flex;align-items:center;justify-content:center}
+.kp-pgstat-ic svg{width:18px;height:18px}
+.kp-pgstat-t{display:flex;flex-direction:column;min-width:0}
+.kp-pgstat-t span{font-size:11px;line-height:14px;opacity:.8}
+.kp-pgstat-t b{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:17px;line-height:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kp-pgbottom{display:grid;grid-template-columns:1.3fr 1fr;gap:12px;flex:1 1 0;min-height:0}
+.kp-pgleft{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
+.kp-pgcard{border-radius:18px;background:var(--pv-card);border:2px solid var(--pv-edge);padding:10px 14px;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;min-width:0;min-height:0;overflow:hidden;color:var(--ink)}
+.kp-pgabout{flex:1 1 0}
+.kp-pgcard-t{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:15px;line-height:19px;display:flex;align-items:baseline;gap:8px}
+.kp-pgcard-t i{font-style:normal;font-family:inherit;font-weight:700;font-size:11.5px;color:var(--muted)}
+.kp-pgabout-txt{font-size:12px;line-height:16px;color:color-mix(in srgb,var(--ink) 82%,transparent);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.kp-pgchips{display:flex;gap:6px;flex-wrap:wrap}
+.kp-pgchip{height:24px;padding:0 10px;border-radius:999px;background:color-mix(in srgb,var(--ink) 10%,transparent);display:flex;align-items:center;gap:6px;font-size:11.5px}
+.kp-pgchip i{width:8px;height:8px;border-radius:50%}
+.kp-pginfo{height:36px;flex:none;border-radius:14px;background:var(--pv-card);border:2px solid var(--pv-edge);box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;font-size:12px;color:var(--ink);overflow:hidden}
+.kp-pginfo>span{display:flex;align-items:center;gap:6px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.kp-pginfo svg{flex:none;color:#8B6CFF}
+.kp-pgpdb{width:10px;height:10px;flex:none;border-radius:50%;background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:0 0 0 2px color-mix(in srgb,var(--c2) 35%,transparent)}
+.kp-pglifecard{flex:none}
+.kp-pglife{height:22px;flex:none;display:flex;align-items:center;gap:8px;font-size:12px}
+.kp-pglife i{width:10px;height:10px;border-radius:50%;flex:none}
+.kp-pglife em{flex:1 1 0;height:1px;background:color-mix(in srgb,var(--ink) 12%,transparent)}
+.kp-pglife b{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:14px}
+.kp-pgmuted{font-size:11.5px;line-height:15px;color:var(--muted)}
+.kp-pglife-foot{margin-top:auto}
 `;

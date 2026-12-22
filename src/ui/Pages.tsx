@@ -8,7 +8,7 @@ import { usePowerEstimate } from "../power";
 import { useLogoTone } from "../logotone";
 import { logScreen } from "../diag";
 import { useCompact } from "../compact";
-import { PortableHome, PortableLibrary } from "./Portable";
+import { PBand, PCheck, PortableCollections, PortableHome, PortableLibrary, verified } from "./Portable";
 import { hidePatch, loadPatch, markSeen, patchOf, showBadge, showCard, usePatches } from "../patches";
 import * as S from "../steam";
 import { cachedTier, loadTier, TIERS } from "../protondb";
@@ -19,7 +19,7 @@ import { useOnce } from "./controls";
 import { Glyph } from "./glyphs";
 import { Bubble, BubbleColor, Capsule } from "./bubbles";
 import { openDice } from "./Dice";
-import { ShotsFan } from "./Shots";
+import { openShots, Shot, shotsFor, ShotsFan } from "./Shots";
 import { openHunt } from "./Hunt";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -27,7 +27,7 @@ import { openHunt } from "./Hunt";
 export const ROUTE_COLLECTIONS = "/kumo/collections";
 export const ROUTE_COLLECTION = "/kumo/collection";
 let currentCollection = "favorite";
-const openCollection = (id: string) => { currentCollection = id; S.navigate(ROUTE_COLLECTION); };
+export const openCollection = (id: string) => { currentCollection = id; S.navigate(ROUTE_COLLECTION); };
 export const openGame = (appid: number) => S.navigate(`/library/app/${appid}`);
 
 
@@ -441,13 +441,13 @@ const COLORS = [
   { bg: "#FFC531", light: false }, { bg: "#8E6BFF", light: true }, { bg: "#34C3EE", light: false },
   { bg: "#3FD07A", light: false }, { bg: "#E8407F", light: true }, { bg: "#FF9A4D", light: false },
 ];
-const collIcon = (id: string) =>
+export const collIcon = (id: string) =>
   id === "favorite" ? (
     <svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" /></svg>
   ) : id === "local-install" ? <I.IcDownload size={30} /> : <I.IcGrid size={30} />;
 
 // « [Unifideck] Installé » → étiquette « Unifideck » + nom « Installé ».
-const splitName = (name: string): { tag: string | null; label: string } => {
+export const splitName = (name: string): { tag: string | null; label: string } => {
   const m = name.match(/^\[([^\]]+)\]\s*(.+)$/);
   return m ? { tag: m[1], label: m[2] } : { tag: null, label: name };
 };
@@ -599,7 +599,8 @@ const DockHome: FC = () => {
 };
 
 // ---------------------------------------------------------------------------------------------
-export const CollectionsPage: FC = () => {
+export const CollectionsPage: FC = () => (useCompact() ? <PortableCollections /> : <DockCollections />);
+const DockCollections: FC = () => {
   const colls = L.collections();
   // Tout sur un écran : colonnes choisies pour que les rangées remplissent la hauteur restante.
   // Au-delà de 5 rangées (plus de 30 collections), la grille défile.
@@ -1002,6 +1003,7 @@ const PatchCard: FC<{ appid: number; patch: import("../patches").Patch }> = ({ a
 );
 
 export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
+  const compact = useCompact();
   const appid = currentAppId();
   const [steamView, setSteamView] = useState(false);
   const [, tick] = useState(0);
@@ -1040,6 +1042,7 @@ export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
   const wiki = sc?.src === "wiki" && !!sc.text;
   const wikiSpan = Math.max(1, 4 - 2 - (hasAch ? 1 : 0) - (hasDisk ? 1 : 0));
   const storeAbout = sc?.src === "steam";
+  if (compact) return <PGame g={g} d={d} patch={patch && showCard(g.appid) ? patch : null} sc={sc} onSteam={() => setSteamView(true)} />;
 
   return (
     <Page underHeader fixed className="kp-gp"
@@ -1115,6 +1118,149 @@ export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
         <RetroCard g={g} onShow={setRaOn} />
         <HowLong g={g} compact={aboutData(g).steam || raOn || storeAbout} />
       </div>
+    </Page>
+  );
+};
+
+// ---------------------------------------------------------------------------------------------
+// Fiche Portable (maquette C) : actions en boutons ronds à gauche, vitrine du jeu comme sur l'accueil,
+// temps de jeu, à propos (et une petite tuile studio · ProtonDB · Proton) et durée de vie, sans défiler.
+const PRail: FC<{ cls: string; label: string; onPress: () => void; children: ReactNode }> = ({ cls, label, onPress, children }) => (
+  <Press className={`kp-pfilter kp-ptip ${cls}`} label={label} onPress={onPress}>{children}<span className="kp-ptip-txt" aria-hidden="true">{label}</span></Press>
+);
+const RAIL_ICONS = {
+  trophy: <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24"><path d="M7 4h10v4.5a5 5 0 0 1-10 0z" fill="#3A2600" /><path d="M7 6.2H4.2v1a3.3 3.3 0 0 0 3.3 3.3M17 6.2h2.8v1a3.3 3.3 0 0 1-3.3 3.3" fill="none" stroke="#3A2600" strokeWidth="2" /><path d="M10.3 13.2h3.4v3.4h-3.4zM7.8 17.6h8.4v2.8H7.8z" fill="#3A2600" /></svg>,
+  camera: <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="3.2" fill="#08303D" /><path d="M8.4 7.2l1.5-2.6h4.2l1.5 2.6z" fill="#08303D" /><circle cx="12" cy="13.5" r="3.4" fill="#34C3EE" /></svg>,
+  image: <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3.2" fill="#fff" /><circle cx="9" cy="9.4" r="2" fill="#E8407F" /><path d="M5 18l5-5 3 3 2.6-2.6L19 16.8V18z" fill="#E8407F" /></svg>,
+  music: <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24"><path d="M9.2 17V6.2l10-2.2V15" fill="none" stroke="#14301F" strokeWidth="2.6" strokeLinejoin="round" /><circle cx="6.6" cy="17.4" r="3.1" fill="#14301F" /><circle cx="16.6" cy="15.4" r="3.1" fill="#14301F" /></svg>,
+  pad: <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24"><path d="M7 7h10a5 5 0 0 1 4.8 6.4l-1 3.4a2.6 2.6 0 0 1-4.4 1L14.6 16H9.4l-1.8 1.8a2.6 2.6 0 0 1-4.4-1l-1-3.4A5 5 0 0 1 7 7z" fill="#3D1A00" /><path d="M7.6 9.8v4.2M5.5 11.9h4.2" stroke="#FF9A4A" strokeWidth="1.9" strokeLinecap="round" /><circle cx="16" cy="10.8" r="1.2" fill="#FF9A4A" /><circle cx="17.8" cy="13.4" r="1.2" fill="#FF9A4A" /></svg>,
+  gear: <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="#fff" strokeWidth="2.4" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" /></svg>,
+};
+const PAbout: FC<{ g: L.Game; sc: GameAbout | null }> = ({ g, sc }) => {
+  const [text, setText] = useState<string | null>(null);
+  const cur = useRef(g.appid); cur.current = g.appid;
+  const a0 = aboutData(g);
+  useEffect(() => {
+    setText(null);
+    if (!a0.steam) return;
+    const id = g.appid;
+    steamAbout(id, isFr ? "french" : "english").then((r) => cur.current === id && setText(r?.text ?? "")).catch(() => cur.current === id && setText(""));
+  }, [g.appid]);
+  const fromStore = !a0.steam && sc?.src === "steam";
+  const meta = fromStore ? sc?.meta ?? 0 : a0.meta;
+  const shown = a0.steam ? text : sc ? sc.text ?? "" : null;
+  const src = a0.steam || fromStore ? t("Boutique Steam") : sc?.src === "wiki" ? "Wikipédia" : "";
+  return (
+    <div className="kp-pgcard kp-pgabout">
+      <span className="kp-pgcard-t">{t("À propos")}{src && <i>{src}</i>}</span>
+      <span className="kp-pgabout-txt">{shown === null ? t("Chargement…") : shown || t("Pas de description sur la boutique.")}</span>
+      {(a0.score > 0 || meta > 0) && (
+        <span className="kp-pgchips">
+          {a0.score > 0 && <span className="kp-pgchip"><i style={{ background: a0.score >= 6 ? "#3FD07A" : a0.score === 5 ? "#FFC531" : "#E8407F" }} />{a0.pct > 0 ? `${pctText(a0.pct / 100)} ${t("positives")}` : REVIEW_WORDS[a0.score]}</span>}
+          {meta > 0 && <span className="kp-pgchip"><i style={{ background: meta >= 75 ? "#3FD07A" : meta >= 50 ? "#FFC531" : "#E8407F" }} />{meta} Metacritic</span>}
+        </span>
+      )}
+    </div>
+  );
+};
+const PHowLong: FC<{ g: L.Game }> = ({ g }) => {
+  const [r, setR] = useState<{ items?: HltbItem[]; pick?: number; error?: string } | null>(null);
+  const cur = useRef(g.appid); cur.current = g.appid;
+  useEffect(() => {
+    setR(null);
+    const id = g.appid;
+    hltbGet(id, g.name, 0).then((x) => cur.current === id && setR(x)).catch(() => cur.current === id && setR({ error: "net" }));
+  }, [g.appid]);
+  const it = r?.items?.[r.pick ?? 0];
+  const played = g.minutes / 60;
+  const row = (dot: string, label: string, h: number) => h > 0 && (
+    <span className="kp-pglife"><i style={{ background: dot }} />{label}<em /><b>{hrs(h)}</b></span>
+  );
+  return (
+    <div className="kp-pgcard kp-pglifecard">
+      <span className="kp-pgcard-t">{t("Durée de vie")}</span>
+      {!r ? <span className="kp-pgmuted">{t("Recherche sur HowLongToBeat…")}</span>
+        : !it ? <span className="kp-pgmuted">{t("Pas de durée sur HowLongToBeat pour ce jeu.")}</span>
+        : <>{row("#FFC531", t("Histoire"), it.main)}{row("#34C3EE", t("+ extras"), it.plus)}{row("#B9A6FF", t("100 %"), it.full)}</>}
+      <span className="kp-pgmuted kp-pglife-foot">{played > 0 ? <>{t("Tu as joué")} {hrs(played)}{it ? ` · ${t("durées moyennes")}` : ""}</> : t("Pas encore joué")}</span>
+    </div>
+  );
+};
+const PGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null; sc: GameAbout | null; onSteam: () => void }> = ({ g, d, patch, sc, onSteam }) => {
+  const [heroBroken, setHeroBroken] = useState(false);
+  const [logoBroken, setLogoBroken] = useState(false);
+  const [shots, setShots] = useState<Shot[]>([]);
+  useEffect(() => { setHeroBroken(false); setLogoBroken(false); }, [g.appid]);
+  useEffect(() => { let on = true; setShots([]); shotsFor(g).then((s) => on && setShots(s)); return () => { on = false; }; }, [g.appid]);
+  const tier = useTier(g, true);
+  const hero = L.heroImage(g);
+  const logo = L.logoImage(g);
+  const tone = useLogoTone(logo && !logoBroken ? logo : null);
+  const optRef = useRef<HTMLSpanElement>(null);
+  const menu = () => S.openKumoGameMenu(g.appid, optRef.current?.parentElement ?? undefined);
+  const ach = d?.achievements;
+  const hasAch = !!ach && ach.nTotal > 0;
+  const disk = Number(d?.lDiskUsageBytes) || 0;
+  const dev: string = d?.strDeveloperName ?? "";
+  const tool: string = d?.strCompatToolDisplayName ?? "";
+  return (
+    <Page underHeader fixed className="kp-portable kp-pgame"
+      top={patch ? { label: t("Lire les notes"), run: () => S.openSteamWeb(patch.url) } : undefined}
+      left={patch ? { label: t("Masquer"), run: () => hidePatch(g.appid) } : undefined}>
+      <PBand on="bibliotheque" />
+      <Focusable className="kp-pgbody" flow-children="row" noFocusRing>
+        <Focusable className="kp-prail kp-pgrail" flow-children="column" noFocusRing>
+          {hasAch && <PRail cls="kp-pf-yellow" label={t("Succès")} onPress={() => openHunt(g)}>{RAIL_ICONS.trophy}</PRail>}
+          {shots.length > 0 && <PRail cls="kp-pf-cyan" label={t("Captures")} onPress={() => openShots(g, shots, 0)}>{RAIL_ICONS.camera}</PRail>}
+          <PRail cls="kp-pf-pink" label={t("Illustrations")} onPress={() => S.navigate(`/kumo/illustrations/${g.appid}`)}>{RAIL_ICONS.image}</PRail>
+          <PRail cls="kp-pf-green" label={t("Musique")} onPress={() => S.navigate(`/kumo/musique/${g.appid}`)}>{RAIL_ICONS.music}</PRail>
+          <PRail cls="kp-pf-orange" label={t("Manette")} onPress={() => S.navigate(`/app/${g.appid}/controllerconfigurator`)}>{RAIL_ICONS.pad}</PRail>
+          <PRail cls="kp-pf-violet" label={t("Options du jeu")} onPress={menu}><span ref={optRef} style={{ display: "contents" }}>{RAIL_ICONS.gear}</span></PRail>
+        </Focusable>
+        <div className="kp-pgmain">
+          <div className="kp-pvit kp-pgvit">
+            <div className="kp-pvit-pic">
+              {hero && !heroBroken ? <img src={hero} alt="" onError={() => setHeroBroken(true)} /> : <div aria-hidden="true" />}
+            </div>
+            {verified(g) && <span className="kp-pgdeck" role="img" aria-label={t("Vérifié Steam Deck")}><PCheck size={16} color="#fff" /></span>}
+            {patch && <span className="kp-pgpatch"><I.IcSparkle size={14} />{t("Mise à jour · {d}", { d: daysAgo(patch.date) })}</span>}
+            <Focusable className="kp-pvit-info kp-pgvit-info" flow-children="column" noFocusRing>
+              {logo && !logoBroken
+                ? <img className={`kp-pvit-logo${tone ? ` kp-logo-${tone}` : ""}`} src={logo} alt={g.name} onError={() => setLogoBroken(true)} />
+                : <h1 className="kp-pvit-title">{g.name}</h1>}
+              <Focusable className="kp-pvit-act" flow-children="row" noFocusRing>
+                {g.installed
+                  ? <Press className="kp-pplay" onPress={() => L.playGame(g)} onMenu={menu} autoFocus><Glyph b="confirm" />{t("Jouer")}</Press>
+                  : <Press className="kp-pplay" onPress={onSteam} onMenu={menu} autoFocus><I.IcDownload size={20} />{t("Installer")}</Press>}
+                <Press className="kp-pmini" label={t("Vue Steam")} onPress={onSteam} onMenu={menu}>
+                  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5" /></svg>
+                </Press>
+              </Focusable>
+            </Focusable>
+          </div>
+          <div className="kp-pgstats">
+            <div className="kp-pgstat kp-pf-yellow"><span className="kp-pgstat-ic"><Bubble k="manette" c="ink" /></span>
+              <span className="kp-pgstat-t"><span>{t("Temps de jeu")}</span><b>{g.minutes < 60 ? `${g.minutes} min` : `${Math.round(g.minutes / 60)} h`}</b></span></div>
+            <div className="kp-pgstat kp-pf-cyan"><span className="kp-pgstat-ic"><Bubble k="calendrier" c="ink" /></span>
+              <span className="kp-pgstat-t"><span>{t("Dernière partie")}</span><b>{L.lastPlayedText(g)}</b></span></div>
+            {(disk > 0 || !g.installed) && (
+              <div className="kp-pgstat kp-pf-green"><span className="kp-pgstat-ic"><Bubble k="disque" c="ink" /></span>
+                <span className="kp-pgstat-t"><span>{t("Sur le disque")}</span><b>{disk > 0 ? L.sizeText(disk) : t("Non installé")}</b></span></div>
+            )}
+          </div>
+          <div className="kp-pgbottom">
+            <div className="kp-pgleft">
+              <PAbout g={g} sc={sc} />
+              <div className="kp-pginfo">
+                {dev && <span><I.IcUser size={14} />{dev}</span>}
+                {tier?.tier ? <span><i className={`kp-pgpdb kp-pdb-${tier.tier}`} />ProtonDB {TIERS[tier.tier]}</span> : <span><I.IcDeck size={14} />{L.deckCompatText(g)}</span>}
+                {tool && <span><I.IcLayers size={14} />{tool}</span>}
+              </div>
+            </div>
+            <PHowLong g={g} />
+          </div>
+        </div>
+      </Focusable>
     </Page>
   );
 };
