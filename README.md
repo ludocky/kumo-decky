@@ -42,6 +42,21 @@
 
 *Captures en 1280×800, la résolution de l'écran du Steam Deck.*
 
+## Sur le Deck en mode portable
+
+En mode Jeu, Steam agrandit son interface sur l'écran du Deck : Kumo passe alors tout seul au style **Portable**, avec de plus grosses tuiles pensées pour le pouce. Sur une TV ou un grand écran, rien ne change.
+
+> 🇬🇧 *In Game Mode on the Deck's own screen, Kumo switches to its "Handheld" style with bigger tiles. Nothing changes on a TV or a large screen.*
+
+<p align="center"><img src="docs/screenshots/deck-portable-accueil.png" alt="Steam Deck en mode portable, accueil Kumo : jeu à reprendre en grande vitrine avec son logo et le bouton Jouer, rangée de grandes jaquettes" width="860"></p>
+
+| | |
+|:---:|:---:|
+| <img src="docs/screenshots/deck-portable-bibliotheque.png" alt="Bibliothèque Portable : filtres en boutons ronds de couleur et 4 grandes jaquettes par rangée" width="420"> | <img src="docs/screenshots/deck-portable-collections.png" alt="Collections Portable : 6 grandes tuiles de couleur avec trois jaquettes en éventail" width="420"> |
+| Bibliothèque : filtres ronds, 4 grandes jaquettes par rangée | Collections : 6 grandes tuiles, jaquettes en éventail |
+| <img src="docs/screenshots/deck-portable-fiche.png" alt="Fiche d'un jeu Portable : vitrine en diagonale, actions en boutons ronds, temps de jeu, à propos et durée de vie" width="420"> | <img src="docs/screenshots/deck-portable-panneau.png" alt="Panneau Kumo ouvert avec le bouton Steam : réglages rapides" width="420"> |
+| Fiche d'un jeu : tout sur un écran | Panneau Kumo (bouton Steam) |
+
 ## Ce que fait Kumo
 
 ### Design
