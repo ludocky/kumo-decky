@@ -1,0 +1,54 @@
+// Petit écran : en mode Jeu, Steam agrandit son interface ×1,5 sur l'écran du Deck, et Kumo ne reçoit
+// qu'environ 853×533 px au lieu des 1280×800 de sa mise en page. Sous 1100 px de large, on réduit
+// les pages et le panneau de Kumo dans la même proportion : ils retrouvent leur mise en page prévue
+// (attribut data-kumo-compact et variable --kumo-z sur <html>, lus par les styles).
+export const DESIGN_WIDTH = 1280;
+const COMPACT_BELOW = 1100;
+
+export const zoomFor = (width: number): number =>
+  width > 0 && width < COMPACT_BELOW ? Math.max(0.5, Math.round((width / DESIGN_WIDTH) * 1000) / 1000) : 1;
+
+const watched = new WeakSet<object>();
+
+// Pose (ou retire) le réglage sur une fenêtre. width : largeur de référence (par défaut celle de la fenêtre
+// elle-même ; pour le panneau, celle de la fenêtre principale de Steam). Renvoie le facteur appliqué.
+export function compactDoc(d: Document | null | undefined, width?: number): number {
+  const win = d?.defaultView;
+  if (!d || !win) return 1;
+  const z = zoomFor(width ?? win.innerWidth);
+  const html = d.documentElement;
+  if (z < 1) {
+    if (html.style.getPropertyValue("--kumo-z") !== String(z)) html.style.setProperty("--kumo-z", String(z));
+    if (!html.hasAttribute("data-kumo-compact")) html.setAttribute("data-kumo-compact", "");
+  } else if (html.hasAttribute("data-kumo-compact")) {
+    html.removeAttribute("data-kumo-compact");
+    html.style.removeProperty("--kumo-z");
+  }
+  if (width === undefined && !watched.has(win)) {
+    watched.add(win);
+    win.addEventListener("resize", () => compactDoc(d));
+  }
+  return z;
+}
+
+export function uncompactDoc(d: Document | null | undefined) {
+  if (!d) return;
+  d.documentElement.removeAttribute("data-kumo-compact");
+  d.documentElement.style.removeProperty("--kumo-z");
+}
+
+export const COMPACT_CSS = `
+html[data-kumo-compact] .kp-page{zoom:var(--kumo-z)}
+html[data-kumo-compact] .kp-legend{display:none!important}
+html[data-kumo-compact] .kp-band .kp-clock{left:36%}
+html[data-kumo-compact] .kumo-root{zoom:var(--kumo-z);height:calc(100vh / var(--kumo-z))}
+/* Fenêtres de Kumo (tirage au sort, chasse aux succès, captures) : même réduction, tailles de l'écran de 1280×800. */
+html[data-kumo-compact] :is(.kp-dice,.kp-hunt,.kp-shotv){zoom:var(--kumo-z)}
+html[data-kumo-compact] .kp-dice{width:1000px;height:653px}
+html[data-kumo-compact] .kp-dice-cover:is(.s0,.s4){height:150px}
+html[data-kumo-compact] .kp-dice-cover:is(.s1,.s3){height:180px}
+html[data-kumo-compact] .kp-dice-cover.s2{height:255px}
+html[data-kumo-compact] .kp-hunt{width:1080px;height:593px}
+html[data-kumo-compact] .kp-shotv{width:1280px;height:670px}
+html[data-kumo-compact] .kp-shotv-big{height:min(100%,461px)}
+`;

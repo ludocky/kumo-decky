@@ -13,12 +13,13 @@ import { stopMusic } from "./music";
 import { getGlyphStyle } from "./ui/glyphs";
 import { Safe, safeRoute } from "./ui/Safe";
 import { themeDoc, unthemeDoc } from "./ui/theme";
+import { compactDoc, COMPACT_CSS, uncompactDoc } from "./compact";
 import { CollectionPage, CollectionsPage, GamePage, HomePage, KumoBand, LibraryPage, ROUTE_COLLECTION, ROUTE_COLLECTIONS } from "./ui/Pages";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 const STYLE_ID = "kumo-page-style";
-const FULL_CSS = PAGE_CSS + menuCss();
+const FULL_CSS = PAGE_CSS + menuCss() + COMPACT_CSS;
 const patches: [string, any][] = [];
 let styleTimer: number | undefined;
 
@@ -26,6 +27,7 @@ function injectStyle() {
   const doc: Document | undefined = mainWindow()?.BrowserWindow?.document;
   if (!doc) return;
   themeDoc(doc);
+  compactDoc(doc);
   const old = doc.getElementById(STYLE_ID);
   watchMenus(doc);
   if (old && old.dataset.kumoLen === String(FULL_CSS.length)) return; // déjà là (sans relire 90 Ko de texte)
@@ -353,4 +355,5 @@ export function stopPages() {
   undecorateMenus(mainWindow()?.BrowserWindow?.document);
   mainWindow()?.BrowserWindow?.document?.getElementById(STYLE_ID)?.remove();
   unthemeDoc(mainWindow()?.BrowserWindow?.document);
+  uncompactDoc(mainWindow()?.BrowserWindow?.document);
 }

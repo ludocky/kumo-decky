@@ -763,6 +763,11 @@ class Plugin:
     async def _unload(self):
         decky.logger.info("Kumo arrêté")
 
+    # Mesure d'écran envoyée par l'interface (taille réelle en mode Jeu, échelle de Steam) : une ligne de journal.
+    async def screen_log(self, where: str = "", info: str = ""):
+        decky.logger.info(f"écran [{str(where)[:24]}] {str(info)[:600]}")
+        return True
+
     # Raccourcis hors Steam : { appid: [exécutable, options de lancement] }, pour reconnaître
     # la boutique ou le lanceur d'origine de chaque jeu.
     # account : numéro de compte Steam (32 bits) de l'utilisateur connecté, pour lire ses raccourcis à lui.

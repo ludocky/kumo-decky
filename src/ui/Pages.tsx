@@ -6,6 +6,7 @@ import * as L from "../library";
 import { playFor, stopMusic } from "../music";
 import { usePowerEstimate } from "../power";
 import { useLogoTone } from "../logotone";
+import { logScreen } from "../diag";
 import { hidePatch, loadPatch, markSeen, patchOf, showBadge, showCard, usePatches } from "../patches";
 import * as S from "../steam";
 import { cachedTier, loadTier, TIERS } from "../protondb";
@@ -84,6 +85,8 @@ export const Page: FC<{ underHeader?: boolean; fixed?: boolean; section?: Sectio
         root.querySelector<HTMLElement>("[data-kumo-autofocus]")?.focus();
       }, ms)
     );
+    // Mesure d'écran (journal de Kumo), une fois la page posée.
+    ids.push(setTimeout(() => logScreen(section ?? (className.split(" ")[0] || "page"), ref.current), 1500));
     return () => ids.forEach(clearTimeout);
   }, []);
   const onButtonDown = (evt: any) => {

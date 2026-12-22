@@ -13,6 +13,7 @@ import { KUMO_CSS, PANEL_WIDTH } from "./styles";
 import { Panel } from "./ui/Panel";
 import { Safe } from "./ui/Safe";
 import { themeDoc, unthemeDoc } from "./ui/theme";
+import { compactDoc, COMPACT_CSS, uncompactDoc } from "./compact";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -74,18 +75,23 @@ function menuTree(): any {
 const isMenuContent = (f: any) =>
   typeof f.type === "function" && f.memoizedProps && "loggedIn" in f.memoizedProps && "menuOpen" in f.memoizedProps;
 
+const PANEL_CSS = KUMO_CSS + COMPACT_CSS;
 function injectStyle(doc: Document) {
-  if (doc.getElementById(STYLE_ID)) return;
+  const old = doc.getElementById(STYLE_ID) as HTMLElement | null;
+  if (old && old.dataset.kumoLen === String(PANEL_CSS.length)) return;
+  old?.remove(); // feuille d'une version précédente
   const st = doc.createElement("style");
+  st.dataset.kumoLen = String(PANEL_CSS.length);
   st.id = STYLE_ID;
-  st.textContent = KUMO_CSS;
+  st.textContent = PANEL_CSS;
   doc.head.appendChild(st);
 }
 
 // Le conteneur de la vue du menu dans la fenêtre principale : une div dont le composant parent
 // reçoit { browser, visible } et dont un ancêtre proche porte le nom « MainMenuBrowserView ».
-function widenMenuView() {
-  if (widened?.isConnected) return;
+function widenMenuView(z: number) {
+  const px = `${Math.round(PANEL_WIDTH * z)}px`;
+  if (widened?.isConnected) { if (widened.style.width !== px) widened.style.width = px; return; }
   const doc: Document | undefined = mainWindow()?.BrowserWindow?.document;
   if (!doc) return;
   for (const el of Array.from(doc.querySelectorAll("div"))) {
@@ -97,7 +103,7 @@ function widenMenuView() {
       if (typeof a.type === "function" && Function.prototype.toString.call(a.type).includes("MainMenuBrowserView")) { isMain = true; break; }
     }
     if (!isMain) continue;
-    el.style.width = `${PANEL_WIDTH}px`;
+    el.style.width = px;
     widened = el;
     return;
   }
@@ -109,7 +115,10 @@ function patchOnce() {
   if (!rootEl) return;
   injectStyle(rootEl.ownerDocument);
   themeDoc(rootEl.ownerDocument);
-  widenMenuView();
+  // Petit écran (mode Jeu sur le Deck) : le panneau suit la réduction des pages, d'après la fenêtre principale.
+  const mainW: number | undefined = mainWindow()?.BrowserWindow?.innerWidth;
+  const z = compactDoc(rootEl.ownerDocument, mainW || rootEl.ownerDocument.defaultView?.screen?.width || undefined);
+  widenMenuView(z);
 
   const fiber = findFiberDown(fiberOf(rootEl), isMenuContent);
   if (!fiber) return;
@@ -157,4 +166,5 @@ export function stopPatcher() {
   const md = menuTree()?.m_Root?.m_element?.ownerDocument;
   md?.getElementById(STYLE_ID)?.remove();
   unthemeDoc(md);
+  uncompactDoc(md);
 }

@@ -1,4 +1,5 @@
 import { Focusable, GamepadButton, QuickAccessTab } from "@decky/ui";
+import { logScreen } from "../diag";
 import { FC, ReactNode, useEffect, useRef, useState } from "react";
 import { dec, locale, pct, t } from "../i18n";
 import * as S from "../steam";
@@ -50,7 +51,8 @@ export const Panel: FC<{ open: boolean; steamMenu: ReactNode }> = ({ open, steam
     if (!open) return;
     openedAt.current = Date.now();
     const id = setTimeout(() => railRef.current?.querySelector<HTMLElement>(".kumo-nav.kumo-on")?.focus(), 80);
-    return () => clearTimeout(id);
+    const m = setTimeout(() => logScreen(S.runningGame() ? "panneau en jeu" : "panneau", railRef.current), 900); // mesure d'écran (journal)
+    return () => { clearTimeout(id); clearTimeout(m); };
   }, [open]);
   const focusTab = (x: Tab) => { if (Date.now() - openedAt.current > 400) setTab(x); };
 
