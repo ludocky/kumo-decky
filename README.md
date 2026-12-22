@@ -15,7 +15,7 @@
 
 ## Aperçu
 
-<p align="center"><img src="docs/screenshots/home-dark.png" alt="Accueil Kumo, thème Sombre : jeu à reprendre, jeux récents avec leur note ProtonDB et leur compatibilité Deck, collections avec l'icône d'un de leurs jeux, tuile Au hasard" width="860"></p>
+<p align="center"><img src="docs/screenshots/home-dark.png" alt="Accueil Kumo, thème Sombre : tuile Reprendre en diagonale avec le logo du jeu et les boutons Jouer, Fiche et Options, jeux récents avec leur note ProtonDB et leur compatibilité Deck, collections avec l'icône d'un de leurs jeux, tuile Au hasard" width="860"></p>
 
 | | |
 |:---:|:---:|
@@ -57,7 +57,7 @@
 - Le **bouton Steam** ouvre le panneau Kumo ; **L1 / R1** y passent d'une rubrique à l'autre.
 
 ### Les pages
-- **Accueil** : le dernier jeu à reprendre, les jeux récents, tes collections (chacune avec l'icône d'un de ses jeux), les amis en ligne, la batterie, et une **légende discrète des icônes** dans la barre du bas.
+- **Accueil** : le dernier jeu à reprendre (son logo, **Jouer**, sa fiche et ses options en un geste), les jeux récents, tes collections (chacune avec l'icône d'un de ses jeux), les amis en ligne, la batterie, et une **légende discrète des icônes** dans la barre du bas.
 - **Batterie** : la tuile de l'accueil change de couleur selon la charge (vert, jaune, orange, puis rose qui clignote sous 15 %). En portable, Kumo mesure ce que consomme chaque jeu et affiche **combien de temps tu peux encore jouer au jeu à reprendre** (après 20 minutes de jeu sur batterie).
 - **Coin rose « Nouveau patch »** sur la jaquette des jeux installés qui ont publié une mise à jour cette semaine (d'après les actualités Steam). Il s'efface quand tu ouvres la fiche, qui montre l'encadré **Nouveautés** : titre et premières lignes des notes, **Y** pour les lire en entier, **X** pour masquer. Désactivable dans le menu Decky.
 - **« Je joue à quoi ce soir ? »** (tuile **Au hasard** de l'accueil) : une roulette tire un jeu de ta bibliothèque selon le temps que tu as (< 3 h, < 10 h, long), les jeux jamais lancés ou peu joués, la compatibilité Deck, les jeux installés et la note ProtonDB. **A** pour jouer, **Y** pour relancer.
@@ -82,7 +82,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.21**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.22**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -94,6 +94,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.3.22** — **Nouvelle tuile « Reprendre »** sur l'accueil : image coupée en diagonale, **logo du jeu** à la place du titre (contour automatique si le logo est trop clair ou trop sombre pour le thème), pastille Vérifié Deck sur l'image, et à côté de **Jouer** deux petits boutons ronds : **fiche du jeu** et **options**. Le **logo blanc de la boutique** revient en bas à droite des jaquettes, et la collection sélectionnée retrouve un **fin liseré**.
 - **0.3.21** — Icônes « bulles pleines » aussi sur les tuiles du haut de la fiche (temps de jeu, dernière partie, succès, disque). **Panneau Kumo** : plus de contour sur la tuile ou la ligne choisie ; la tuile grossit légèrement et bat très doucement.
 - **0.3.20** — **Fiche plus légère** : avis Steam, Metacritic, durées HowLongToBeat et RetroAchievements en capsules fines avec de nouvelles icônes « bulles pleines » ; la durée de vie affiche les durées moyennes et ton temps de jeu, sans plus annoncer de jeu « terminé ». **Collections** : plus de contour sur la tuile sélectionnée, un battement très doux à la place.
 - **0.3.19** — **Plus fluide** : le reflet et le zoom de la jaquette sélectionnée sont calculés par la carte graphique (environ 30 % de dessin en moins), et l'accueil ne redessine plus rien au repos (rayures de la batterie en charge).

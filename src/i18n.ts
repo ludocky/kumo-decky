@@ -320,6 +320,7 @@ const EN: Record<string, string> = {
   "Lancement": "Launching",
   "masquer cet écran": "hide this screen",
   "Options du jeu": "Game options",
+  "Fiche du jeu": "Game page",
   "Accueil": "Home",
   "Bibliothèque": "Library",
   "Collections": "Collections",

@@ -80,6 +80,16 @@ export const IcTrophy: FC<{ size?: number }> = (p) => <Stroke {...p}><path d="M7
 export const IcHourglass: FC<{ size?: number }> = (p) => <Stroke {...p}><path d="M6.5 3h11M6.5 21h11M7.5 3c0 5 4.5 6 4.5 9s-4.5 4-4.5 9M16.5 3c0 5-4.5 6-4.5 9s4.5 4 4.5 9" /></Stroke>;
 export const IcBook: FC<{ size?: number }> = (p) => <Stroke {...p}><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z" /><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5" /></Stroke>;
 export const IcSparkle: FC<{ size?: number }> = (p) => <Stroke {...p}><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z" /></Stroke>;
+// Fiche du jeu (cadre, image, lignes de texte) et options (engrenage) : boutons ronds de la tuile « Reprendre ».
+export const IcSheet: FC<{ size?: number }> = (p) => (
+  <Stroke {...p}><rect x="4" y="2.8" width="16" height="18.4" rx="2.6" /><rect x="7.4" y="6" width="9.2" height="5.4" rx="1" /><path d="M7.4 14.6h9.2M7.4 17.8h5.6" /></Stroke>
+);
+export const IcGear: FC<{ size?: number }> = (p) => (
+  <Stroke {...p}>
+    <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+    <circle cx="12" cy="12" r="3" />
+  </Stroke>
+);
 export const IcInfo: FC<{ size?: number }> = (p) => <Stroke {...p}><circle cx="12" cy="12" r="9.5" /><path d="M12 11v6M12 7.5v.2" /></Stroke>;
 export const IcThumb: FC<{ size?: number }> = (p) => <Stroke {...p}><path d="M7 10v11H3V10zM7 10l4-8c1.7 0 2.8 1.3 2.4 3L13 9h6a2 2 0 0 1 2 2.3l-1.4 7.4A3 3 0 0 1 16.7 21H7" /></Stroke>;
 export const IcStar: FC<{ size?: number }> = (p) => <Stroke {...p}><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" /></Stroke>;

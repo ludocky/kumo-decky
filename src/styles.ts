@@ -206,9 +206,25 @@ export const PAGE_CSS = `${FONT_CSS}
 /* Un seul cadre de 4 px pour tous les blocs (cartes, boutons, tuiles, jaquettes) : leurs bords colorés tombent pile les uns sous les autres. */
 .kp-card{background:#fff;border:4px solid #fff;border-radius:24px;box-shadow:0 6px 16px rgba(60,40,120,.10)}
 .kp-hero-row{display:flex;gap:20px;min-height:236px}
-.kp-hero{flex:1 1 760px;min-width:0;display:flex;overflow:hidden}
-.kp-hero-img{width:52%;flex:none;min-height:236px;object-fit:cover;background:linear-gradient(150deg,#3B2A7A,#E36C8E 65%,#FFB37A)}
-.kp-hero-info{flex:1;min-width:0;padding:20px 22px;display:flex;flex-direction:column;gap:8px}
+/* Tuile « Reprendre » : image coupée en diagonale,
+   pastille Vérifié Deck en haut à gauche, logo (ou nom) et boutons centrés dans la zone de droite. */
+.kp-hero{flex:1 1 760px;min-width:0;position:relative;display:flex;overflow:hidden}
+.kp-hero-pic{position:absolute;left:0;top:0;bottom:0;width:56%;clip-path:polygon(0 0,100% 0,70% 100%,0 100%)}
+.kp-hero-img{display:block;width:100%;height:100%;object-fit:cover;background:linear-gradient(150deg,#3B2A7A,#E36C8E 65%,#FFB37A)}
+.kp-hero-deck{position:absolute;z-index:2;left:14px;top:14px;display:inline-flex;border-radius:50%;box-shadow:0 0 0 3px #fff,0 4px 12px rgba(0,0,0,.3)}
+.kp-hero-deck .kb{width:32px;height:32px}
+.kp-hero-info{position:relative;z-index:1;margin-left:auto;width:52%;min-width:0;box-sizing:border-box;padding:18px 16px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px}
+.kp-hero-logo{display:block;flex:0 1 auto;min-height:0;max-width:100%;max-height:108px;width:auto;height:auto;object-fit:contain}
+.kp-h1.kp-hero-title{text-align:center;font-size:34px;line-height:38px}
+.kp-hero-act{display:flex;align-items:center;gap:10px;padding:6px;margin:2px -6px -6px}
+.kp-hero-act .kp-tab{height:42px;box-sizing:border-box}
+.kp-hero-act .kp-tab.kp-green{border:0;padding:0 20px 0 8px;font-size:17px}
+.kp-tab.kp-hero-round,html[data-kumo-theme=dark] .kp-tab.kp-hero-round{width:42px;padding:0;justify-content:center;background:transparent;border:2px solid color-mix(in srgb,var(--ink) 22%,transparent);box-shadow:none}
+.kp-tab.kp-hero-round.gpfocus{border-color:var(--violet)}
+html[data-kumo-theme=dark] .kp-tab.kp-hero-round.gpfocus{background:#6C4CF1;border-color:#6C4CF1;color:#fff}
+html:not([data-kumo-theme=dark]) .kp-hero-logo.kp-logo-light{filter:drop-shadow(0 0 1px rgba(42,31,61,.95)) drop-shadow(0 0 1px rgba(42,31,61,.95)) drop-shadow(0 3px 8px rgba(42,31,61,.35))}
+html[data-kumo-theme=dark] .kp-hero-logo.kp-logo-dark{filter:drop-shadow(0 0 1px rgba(238,234,251,.9)) drop-shadow(0 0 1px rgba(238,234,251,.9)) drop-shadow(0 3px 8px rgba(0,0,0,.4))}
+html[data-kumo-theme=dark] .kp-hero-deck{box-shadow:0 0 0 3px #231D3D,0 4px 12px rgba(0,0,0,.35)}
 .kp-chip{align-self:flex-start;padding:4px 12px;border-radius:999px;background:var(--lav);color:var(--violet);font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13px}
 .kp-h1{margin:0;font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:28px;line-height:32px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .kp-muted{font-weight:700;font-size:14px;color:var(--muted)}
@@ -224,17 +240,13 @@ export const PAGE_CSS = `${FONT_CSS}
 .kp-game.gpfocus .kp-cover{outline:2px solid var(--ink);outline-offset:3px;transform:translateY(-3px)}
 .kp-cap{font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:15px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kp-badge{position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;z-index:1}
-/* Boutique d'origine : icône ronde et fine dans le titre, de la couleur du texte. */
-.kp-cap{display:flex!important;align-items:center;justify-content:center;gap:6px}
-.kp-cap-win{min-width:0;flex:0 1 auto}
-.kp-store{flex:none;width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1.5px rgba(42,31,61,.28);color:inherit}
-.kp-store svg{width:11px;height:11px;fill:currentColor}
-html[data-kumo-theme=dark] .kp-store{box-shadow:inset 0 0 0 1.5px rgba(238,234,251,.3)}
-.kp-game.gpfocus .kp-store{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}
+/* Boutique d'origine : logo blanc à droite du filet du bas de la jaquette. */
+.kp-strip .kp-store{margin-left:auto;flex:none;width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;color:#fff}
+.kp-strip .kp-store svg{width:15px;height:15px;fill:currentColor}
 /* Filet du bas de la jaquette : compatibilité Deck et note ProtonDB, sur fond sombre translucide. */
 .kp-strip{position:absolute;left:0;right:0;bottom:0;z-index:1;height:28px;display:flex;align-items:center;gap:7px;padding:0 9px;box-sizing:border-box;
   background:linear-gradient(to top,rgba(14,10,32,.9),rgba(14,10,32,.72));color:#fff}
-.kp-strip:not(:has(.kp-deck,.kp-pdbtag:not(.kp-pdb-none))){display:none}
+.kp-strip:not(:has(.kp-deck,.kp-store,.kp-pdbtag:not(.kp-pdb-none))){display:none}
 .kp-deck{flex:none;width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center}
 .kp-deck svg{width:10px;height:10px}
 /* Jeu non installé : jaquette grisée. */
@@ -389,8 +401,7 @@ html[data-kumo-glyph=nintendo] [data-kumo-sr=rb]:is(:has(svg,img),[data-kumo-pad
 .kp-home .kp-hero-row{min-height:176px!important}
 .kp-home .kp-sec{font-size:18px;line-height:22px;margin-top:2px}
 .kp-home .kp-hero-row{flex:1.05 1 0;min-height:150px;max-height:300px}
-.kp-home .kp-hero-img{min-height:0;height:100%}
-.kp-home .kp-hero-info{padding:14px 20px;gap:6px}
+.kp-home .kp-hero-info{padding:14px 16px;gap:8px}
 .kp-home .kp-hero-info .kp-h1{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .kp-home .kp-widgets{gap:12px}
 .kp-home .kp-widget{min-height:0;padding:10px 16px}
@@ -576,9 +587,9 @@ html[data-kumo-theme=dark] .kp-h-brag b{color:#FFC531}
 .kp-tab.gpfocus,.kp-tab.kp-on.gpfocus,.kp-tab.kp-soft.gpfocus{background:var(--violet);color:#fff;outline-color:transparent;box-shadow:0 8px 18px rgba(75,47,214,.35)}
 .kp-tab.kp-green.gpfocus{background:#17A352;color:#fff;box-shadow:0 8px 18px rgba(23,163,82,.4)}
 .kp-tab.gpfocus .kp-gl{background:#fff;color:var(--violet)}
-.kp-coll.gpfocus{transform:translateY(-3px) scale(1.04);box-shadow:0 16px 28px rgba(60,40,120,.28);outline-color:transparent;will-change:transform;
+.kp-coll.gpfocus{transform:translateY(-3px) scale(1.04);box-shadow:0 16px 28px rgba(60,40,120,.28);outline:2px solid var(--ink);outline-offset:3px;will-change:transform;
   animation:kp-coll-beat 2.6s ease-in-out .3s infinite}
-/* Tuile de collection sélectionnée : pas de contour, un battement très doux. */
+/* Tuile de collection sélectionnée : contour fin (comme les jaquettes) et battement très doux. */
 @keyframes kp-coll-beat{0%,100%{transform:translateY(-3px) scale(1.04)}50%{transform:translateY(-4px) scale(1.065)}}
 .kp-cover{outline:2px solid transparent;outline-offset:3px}
 .kp-game.gpfocus .kp-cover{transform:translateY(-2px) scale(1.025);box-shadow:0 18px 32px rgba(60,40,120,.32);outline-color:var(--ink)}
@@ -645,7 +656,7 @@ html[data-kumo-theme=dark] .kp-chip{background:#33295F;color:#D9CCFF}
 html[data-kumo-theme=dark] :is(.kp-cover,.kp-coll,.kp-stat,.kp-banner,.kp-pill,.kp-banner-title,.kp-card,.kp-sel){border-color:#2D2650}
 html[data-kumo-theme=dark] :is(.kp-coll,.kp-stat){color:#2A1F3D}
 html[data-kumo-theme=dark] :is(.kp-coll,.kp-stat).kp-light{color:#2A1F3D}
-html[data-kumo-theme=dark] .kp-game.gpfocus .kp-cover{outline-color:#EEEAFB}
+html[data-kumo-theme=dark] :is(.kp-coll.gpfocus,.kp-game.gpfocus .kp-cover){outline-color:#EEEAFB}
 html[data-kumo-theme=dark] .kp-pill{color:#2A1F3D}
 html[data-kumo-theme=dark] .kp-cap{background:rgba(35,29,61,.9);color:var(--ink);box-shadow:inset 0 0 0 1.5px rgba(160,140,255,.18)}
 html[data-kumo-theme=dark] .kp-game.gpfocus .kp-cap{color:#fff}

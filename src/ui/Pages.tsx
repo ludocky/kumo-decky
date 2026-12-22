@@ -5,6 +5,7 @@ import { FC, FocusEvent, memo, ReactNode, useEffect, useMemo, useRef, useState }
 import * as L from "../library";
 import { playFor, stopMusic } from "../music";
 import { usePowerEstimate } from "../power";
+import { useLogoTone } from "../logotone";
 import { hidePatch, loadPatch, markSeen, patchOf, showBadge, showCard, usePatches } from "../patches";
 import * as S from "../steam";
 import { cachedTier, loadTier, TIERS } from "../protondb";
@@ -267,9 +268,9 @@ const PatchMark: FC<{ appid: number }> = ({ appid }) => {
   );
 };
 
-// Infos posées sur la jaquette, le plus léger possible : un filet fin en bas (compatibilité Deck et note
-// ProtonDB), un coin rose pour un nouveau patch, et la jaquette grisée si le jeu n'est pas installé.
-// La boutique d'origine est dans le titre, sous la jaquette (StoreMark).
+// Infos posées sur la jaquette, le plus léger possible : un filet fin en bas (compatibilité Deck, note
+// ProtonDB, et logo blanc de la boutique d'origine à droite), un coin rose pour un nouveau patch, et la
+// jaquette grisée si le jeu n'est pas installé.
 const CoverMarks: FC<{ g: L.Game }> = ({ g }) => {
   const [, bump] = useState(0);
   useEffect(() => onSourcesChange(() => bump((n) => n + 1)), []);
@@ -277,11 +278,11 @@ const CoverMarks: FC<{ g: L.Game }> = ({ g }) => {
   return (<>
     {!installed && <span className="kp-uninst" aria-label={t("Non installé")} />}
     {installed && g.raw?.app_type !== SHORTCUT_TYPE && <PatchMark appid={g.appid} />}
-    <span className="kp-strip"><DeckMark g={g} /><PdbTag g={g} /></span>
+    <span className="kp-strip"><DeckMark g={g} /><PdbTag g={g} /><StoreMark g={g} /></span>
   </>);
 };
 
-// Boutique d'origine en petite icône ronde et fine, d'une seule couleur (celle du titre), devant le nom.
+// Boutique d'origine : logo blanc, d'une seule couleur pour toutes les boutiques, à droite du filet.
 const StoreMark: FC<{ g: L.Game }> = ({ g }) => {
   const [, bump] = useState(0);
   useEffect(() => onSourcesChange(() => bump((n) => n + 1)), []);
@@ -325,10 +326,12 @@ const CoverLegend: FC = () => {
       });
       leg.classList.toggle("kp-legend-hide", hit);
     };
-    const mo = new win.MutationObserver(() => win.requestAnimationFrame(check));
+    // Nouveau contrôle après l'animation d'entrée des touches (au premier passage elles peuvent être encore à 0 de large).
+    let late: any;
+    const mo = new win.MutationObserver(() => { win.requestAnimationFrame(check); clearTimeout(late); late = setTimeout(check, 450); });
     mo.observe(host, { childList: true, subtree: true, characterData: true });
     const t0 = setTimeout(check, 300);
-    return () => { mo.disconnect(); clearTimeout(t0); };
+    return () => { mo.disconnect(); clearTimeout(t0); clearTimeout(late); };
   }, [host]);
   return <span ref={ref} hidden>{host && createPortal(<LegendItems />, host)}</span>;
 };
@@ -422,7 +425,7 @@ const CoverInner: FC<{ g: L.Game; onFocus?: () => void; autoFocus?: boolean }> =
         {src && !broken ? <img src={src} alt="" onError={() => setBroken(true)} /> : g.name}
         <CoverMarks g={g} />
       </div>
-      <span className="kp-cap"><StoreMark g={g} /><span className="kp-cap-win" ref={capRef}><span className="kp-cap-in"><span className="kp-t">{g.name}</span><span className="kp-dup" aria-hidden="true">{g.name}</span></span></span></span>
+      <span className="kp-cap"><span className="kp-cap-win" ref={capRef}><span className="kp-cap-in"><span className="kp-t">{g.name}</span><span className="kp-dup" aria-hidden="true">{g.name}</span></span></span></span>
     </Press>
   );
 };
@@ -492,6 +495,43 @@ const OptionsButton: FC<{ appid: number }> = ({ appid }) => {
 };
 
 // ---------------------------------------------------------------------------------------------
+// Tuile « Reprendre » de l'accueil : image coupée en diagonale, pastille Vérifié Deck en haut à gauche,
+// logo du jeu (ou son nom) et boutons centrés à droite. Un logo trop clair (thème Clair) ou trop sombre (thème Sombre)
+// reçoit un fin contour pour rester lisible.
+const ResumeTile: FC<{ g: L.Game }> = ({ g }) => {
+  const [heroBroken, setHeroBroken] = useState(false);
+  const [logoBroken, setLogoBroken] = useState(false);
+  useEffect(() => { setHeroBroken(false); setLogoBroken(false); }, [g.appid]);
+  const hero = L.heroImage(g);
+  const logo = L.logoImage(g);
+  const tone = useLogoTone(logo && !logoBroken ? logo : null);
+  const verified = g.raw?.app_type !== SHORTCUT_TYPE && ((Number(g.raw?.steam_hw_compat_category_packed) || 0) & 3) === 3;
+  return (
+    <div className="kp-card kp-hero">
+      <div className="kp-hero-pic">
+        {!heroBroken && hero ? <img className="kp-hero-img" src={hero} alt="" onError={() => setHeroBroken(true)} />
+          : <div className="kp-hero-img" aria-hidden="true" />}
+      </div>
+      {verified && <span className="kp-hero-deck" role="img" aria-label={t("Vérifié Steam Deck")}><Bubble k="verifie" c="ink" /></span>}
+      <Focusable className="kp-hero-info" flow-children="column" noFocusRing>
+        {logo && !logoBroken ? <img className={`kp-hero-logo${tone ? ` kp-logo-${tone}` : ""}`} src={logo} alt={g.name} onError={() => setLogoBroken(true)} />
+          : <h1 className="kp-h1 kp-hero-title">{g.name}</h1>}
+        <Focusable className="kp-hero-act" flow-children="row" noFocusRing>
+          <Press className="kp-tab kp-green" onPress={() => L.playGame(g)} onMenu={(e) => S.openKumoGameMenu(g.appid, e?.currentTarget)} autoFocus><Glyph b="confirm" />{t("Jouer")}</Press>
+          <Press className="kp-tab kp-hero-round" label={t("Fiche du jeu")} onPress={() => openGame(g.appid)}><I.IcSheet size={20} /></Press>
+          <PressMenu appid={g.appid} />
+        </Focusable>
+      </Focusable>
+    </div>
+  );
+};
+// Bouton rond « Options du jeu » : ouvre le même menu que la touche ≡, ancré sur le bouton.
+const PressMenu: FC<{ appid: number }> = ({ appid }) => {
+  const ref = useRef<HTMLSpanElement>(null);
+  const open = () => S.openKumoGameMenu(appid, ref.current?.parentElement ?? undefined);
+  return <Press className="kp-tab kp-hero-round" label={t("Options du jeu")} onPress={open} onMenu={open}><span ref={ref} style={{ display: "contents" }}><I.IcGear size={20} /></span></Press>;
+};
+
 export const HomePage: FC = () => {
   const [, tick] = useState(0);
   useEffect(() => { const id = setInterval(() => tick((n) => n + 1), 5000); return () => clearInterval(id); }, []);
@@ -502,27 +542,13 @@ export const HomePage: FC = () => {
   const friends = S.friends();
   const inGame = friends.filter((f) => f.game).length;
   const bat = S.battery();
-  const [heroBroken, setHeroBroken] = useState(false);
 
   return (
     <Page section="accueil" fixed className="kp-home">
       <TopBar on="accueil" />
       {last ? (
         <div className="kp-hero-row">
-          <div className="kp-card kp-hero">
-            {!heroBroken && L.heroImage(last) ? (
-              <img className="kp-hero-img" src={L.heroImage(last)!} alt="" onError={() => setHeroBroken(true)} />
-            ) : <div className="kp-hero-img" aria-hidden="true" />}
-            <Focusable className="kp-hero-info" flow-children="column" noFocusRing>
-              <span className="kp-chip">{t("Reprendre")}</span>
-              <h1 className="kp-h1">{last.name}</h1>
-              <span className="kp-muted">{L.lastPlayedText(last)} · {L.playtimeText(last)}</span>
-              <Focusable style={{ marginTop: "auto", display: "flex", gap: 10, padding: 6, margin: "auto -6px -6px" }} flow-children="row" noFocusRing>
-                <Press className="kp-tab kp-green kp-big" onPress={() => L.playGame(last)} autoFocus><Glyph b="confirm" />{t("Jouer")}</Press>
-                <Press className="kp-tab kp-big" onPress={() => openGame(last.appid)}>{t("Détails")}</Press>
-              </Focusable>
-            </Focusable>
-          </div>
+          <ResumeTile g={last} />
           <div className="kp-widgets">
             <div className="kp-card kp-widget">
               <div style={{ display: "flex" }}>
