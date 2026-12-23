@@ -733,14 +733,14 @@ class Plugin:
         current = _plugin_version()
         st = _load()
         c = st.get("update") or {}
-        if force or time.time() - c.get("at", 0) > 6 * 3600 or not c.get("latest"):
+        if force or time.time() - c.get("at", 0) > 6 * 3600 or not c.get("latest") or "notes" not in c:
             try:
                 data, _ = await _bg(_http, RELEASES_API, None, 2 * 1024 * 1024)
                 rel = json.loads(data)
                 zip_url = next((a.get("browser_download_url") for a in rel.get("assets") or []
                                 if str(a.get("name", "")).lower() == "kumo.zip"), None)
                 c = {"at": time.time(), "latest": str(rel.get("tag_name", "")).lstrip("vV"),
-                     "url": zip_url, "page": rel.get("html_url")}
+                     "url": zip_url, "page": rel.get("html_url"), "notes": str(rel.get("body") or "")[:8000]}
                 st["update"] = c
                 _save(st)
             except Exception as e:
@@ -749,6 +749,7 @@ class Plugin:
                     return {"current": current, "error": "net"}
         latest = c.get("latest") or ""
         return {"current": current, "latest": latest, "url": c.get("url"), "page": c.get("page"),
+                "notes": c.get("notes") or "",
                 "newer": bool(c.get("url")) and _version_tuple(latest) > _version_tuple(current)}
 
     async def _main(self):

@@ -6,7 +6,7 @@ import { t } from "./i18n";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-export interface UpdateInfo { current: string; latest?: string; url?: string | null; page?: string | null; newer?: boolean; error?: string }
+export interface UpdateInfo { current: string; latest?: string; url?: string | null; page?: string | null; notes?: string; newer?: boolean; error?: string }
 
 const check = callable<[force: boolean], UpdateInfo>("update_check");
 const UPDATE = 2; // InstallType.UPDATE de Decky

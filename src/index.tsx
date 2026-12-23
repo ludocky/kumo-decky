@@ -9,6 +9,7 @@ import { startToastTheme, stopToastTheme } from "./toasts";
 import { menuStore } from "./steam";
 import { KumoMark } from "./ui/icons";
 import { checkUpdate, installUpdate, notifyUpdate, UpdateInfo } from "./update";
+import { showNotes } from "./ui/Notes";
 import { startPower, stopPower } from "./power";
 import { patchesOn, setPatchesOn } from "./patches";
 import { GLYPH_STYLES, GlyphStyle, setGlyphStyle, useGlyphStyle } from "./ui/glyphs";
@@ -83,9 +84,19 @@ function Content() {
           {t("Vérifier les mises à jour")}
         </ButtonItem>
       </PanelSectionRow>
+      {upd?.notes && upd.latest && (
+        <PanelSectionRow>
+          <ButtonItem layout="below" onClick={() => showNotes(upd.latest ?? "", upd.notes ?? "")}>
+            {t("Nouveautés de la {v}", { v: upd.latest })}
+          </ButtonItem>
+        </PanelSectionRow>
+      )}
     </PanelSection>
   );
 }
+
+// Réglage de test : ouvre la fenêtre des notes de version telles que GitHub les donne (window.__kumoNotesTest()).
+(window as any).__kumoNotesTest = () => checkUpdate(true).then((i) => { if (i?.latest) showNotes(i.latest, i.notes ?? ""); return i?.notes?.length ?? -1; });
 
 export default definePlugin(() => {
   (Object.keys(PARTS) as Part[]).forEach((p) => { if (isOn(p)) PARTS[p].start(); });

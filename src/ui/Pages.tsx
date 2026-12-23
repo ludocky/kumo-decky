@@ -883,7 +883,7 @@ const HowLong: FC<{ g: L.Game; compact?: boolean }> = ({ g, compact }) => {
     <div className="kp-card kp-hltb">
       <div className="kp-hltb-head">
         <span className="kp-hltb-title"><Bubble k="duree" c="ink" />{t("Durée de vie")}</span>
-        <span className="kp-muted">{compact ? "HowLongToBeat" : <>HowLongToBeat · {it.name}{it.year ? ` (${it.year})` : ""}</>}</span>
+        <span className="kp-muted">{compact ? "HowLongToBeat" : <>HowLongToBeat · {it.name}{it.year ? ` (${it.year})` : ""}</>} · {t("moyennes des joueurs")}</span>
         {(r.items?.length ?? 0) > 1 && (
           <Focusable className="kp-hltb-other" noFocusRing><Press className="kp-tab" onPress={() => load(1)} label={t("Autre jeu trouvé")}>{t("Pas le bon jeu ?")}</Press></Focusable>
         )}
@@ -895,7 +895,6 @@ const HowLong: FC<{ g: L.Game; compact?: boolean }> = ({ g, compact }) => {
       </div>
       <div className="kp-caps-foot">
         {played > 0 ? <><Bubble k="manette" c="yellow" size={22} />{t("Tu as joué")} <b>{hrs(played)}</b></> : t("Pas encore joué")}
-        <span className="kp-caps-hint">· {t("durées moyennes des joueurs")}</span>
       </div>
     </div>
   );
@@ -1131,6 +1130,7 @@ export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
   const appid = currentAppId();
   const [steamView, setSteamView] = useState(false);
   useGameData(appid);
+  useSources(); // console d'un jeu émulé, connue une fois les raccourcis lus
   // Musique du jeu : elle démarre à l'arrivée sur la fiche et s'arrête au départ.
   useEffect(() => {
     if (!appid) return;
@@ -1153,6 +1153,7 @@ export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
   const d = L.details(g.appid);
   const hero = L.heroImage(g);
   const logo = L.logoImage(g);
+  const emu = emuInfo(g.raw);
   const ach = d?.achievements;
   const achPct = ach && ach.nTotal > 0 ? ach.nAchieved / ach.nTotal : 0;
   const hasAch = !!ach && ach.nTotal > 0;
@@ -1172,12 +1173,16 @@ export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
         {hero && !heroBroken ? <img className="kp-banner-img" src={hero} alt="" onError={() => setHeroBroken(true)} /> : <div className="kp-banner-img" aria-hidden="true" />}
         {logo && !logoBroken ? <img className="kp-banner-logo" src={logo} alt={g.name} onError={() => setLogoBroken(true)} />
           : <h1 className="kp-banner-title">{g.name}</h1>}
-        {/* Infos du jeu en pastilles sur l'image (développeur, compatibilité, Proton). */}
+        {/* Jeu émulé : le logo rond de sa console, en haut à gauche (comme en Portable). */}
+        {emu && <ConsoleMark id={emu.id} size={64} glyph={38} cls="kp-banner-console" />}
+        {/* Infos du jeu en pastilles sur l'image (développeur, compatibilité ou console, Proton ou émulateur). */}
         <div className="kp-banner-chips">
           {patch && <span className="kp-chip2 kp-chip-patch"><I.IcSparkle size={15} />{t("Mise à jour · {d}", { d: daysAgo(patch.date) })}</span>}
           {d?.strDeveloperName && <span className="kp-chip2"><I.IcUser size={15} />{d.strDeveloperName}</span>}
-          <span className="kp-chip2"><I.IcDeck size={15} />{L.deckCompatText(g)}</span>
-          {d?.strCompatToolDisplayName && <span className="kp-chip2"><I.IcLayers size={15} />{d.strCompatToolDisplayName}</span>}
+          {emu ? <span className="kp-chip2"><I.IcDeck size={15} />{emu.console}</span>
+            : <span className="kp-chip2"><I.IcDeck size={15} />{L.deckCompatText(g)}</span>}
+          {emu?.emulator ? <span className="kp-chip2"><I.IcLayers size={15} />{emu.emulator}</span>
+            : d?.strCompatToolDisplayName && <span className="kp-chip2"><I.IcLayers size={15} />{d.strCompatToolDisplayName}</span>}
           <ProtonDb g={g} />
         </div>
         <ShotsFan g={g} />
@@ -1297,11 +1302,11 @@ const PHowLong: FC<{ g: L.Game }> = ({ g }) => {
   );
   return (
     <div className="kp-pgcard kp-pglifecard">
-      <span className="kp-pgcard-t">{t("Durée de vie")}</span>
+      <span className="kp-pgcard-t">{t("Durée de vie")}{it && <i>{t("moyennes des joueurs")}</i>}</span>
       {!r ? <span className="kp-pgmuted">{t("Recherche sur HowLongToBeat…")}</span>
         : !it ? <span className="kp-pgmuted">{t("Pas de durée sur HowLongToBeat pour ce jeu.")}</span>
         : <>{row("#FFC531", t("Histoire"), it.main)}{row("#34C3EE", t("+ extras"), it.plus)}{row("#B9A6FF", t("100 %"), it.full)}</>}
-      <span className="kp-pgmuted kp-pglife-foot">{played > 0 ? <>{t("Tu as joué")} {hrs(played)}{it ? ` · ${t("durées moyennes")}` : ""}</> : t("Pas encore joué")}</span>
+      <span className="kp-pgmuted kp-pglife-foot">{played > 0 ? <>{t("Tu as joué")} {hrs(played)}</> : t("Pas encore joué")}</span>
     </div>
   );
 };

@@ -312,6 +312,7 @@ html[data-kumo-theme=dark] .kp-hero-deck{box-shadow:0 0 0 3px #231D3D,0 4px 12px
 /* Fiche d'un jeu */
 .kp-banner{position:relative;height:clamp(180px,36vh,320px);border:4px solid #fff;border-radius:28px;overflow:hidden;box-shadow:0 10px 24px rgba(60,40,120,.18);background:linear-gradient(150deg,#3B2A7A,#E36C8E 65%,#FFB37A)}
 .kp-banner-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.kp-banner-console{position:absolute;z-index:2;left:24px;top:24px;box-shadow:0 0 0 4px #fff,0 8px 18px rgba(0,0,0,.35);animation:kp-in .6s cubic-bezier(.2,.8,.2,1) .25s both}
 .kp-banner-logo{position:absolute;left:32px;bottom:24px;max-width:42%;max-height:58%;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45))}
 .kp-banner-title{position:absolute;left:28px;bottom:18px;margin:0;padding:8px 24px;border:3px solid #fff;border-radius:999px;background:linear-gradient(90deg,#4F7BFF,#8A5CFF);color:#fff;
   font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:30px;line-height:36px;box-shadow:0 6px 16px rgba(90,80,255,.32);max-width:80%}
@@ -1032,7 +1033,7 @@ html[data-kumo-theme=dark] .kp-bat-pct{color:var(--c)}
 .kp-caps{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;min-width:0}
 .kp-caps-foot{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:13.5px;font-weight:800;color:var(--muted);margin-top:auto}
 .kp-caps-foot b{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:15px;color:var(--ink)}
-.kp-caps-hint{font-size:12.5px;opacity:.85}
+
 .kp-hltb-title .kb{width:26px;height:26px}
 .kp-hltb-title .kb svg{width:60%;height:60%}
 ${BUBBLE_CSS}

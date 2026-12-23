@@ -94,6 +94,8 @@ const STEPS: Record<string, string> = {
 };
 let launchSub: any = null;
 let focusSub: any = null;
+// Numéro que Steam donne au premier plan quand c'est une fenêtre qu'il ne connaît pas.
+const OUTSIDE_STEAM = 413080;
 let lifeSub: any = null;
 let launchTimer: number | undefined;
 let runWatch: number | undefined;
@@ -124,9 +126,14 @@ function watchLaunch() {
       if (task === "Failed") setTimeout(() => { if (launch?.failed) endLaunch("échec"); }, 4000);
     }), null);
   // La fenêtre du jeu passe au premier plan : le jeu est vraiment là.
+  // Pour un émulateur (Dolphin en flatpak…) lancé hors du mode Jeu, Steam ne reconnaît pas sa fenêtre :
+  // il signale seulement « une fenêtre hors Steam » (413080). Si le jeu tourne déjà, c'est la sienne.
   if (!focusSub) focusSub = safe(() => w.SteamClient.System.UI.RegisterForFocusChangeEvents((e: any) => {
-    if (launch) note(`premier plan ${e?.focusedApp?.appid}`);
-    if (launch && !launch.failed && sameGame(launch.game, e?.focusedApp?.appid)) endLaunch("fenêtre du jeu");
+    const id = e?.focusedApp?.appid;
+    if (launch) note(`premier plan ${id}`);
+    if (!launch || launch.failed) return;
+    if (sameGame(launch.game, id)) endLaunch("fenêtre du jeu");
+    else if (Number(id) === OUTSIDE_STEAM && runningNow(launch.game)) endLaunch("fenêtre hors Steam");
   }), null);
   // Le jeu se ferme (même avant de s'être affiché) : l'écran n'a plus lieu d'être.
   if (!lifeSub) lifeSub = safe(() => w.SteamClient.GameSessions.RegisterForAppLifetimeNotifications((n: any) => {
