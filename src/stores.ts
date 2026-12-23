@@ -4,6 +4,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { t } from "./i18n";
 import { callable } from "@decky/api";
+import { every } from "./playing";
 import {
   siBattledotnet, siEa, siEpicgames, siGamejolt, siGogdotcom, siHumblebundle, siItchdotio, siLegacygames,
   siLutris, siNvidia, siRockstargames, siSteam, siUbisoft, siAmazongames,
@@ -248,14 +249,15 @@ async function refresh() {
   listeners.forEach((f) => f());
 }
 
-let timer: number | undefined;
+let timer: (() => void) | undefined;
 export function startStores() {
   stopStores();
   refresh();
   // Installations et nouveaux raccourcis : on relit de temps en temps.
-  timer = window.setInterval(refresh, 120000);
+  // Pas pendant un jeu : rien de neuf à afficher tant que la partie dure.
+  timer = every(120000, refresh);
 }
 export function stopStores() {
-  if (timer) window.clearInterval(timer);
+  timer?.();
   timer = undefined;
 }

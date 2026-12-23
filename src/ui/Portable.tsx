@@ -1,6 +1,7 @@
 // Style « Portable » (maquette B, grande vitrine) : accueil et bibliothèque dessinés pour le petit écran du
 // Deck en mode Jeu (~854×533 px), à la place de la réduction des pages. Rubriques dans le bandeau, grande
 // vitrine du jeu à reprendre, grosses jaquettes ; A lance le jeu, Y ouvre sa fiche, ≡ ses options.
+import { useTick } from "../playing";
 import { Focusable } from "@decky/ui";
 import { FC, memo, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import * as L from "../library";
@@ -116,8 +117,7 @@ const Vitrine: FC<{ g: L.Game }> = ({ g }) => {
 };
 
 export const PortableHome: FC = () => {
-  const [, tick] = useState(0);
-  useEffect(() => { const id = setInterval(() => tick((n) => n + 1), 5000); return () => clearInterval(id); }, []);
+  useTick(5000);
   const recent = L.recentGames(14);
   const last = recent[0];
   const rest = recent.slice(1);

@@ -6,6 +6,7 @@
 // l'original – pour garder ses hooks dans le même ordre – puis rend Kumo, avec le menu d'origine
 // fourni en paramètre pour la rubrique « Steam ».
 // La vue fait 240 px de large : on agrandit son conteneur dans la fenêtre principale.
+import { every } from "./playing";
 import { getGamepadNavigationTrees } from "@decky/ui";
 import { createElement, ReactNode } from "react";
 import { mainWindow } from "./steam";
@@ -23,7 +24,7 @@ const STYLE_ID = "kumo-style";
 interface Patched { fiber: any; original: any; wrapper: any }
 let patched: Patched | null = null;
 let widened: HTMLElement | null = null;
-let timer: number | undefined;
+let timer: (() => void) | undefined;
 // Remplaçant muet de la navigation du menu Steam quand il n'est pas affiché (toute méthode ne fait rien).
 const NAV_STUB: any = new Proxy({}, { get: () => () => undefined });
 // La référence garde ce que React y range, mais rend le remplaçant tant qu'elle est vide,
@@ -145,13 +146,14 @@ export function startPatcher() {
   stopPatcher();
   patchOnce();
   // La vue peut être recréée (changement de compte, redémarrage de l'interface) : on vérifie régulièrement.
-  timer = window.setInterval(() => {
+  // Le menu s'ouvre aussi en jeu : vérification espacée (10 s) pendant une partie.
+  timer = every(1500, () => {
     try { patchOnce(); } catch (e) { console.error("[Kumo]", e); }
-  }, 1500);
+  }, 10000);
 }
 
 export function stopPatcher() {
-  if (timer) window.clearInterval(timer);
+  timer?.();
   timer = undefined;
   if (patched) {
     const { fiber, original, wrapper } = patched;

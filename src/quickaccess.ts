@@ -4,6 +4,7 @@
 // on repeint ce qu'on voit. Fonds sombres → blanc (cartes) ou nacre (fond du volet), textes clairs →
 // encre violette, élément focalisé à la manette → lavande. Chaque changement est mémorisé pour être
 // défait proprement quand on coupe l'option.
+import { every } from "./playing";
 import { getGamepadNavigationTrees, quickAccessControlsClasses, quickAccessMenuClasses } from "@decky/ui";
 import { FONT_CSS } from "./fonts.generated";
 import { NIGHT_CSS, nightOn, themeDoc, unthemeDoc } from "./ui/theme";
@@ -22,7 +23,7 @@ interface Saved { bg: string; color: string; kind: "surface" | "focus" | "root" 
 let saved = new WeakMap<HTMLElement, Saved>(); // un nœud retiré par Steam est oublié tout seul
 let observer: MutationObserver | null = null;
 let doc: Document | null = null;
-let timer: number | undefined;
+let timer: (() => void) | undefined;
 let pending = false;
 
 const CSS = `${FONT_CSS}
@@ -355,11 +356,12 @@ export function startQuickAccessTheme() {
   stopQuickAccessTheme();
   try { attach(); } catch (e) { console.error("[Kumo] volet", e); }
   // La vue du volet peut être recréée : on se rattache si besoin.
-  timer = window.setInterval(() => { try { attach(); } catch { /* réessai au prochain tour */ } }, 2000);
+  // Le volet s'ouvre aussi en jeu : vérification espacée (10 s) pendant une partie.
+  timer = every(2000, () => { try { attach(); } catch { /* réessai au prochain tour */ } }, 10000);
 }
 
 export function stopQuickAccessTheme() {
-  if (timer) window.clearInterval(timer);
+  timer?.();
   timer = undefined;
   try { detach(); } catch { /* déjà détaché */ }
 }

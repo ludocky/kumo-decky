@@ -1,5 +1,6 @@
 // Pages de Kumo : accueil, bibliothèque et fiche d'un jeu (à la place de celles de Steam),
 // plus deux pages de collections. La page d'origine reste accessible (« Vue Steam »).
+import { every } from "./playing";
 import { decorateMenus, menuCss, undecorateMenus } from "./menus";
 import { routerHook } from "@decky/api";
 import { stopLaunchWatch } from "./library";
@@ -22,7 +23,7 @@ import { CollectionPage, CollectionsPage, GamePage, HomePage, KumoBand, LibraryP
 const STYLE_ID = "kumo-page-style";
 const FULL_CSS = PAGE_CSS + menuCss() + COMPACT_CSS + PORTABLE_CSS;
 const patches: [string, any][] = [];
-let styleTimer: number | undefined;
+let styleTimer: (() => void) | undefined;
 
 function injectStyle() {
   const doc: Document | undefined = mainWindow()?.BrowserWindow?.document;
@@ -60,7 +61,7 @@ function patch(path: string, render: (original: any) => any) {
 
 // Barre du haut de Steam au-dessus des pages Kumo : son champ de recherche voilé de blanc devient
 // transparent (on voit le bandeau violet) et son heure est masquée (l'horloge Kumo est au centre).
-let headerTimer: number | undefined;
+let headerTimer: (() => void) | undefined;
 function tuneHeader() {
   const win: Window | undefined = mainWindow()?.BrowserWindow;
   const doc = win?.document;
@@ -313,8 +314,9 @@ export function startPages() {
   injectStyle();
   startStores();
   // La fenêtre principale peut être recréée (passage bureau / mode Jeu) : on vérifie le style régulièrement.
-  styleTimer = window.setInterval(injectStyle, 3000);
-  headerTimer = window.setInterval(() => { try { tuneHeader(); } catch { /* fenêtre en cours de changement */ } }, 700);
+  // Pendant un jeu, les pages et l'en-tête sont cachés : ces vérifications se mettent en veille.
+  styleTimer = every(3000, injectStyle);
+  headerTimer = every(700, () => { try { tuneHeader(); } catch { /* fenêtre en cours de changement */ } });
   // À l'ouverture de la recherche, on habille tout de suite (sans attendre le minuteur).
   const doc = mainWindow()?.BrowserWindow?.document as Document | undefined;
   if (doc) { focusDoc = doc; doc.addEventListener("focusin", onFocusIn, true); doc.addEventListener("focusout", onFocusIn, true); }
@@ -332,9 +334,9 @@ export function startPages() {
 }
 
 export function stopPages() {
-  if (styleTimer) window.clearInterval(styleTimer);
+  styleTimer?.();
   styleTimer = undefined;
-  if (headerTimer) window.clearInterval(headerTimer);
+  headerTimer?.();
   headerTimer = undefined;
   focusDoc?.removeEventListener("focusin", onFocusIn, true);
   focusDoc?.removeEventListener("focusout", onFocusIn, true);

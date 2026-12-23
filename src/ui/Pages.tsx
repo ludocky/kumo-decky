@@ -1,4 +1,5 @@
 import { callable } from "@decky/api";
+import { useTick } from "../playing";
 import { Focusable, footerClasses } from "@decky/ui";
 import { createPortal } from "react-dom";
 import { FC, FocusEvent, memo, ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -222,8 +223,8 @@ const SegDigit: FC<{ d: string }> = ({ d }) => (
   </svg>
 );
 const Clock: FC = () => {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => { const id = setInterval(() => setNow(new Date()), 5000); return () => clearInterval(id); }, []);
+  useTick(5000);
+  const now = new Date();
   const hh = String(now.getHours()).padStart(2, "0"), mm = String(now.getMinutes()).padStart(2, "0");
   const day = now.toLocaleDateString(locale, { weekday: "short" }).replace(".", "");
   const date = now.toLocaleDateString(locale, { day: "numeric", month: "short" }).replace(".", "");
@@ -539,8 +540,7 @@ const PressMenu: FC<{ appid: number }> = ({ appid }) => {
 
 export const HomePage: FC = () => (useCompact() ? <PortableHome /> : <DockHome />);
 const DockHome: FC = () => {
-  const [, tick] = useState(0);
-  useEffect(() => { const id = setInterval(() => tick((n) => n + 1), 5000); return () => clearInterval(id); }, []);
+  useTick(5000);
   const recent = L.recentGames(14);
   const last = recent[0];
   const rest = recent.slice(1);
@@ -1006,12 +1006,9 @@ export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
   const compact = useCompact();
   const appid = currentAppId();
   const [steamView, setSteamView] = useState(false);
-  const [, tick] = useState(0);
-  useEffect(() => {
-    if (appid) L.requestDetails(appid);
-    const id = setInterval(() => tick((n) => n + 1), 1500);
-    return () => clearInterval(id);
-  }, [appid]);
+  // Infos du jeu relues régulièrement (succès, place sur le disque…), sauf pendant une partie.
+  useTick(1500);
+  useEffect(() => { if (appid) L.requestDetails(appid); }, [appid]);
   // Musique du jeu : elle démarre à l'arrivée sur la fiche et s'arrête au départ.
   useEffect(() => {
     if (!appid) return;
