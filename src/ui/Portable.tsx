@@ -12,6 +12,7 @@ import { t, tn } from "../i18n";
 import * as I from "./icons";
 import { Glyph } from "./glyphs";
 import { collIcon, openCollection, openGame, Page, Press, ROUTE_COLLECTIONS, splitName } from "./Pages";
+import { gridFirst, gridRecall, gridRemember, refocusRecalled } from "./gridMemory";
 
 const SHORTCUT_TYPE = 1073741824;
 export const verified = (g: L.Game) =>
@@ -186,13 +187,21 @@ export const PortableLibrary: FC<{ games: L.Game[]; shelf: L.Shelf; setShelf: (s
   const setCons = (c: StoreId) => { lastConsole = c; setConsState(c); };
   const pick = groups.find(([id]) => id === cons)?.[0] ?? groups[0]?.[0] ?? null;
   const games = shelf === "consoles" && pick ? all.filter((g) => emuInfo(g.raw)?.id === pick) : all;
+  // Retour sur la page : le jeu quitté est retrouvé (voir gridMemory).
+  const memKey = `plib:${shelf}:${pick ?? ""}:${sort}`;
+  const [recalled] = useState(() => gridRecall(memKey));
   // À l'ouverture, un peu plus que l'écran (8 jaquettes visibles) ; 40 de plus quand la sélection approche de la fin.
-  const [limit, setLimit] = useState(24);
+  const [limit, setLimit] = useState(() => gridFirst(games, recalled, 24, 16));
   const limitRef = useRef(limit);
   limitRef.current = limit;
-  useEffect(() => { setLimit(24); }, [sort, shelf, pick]);
+  const listSeen = useRef(`${sort}|${shelf}|${pick}`);
+  useEffect(() => {
+    const k = `${sort}|${shelf}|${pick}`;
+    if (listSeen.current !== k) { listSeen.current = k; setLimit(24); }
+  }, [sort, shelf, pick]);
   const shown = games.slice(0, limit);
-  const sel = useRef<number | null>(null);
+  const sel = useRef<number | null>(recalled);
+  const landed = useRef(false); // la manette est arrivée sur le jeu retrouvé
   // Place de la jaquette lue au moment du focus (les jaquettes gardent la fonction du premier dessin).
   const shownRef = useRef(shown);
   shownRef.current = shown;
@@ -200,10 +209,13 @@ export const PortableLibrary: FC<{ games: L.Game[]; shelf: L.Shelf; setShelf: (s
   total.current = games.length;
   const onCoverFocus = (appid: number) => {
     sel.current = appid;
+    if (appid === recalled) landed.current = true;
+    gridRemember(memKey, appid);
     const i = shownRef.current.findIndex((y) => y.appid === appid);
     const l = limitRef.current;
     if (i > l - 16 && l < total.current) setLimit(l + 40);
   };
+  const start = recalled != null && shown.some((x) => x.appid === recalled) ? recalled : shown[0]?.appid;
   // Défilement sans déplacer la sélection (joystick droit, écran tactile) : la suite arrive aussi près du bas.
   const scrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -216,6 +228,7 @@ export const PortableLibrary: FC<{ games: L.Game[]; shelf: L.Shelf; setShelf: (s
     el.addEventListener("scroll", onScroll, { passive: true });
     return () => el.removeEventListener("scroll", onScroll);
   }, [shown.length === 0]);
+  useEffect(() => (recalled != null ? refocusRecalled(scrollRef.current, () => landed.current && sel.current !== recalled) : undefined), []);
   const fiche = () => { const id = sel.current ?? shown[0]?.appid; if (id) openGame(id); };
   return (
     <Page underHeader fixed section="bibliotheque" className="kp-portable kp-plibpage" top={shown.length ? { label: t("Fiche du jeu"), run: fiche } : undefined}>
@@ -241,8 +254,8 @@ export const PortableLibrary: FC<{ games: L.Game[]; shelf: L.Shelf; setShelf: (s
         {shown.length === 0 ? <div className="kp-card kp-empty" style={{ flex: 1 }}>{t("Aucun jeu ici")}</div> : (
           <Focusable ref={scrollRef} className="kp-grid-scroll kp-pgrid-scroll" flow-children="column" noFocusRing>
             <Focusable className="kp-pgrid" flow-children="grid" noFocusRing>
-              {shown.map((x, i) => (
-                <PCover key={x.appid} g={x} info autoFocus={i === 0} onFocus={() => onCoverFocus(x.appid)} />
+              {shown.map((x) => (
+                <PCover key={x.appid} g={x} info autoFocus={x.appid === start} onFocus={() => onCoverFocus(x.appid)} />
               ))}
             </Focusable>
           </Focusable>

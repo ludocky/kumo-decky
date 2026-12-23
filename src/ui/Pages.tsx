@@ -9,6 +9,7 @@ import { usePowerEstimate } from "../power";
 import { useLogoTone } from "../logotone";
 import { logScreen } from "../diag";
 import { useCompact } from "../compact";
+import { gridFirst, gridRecall, gridRemember, refocusRecalled } from "./gridMemory";
 import { ConsoleMark, PBand, PCheck, PortableCollections, PortableHome, PortableLibrary, useSources, verified } from "./Portable";
 import { hidePatch, loadPatch, markSeen, patchOf, showBadge, showCard, usePatches } from "../patches";
 import * as S from "../steam";
@@ -690,15 +691,18 @@ const DockCollections: FC = () => {
 // Grille de jeux commune à une collection et à la bibliothèque.
 const SORTS: [L.Sort, string][] = [["recent", t("Récents")], ["alpha", "A → Z"], ["installed", t("Installés")]];
 const GRID_FIRST = 48;
-const GameGrid: FC<{ games: L.Game[]; header: ReactNode; section: Section; sort: L.Sort; setSort: (s: L.Sort) => void }> = ({ games, header, section, sort, setSort }) => {
-  const [sel, setSel] = useState<number | null>(null); // numéro du jeu : la liste peut être relue entre-temps
+const GameGrid: FC<{ games: L.Game[]; header: ReactNode; section: Section; sort: L.Sort; setSort: (s: L.Sort) => void; memKey: string }> = ({ games, header, section, sort, setSort, memKey }) => {
+  // Retour sur la page : le jeu quitté est retrouvé (voir gridMemory).
+  const [recalled] = useState(() => gridRecall(memKey));
+  const [sel, setSel] = useState<number | null>(recalled); // numéro du jeu : la liste peut être relue entre-temps
   // Les grandes bibliothèques (1 500 jeux…) se chargent par paquets, à mesure qu'on descend :
   // à l'ouverture, juste un peu plus que l'écran (la page s'affiche plus vite), puis 60 de plus
   // dès que la sélection approche de la fin.
-  const [limit, setLimit] = useState(GRID_FIRST);
+  const [limit, setLimit] = useState(() => gridFirst(games, recalled, GRID_FIRST, 24));
   const limitRef = useRef(limit);
   limitRef.current = limit;
-  useEffect(() => { setLimit(GRID_FIRST); }, [sort]); // nouveau tri : on repart du début
+  const sortSeen = useRef(sort);
+  useEffect(() => { if (sortSeen.current !== sort) { sortSeen.current = sort; setLimit(GRID_FIRST); } }, [sort]); // nouveau tri : on repart du début
   // Défilement sans déplacer la sélection (joystick droit, pavé tactile, molette) : la suite arrive
   // aussi quand on approche du bas, sinon la liste semblait s'arrêter aux premières lettres.
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -719,13 +723,20 @@ const GameGrid: FC<{ games: L.Game[]; header: ReactNode; section: Section; sort:
   // au moment du focus, sinon une jaquette déjà vue dans un autre onglet garderait son ancienne place.
   const shownRef = useRef(shown);
   shownRef.current = shown;
+  const landed = useRef(false); // la manette est arrivée sur le jeu retrouvé
+  const lastFocus = useRef<number | null>(null);
   const onCoverFocus = (appid: number) => {
     setSel(appid);
+    lastFocus.current = appid;
+    if (appid === recalled) landed.current = true;
+    gridRemember(memKey, appid);
     const i = shownRef.current.findIndex((y) => y.appid === appid);
     const l = limitRef.current;
     if (i > l - 24 && l < total.current) setLimit(l + 60);
   };
   const g = shown.find((x) => x.appid === sel) ?? shown[0] ?? null;
+  const start = recalled != null && shown.some((x) => x.appid === recalled) ? recalled : shown[0]?.appid;
+  useEffect(() => (recalled != null ? refocusRecalled(scrollRef.current, () => landed.current && lastFocus.current !== recalled) : undefined), []);
   return (
     <Page underHeader fixed section={section}>
       <TopBar on={section} />
@@ -751,8 +762,8 @@ const GameGrid: FC<{ games: L.Game[]; header: ReactNode; section: Section; sort:
       {/* Seule la grille défile. */}
       <Focusable ref={scrollRef} className="kp-grid-scroll" flow-children="column" noFocusRing>
         <Focusable className="kp-grid" flow-children="grid" noFocusRing>
-          {shown.map((x, i) => (
-            <Cover key={x.appid} g={x} autoFocus={i === 0} onFocus={() => onCoverFocus(x.appid)} />
+          {shown.map((x) => (
+            <Cover key={x.appid} g={x} autoFocus={x.appid === start} onFocus={() => onCoverFocus(x.appid)} />
           ))}
         </Focusable>
       </Focusable>
@@ -760,8 +771,11 @@ const GameGrid: FC<{ games: L.Game[]; header: ReactNode; section: Section; sort:
   );
 };
 
+// Tri choisi par collection et dans la bibliothèque : gardé au retour sur la page.
+const collSort = new Map<string, L.Sort>();
 export const CollectionPage: FC = () => {
-  const [sort, setSort] = useState<L.Sort>("recent");
+  const [sort, setSortState] = useState<L.Sort>(() => collSort.get(currentCollection) ?? "recent");
+  const setSort = (s: L.Sort) => { collSort.set(currentCollection, s); setSortState(s); };
   const { name, games } = L.collectionGames(currentCollection, sort);
   const header = (
     <>
@@ -769,18 +783,20 @@ export const CollectionPage: FC = () => {
       <h1 className="kp-pill" style={{ background: "#FFC531" }}>{collIcon(currentCollection)}{name}</h1>
     </>
   );
-  return <GameGrid games={games} header={header} section="collections" sort={sort} setSort={setSort} />;
+  return <GameGrid games={games} header={header} section="collections" sort={sort} setSort={setSort} memKey={`coll:${currentCollection}:${sort}`} />;
 };
 
 // ---------------------------------------------------------------------------------------------
 // Bibliothèque : remplace celle de Steam ; « Vue Steam » rend la page d'origine.
 const SHELVES: [L.Shelf, string][] = [["all", t("Tous les jeux")], ["installed", t("Installés")], ["nonsteam", t("Hors Steam")], ["favorite", t("Favoris")], ["consoles", t("Consoles")]];
 let lastShelf: L.Shelf = "all";
+let lastSort: L.Sort = "alpha";
 export const LibraryPage: FC<{ original: ReactNode }> = ({ original }) => {
   const [steamView, setSteamView] = useState(false);
   const [shelf, setShelfState] = useState<L.Shelf>(lastShelf);
   const setShelf = (s: L.Shelf) => { lastShelf = s; setShelfState(s); };
-  const [sort, setSort] = useState<L.Sort>("alpha");
+  const [sort, setSortState] = useState<L.Sort>(lastSort);
+  const setSort = (s: L.Sort) => { lastSort = s; setSortState(s); };
   const compact = useCompact();
   if (steamView) return <SteamView original={original} onBack={() => setSteamView(false)} />;
   const games = L.shelfGames(shelf, sort);
@@ -794,7 +810,7 @@ export const LibraryPage: FC<{ original: ReactNode }> = ({ original }) => {
     </>
   );
   // Nouvel onglet : nouvelle grille (on repart des 48 premières jaquettes, en haut de la liste).
-  return <GameGrid key={shelf} games={games} header={header} section="bibliotheque" sort={sort} setSort={setSort} />;
+  return <GameGrid key={shelf} games={games} header={header} section="bibliotheque" sort={sort} setSort={setSort} memKey={`lib:${shelf}:${sort}`} />;
 };
 
 // La page d'origine de Steam, avec une pastille pour revenir à Kumo.

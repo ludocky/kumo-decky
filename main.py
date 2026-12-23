@@ -473,6 +473,26 @@ def _game_title(name):
     return _plain(re.sub(r"[\(\[][^\)\]]*[\)\]]", " ", name or ""))
 
 
+# Nom comparable avec Wikipédia : chiffres romains en chiffres (God of War III = God of War 3).
+_ROMAN = {"ii": "2", "iii": "3", "iv": "4", "v": "5", "vi": "6", "vii": "7", "viii": "8", "ix": "9", "x": "10"}
+
+
+def _title_key(name):
+    return " ".join(_ROMAN.get(w, w) for w in _game_title(name).split())
+
+
+# Noms à chercher : le nom du raccourci, puis le même sans mention d'édition (Remastered, HD…),
+# car Wikipédia décrit souvent la version d'origine dans le même article.
+def _about_names(name):
+    import re
+    out = [name]
+    base = re.sub(r"\b(remastered|remaster|hd|definitive edition|deluxe edition|complete edition|enhanced edition|"
+                  r"anniversary edition|game of the year edition|goty|recomp)\b", " ", name or "", flags=re.I).strip(" -:")
+    if _title_key(base) and _title_key(base) != _title_key(name):
+        out.append(base)
+    return out
+
+
 def _game_about(name, lang, emulated):
     # 1. Jeu PC : la même fiche sur Steam (nom exact).
     if not emulated:
@@ -484,16 +504,24 @@ def _game_about(name, lang, emulated):
             text = _clean_text(d.get("short_description"))
             if text:
                 return {"src": "steam", "sid": int(sid), "text": text, "meta": int((d.get("metacritic") or {}).get("score") or 0)}
-    # 2. Wikipédia, dans la langue de Steam (anglais si l'article manque en français).
-    want = _game_title(name)
-    if not want:
+    # 2. Wikipédia, dans la langue de Steam (anglais si l'article manque en français). Le titre de l'article,
+    # ou celui d'une redirection vers lui, doit être le nom du jeu (au chiffre romain et à l'édition près).
+    names = _about_names(name)
+    wants = {_title_key(n) for n in names} - {""}
+    if not wants:
         return {"src": ""}
     for wl in (["fr", "en"] if lang == "french" else ["en"]):
         hint = " jeu vidéo" if wl == "fr" else " video game"
-        q = urllib.parse.urlencode({"action": "query", "list": "search", "srsearch": name + hint, "srlimit": 6, "format": "json"})
-        data, _ = _http(f"https://{wl}.wikipedia.org/w/api.php?{q}", None, 512 * 1024)
-        hits = (json.loads(data).get("query") or {}).get("search") or []
-        title = next((h["title"] for h in hits if _game_title(h.get("title", "")) == want), None)
+        title = None
+        for n in names:
+            q = urllib.parse.urlencode({"action": "query", "list": "search", "srsearch": n + hint, "srlimit": 8,
+                                        "srprop": "redirecttitle", "format": "json"})
+            data, _ = _http(f"https://{wl}.wikipedia.org/w/api.php?{q}", None, 512 * 1024)
+            hits = (json.loads(data).get("query") or {}).get("search") or []
+            title = next((h["title"] for h in hits
+                          if _title_key(h.get("title", "")) in wants or _title_key(h.get("redirecttitle", "")) in wants), None)
+            if title:
+                break
         if not title:
             continue
         q = urllib.parse.urlencode({"action": "query", "prop": "extracts", "exintro": 1, "explaintext": 1, "exsentences": 3,
@@ -1241,7 +1269,8 @@ class Plugin:
         lang = "french" if str(lang).startswith("fr") else "english"
         key = f"sc:{int(appid)}:{lang}"
         c = _json_file("about.json").get(key)
-        if c and time.time() - c.get("at", 0) < (7 if c.get("src") else 1) * 24 * 3600:
+        # « Rien trouvé » d'avant la recherche souple (v2) : on recherche à nouveau.
+        if c and time.time() - c.get("at", 0) < (7 if c.get("src") else 1) * 24 * 3600 and (c.get("src") or c.get("v") == 2):
             return c
         try:
             out = await _bg(_game_about, str(name), lang, bool(emulated))
@@ -1249,6 +1278,7 @@ class Plugin:
             decky.logger.warning(f"À propos « {name} » : {e}")
             return c or {"error": "net"}
         out["at"] = time.time()
+        out["v"] = 2
         _json_store("about.json", key, out, 1500)
         return out
 
