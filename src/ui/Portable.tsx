@@ -72,7 +72,7 @@ const PCoverInner: FC<{ g: L.Game; info?: boolean; autoFocus?: boolean; onFocus?
   return (
     <Press className="kp-pcover" label={g.name} onPress={() => L.playGame(g)} onFocus={onFocus} autoFocus={autoFocus}
       onMenu={(e) => S.openKumoGameMenu(g.appid, e?.currentTarget)}>
-      {src && !broken ? <img src={src} alt="" onError={() => setBroken(true)} /> : <span className="kp-pcover-name">{g.name}</span>}
+      {src && !broken ? <img src={src} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} /> : <span className="kp-pcover-name">{g.name}</span>}
       {info && verified(g) && <span className="kp-pdeck" role="img" aria-label={t("Vérifié Steam Deck")}><Check size={13} color="#fff" /></span>}
       {emu && <ConsoleMark id={emu.id} size={26} glyph={16} cls="kp-pdeck kp-pcmark-cover" />}
       {info && (
@@ -175,10 +175,11 @@ export const PortableLibrary: FC<{ games: L.Game[]; shelf: L.Shelf; setShelf: (s
   const setCons = (c: StoreId) => { lastConsole = c; setConsState(c); };
   const pick = groups.find(([id]) => id === cons)?.[0] ?? groups[0]?.[0] ?? null;
   const games = shelf === "consoles" && pick ? all.filter((g) => emuInfo(g.raw)?.id === pick) : all;
-  const [limit, setLimit] = useState(120);
+  // À l'ouverture, un peu plus que l'écran (8 jaquettes visibles) ; 40 de plus quand la sélection approche de la fin.
+  const [limit, setLimit] = useState(24);
   const limitRef = useRef(limit);
   limitRef.current = limit;
-  useEffect(() => { setLimit(120); }, [sort, shelf, pick]);
+  useEffect(() => { setLimit(24); }, [sort, shelf, pick]);
   const shown = games.slice(0, limit);
   const sel = useRef<number | null>(null);
   const fiche = () => { const id = sel.current ?? shown[0]?.appid; if (id) openGame(id); };
@@ -208,7 +209,7 @@ export const PortableLibrary: FC<{ games: L.Game[]; shelf: L.Shelf; setShelf: (s
             <Focusable className="kp-pgrid" flow-children="grid" noFocusRing>
               {shown.map((x, i) => (
                 <PCover key={x.appid} g={x} info autoFocus={i === 0}
-                  onFocus={() => { sel.current = x.appid; const l = limitRef.current; if (i > l - 30 && l < games.length) setLimit(l + 120); }} />
+                  onFocus={() => { sel.current = x.appid; const l = limitRef.current; if (i > l - 16 && l < games.length) setLimit(l + 40); }} />
               ))}
             </Focusable>
           </Focusable>
@@ -250,7 +251,7 @@ const PCollTile: FC<{ c: L.Collection; i: number; autoFocus?: boolean; onFocus: 
     <Press className="kp-pcoll" style={{ backgroundColor: col.bg, color: col.ink }} label={c.name} onPress={() => openCollection(c.id)} onFocus={onFocus} autoFocus={autoFocus}>
       <span className="kp-pcoll-ic">{collIcon(c.id)}</span>
       <span className="kp-pcoll-fan" aria-hidden="true">
-        {covers.map((u, k) => <img key={k} className={`f${covers.length === 1 ? 1 : k}`} src={u} alt="" onError={hideImg} />)}
+        {covers.map((u, k) => <img key={k} className={`f${covers.length === 1 ? 1 : k}`} src={u} alt="" loading="lazy" decoding="async" onError={hideImg} />)}
       </span>
       <span className="kp-pcoll-txt">
         <b>{label}</b>

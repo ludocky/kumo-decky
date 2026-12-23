@@ -68,7 +68,7 @@ En mode Jeu, Steam agrandit son interface sur l'écran du Deck : Kumo passe alor
 ### Navigation
 - **Tout se pilote à la manette.** **L1 / R1** pour passer de l'**Accueil** à la **Bibliothèque**, puis aux **Collections**.
 - L'accueil, les collections et la fiche d'un jeu **tiennent chacun sur un écran** : pas besoin de défiler pour trouver.
-- Dans la bibliothèque, le jeu sélectionné **s'agrandit**, son nom défile s'il est long, et une barre en haut l'affiche avec **Jouer** et **Détails** à portée de pouce. Les grandes bibliothèques (1 500 jeux et plus) se chargent au fur et à mesure.
+- Dans la bibliothèque, le jeu sélectionné **s'agrandit**, son nom défile s'il est long, et une barre en haut l'affiche avec **Jouer** et **Détails** à portée de pouce. Les grandes bibliothèques (1 500 jeux et plus) s'ouvrent vite et se chargent au fur et à mesure qu'on descend.
 - Le **bouton Steam** ouvre le panneau Kumo ; **L1 / R1** y passent d'une rubrique à l'autre.
 
 ### Les pages
@@ -97,7 +97,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.28**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.29**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -109,6 +109,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.3.29** — **Bibliothèque plus rapide à ouvrir** (environ 35 % de calcul en moins) : 48 jaquettes à l'ouverture au lieu de 120 (24 en style Portable), la suite arrive à mesure qu'on descend ; images décodées sans bloquer l'interface ; titres longs mesurés une seule fois, après l'animation d'ouverture. Sur TV, la bibliothèque gagne aussi l'onglet **Consoles**.
 - **0.3.28** — **Fiche d'un jeu plus légère** : elle ne se redessine plus toutes les 1,5 seconde, seulement quand une info du jeu change (temps de jeu, succès, place sur le disque, images…). Passer directement d'une fiche à une autre reste immédiat.
 - **0.3.27** — **Plus léger pendant les jeux** : Kumo met en veille ce qui est caché derrière le jeu (en-tête, styles, pages qui se redessinent, relecture des raccourcis) et espace ses vérifications du menu Steam et du volet de droite. Environ 40 % de calcul en moins pendant une partie, donc un peu plus de batterie pour le jeu. Tout reprend dès le retour dans Steam.
 - **0.3.26** — **Consoles des jeux émulés** (EmuDeck) : Kumo lit le dossier `roms/<console>` du raccourci, puis l'émulateur, et reconnaît 30 machines (logo de la marque ou dessin Kumo). Bibliothèque Portable : nouveau filtre **Consoles** avec une pastille par machine et son nombre de jeux. Fiche d'un jeu émulé : rond de la console sur l'image, tuile **Console**, et console · émulateur · dossier sous À propos. Les raccourcis qui ne sont pas des jeux (Plex, YouTube TV, ES-DE) ne comptent plus comme jeux émulés.

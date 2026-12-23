@@ -368,8 +368,8 @@ function measureCaps(caps: HTMLElement[]) {
     if (r.cap.style.getPropertyValue("--kp-dur") !== r.dur) r.cap.style.setProperty("--kp-dur", r.dur);
   }
 }
-// Un seul observateur par fenêtre et une seule passe par image : les titres à mesurer s'accumulent
-// et sont traités ensemble au prochain rafraîchissement.
+// Un seul observateur par fenêtre et une seule passe : les titres à mesurer s'accumulent et sont traités
+// ensemble dès que l'interface est libre (après l'animation d'ouverture de la page, au plus tard 0,4 s).
 const capQueue = new Map<Window, Set<HTMLElement>>();
 const capObs = new WeakMap<Window, any>();
 function queueCap(cap: HTMLElement) {
@@ -379,7 +379,8 @@ function queueCap(cap: HTMLElement) {
   if (!q) {
     q = new Set();
     capQueue.set(win, q);
-    win.requestAnimationFrame(() => { const list = [...(capQueue.get(win) ?? [])]; capQueue.delete(win); measureCaps(list); });
+    const run = () => { const list = [...(capQueue.get(win) ?? [])]; capQueue.delete(win); measureCaps(list); };
+    if (win.requestIdleCallback) win.requestIdleCallback(run, { timeout: 400 }); else win.requestAnimationFrame(run);
   }
   q.add(cap);
 }
@@ -392,8 +393,8 @@ function watchCap(cap: HTMLElement) {
     capObs.set(win, ro);
     cap.ownerDocument.fonts?.ready?.then(() => cap.ownerDocument.querySelectorAll<HTMLElement>(".kp-cap-win").forEach(queueCap)).catch(() => undefined);
   }
-  ro?.observe(cap);
-  queueCap(cap);
+  // L'observateur signale de lui-même la taille de départ : pas besoin d'une seconde mesure.
+  if (ro) ro.observe(cap); else queueCap(cap);
 }
 function unwatchCap(cap: HTMLElement) {
   const win = cap.ownerDocument.defaultView as any;
@@ -428,7 +429,7 @@ const CoverInner: FC<{ g: L.Game; onFocus?: () => void; autoFocus?: boolean }> =
     <Press className="kp-game" label={g.name} onPress={() => openGame(g.appid)} onFocus={focus} autoFocus={autoFocus}
       onMenu={(e) => S.openKumoGameMenu(g.appid, e?.currentTarget)}>
       <div className="kp-cover">
-        {src && !broken ? <img src={src} alt="" onError={() => setBroken(true)} /> : g.name}
+        {src && !broken ? <img src={src} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} /> : g.name}
         <CoverMarks g={g} />
       </div>
       <span className="kp-cap"><span className="kp-cap-win" ref={capRef}><span className="kp-cap-in"><span className="kp-t">{g.name}</span><span className="kp-dup" aria-hidden="true">{g.name}</span></span></span></span>
@@ -626,13 +627,16 @@ const DockCollections: FC = () => {
 
 // Grille de jeux commune à une collection et à la bibliothèque.
 const SORTS: [L.Sort, string][] = [["recent", t("Récents")], ["alpha", "A → Z"], ["installed", t("Installés")]];
+const GRID_FIRST = 48;
 const GameGrid: FC<{ games: L.Game[]; header: ReactNode; section: Section; sort: L.Sort; setSort: (s: L.Sort) => void }> = ({ games, header, section, sort, setSort }) => {
   const [sel, setSel] = useState<number | null>(null); // numéro du jeu : la liste peut être relue entre-temps
-  // Les grandes bibliothèques (1 500 jeux…) se chargent par paquets, à mesure qu'on descend.
-  const [limit, setLimit] = useState(120);
+  // Les grandes bibliothèques (1 500 jeux…) se chargent par paquets, à mesure qu'on descend :
+  // à l'ouverture, juste un peu plus que l'écran (la page s'affiche plus vite), puis 60 de plus
+  // dès que la sélection approche de la fin.
+  const [limit, setLimit] = useState(GRID_FIRST);
   const limitRef = useRef(limit);
   limitRef.current = limit;
-  useEffect(() => { setLimit(120); }, [sort]); // nouveau tri : on repart du début
+  useEffect(() => { setLimit(GRID_FIRST); }, [sort]); // nouveau tri : on repart du début
   const shown = games.slice(0, limit);
   const g = shown.find((x) => x.appid === sel) ?? shown[0] ?? null;
   return (
@@ -662,7 +666,7 @@ const GameGrid: FC<{ games: L.Game[]; header: ReactNode; section: Section; sort:
         <Focusable className="kp-grid" flow-children="grid" noFocusRing>
           {shown.map((x, i) => (
             <Cover key={x.appid} g={x} autoFocus={i === 0}
-              onFocus={() => { setSel(x.appid); const l = limitRef.current; if (i > l - 30 && l < games.length) setLimit(l + 120); }} />
+              onFocus={() => { setSel(x.appid); const l = limitRef.current; if (i > l - 24 && l < games.length) setLimit(l + 60); }} />
           ))}
         </Focusable>
       </Focusable>
@@ -684,7 +688,7 @@ export const CollectionPage: FC = () => {
 
 // ---------------------------------------------------------------------------------------------
 // Bibliothèque : remplace celle de Steam ; « Vue Steam » rend la page d'origine.
-const SHELVES: [L.Shelf, string][] = [["all", t("Tous les jeux")], ["installed", t("Installés")], ["nonsteam", t("Hors Steam")], ["favorite", t("Favoris")]];
+const SHELVES: [L.Shelf, string][] = [["all", t("Tous les jeux")], ["installed", t("Installés")], ["nonsteam", t("Hors Steam")], ["favorite", t("Favoris")], ["consoles", t("Consoles")]];
 let lastShelf: L.Shelf = "all";
 export const LibraryPage: FC<{ original: ReactNode }> = ({ original }) => {
   const [steamView, setSteamView] = useState(false);
