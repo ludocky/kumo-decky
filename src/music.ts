@@ -123,6 +123,13 @@ export function stopMusic(ms = 600) {
   fadeTo(0, ms, () => { a.pause(); });
 }
 
+// Lancement d'un jeu : la musique de la fiche continue en sourdine jusqu'à ce que le jeu s'affiche.
+export function duckMusic(factor = 0.3, ms = 900): boolean {
+  if (!audio || audio.paused) return false;
+  fadeTo(audio.volume * factor, ms);
+  return true;
+}
+
 export const isPlaying = (appid: number) => current === appid && !!audio && !audio.paused;
 export function forgetMusic(appid: number) {
   const o = urls.get(appid);

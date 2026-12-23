@@ -1,5 +1,5 @@
 import { dec, locale, t } from "./i18n";
-import { stopMusic } from "./music";
+import { duckMusic, stopMusic } from "./music";
 import { EMU_STORES, installedOverride, storeOf } from "./stores";
 // Jeux et collections de la bibliothèque Steam, pour l'accueil et les collections de Kumo.
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -68,18 +68,23 @@ export const heroImage = (g: Game): string | null =>
   );
 
 // ---------- Lancement d'un jeu ----------
-// Dès l'appui sur « Jouer », Kumo affiche un écran de lancement jusqu'à ce que Steam passe au jeu
-// (la page Kumo disparaît alors d'elle-même), ou jusqu'à l'échec / l'abandon.
-export interface Launch { game: Game; step: string; failed: boolean }
+// Dès l'appui sur « Jouer », Kumo affiche un écran de lancement jusqu'à ce que la fenêtre du jeu passe
+// au premier plan (Steam le signale), ou jusqu'à l'échec, l'abandon (B) ou la fermeture du jeu.
+// Steam dit « démarré » dès que le programme est lancé : un jeu qui compile ses shaders, passe par un
+// lanceur ou un émulateur peut mettre longtemps à s'afficher, l'écran reste donc jusque-là.
+// waiting : lancement en cours, Kumo attend la fenêtre du jeu (la page peut être redessinée entre-temps).
+// started : heure de l'appui sur Jouer (compteur « depuis 0:42 ») ; done : étapes déjà passées ;
+// music : la musique de la fiche joue en sourdine pendant l'attente.
+export interface Launch { game: Game; step: string; failed: boolean; waiting?: boolean; started: number; done: string[]; music: boolean }
 let launch: Launch | null = null;
 const launchListeners = new Set<() => void>();
 const emitLaunch = () => launchListeners.forEach((f) => f());
 export const currentLaunch = () => launch;
 export const onLaunchChange = (f: () => void) => { launchListeners.add(f); return () => { launchListeners.delete(f); }; };
-export const hideLaunch = () => { launch = null; emitLaunch(); };
+export const hideLaunch = () => { if (launch?.music) stopMusic(800); launch = null; emitLaunch(); };
 
 const STEPS: Record<string, string> = {
-  None: t("Préparation…"), Completed: t("C'est parti !"), Failed: t("Le lancement a échoué"),
+  None: t("Préparation…"), Completed: t("Le jeu s'ouvre…"), Failed: t("Le lancement a échoué"),
   CheckingAvailability: t("Vérification de la disponibilité…"), SyncingCloud: t("Synchronisation des sauvegardes…"),
   ProcessingInstallScript: t("Installation des composants…"), RunningInstallScript: t("Installation des composants…"),
   DownloadingDepots: t("Téléchargement…"), ShowLaunchOption: t("Choix du mode de lancement…"), ShowEula: t("Conditions d'utilisation…"),
@@ -88,33 +93,66 @@ const STEPS: Record<string, string> = {
   GatheringInfo: t("Préparation…"), VerifyingFiles: t("Vérification des fichiers…"), DelayLaunch: t("Démarrage du jeu…"),
 };
 let launchSub: any = null;
+let focusSub: any = null;
 let launchTimer: number | undefined;
+let runWatch: number | undefined;
+// Ce jeu-là ? (numéro du jeu ou identifiant 64 bits, les raccourcis hors Steam comptent en non signé)
+const sameGame = (g: Game, id: unknown): boolean =>
+  id != null && id !== 0 && (String(id) === g.gameid || (Number(id) >>> 0) === (Number(g.appid) >>> 0));
+function endLaunch() {
+  if (runWatch) { clearInterval(runWatch); runWatch = undefined; }
+  hideLaunch();
+}
 function watchLaunch() {
-  if (launchSub) return;
-  launchSub = safe(() => w.SteamClient.Apps.RegisterForGameActionTaskChange(
+  if (!launchSub) launchSub = safe(() => w.SteamClient.Apps.RegisterForGameActionTaskChange(
     (_action: number, appid: string, _type: string, task: string) => {
-      if (!launch || String(launch.game.appid) !== String(appid) && launch.game.gameid !== String(appid)) return;
-      launch = { ...launch, step: STEPS[task] ?? launch.step, failed: task === "Failed" };
+      if (!launch || !sameGame(launch.game, appid)) return;
+      const step = STEPS[task] ?? launch.step;
+      const done = step !== launch.step && !launch.done.includes(launch.step) ? [...launch.done, launch.step] : launch.done;
+      launch = { ...launch, step, done, failed: task === "Failed", waiting: launch.waiting || task === "Completed" };
       emitLaunch();
-      if (task === "Completed") setTimeout(() => { if (launch && !launch.failed) hideLaunch(); }, 2500);
-      if (task === "Failed") setTimeout(() => { if (launch?.failed) hideLaunch(); }, 4000);
+      if (task === "Completed") {
+        // Le programme tourne : on attend sa fenêtre. S'il se ferme avant de s'afficher, l'écran se retire.
+        const g = launch.game;
+        if (runWatch) clearInterval(runWatch);
+        runWatch = window.setInterval(() => { if (launch?.game !== g || !isRunning(g)) endLaunch(); }, 2000);
+      }
+      if (task === "Failed") setTimeout(() => { if (launch?.failed) endLaunch(); }, 4000);
     }), null);
+  // La fenêtre du jeu passe au premier plan : le jeu est vraiment là.
+  if (!focusSub) focusSub = safe(() => w.SteamClient.System.UI.RegisterForFocusChangeEvents((e: any) => {
+    if (launch && !launch.failed && sameGame(launch.game, e?.focusedApp?.appid)) endLaunch();
+  }), null);
 }
 export function playGame(g: Game) {
-  stopMusic(300); // la musique de la fiche se tait au lancement
   // Jeu déjà ouvert : Steam y retourne directement, pas d'écran de lancement.
-  if (isRunning(g)) { safe(() => w.SteamClient.Apps.RunGame(g.gameid, "", -1, 100), undefined); return; }
+  if (isRunning(g)) { stopMusic(300); safe(() => w.SteamClient.Apps.RunGame(g.gameid, "", -1, 100), undefined); return; }
   watchLaunch();
-  launch = { game: g, step: t("Préparation…"), failed: false };
+  // La musique de la fiche baisse et continue jusqu'à ce que le jeu s'affiche.
+  const music = duckMusic();
+  launch = { game: g, step: t("Préparation…"), failed: false, waiting: true, started: Date.now(), done: [], music };
   emitLaunch();
   if (launchTimer) clearTimeout(launchTimer);
-  // Filet de sécurité : sans nouvelles après 2 min, on rend la main.
-  launchTimer = window.setTimeout(() => { if (launch?.game === g) hideLaunch(); }, 120000);
+  // Filet de sécurité : jeu toujours invisible après 5 min, on rend la main.
+  launchTimer = window.setTimeout(() => { if (launch?.game === g) endLaunch(); }, 300000);
   safe(() => w.SteamClient.Apps.RunGame(g.gameid, "", -1, 100), undefined);
 }
+// Réglage de test : affiche l'écran de lancement d'un jeu sans le démarrer (window.__kumoLaunchTest(appid), sans
+// argument pour le retirer). Comme window.__kumoPlaying, il ne sert qu'à vérifier l'écran.
+w.__kumoLaunchTest = (appid?: number, music = false) => {
+  const g = appid ? gameById(appid) : null;
+  launch = g ? { game: g, step: STEPS.Completed, failed: false, waiting: true, started: Date.now() - 42000,
+    done: [t("Préparation…"), t("Démarrage du jeu…")], music } : null;
+  emitLaunch();
+};
 export const isRunning = (g: Game): boolean =>
   safe(() => (w.SteamUIStore.RunningApps as any[]).some((a) => String(a.appid) === String(g.appid)), false);
-export function stopLaunchWatch() { safe(() => launchSub?.unregister?.(), undefined); launchSub = null; launch = null; }
+export function stopLaunchWatch() {
+  safe(() => launchSub?.unregister?.(), undefined); launchSub = null;
+  safe(() => focusSub?.unregister?.(), undefined); focusSub = null;
+  if (runWatch) { clearInterval(runWatch); runWatch = undefined; }
+  launch = null;
+}
 
 export function lastPlayedText(g: Game): string {
   if (!g.lastPlayed) return t("Jamais lancé");

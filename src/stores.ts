@@ -192,6 +192,40 @@ const DIR_NAMES: Record<string, string> = {
   cdtv: "CDTV", msx2: "MSX2", apple2: "Apple II", apple2gs: "Apple IIGS", macintosh: "Macintosh", zx81: "ZX81", pokemini: "Pokémon Mini",
   pcenginecd: "PC Engine CD", tg16: "TurboGrafx-16", supergrafx: "SuperGrafx", neogeocd: "Neo Geo CD",
 };
+// Secours quand le dossier ne dit rien (jeux rangés hors d'un dossier roms/, dossier renommé) :
+// le cœur RetroArch du raccourci, puis l'extension du fichier du jeu. Seules les extensions propres à une
+// machine comptent (.iso, .chd, .bin, .zip… servent à plusieurs consoles : là, c'est l'émulateur qui décide).
+const CORES: [RegExp, ConsoleId][] = [
+  [/^(snes9x\w*|bsnes\w*|mesen[-_]s)$/, "snes"], [/^(nestopia|fceumm|mesen|quicknes)$/, "nes"], [/^(mupen64plus\w*|parallel_n64)$/, "n64"],
+  [/^(gambatte|sameboy|gearboy|tgbdual)$/, "gb"], [/^(mgba|vba_next|vbam|gpsp|meteor)$/, "gba"], [/^(melonds\w*|desmume\w*)$/, "nds"], [/^citra\w*$/, "n3ds"],
+  [/^(swanstation|duckstation|pcsx_rearmed|mednafen_psx\w*|beetle_psx\w*)$/, "psx"], [/^ppsspp$/, "psp"], [/^dolphin$/, "gc"],
+  [/^(genesis_plus_gx\w*|picodrive|blastem)$/, "megadrive"], [/^(mednafen_saturn|yabause|yabasanshiro|kronos|beetle_saturn)$/, "saturn"],
+  [/^flycast\w*$/, "dreamcast"], [/^(mednafen_pce\w*|mednafen_supergrafx|beetle_pce\w*)$/, "pcengine"], [/^(mednafen_ngp|race)$/, "ngp"],
+  [/^mednafen_wswan$/, "wonderswan"], [/^mednafen_vb$/, "virtualboy"], [/^(handy|mednafen_lynx)$/, "lynx"], [/^virtualjaguar$/, "jaguar"],
+  [/^(stella\w*|atari800|prosystem|a5200)$/, "atari"], [/^hatari$/, "atarist"], [/^(bluemsx|fmsx)$/, "msx"], [/^fuse$/, "zxspectrum"],
+  [/^(cap32|crocods)$/, "amstradcpc"], [/^(puae\w*|uae4arm)$/, "amiga"], [/^vice_\w+$/, "commodore"], [/^(dosbox\w*)$/, "dos"],
+  [/^scummvm$/, "scummvm"], [/^(opera|4do)$/, "threedo"], [/^gearcoleco$/, "colecovision"], [/^freeintv$/, "intellivision"], [/^vecx$/, "vectrex"],
+  [/^(mame\w*|fbneo|fbalpha\w*)$/, "arcade"],
+];
+const EXTS: Record<string, ConsoleId> = {
+  nes: "nes", fds: "nes", unf: "nes", sfc: "snes", smc: "snes", n64: "n64", z64: "n64", v64: "n64", gb: "gb", gbc: "gbc", gba: "gba",
+  nds: "nds", "3ds": "n3ds", cia: "n3ds", cci: "n3ds", vb: "virtualboy", vboy: "virtualboy", wbfs: "wii", wad: "wii", gcm: "gc", gcz: "gc",
+  nsp: "switch", xci: "switch", nsz: "switch", pbp: "psp", vpk: "psvita", xex: "xbox360",
+  md: "megadrive", gen: "megadrive", smd: "megadrive", sms: "mastersystem", gg: "gamegear", "32x": "sega32x", gdi: "dreamcast", cdi: "dreamcast",
+  pce: "pcengine", sgx: "pcengine", ngp: "ngp", ngc: "ngp", ws: "wonderswan", wsc: "wonderswan", lnx: "lynx", j64: "jaguar", jag: "jaguar",
+  a26: "atari", a52: "atari", a78: "atari", st: "atarist", stx: "atarist", msa: "atarist", mx1: "msx", mx2: "msx", tzx: "zxspectrum",
+  z80: "zxspectrum", sna: "zxspectrum", cdt: "amstradcpc", adf: "amiga", d64: "commodore", t64: "commodore", prg: "commodore",
+  col: "colecovision", int: "intellivision", vec: "vectrex",
+};
+const coreOf = (all: string): ConsoleId | undefined => {
+  const core = /([a-z0-9_+-]+)_libretro/i.exec(all)?.[1]?.toLowerCase();
+  return core ? CORES.find(([re]) => re.test(core))?.[1] : undefined;
+};
+const extOf = (all: string): ConsoleId | undefined => {
+  let hit: ConsoleId | undefined;
+  for (const m of all.matchAll(/[^\s"'/]\.([a-z0-9]{1,4})(?=["'\s]|$)/gi)) hit = EXTS[m[1].toLowerCase()] ?? hit;
+  return hit;
+};
 const FRONTENDS = /es-de|emulationstation|retrodeck|emudeck|pegasus-fe|steam-rom-manager/i;
 const GENERIC_EMU = /\/emulation\/|emudeck|retrodeck|es-de|emulationstation|\/roms\//i;
 
@@ -222,7 +256,10 @@ function classify(appid: number): Source {
   // Lanceurs d'émulation (ES-DE, RetroDECK…) : icône d'émulation, mais pas de console.
   if (!dir && !emu && FRONTENDS.test(all)) return { store: "emu", frontend: true };
   const fromDir = dir ? ROM_DIRS.find(([re]) => re.test(dir))?.[1] : undefined;
-  const store: StoreId | null = fromDir ?? emu?.[1] ?? (GENERIC_EMU.test(all) ? "emu" : null);
+  // Sans dossier connu : extension du fichier, puis cœur RetroArch, puis l'émulateur (seulement pour un jeu émulé).
+  const isEmu = !!emu || GENERIC_EMU.test(all) || /_libretro/i.test(all);
+  const guess = !fromDir && isEmu ? extOf(all) ?? coreOf(all) : undefined;
+  const store: StoreId | null = fromDir ?? guess ?? emu?.[1] ?? (GENERIC_EMU.test(all) ? "emu" : null);
   return { store, emulator: emu?.[2], folder: dir };
 }
 

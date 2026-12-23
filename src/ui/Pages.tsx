@@ -111,35 +111,88 @@ export const Page: FC<{ underHeader?: boolean; fixed?: boolean; section?: Sectio
   );
 };
 
-// Écran de lancement : couvre la page dès l'appui sur « Jouer », jusqu'à ce que Steam passe au jeu.
+// Écran de lancement : couvre la page dès l'appui sur « Jouer », jusqu'à ce que la fenêtre du jeu s'affiche.
+// Pendant l'attente : tes captures du jeu en fond (sinon son image), le temps écoulé, les étapes passées,
+// des infos du jeu qui tournent, et la musique de la fiche en sourdine.
+const mmss = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+const LTile: FC<{ c: string; icon: ReactNode; label: string; value: string }> = ({ c, icon, label, value }) => (
+  <div className={`kp-launch-tile kp-lt-${c}`}><span className="kp-launch-tile-ic">{icon}</span><span className="kp-launch-tile-t"><span>{label}</span><b>{value}</b></span></div>
+);
 const LaunchOverlay: FC = () => {
   const [launch, setLaunch] = useState(L.currentLaunch());
   useEffect(() => L.onLaunchChange(() => setLaunch(L.currentLaunch())), []);
-  // Revenu sur Kumo alors que le jeu tourne déjà (ou a été quitté) : l'écran n'a plus lieu d'être.
-  useEffect(() => {
-    const done = () => { const l = L.currentLaunch(); if (l && L.isRunning(l.game)) L.hideLaunch(); };
-    done();
-    return done; // la page disparaît quand Steam passe au jeu
-  }, []);
+  // Revenu sur Kumo alors que le jeu tourne déjà (Steam n'a pas signalé sa fenêtre) : l'écran n'a plus lieu d'être.
+  // Rien à la sortie de la page : c'est la fenêtre du jeu (ou sa fermeture) qui retire l'écran.
+  useEffect(() => { const l = L.currentLaunch(); if (l && !l.waiting && L.isRunning(l.game)) L.hideLaunch(); }, []);
+  const compact = useCompact();
   const boxRef = useRef<HTMLDivElement>(null);
+  const g = launch?.game ?? null;
+  const [shots, setShots] = useState<Shot[]>([]);
+  const [hltb, setHltb] = useState<number>(0);
+  const [, tick] = useState(0);
+  const [logoBad, setLogoBad] = useState(false);
   useEffect(() => { if (launch) setTimeout(() => boxRef.current?.focus(), 30); }, [!!launch]);
-  if (!launch) return null;
-  const g = launch.game;
-  const hero = L.heroImage(g), cover = L.verticalImage(g);
+  useEffect(() => {
+    if (!g) return;
+    let on = true;
+    setShots([]); setHltb(0); setLogoBad(false);
+    shotsFor(g).then((x) => on && setShots(x.slice(0, 12))).catch(() => {});
+    hltbGet(g.appid, g.name, 0).then((r) => { const it = r?.items?.[r.pick ?? 0]; if (on && it?.main) setHltb(it.main); }).catch(() => {});
+    // Une seconde : compteur ; fond et infos changent toutes les 6 s.
+    const id = window.setInterval(() => tick((n) => n + 1), 1000);
+    return () => { on = false; window.clearInterval(id); };
+  }, [g?.appid]);
+  if (!launch || !g) return null;
+  const elapsed = Date.now() - launch.started;
+  const slot = Math.floor(elapsed / 6000);
+  const hero = L.heroImage(g), cover = L.verticalImage(g), logo = L.logoImage(g);
+  const bg = shots.length ? shots[slot % shots.length].url : hero;
+  // Infos du jeu, par groupes de trois qui tournent.
+  const d = L.details(g.appid);
+  const ach = d?.achievements;
+  const disk = Number(d?.lDiskUsageBytes) || 0;
+  const pdb = g.raw?.app_type !== 1073741824 ? cachedTier(g.appid) : null;
+  const tiles: ReactNode[] = [
+    <LTile key="t" c="sun" icon={<I.IcClock size={18} />} label={t("Temps de jeu")} value={g.minutes < 60 ? `${g.minutes} min` : `${Math.round(g.minutes / 60)} h`} />,
+    <LTile key="l" c="sky" icon={<I.IcCalendar size={18} />} label={t("Dernière partie")} value={L.lastPlayedText(g)} />,
+  ];
+  if (ach && ach.nTotal > 0) tiles.push(<LTile key="a" c="mint" icon={<I.IcTrophy size={18} />} label={t("Succès")} value={`${ach.nAchieved} / ${ach.nTotal}`} />);
+  if (hltb > 0) tiles.push(<LTile key="h" c="lav" icon={<I.IcHourglass size={18} />} label={t("Durée de vie")} value={t("histoire {h}", { h: hrs(hltb) })} />);
+  if (pdb?.tier) tiles.push(<LTile key="p" c="pink" icon={<I.IcDeck size={18} />} label="ProtonDB" value={TIERS[pdb.tier]} />);
+  if (disk > 0) tiles.push(<LTile key="d" c="mint" icon={<I.IcDisk size={18} />} label={t("Sur le disque")} value={L.sizeText(disk)} />);
+  // Pages de 3 (ou 2 + 2 pour 4 infos), pour ne jamais laisser une tuile seule.
+  const per = tiles.length === 4 ? 2 : 3;
+  const pages = Math.max(1, Math.ceil(tiles.length / per));
+  const page = slot % pages;
+  const shown = tiles.slice(page * per, page * per + per);
   return (
-    <div className={`kp-launch ${launch.failed ? "kp-launch-fail" : ""}`}>
-      {hero && <div className="kp-launch-bg" style={{ backgroundImage: `url("${hero}")` }} />}
-      <Focusable ref={boxRef} className="kp-launch-box" noFocusRing onActivate={() => {}} onCancel={() => { L.hideLaunch(); return true; }}
-        onCancelActionDescription={t("Masquer")}>
-        {cover && <img className="kp-launch-cover" src={cover} />}
-        <div className="kp-launch-txt">
-          <div className="kp-launch-kicker">{launch.failed ? t("Oups") : t("Lancement")}</div>
-          <div className="kp-launch-name">{g.name}</div>
-          <div className="kp-launch-step">{!launch.failed && <span className="kp-launch-spin" />}{launch.step}</div>
-          <div className="kp-launch-bar"><i /></div>
-          <div className="kp-launch-hint"><Glyph b="cancel" />{t("masquer cet écran")}</div>
-        </div>
-      </Focusable>
+    <div className={`kp-launch ${launch.failed ? "kp-launch-fail" : ""} ${compact ? "kp-launch-compact" : ""}`}>
+      {bg && <div key={bg} className="kp-launch-bg" style={{ backgroundImage: `url("${bg}")` }} />}
+      {shots.length > 1 && (
+        <div className="kp-launch-shots"><I.IcCamera size={15} />{t("Tes captures · {i} / {n}", { i: (slot % shots.length) + 1, n: shots.length })}</div>
+      )}
+      <div className="kp-launch-main">
+        <Focusable ref={boxRef} className="kp-launch-box" noFocusRing onActivate={() => {}} onCancel={() => { L.hideLaunch(); return true; }}
+          onCancelActionDescription={t("Masquer")}>
+          {cover && <img className="kp-launch-cover" src={cover} />}
+          <div className="kp-launch-txt">
+            <div className="kp-launch-kicker">{launch.failed ? t("Oups") : t("Lancement")}</div>
+            {logo && !logoBad ? <img className="kp-launch-logo" src={logo} alt={g.name} onError={() => setLogoBad(true)} />
+              : <div className="kp-launch-name">{g.name}</div>}
+            <div className="kp-launch-step">{!launch.failed && <span className="kp-launch-spin" />}{launch.step}
+              {!launch.failed && <span className="kp-launch-time">{t("depuis {t}", { t: mmss(elapsed) })}</span>}</div>
+            <div className="kp-launch-bar"><i /></div>
+            {launch.done.length > 0 && <div className="kp-launch-done">{launch.done.slice(-3).map((x) => <span key={x}>{x.replace(/…$/, "")} ✓</span>)}</div>}
+          </div>
+        </Focusable>
+        {!launch.failed && shown.length > 0 && <div key={page} className="kp-launch-tiles" style={{ gridTemplateColumns: `repeat(${shown.length}, minmax(0, 1fr))` }}>{shown}</div>}
+        {!launch.failed && pages > 1 && <div className="kp-launch-dots">{Array.from({ length: pages }, (_, i) => <i key={i} className={i === page ? "on" : ""} />)}</div>}
+      </div>
+      <div className="kp-launch-foot">
+        {launch.music && <><span className="kp-launch-eq"><i /><i /><i /><i /></span>{t("{g} · musique en sourdine", { g: g.name })}</>}
+        <span style={{ flexGrow: 1 }} />
+        <Glyph b="cancel" />{t("masquer cet écran")}
+      </div>
     </div>
   );
 };
