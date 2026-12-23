@@ -97,7 +97,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.27**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.28**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -109,6 +109,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.3.28** — **Fiche d'un jeu plus légère** : elle ne se redessine plus toutes les 1,5 seconde, seulement quand une info du jeu change (temps de jeu, succès, place sur le disque, images…). Passer directement d'une fiche à une autre reste immédiat.
 - **0.3.27** — **Plus léger pendant les jeux** : Kumo met en veille ce qui est caché derrière le jeu (en-tête, styles, pages qui se redessinent, relecture des raccourcis) et espace ses vérifications du menu Steam et du volet de droite. Environ 40 % de calcul en moins pendant une partie, donc un peu plus de batterie pour le jeu. Tout reprend dès le retour dans Steam.
 - **0.3.26** — **Consoles des jeux émulés** (EmuDeck) : Kumo lit le dossier `roms/<console>` du raccourci, puis l'émulateur, et reconnaît 30 machines (logo de la marque ou dessin Kumo). Bibliothèque Portable : nouveau filtre **Consoles** avec une pastille par machine et son nombre de jeux. Fiche d'un jeu émulé : rond de la console sur l'image, tuile **Console**, et console · émulateur · dossier sous À propos. Les raccourcis qui ne sont pas des jeux (Plex, YouTube TV, ES-DE) ne comptent plus comme jeux émulés.
 - **0.3.25** — **Style « Portable » pour les collections et la fiche d'un jeu** : 6 grandes tuiles de collection par écran avec trois jaquettes en éventail ; fiche en vitrine (image en diagonale, logo, **Jouer**), actions en boutons ronds de couleur à gauche (Succès, Captures, Illustrations, Musique, Manette, Options), temps de jeu, à propos et durée de vie sur un seul écran. La manette passe aussi mieux des filtres aux jaquettes dans la bibliothèque Portable.

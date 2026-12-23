@@ -1,5 +1,5 @@
 import { callable } from "@decky/api";
-import { useTick } from "../playing";
+import { every, useTick } from "../playing";
 import { Focusable, footerClasses } from "@decky/ui";
 import { createPortal } from "react-dom";
 import { FC, FocusEvent, memo, ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -1002,13 +1002,44 @@ const PatchCard: FC<{ appid: number; patch: import("../patches").Patch }> = ({ a
   </div>
 );
 
+// Infos d'un jeu que Steam remplit peu à peu (succès, place sur le disque, studio, Proton, images…) :
+// relues régulièrement, mais la fiche ne se redessine que si l'une d'elles a changé. Toutes les 1,5 s
+// pendant le chargement, puis toutes les 5 s ; rien pendant une partie.
+const gameSig = (appid: number): string => {
+  const g = L.gameById(appid);
+  const d = L.details(appid);
+  const a = d?.achievements;
+  return [g?.name, g?.minutes, g?.lastPlayed, g?.installed, g && L.heroImage(g), g && L.logoImage(g), g && L.deckCompatText(g),
+    a?.nAchieved, a?.nTotal, d?.lDiskUsageBytes, d?.strDeveloperName, d?.strCompatToolDisplayName].join("|");
+};
+function useGameData(appid: number | null) {
+  const [, bump] = useState(0);
+  const sig = useRef("");
+  // Passage direct d'une fiche à une autre : Steam garde la même page, on la redessine pour le nouveau jeu.
+  useEffect(() => {
+    const h: any = S.mainWindow()?.m_history;
+    const off = h?.listen?.(() => { if (GAME_ROUTE.test(h.location?.pathname ?? "")) bump((n) => n + 1); });
+    return () => { try { off?.(); } catch { /* déjà détaché */ } };
+  }, []);
+  useEffect(() => {
+    if (!appid) return;
+    L.requestDetails(appid);
+    sig.current = gameSig(appid);
+    const check = () => {
+      const s = gameSig(appid);
+      if (s !== sig.current || currentAppId() !== appid) { sig.current = s; bump((n) => n + 1); }
+    };
+    let stop = every(1500, check);
+    const slow = window.setTimeout(() => { stop(); stop = every(5000, check); }, 15000);
+    return () => { window.clearTimeout(slow); stop(); };
+  }, [appid]);
+}
+
 export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
   const compact = useCompact();
   const appid = currentAppId();
   const [steamView, setSteamView] = useState(false);
-  // Infos du jeu relues régulièrement (succès, place sur le disque…), sauf pendant une partie.
-  useTick(1500);
-  useEffect(() => { if (appid) L.requestDetails(appid); }, [appid]);
+  useGameData(appid);
   // Musique du jeu : elle démarre à l'arrivée sur la fiche et s'arrête au départ.
   useEffect(() => {
     if (!appid) return;
