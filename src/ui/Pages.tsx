@@ -704,7 +704,7 @@ const GameGrid: FC<{ games: L.Game[]; header: ReactNode; section: Section; sort:
   return (
     <Page underHeader fixed section={section}>
       <TopBar on={section} />
-      <Focusable className="kp-top" flow-children="row" noFocusRing>
+      <Focusable className={`kp-top ${section === "bibliotheque" ? "kp-top-lib" : ""}`} flow-children="row" noFocusRing>
         {header}
         <span className="kp-muted" style={{ fontSize: 15 }}>{tn(games.length, "{n} jeu", "{n} jeux")}</span>
         <span style={{ flex: 1 }} />

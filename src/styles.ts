@@ -197,6 +197,8 @@ export const PAGE_CSS = `${FONT_CSS}
 .kp-page *{box-sizing:border-box}
 .kp-f{font-family:"Kumo Fredoka",sans-serif}
 .kp-top{min-height:52px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+/* Bibliothèque : 6 onglets, le nombre de jeux et 3 tris sur une seule ligne (sinon « Installés » passait à la ligne) */
+.kp-top-lib{gap:12px}.kp-top-lib .kp-tab{padding:0 14px}
 .kp-tab{height:44px;padding:0 20px;border:4px solid #fff;border-radius:999px;background:#fff;color:var(--ink);font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:17px;
   box-shadow:0 4px 10px rgba(60,40,120,.12);display:inline-flex;align-items:center;gap:8px;white-space:nowrap;flex:none}
 .kp-tab.kp-on{background:var(--ink);color:#fff}
