@@ -105,7 +105,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.36**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.37**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -117,6 +117,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.3.37** — **L'écran de lancement se retire quand tu quittes le jeu**, même si Steam n'a pas signalé sa fenêtre (il pouvait rester affiché jusqu'à 5 minutes après la fin de la partie).
 - **0.3.36** — **Bibliothèque : toute la liste se charge en descendant.** Après un passage par un autre onglet (Consoles, Favoris…), la liste pouvait s'arrêter aux premières lettres (0-9 et A) : les jaquettes déjà vues gardaient leur ancienne place. Elle se charge aussi quand on fait seulement défiler (joystick droit, pavé tactile, écran tactile), en mode TV comme en Portable.
 - **0.3.35** — Bibliothèque en mode TV : les onglets, le nombre de jeux et les trois tris tiennent de nouveau sur une seule ligne (le tri « Installés » passait seul à la ligne depuis l'ajout de l'onglet Consoles).
 - **0.3.34** — **Logo ScummVM dessiné pour Kumo** (« SCUMM » au-dessus de « VM », plus lisible dans le rond, sans reprendre le logo du projet), nouvelles captures du README (écran de lancement, consoles, fiche d'un jeu émulé).
