@@ -105,7 +105,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.35**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.36**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -117,6 +117,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.3.36** — **Bibliothèque : toute la liste se charge en descendant.** Après un passage par un autre onglet (Consoles, Favoris…), la liste pouvait s'arrêter aux premières lettres (0-9 et A) : les jaquettes déjà vues gardaient leur ancienne place. Elle se charge aussi quand on fait seulement défiler (joystick droit, pavé tactile, écran tactile), en mode TV comme en Portable.
 - **0.3.35** — Bibliothèque en mode TV : les onglets, le nombre de jeux et les trois tris tiennent de nouveau sur une seule ligne (le tri « Installés » passait seul à la ligne depuis l'ajout de l'onglet Consoles).
 - **0.3.34** — **Logo ScummVM dessiné pour Kumo** (« SCUMM » au-dessus de « VM », plus lisible dans le rond, sans reprendre le logo du projet), nouvelles captures du README (écran de lancement, consoles, fiche d'un jeu émulé).
 - **0.3.33** — **Écran de lancement jusqu'à l'arrivée du jeu** : il ne s'efface plus 2,5 s après « démarré » mais quand la fenêtre du jeu passe au premier plan (jeux lents, émulateurs, lanceurs). Pendant l'attente : tes captures du jeu en fond, le temps écoulé et les étapes passées, des infos qui tournent (temps de jeu, dernière partie, succès, HowLongToBeat, ProtonDB, place sur le disque), et la musique de la fiche en sourdine. Console reconnue aussi hors d'un dossier `roms/` (cœur RetroArch, extension du fichier du jeu comme `.sfc` ou `.gba`). Kumo plus léger : logos Jaguar, Intellivision et ScummVM retracés, le téléchargement passe de 320 à 286 Ko.

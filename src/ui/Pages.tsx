@@ -699,7 +699,32 @@ const GameGrid: FC<{ games: L.Game[]; header: ReactNode; section: Section; sort:
   const limitRef = useRef(limit);
   limitRef.current = limit;
   useEffect(() => { setLimit(GRID_FIRST); }, [sort]); // nouveau tri : on repart du début
+  // Défilement sans déplacer la sélection (joystick droit, pavé tactile, molette) : la suite arrive
+  // aussi quand on approche du bas, sinon la liste semblait s'arrêter aux premières lettres.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const total = useRef(games.length);
+  total.current = games.length;
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const onScroll = () => {
+      const l = limitRef.current;
+      if (l < total.current && el.scrollTop + el.clientHeight > el.scrollHeight - 900) setLimit(l + 60);
+    };
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => el.removeEventListener("scroll", onScroll);
+  }, []);
   const shown = games.slice(0, limit);
+  // Les jaquettes gardent la fonction du premier dessin (memo) : leur place dans la liste se lit ici,
+  // au moment du focus, sinon une jaquette déjà vue dans un autre onglet garderait son ancienne place.
+  const shownRef = useRef(shown);
+  shownRef.current = shown;
+  const onCoverFocus = (appid: number) => {
+    setSel(appid);
+    const i = shownRef.current.findIndex((y) => y.appid === appid);
+    const l = limitRef.current;
+    if (i > l - 24 && l < total.current) setLimit(l + 60);
+  };
   const g = shown.find((x) => x.appid === sel) ?? shown[0] ?? null;
   return (
     <Page underHeader fixed section={section}>
@@ -724,11 +749,10 @@ const GameGrid: FC<{ games: L.Game[]; header: ReactNode; section: Section; sort:
       )}
       {shown.length === 0 && <div className="kp-card kp-empty">{t("Aucun jeu ici")}</div>}
       {/* Seule la grille défile. */}
-      <Focusable className="kp-grid-scroll" flow-children="column" noFocusRing>
+      <Focusable ref={scrollRef} className="kp-grid-scroll" flow-children="column" noFocusRing>
         <Focusable className="kp-grid" flow-children="grid" noFocusRing>
           {shown.map((x, i) => (
-            <Cover key={x.appid} g={x} autoFocus={i === 0}
-              onFocus={() => { setSel(x.appid); const l = limitRef.current; if (i > l - 24 && l < games.length) setLimit(l + 60); }} />
+            <Cover key={x.appid} g={x} autoFocus={i === 0} onFocus={() => onCoverFocus(x.appid)} />
           ))}
         </Focusable>
       </Focusable>
@@ -769,7 +793,8 @@ export const LibraryPage: FC<{ original: ReactNode }> = ({ original }) => {
       <Press className="kp-tab kp-soft" onPress={() => setSteamView(true)}>{t("Vue Steam")}</Press>
     </>
   );
-  return <GameGrid games={games} header={header} section="bibliotheque" sort={sort} setSort={setSort} />;
+  // Nouvel onglet : nouvelle grille (on repart des 48 premières jaquettes, en haut de la liste).
+  return <GameGrid key={shelf} games={games} header={header} section="bibliotheque" sort={sort} setSort={setSort} />;
 };
 
 // La page d'origine de Steam, avec une pastille pour revenir à Kumo.

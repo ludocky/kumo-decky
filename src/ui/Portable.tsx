@@ -193,6 +193,29 @@ export const PortableLibrary: FC<{ games: L.Game[]; shelf: L.Shelf; setShelf: (s
   useEffect(() => { setLimit(24); }, [sort, shelf, pick]);
   const shown = games.slice(0, limit);
   const sel = useRef<number | null>(null);
+  // Place de la jaquette lue au moment du focus (les jaquettes gardent la fonction du premier dessin).
+  const shownRef = useRef(shown);
+  shownRef.current = shown;
+  const total = useRef(games.length);
+  total.current = games.length;
+  const onCoverFocus = (appid: number) => {
+    sel.current = appid;
+    const i = shownRef.current.findIndex((y) => y.appid === appid);
+    const l = limitRef.current;
+    if (i > l - 16 && l < total.current) setLimit(l + 40);
+  };
+  // Défilement sans déplacer la sélection (joystick droit, écran tactile) : la suite arrive aussi près du bas.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const onScroll = () => {
+      const l = limitRef.current;
+      if (l < total.current && el.scrollTop + el.clientHeight > el.scrollHeight - 600) setLimit(l + 40);
+    };
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => el.removeEventListener("scroll", onScroll);
+  }, [shown.length === 0]);
   const fiche = () => { const id = sel.current ?? shown[0]?.appid; if (id) openGame(id); };
   return (
     <Page underHeader fixed section="bibliotheque" className="kp-portable kp-plibpage" top={shown.length ? { label: t("Fiche du jeu"), run: fiche } : undefined}>
@@ -216,11 +239,10 @@ export const PortableLibrary: FC<{ games: L.Game[]; shelf: L.Shelf; setShelf: (s
           </Focusable>
         )}
         {shown.length === 0 ? <div className="kp-card kp-empty" style={{ flex: 1 }}>{t("Aucun jeu ici")}</div> : (
-          <Focusable className="kp-grid-scroll kp-pgrid-scroll" flow-children="column" noFocusRing>
+          <Focusable ref={scrollRef} className="kp-grid-scroll kp-pgrid-scroll" flow-children="column" noFocusRing>
             <Focusable className="kp-pgrid" flow-children="grid" noFocusRing>
               {shown.map((x, i) => (
-                <PCover key={x.appid} g={x} info autoFocus={i === 0}
-                  onFocus={() => { sel.current = x.appid; const l = limitRef.current; if (i > l - 16 && l < games.length) setLimit(l + 40); }} />
+                <PCover key={x.appid} g={x} info autoFocus={i === 0} onFocus={() => onCoverFocus(x.appid)} />
               ))}
             </Focusable>
           </Focusable>
