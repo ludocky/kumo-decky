@@ -312,6 +312,7 @@ html[data-kumo-theme=dark] .kp-hero-deck{box-shadow:0 0 0 3px #231D3D,0 4px 12px
 /* Fiche d'un jeu */
 .kp-banner{position:relative;height:clamp(180px,36vh,320px);border:4px solid #fff;border-radius:28px;overflow:hidden;box-shadow:0 10px 24px rgba(60,40,120,.18);background:linear-gradient(150deg,#3B2A7A,#E36C8E 65%,#FFB37A)}
 .kp-banner-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.kp-banner:has(.kp-banner-console) .kp-banner-logo{max-height:min(58%,calc(100% - 136px))}
 .kp-banner-console{position:absolute;z-index:2;left:24px;top:24px;box-shadow:0 0 0 4px #fff,0 8px 18px rgba(0,0,0,.35);animation:kp-in .6s cubic-bezier(.2,.8,.2,1) .25s both}
 .kp-banner-logo{position:absolute;left:32px;bottom:24px;max-width:42%;max-height:58%;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45))}
 .kp-banner-title{position:absolute;left:28px;bottom:18px;margin:0;padding:8px 24px;border:3px solid #fff;border-radius:999px;background:linear-gradient(90deg,#4F7BFF,#8A5CFF);color:#fff;
@@ -334,6 +335,7 @@ html[data-kumo-theme=dark] .kp-hero-deck{box-shadow:0 0 0 3px #231D3D,0 4px 12px
 /* Les jaquettes s'effacent en douceur aux bords de la zone qui défile. */
 .kp-grid-scroll{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 8px,#000 calc(100% - 16px),transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 8px,#000 calc(100% - 16px),transparent 100%)}
 .kp-fixed .kp-sel{position:static}
+.kp-sel-key{display:flex;align-items:center;gap:8px;padding:0 10px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:17px;white-space:nowrap}
 .kp-sel-name{animation:kp-swap .25s cubic-bezier(.2,.8,.2,1) both}
 @keyframes kp-swap{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 /* ---------- Accueil sur un seul écran (pas de défilement vertical) ---------- */

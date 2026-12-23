@@ -344,7 +344,6 @@ const EN: Record<string, string> = {
   "Magasin": "Store",
   "Installé": "Installed",
   "Jouer": "Play",
-  "Détails": "Details",
   "Personne en jeu": "Nobody in game",
   "En charge": "Charging",
   "Aucun jeu lancé récemment": "No recently played games",

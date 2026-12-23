@@ -14,7 +14,7 @@ import { ConsoleMark, PBand, PCheck, PortableCollections, PortableHome, Portable
 import { hidePatch, loadPatch, markSeen, patchOf, showBadge, showCard, usePatches } from "../patches";
 import * as S from "../steam";
 import { cachedTier, loadTier, TIERS } from "../protondb";
-import { EMU_STORES, STORES, emuInfo, installedOverride, onSourcesChange, storeOf } from "../stores";
+import { EMU_STORES, STORES, StoreId, emuInfo, installedOverride, onSourcesChange, storeOf } from "../stores";
 import * as I from "./icons";
 import { dec, isFr, locale, pct as pctText, t, tn } from "../i18n";
 import { useOnce } from "./controls";
@@ -222,11 +222,12 @@ const hoverIn = (e: any) => {
 };
 const hoverOut = (e: any) => { if (hovered === e.currentTarget) unhover(); };
 
-export const Press: FC<{ className: string; onPress?: () => void; onFocus?: () => void; onMenu?: (evt: any) => void; label?: string; style?: any; autoFocus?: boolean; children: ReactNode }> = ({
-  className, onPress, onFocus, onMenu, label, style, autoFocus, children,
+export const Press: FC<{ className: string; onPress?: () => void; onFocus?: () => void; onMenu?: (evt: any) => void; label?: string; okLabel?: string; style?: any; autoFocus?: boolean; children: ReactNode }> = ({
+  className, onPress, onFocus, onMenu, label, okLabel, style, autoFocus, children,
 }) => {
   const run = useOnce(onPress);
   const extra: any = { onGamepadFocus: onFocus, "data-kumo-autofocus": autoFocus ? "" : undefined };
+  if (okLabel) extra.onOKActionDescription = okLabel; // texte de la touche A dans la barre du bas de Steam
   // Touche ≡ : menu des actions du jeu (illustrations, musique, propriétés…).
   if (onMenu) { extra.onMenuButton = onMenu; extra.onMenuActionDescription = t("Options du jeu"); }
   return (
@@ -359,7 +360,8 @@ const StoreMark: FC<{ g: L.Game }> = ({ g }) => {
   );
 };
 
-// Légende des icônes des jaquettes, discrète, au centre de la barre du bas de Steam (accueil seulement).
+// Légende des icônes des jaquettes, discrète, au centre de la barre du bas de Steam (accueil, bibliothèque et
+// collections en mode TV).
 // La barre de Steam passe au-dessus des pages : la légende est donc placée dedans.
 const CoverLegend: FC = () => {
   const ref = useRef<HTMLSpanElement>(null);
@@ -373,21 +375,33 @@ const CoverLegend: FC = () => {
     const id = setTimeout(find, 600); // la barre peut arriver après la page
     return () => clearTimeout(id);
   }, []);
-  // Steam ajoute parfois des touches dans la barre (options du jeu, fenêtres…) : si l'une touche
-  // la légende, elle s'efface plutôt que de passer dessous.
+  // Steam ajoute des touches dans la barre (fiche du jeu, options, fenêtres…). Si celles de droite
+  // arrivent sur la légende, elle glisse vers la gauche, dans la place libre après « Menu » ; s'il n'y
+  // a pas la place, elle s'efface plutôt que de passer dessous.
   useEffect(() => {
     if (!host) return;
     const win = host.ownerDocument.defaultView as any;
+    const GAP = 24; // écart avec le texte de gauche
+    const GLYPH = 72; // les touches de droite ont leur rond (A, Y…) devant le texte : environ 40 px d'écart avec lui
     const check = () => {
       const leg = host.querySelector(".kp-legend") as HTMLElement | null;
       if (!leg) return;
+      leg.style.translate = "";
       const r = leg.getBoundingClientRect();
-      const hit = [...host.querySelectorAll("*")].some((el) => {
-        if (leg.contains(el) || el.contains(leg) || !(el as HTMLElement).innerText?.trim() || el.children.length) return false;
+      const mid = r.left + r.width / 2;
+      let leftEnd = -Infinity;
+      let rightStart = Infinity;
+      for (const el of host.querySelectorAll("*")) {
+        if (leg.contains(el) || el.contains(leg) || !(el as HTMLElement).innerText?.trim() || el.children.length) continue;
         const o = el.getBoundingClientRect();
-        return o.width > 0 && o.right > r.left - 8 && o.left < r.right + 8 && o.bottom > r.top && o.top < r.bottom;
-      });
-      leg.classList.toggle("kp-legend-hide", hit);
+        if (o.width <= 0 || o.bottom <= r.top || o.top >= r.bottom) continue;
+        if (o.left < mid) leftEnd = Math.max(leftEnd, o.right);
+        else rightStart = Math.min(rightStart, o.left);
+      }
+      const shift = Math.min(0, rightStart - GLYPH - r.right);
+      const fits = r.left + shift >= leftEnd + GAP;
+      if (fits && shift < 0) leg.style.translate = `${Math.round(shift)}px 0`;
+      leg.classList.toggle("kp-legend-hide", !fits);
     };
     // Nouveau contrôle après l'animation d'entrée des touches (au premier passage elles peuvent être encore à 0 de large).
     let late: any;
@@ -459,7 +473,8 @@ function unwatchCap(cap: HTMLElement) {
 }
 
 // Jaquette verticale ; si l'image manque, on garde le dégradé avec le nom du jeu.
-const CoverInner: FC<{ g: L.Game; onFocus?: () => void; autoFocus?: boolean }> = ({ g, onFocus, autoFocus }) => {
+// play : dans la bibliothèque et les collections, A lance un jeu installé (Y ouvre sa fiche), comme en Portable.
+const CoverInner: FC<{ g: L.Game; onFocus?: () => void; autoFocus?: boolean; play?: boolean }> = ({ g, onFocus, autoFocus, play }) => {
   const [broken, setBroken] = useState(false);
   const src = L.verticalImage(g);
   const capRef = useRef<HTMLSpanElement>(null);
@@ -483,7 +498,8 @@ const CoverInner: FC<{ g: L.Game; onFocus?: () => void; autoFocus?: boolean }> =
     onFocus?.();
   };
   return (
-    <Press className="kp-game" label={g.name} onPress={() => openGame(g.appid)} onFocus={focus} autoFocus={autoFocus}
+    <Press className="kp-game" label={g.name} onPress={() => (play && g.installed ? L.playGame(g) : openGame(g.appid))} onFocus={focus} autoFocus={autoFocus}
+      okLabel={play ? (g.installed ? t("Jouer") : t("Fiche du jeu")) : undefined}
       onMenu={(e) => S.openKumoGameMenu(g.appid, e?.currentTarget)}>
       <div className="kp-cover">
         {src && !broken ? <img src={src} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} /> : g.name}
@@ -494,7 +510,7 @@ const CoverInner: FC<{ g: L.Game; onFocus?: () => void; autoFocus?: boolean }> =
   );
 };
 // Une jaquette ne se redessine que si son jeu change (pas à chaque déplacement de la manette dans la grille).
-const Cover = memo(CoverInner, (a, b) => a.g === b.g && a.autoFocus === b.autoFocus);
+const Cover = memo(CoverInner, (a, b) => a.g === b.g && a.autoFocus === b.autoFocus && a.play === b.play);
 
 const COLORS = [
   { bg: "#FFC531", light: false }, { bg: "#8E6BFF", light: true }, { bg: "#34C3EE", light: false },
@@ -738,7 +754,7 @@ const GameGrid: FC<{ games: L.Game[]; header: ReactNode; section: Section; sort:
   const start = recalled != null && shown.some((x) => x.appid === recalled) ? recalled : shown[0]?.appid;
   useEffect(() => (recalled != null ? refocusRecalled(scrollRef.current, () => landed.current && lastFocus.current !== recalled) : undefined), []);
   return (
-    <Page underHeader fixed section={section}>
+    <Page underHeader fixed section={section} top={g ? { label: t("Fiche du jeu"), run: () => openGame(g.appid) } : undefined}>
       <TopBar on={section} />
       <Focusable className={`kp-top ${section === "bibliotheque" ? "kp-top-lib" : ""}`} flow-children="row" noFocusRing>
         {header}
@@ -748,25 +764,28 @@ const GameGrid: FC<{ games: L.Game[]; header: ReactNode; section: Section; sort:
           <Press key={k} className={`kp-tab ${sort === k ? "kp-on" : ""}`} onPress={() => setSort(k)}>{label}</Press>
         ))}
       </Focusable>
-      {/* Barre du jeu sélectionné : fixe, en haut, elle ne recouvre jamais les jaquettes. */}
+      {/* Barre du jeu sélectionné : fixe, en haut, elle ne recouvre jamais les jaquettes. Elle rappelle les
+          touches (A, Y) au lieu d'avoir ses propres boutons, qu'on ne pouvait pas atteindre sans changer de jeu. */}
       {g && (
-        <Focusable className="kp-sel" flow-children="row" noFocusRing>
+        <div className="kp-sel">
           <span key={g.appid} className="kp-f kp-sel-name" style={{ fontWeight: 600, fontSize: 19, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{g.name}</span>
-          <span className="kp-muted" style={{ whiteSpace: "nowrap" }}>{L.playtimeText(g)}{g.installed ? ` · ${t("Installé")}` : ""}</span>
+          <span className="kp-muted" style={{ whiteSpace: "nowrap" }}>{L.playtimeText(g)} · {g.installed ? t("Installé") : t("Non installé")}</span>
           <span style={{ flex: 1 }} />
-          <Press className="kp-tab kp-green" onPress={() => L.playGame(g)}><Glyph b="confirm" />{t("Jouer")}</Press>
-          <Press className="kp-tab" onPress={() => openGame(g.appid)}>{t("Détails")}</Press>
-        </Focusable>
+          {/* Jeu non installé : A ouvre sa fiche (bouton Installer), comme Y. */}
+          {g.installed ? <><span className="kp-sel-key"><Glyph b="confirm" />{t("Jouer")}</span><span className="kp-sel-key"><Glyph b="top" />{t("Fiche du jeu")}</span></>
+            : <span className="kp-sel-key"><Glyph b="confirm" />{t("Fiche du jeu")}</span>}
+        </div>
       )}
       {shown.length === 0 && <div className="kp-card kp-empty">{t("Aucun jeu ici")}</div>}
       {/* Seule la grille défile. */}
       <Focusable ref={scrollRef} className="kp-grid-scroll" flow-children="column" noFocusRing>
         <Focusable className="kp-grid" flow-children="grid" noFocusRing>
           {shown.map((x) => (
-            <Cover key={x.appid} g={x} autoFocus={x.appid === start} onFocus={() => onCoverFocus(x.appid)} />
+            <Cover key={x.appid} g={x} play autoFocus={x.appid === start} onFocus={() => onCoverFocus(x.appid)} />
           ))}
         </Focusable>
       </Focusable>
+      {shown.length > 0 && <CoverLegend />}
     </Page>
   );
 };
@@ -776,6 +795,7 @@ const collSort = new Map<string, L.Sort>();
 export const CollectionPage: FC = () => {
   const [sort, setSortState] = useState<L.Sort>(() => collSort.get(currentCollection) ?? "recent");
   const setSort = (s: L.Sort) => { collSort.set(currentCollection, s); setSortState(s); };
+  useSources();
   const { name, games } = L.collectionGames(currentCollection, sort);
   const header = (
     <>
@@ -798,6 +818,7 @@ export const LibraryPage: FC<{ original: ReactNode }> = ({ original }) => {
   const [sort, setSortState] = useState<L.Sort>(lastSort);
   const setSort = (s: L.Sort) => { lastSort = s; setSortState(s); };
   const compact = useCompact();
+  useSources(); // jeux Unifideck : « installé » connu une fois sa liste reçue
   if (steamView) return <SteamView original={original} onBack={() => setSteamView(false)} />;
   const games = L.shelfGames(shelf, sort);
   if (compact) return <PortableLibrary games={games} shelf={shelf} setShelf={setShelf} sort={sort} setSort={setSort} />;
@@ -954,6 +975,17 @@ const WikiTile: FC<{ a: GameAbout; span: number }> = ({ a, span }) => (
       <Press className="kp-wiki-btn" label={t("Lire sur Wikipédia")} onPress={() => a.url && S.openExternal(a.url)}>{t("Lire")}<I.IcChevron size={16} /></Press>
     </Focusable>
   </div>
+);
+
+// Boutique d'un jeu hors Steam (Epic, GOG, Amazon…), pour la fiche ; null pour un jeu Steam ou émulé.
+const pcStore = (g: L.Game): StoreId | null => {
+  if (g.raw?.app_type !== SHORTCUT_TYPE) return null;
+  const s = storeOf(g.raw);
+  return s && s !== "steam" && !EMU_STORES.has(s as any) ? s : null;
+};
+// Logo d'une boutique, d'une couleur (celle du texte), pour les pastilles et lignes d'infos.
+const StoreIcon: FC<{ id: StoreId; size: number }> = ({ id, size }) => (
+  <svg aria-hidden="true" width={size} height={size} viewBox={STORES[id].viewBox ?? "0 0 24 24"} fill="currentColor"><path d={STORES[id].path} fillRule={STORES[id].evenodd ? "evenodd" : undefined} /></svg>
 );
 
 export const aboutData = (g: L.Game) => {
@@ -1170,6 +1202,7 @@ export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
   const hero = L.heroImage(g);
   const logo = L.logoImage(g);
   const emu = emuInfo(g.raw);
+  const store = emu ? null : pcStore(g);
   const ach = d?.achievements;
   const achPct = ach && ach.nTotal > 0 ? ach.nAchieved / ach.nTotal : 0;
   const hasAch = !!ach && ach.nTotal > 0;
@@ -1189,13 +1222,15 @@ export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
         {hero && !heroBroken ? <img className="kp-banner-img" src={hero} alt="" onError={() => setHeroBroken(true)} /> : <div className="kp-banner-img" aria-hidden="true" />}
         {logo && !logoBroken ? <img className="kp-banner-logo" src={logo} alt={g.name} onError={() => setLogoBroken(true)} />
           : <h1 className="kp-banner-title">{g.name}</h1>}
-        {/* Jeu émulé : le logo rond de sa console, en haut à gauche (comme en Portable). */}
-        {emu && <ConsoleMark id={emu.id} size={64} glyph={38} cls="kp-banner-console" />}
+        {/* Jeu émulé ou hors Steam : le logo rond de sa console ou de sa boutique, en haut à gauche (comme en Portable). */}
+        {emu ? <ConsoleMark id={emu.id} size={64} glyph={38} cls="kp-banner-console" />
+          : store && <ConsoleMark id={store} size={64} glyph={34} cls="kp-banner-console" />}
         {/* Infos du jeu en pastilles sur l'image (développeur, compatibilité ou console, Proton ou émulateur). */}
         <div className="kp-banner-chips">
           {patch && <span className="kp-chip2 kp-chip-patch"><I.IcSparkle size={15} />{t("Mise à jour · {d}", { d: daysAgo(patch.date) })}</span>}
           {d?.strDeveloperName && <span className="kp-chip2"><I.IcUser size={15} />{d.strDeveloperName}</span>}
           {emu ? <span className="kp-chip2"><I.IcDeck size={15} />{emu.console}</span>
+            : store ? <span className="kp-chip2"><StoreIcon id={store} size={15} />{STORES[store].label}</span>
             : <span className="kp-chip2"><I.IcDeck size={15} />{L.deckCompatText(g)}</span>}
           {emu?.emulator ? <span className="kp-chip2"><I.IcLayers size={15} />{emu.emulator}</span>
             : d?.strCompatToolDisplayName && <span className="kp-chip2"><I.IcLayers size={15} />{d.strCompatToolDisplayName}</span>}
@@ -1335,6 +1370,7 @@ const PGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null; s
   const tier = useTier(g, true);
   useSources();
   const emu = emuInfo(g.raw);
+  const store = emu ? null : pcStore(g);
   const hero = L.heroImage(g);
   const logo = L.logoImage(g);
   const tone = useLogoTone(logo && !logoBroken ? logo : null);
@@ -1365,6 +1401,7 @@ const PGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null; s
               {hero && !heroBroken ? <img src={hero} alt="" onError={() => setHeroBroken(true)} /> : <div aria-hidden="true" />}
             </div>
             {emu ? <ConsoleMark id={emu.id} size={32} glyph={19} cls="kp-pgconsole" />
+              : store ? <ConsoleMark id={store} size={32} glyph={17} cls="kp-pgconsole" />
               : verified(g) && <span className="kp-pgdeck" role="img" aria-label={t("Vérifié Steam Deck")}><PCheck size={16} color="#fff" /></span>}
             {patch && <span className="kp-pgpatch"><I.IcSparkle size={14} />{t("Mise à jour · {d}", { d: daysAgo(patch.date) })}</span>}
             <Focusable className="kp-pvit-info kp-pgvit-info" flow-children="column" noFocusRing>
@@ -1405,8 +1442,9 @@ const PGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null; s
                 </div>
               ) : (
               <div className="kp-pginfo">
+                {store && <span><StoreIcon id={store} size={14} />{STORES[store].label}</span>}
                 {dev && <span><I.IcUser size={14} />{dev}</span>}
-                {tier?.tier ? <span><i className={`kp-pgpdb kp-pdb-${tier.tier}`} />ProtonDB {TIERS[tier.tier]}</span> : <span><I.IcDeck size={14} />{L.deckCompatText(g)}</span>}
+                {tier?.tier ? <span><i className={`kp-pgpdb kp-pdb-${tier.tier}`} />ProtonDB {TIERS[tier.tier]}</span> : !store && <span><I.IcDeck size={14} />{L.deckCompatText(g)}</span>}
                 {tool && <span><I.IcLayers size={14} />{tool}</span>}
               </div>
               )}

@@ -29,13 +29,14 @@ const ownIds = (svg: string): string => {
   const n = ++logoSeq;
   return svg.replace(/id="([^"]+)"/g, `id="$1-k${n}"`).replace(/url\(#([^)]+)\)/g, `url(#$1-k${n})`).replace(/href="#([^"]+)"/g, `href="#$1-k${n}"`);
 };
-// Console d'un jeu émulé : un rond blanc avec son logo en couleurs (les plus larges débordent un peu du carré).
+// Console d'un jeu émulé, ou boutique d'un jeu hors Steam : un rond blanc avec son logo en couleurs
+// (les plus larges débordent un peu du carré ; fond de la marque pour les logos clairs, Game Jolt…).
 export const ConsoleMark: FC<{ id: StoreId; size: number; glyph?: number; cls?: string }> = ({ id, size, glyph, cls = "" }) => {
   const st = STORES[id];
   const g = glyph ?? Math.round(size * 0.6);
   const inner = useMemo(() => (st.inner ? ownIds(st.inner) : ""), [st.inner]);
   return (
-    <span className={`kp-pcmark ${cls}`} style={{ width: size, height: size }} role="img" aria-label={st.label}>
+    <span className={`kp-pcmark ${cls}`} style={{ width: size, height: size, background: st.bg }} role="img" aria-label={st.label}>
       <svg aria-hidden="true" width={g} height={g} viewBox={st.viewBox ?? "0 0 24 24"} style={{ color: st.fg, overflow: st.wide ? "visible" : undefined }}>
         {inner ? <g dangerouslySetInnerHTML={{ __html: inner }} /> : <path d={st.path} fill={st.fg} fillRule={st.evenodd ? "evenodd" : undefined} />}
       </svg>
