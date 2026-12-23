@@ -1,6 +1,6 @@
 // Pages de Kumo : accueil, bibliothèque et fiche d'un jeu (à la place de celles de Steam),
 // plus deux pages de collections. La page d'origine reste accessible (« Vue Steam »).
-import { every } from "./playing";
+import { every, playing } from "./playing";
 import { decorateMenus, menuCss, undecorateMenus } from "./menus";
 import { routerHook } from "@decky/api";
 import { stopLaunchWatch } from "./library";
@@ -50,7 +50,7 @@ function watchMenus(doc: Document) {
   menuDoc = doc;
   let queued = false;
   const run = () => { queued = false; try { decorateMenus(doc); } catch { /* menu en train de se fermer */ } };
-  menuObs = new (doc.defaultView as any).MutationObserver(() => { if (!queued) { queued = true; doc.defaultView?.requestAnimationFrame(run); } });
+  menuObs = new (doc.defaultView as any).MutationObserver(() => { scheduleHeader(); if (!queued) { queued = true; doc.defaultView?.requestAnimationFrame(run); } });
   menuObs!.observe(doc.body, { childList: true, subtree: true });
 }
 
@@ -62,6 +62,21 @@ function patch(path: string, render: (original: any) => any) {
 // Barre du haut de Steam au-dessus des pages Kumo : son champ de recherche voilé de blanc devient
 // transparent (on voit le bandeau violet) et son heure est masquée (l'horloge Kumo est au centre).
 let headerTimer: (() => void) | undefined;
+// L'en-tête est revu quand la page change (nouvelle route, éléments ajoutés ou retirés), au plus 4 fois
+// par seconde, au lieu de toutes les 0,7 s. Une vérification de secours passe encore toutes les 3 s.
+let hdrQueued = false;
+let hdrLast = 0;
+let hdrUnlisten: (() => void) | undefined;
+function scheduleHeader() {
+  if (hdrQueued) return;
+  hdrQueued = true;
+  window.setTimeout(() => {
+    hdrQueued = false;
+    if (playing()) return;
+    hdrLast = Date.now();
+    try { tuneHeader(); } catch { /* fenêtre en cours de changement */ }
+  }, Math.max(16, 250 - (Date.now() - hdrLast)));
+}
 function tuneHeader() {
   const win: Window | undefined = mainWindow()?.BrowserWindow;
   const doc = win?.document;
@@ -316,7 +331,8 @@ export function startPages() {
   // La fenêtre principale peut être recréée (passage bureau / mode Jeu) : on vérifie le style régulièrement.
   // Pendant un jeu, les pages et l'en-tête sont cachés : ces vérifications se mettent en veille.
   styleTimer = every(3000, injectStyle);
-  headerTimer = every(700, () => { try { tuneHeader(); } catch { /* fenêtre en cours de changement */ } });
+  headerTimer = every(3000, scheduleHeader);
+  try { const h: any = mainWindow()?.m_history; const off = h?.listen?.(scheduleHeader); hdrUnlisten = typeof off === "function" ? off : undefined; } catch { /* pas d'historique */ }
   // À l'ouverture de la recherche, on habille tout de suite (sans attendre le minuteur).
   const doc = mainWindow()?.BrowserWindow?.document as Document | undefined;
   if (doc) { focusDoc = doc; doc.addEventListener("focusin", onFocusIn, true); doc.addEventListener("focusout", onFocusIn, true); }
@@ -338,6 +354,8 @@ export function stopPages() {
   styleTimer = undefined;
   headerTimer?.();
   headerTimer = undefined;
+  try { hdrUnlisten?.(); } catch { /* déjà détaché */ }
+  hdrUnlisten = undefined;
   focusDoc?.removeEventListener("focusin", onFocusIn, true);
   focusDoc?.removeEventListener("focusout", onFocusIn, true);
   focusDoc = undefined;

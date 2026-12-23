@@ -1,5 +1,5 @@
 import { callable } from "@decky/api";
-import { every, useTick } from "../playing";
+import { every, useSigTick } from "../playing";
 import { Focusable, footerClasses } from "@decky/ui";
 import { createPortal } from "react-dom";
 import { FC, FocusEvent, memo, ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -223,7 +223,8 @@ const SegDigit: FC<{ d: string }> = ({ d }) => (
   </svg>
 );
 const Clock: FC = () => {
-  useTick(5000);
+  // Redessinée seulement quand la minute (ou le jour) change.
+  useSigTick(5000, () => { const d = new Date(); return `${d.getDate()} ${d.getHours()}:${d.getMinutes()}`; });
   const now = new Date();
   const hh = String(now.getHours()).padStart(2, "0"), mm = String(now.getMinutes()).padStart(2, "0");
   const day = now.toLocaleDateString(locale, { weekday: "short" }).replace(".", "");
@@ -540,8 +541,14 @@ const PressMenu: FC<{ appid: number }> = ({ appid }) => {
 };
 
 export const HomePage: FC = () => (useCompact() ? <PortableHome /> : <DockHome />);
+// Accueil : redessiné seulement si les jeux récents, les collections, les amis ou la batterie ont changé.
+const homeSig = () => {
+  const b = S.battery();
+  return JSON.stringify([L.recentGames(14).map((g) => [g.appid, g.minutes, g.installed]), L.collections().map((c) => c.count),
+    S.friends().map((f) => [f.accountid, !!f.game]), Math.round(b.level * 100), b.charging, b.present, Math.round(b.secondsLeft / 60)]);
+};
 const DockHome: FC = () => {
-  useTick(5000);
+  useSigTick(5000, homeSig);
   const recent = L.recentGames(14);
   const last = recent[0];
   const rest = recent.slice(1);

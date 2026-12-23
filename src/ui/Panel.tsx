@@ -109,7 +109,7 @@ export const Panel: FC<{ open: boolean; steamMenu: ReactNode }> = ({ open, steam
         <Focusable className="kumo-scroll" flow-children="column" noFocusRing
           onFocusCapture={(e) => { try { (e.target as HTMLElement).scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch { /* rien */ } }}>
           {tab === "steam" && <SteamTab steamMenu={steamMenu} />}
-          {tab === "reglages" && <ReglagesTab />}
+          {tab === "reglages" && <ReglagesTab open={open} />}
           {tab === "perf" && <PerfTab />}
           {tab === "telech" && <TelechTab />}
           {tab === "amis" && <AmisTab />}
@@ -184,20 +184,25 @@ function useOptimistic(read: () => number | null): [number | null, (v: number) =
   return [v, (x) => setLocal({ v: x, at: Date.now() })];
 }
 
-const ReglagesTab: FC = () => {
+const ReglagesTab: FC<{ open: boolean }> = ({ open }) => {
   const [bright, setBrightLocal] = useOptimistic(S.brightness.get);
   const [dev, setDev] = useState<S.OutputDevice | null>(null);
   const [vol, setVolLocal] = useOptimistic(() => dev?.volume ?? null);
   const [, force] = useState(0);
   const refresh = () => force((n) => n + 1);
 
+  // Volume relu toutes les 1,5 s, seulement panneau ouvert (Steam le garde chargé une fois fermé),
+  // et la tuile n'est redessinée que si le volume ou la sortie a changé.
   useEffect(() => {
+    if (!open) return;
     let alive = true;
-    const load = () => S.getOutputDevice().then((d) => alive && setDev(d));
+    const load = () => S.getOutputDevice().then((d) => {
+      if (alive) setDev((p) => (p && d && p.id === d.id && p.volume === d.volume ? p : d));
+    });
     load();
     const id = setInterval(load, 1500);
     return () => { alive = false; clearInterval(id); };
-  }, []);
+  }, [open]);
 
   const wifiOn = S.wifi.get();
   const plane = S.airplaneMode.get();
