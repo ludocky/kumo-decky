@@ -26,7 +26,9 @@ export const ConsoleMark: FC<{ id: StoreId; size: number; glyph?: number; cls?: 
   const g = glyph ?? Math.round(size * 0.6);
   return (
     <span className={`kp-pcmark ${cls}`} style={{ width: size, height: size }} role="img" aria-label={st.label}>
-      <svg aria-hidden="true" width={g} height={g} viewBox={st.viewBox ?? "0 0 24 24"}><path d={st.path} fill={st.fg} fillRule={st.evenodd ? "evenodd" : undefined} /></svg>
+      <svg aria-hidden="true" width={g} height={g} viewBox={st.viewBox ?? "0 0 24 24"} style={{ color: st.fg }}>
+        {st.inner ? <g dangerouslySetInnerHTML={{ __html: st.inner }} /> : <path d={st.path} fill={st.fg} fillRule={st.evenodd ? "evenodd" : undefined} />}
+      </svg>
     </span>
   );
 };

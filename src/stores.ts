@@ -9,7 +9,7 @@ import {
   siBattledotnet, siEa, siEpicgames, siGamejolt, siGogdotcom, siHumblebundle, siItchdotio, siLegacygames,
   siLutris, siNvidia, siRockstargames, siSteam, siUbisoft, siAmazongames,
   siRetroarch, siNintendo, siNintendo3ds, siNintendods, siNintendogamecube, siNintendoswitch, siWii, siWiiu,
-  siPlaystation, siPlaystation2, siPlaystation3, siPlaystation4, siPlaystationportable, siPlaystationvita, siSega, siAtari, siCommodore,
+  siPlaystation, siPlaystation2, siPlaystation3, siPlaystation4, siPlaystationvita, siSega, siAtari, siCommodore,
 } from "simple-icons";
 
 const w = window as any;
@@ -26,7 +26,8 @@ export type ConsoleId =
   | "psx" | "ps2" | "ps3" | "ps4" | "psp" | "psvita" | "xboxog" | "xbox360" | "megadrive" | "saturn" | "dreamcast"
   | "neogeo" | "pcengine" | "atari" | "commodore" | "arcade" | "dos" | "retroarch";
 
-export interface StoreInfo { label: string; path: string; fg: string; bg?: string; viewBox?: string; evenodd?: boolean }
+// inner : dessin SVG complet (lettres…) à la place du tracé, en currentColor.
+export interface StoreInfo { label: string; path: string; fg: string; bg?: string; viewBox?: string; evenodd?: boolean; inner?: string }
 
 // Logos : Simple Icons (CC0) ; Xbox et émulation dessinés pour Kumo.
 const XBOX = "M12 2.2a9.8 9.8 0 0 0-6.3 2.3c1.7-.6 4.3 1 6.3 2.6 2-1.6 4.6-3.2 6.3-2.6A9.8 9.8 0 0 0 12 2.2zM4.6 5.6A9.8 9.8 0 0 0 5 18.6c-.8-2.6 2.3-6.8 4.6-9.3C7.2 6.9 5.6 5.5 4.6 5.6zm14.8 0c-1 0-2.6 1.3-5 3.7 2.3 2.5 5.4 6.7 4.6 9.3a9.8 9.8 0 0 0 .4-13zM12 11.3c-2.6 2.5-5.6 6.4-5.1 8.3a9.8 9.8 0 0 0 10.2 0c.5-1.9-2.5-5.8-5.1-8.3z";
@@ -40,6 +41,13 @@ export const SNES = "M6.5 7h11a5 5 0 0 1 0 10h-11a5 5 0 0 1 0-10zM6 9.6v1.6H4.4v
 const N64 = "M4 7h16a2.5 2.5 0 0 1 2.4 3.2l-2.6 9a1.6 1.6 0 0 1-3 .1L15 14h-1.4l-.6 7a1 1 0 0 1-2 0l-.6-7H9l-1.8 5.3a1.6 1.6 0 0 1-3-.1l-2.6-9A2.5 2.5 0 0 1 4 7zm2 2.4v1.4H4.6v1.4H6v1.4h1.4v-1.4h1.4v-1.4H7.4V9.4zm11.6.2a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z";
 const GB = "M6 2h12a2 2 0 0 1 2 2v14.5A3.5 3.5 0 0 1 16.5 22H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm1.5 2.5v7h9v-7zm.7 10.4v1.4H6.8v1.4h1.4v1.4h1.4v-1.4H11v-1.4H9.6v-1.4zm8.3.3a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm-2.3 1.6a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z";
 const GBA = "M5 6h14c2.5 0 4 1.6 4 3.5v5c0 1.9-1.5 3.5-4 3.5H5c-2.5 0-4-1.6-4-3.5v-5C1 7.6 2.5 6 5 6zm3 2.3v7.4h8V8.3zm-3.4 2v1.3H3.3v1.4h1.3v1.3H6v-1.3h1.3v-1.4H6v-1.3zm14 .2a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm-1.8 2a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z";
+// Neo Geo : disque plein, « NEO » au-dessus de « GEO » en lettres découpées (dessin Kumo d'après le logo).
+const NEOGEO = '<mask id="kp-neogeo-m"><rect width="24" height="24" fill="#fff"/>' +
+  '<text x="12" y="11.3" text-anchor="middle" font-family="Kumo Fredoka, Fredoka, sans-serif" font-weight="700" font-size="7.6" letter-spacing="-0.2" fill="#000">NEO</text>' +
+  '<text x="12" y="18.7" text-anchor="middle" font-family="Kumo Fredoka, Fredoka, sans-serif" font-weight="700" font-size="7.6" letter-spacing="-0.2" fill="#000">GEO</text></mask>' +
+  '<circle cx="12" cy="12" r="11.2" fill="currentColor" mask="url(#kp-neogeo-m)"/>';
+// PSP : le logo en lignes brisées, en traits épais pour rester lisible dans un rond (dessin Kumo).
+const PSP = '<path d="M2 9.3H8.1V11.8H2.1V14.7M8.3 14.4H11.5V9.3H14.8M15.8 9.3H21.9V11.8H15.9V14.7" fill="none" stroke="currentColor" stroke-width="1.35"/>';
 const HUCARD = "M4 5h16a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 20 19H4a1.5 1.5 0 0 1-1.5-1.5v-11A1.5 1.5 0 0 1 4 5zm2 3v8h7V8zm9 1v1.4h4V9zm0 2.8v1.4h4v-1.4zm0 2.8V16h4v-1.4z";
 
 export const STORES: Record<StoreId, StoreInfo> = {
@@ -75,14 +83,14 @@ export const STORES: Record<StoreId, StoreInfo> = {
   ps2: { label: "PlayStation 2", path: siPlaystation2.path, fg: "#003791" },
   ps3: { label: "PlayStation 3", path: siPlaystation3.path, fg: "#003791" },
   ps4: { label: "PlayStation 4", path: siPlaystation4.path, fg: "#003791" },
-  psp: { label: "PSP", path: siPlaystationportable.path, fg: "#003791" },
+  psp: { label: "PSP", path: "", inner: PSP, fg: "#003791" },
   psvita: { label: "PS Vita", path: siPlaystationvita.path, fg: "#003791" },
   xboxog: { label: "Xbox", path: XBOX, fg: "#107C10" },
   xbox360: { label: "Xbox 360", path: XBOX, fg: "#107C10" },
   megadrive: { label: "Mega Drive", path: siSega.path, fg: "#0089CF" },
   saturn: { label: "Saturn", path: siSega.path, fg: "#0089CF" },
   dreamcast: { label: "Dreamcast", path: siSega.path, fg: "#0089CF" },
-  neogeo: { label: "Neo Geo", path: ARCADE, fg: "#C8961E", evenodd: true },
+  neogeo: { label: "Neo Geo", path: "", inner: NEOGEO, fg: "#1E2A6B" },
   pcengine: { label: "PC Engine", path: HUCARD, fg: "#F08C00", evenodd: true },
   atari: { label: "Atari", path: siAtari.path, fg: "#E4202E" },
   commodore: { label: "Commodore", path: siCommodore.path, fg: "#1E2A4A" },

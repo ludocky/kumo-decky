@@ -97,7 +97,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.30**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.31**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -109,6 +109,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.3.31** — **Nouvelles icônes de console** : Neo Geo (disque « NEO GEO ») et PSP (logo en lignes brisées, en traits épais, enfin lisible dans le rond), sur les jaquettes, les pastilles du filtre Consoles et la fiche des jeux émulés.
 - **0.3.30** — **Kumo plus discret au repos** (environ 75 % de calcul en moins sur l'accueil) : l'habillage de la barre du haut réagit aux changements de page au lieu de vérifier toutes les 0,7 seconde ; l'accueil et l'horloge ne se redessinent que quand ils changent ; le panneau Kumo ne relit plus le volume quand il est fermé.
 - **0.3.29** — **Bibliothèque plus rapide à ouvrir** (environ 35 % de calcul en moins) : 48 jaquettes à l'ouverture au lieu de 120 (24 en style Portable), la suite arrive à mesure qu'on descend ; images décodées sans bloquer l'interface ; titres longs mesurés une seule fois, après l'animation d'ouverture. Sur TV, la bibliothèque gagne aussi l'onglet **Consoles**.
 - **0.3.28** — **Fiche d'un jeu plus légère** : elle ne se redessine plus toutes les 1,5 seconde, seulement quand une info du jeu change (temps de jeu, succès, place sur le disque, images…). Passer directement d'une fiche à une autre reste immédiat.

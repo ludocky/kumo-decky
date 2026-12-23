@@ -298,7 +298,7 @@ const StoreMark: FC<{ g: L.Game }> = ({ g }) => {
   if (!st) return null;
   return (
     <span className={`kp-store kp-store-${id}`} aria-label={st.label}>
-      <svg aria-hidden="true" viewBox={st.viewBox ?? "0 0 24 24"}><path d={st.path} fillRule={st.evenodd ? "evenodd" : undefined} /></svg>
+      <svg aria-hidden="true" viewBox={st.viewBox ?? "0 0 24 24"}>{st.inner ? <g dangerouslySetInnerHTML={{ __html: st.inner }} /> : <path d={st.path} fillRule={st.evenodd ? "evenodd" : undefined} />}</svg>
     </span>
   );
 };
