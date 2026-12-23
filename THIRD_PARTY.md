@@ -3,8 +3,8 @@
 - **Decky plugin template** — BSD 3-Clause, © 2022-2024 Steam Deck Homebrew (voir `LICENSE`).
 - **Polices Fredoka et Nunito** (@fontsource-variable) — SIL Open Font License 1.1. Embarquées dans le plugin par `tools/gen-fonts.mjs`.
 - **Logos de boutiques et de consoles** — [Simple Icons](https://simpleicons.org), CC0 1.0. Les marques restent la propriété de leurs détenteurs ; elles ne servent qu'à indiquer l'origine d'un jeu.
-- **Logos de consoles de Wikimedia Commons** (`src/consoleLogos.ts`) — Capcom, NAOMI, Game Gear, Mega-CD, 32X, Atari Lynx, Jaguar et ST, Neo Geo Pocket Color, WonderSwan, Virtual Boy, MSX, ZX Spectrum, 3DO, ColecoVision, Intellivision et Vectrex : domaine public (logos textuels trop simples pour le droit d'auteur), marques de leurs détenteurs. ScummVM : logo du projet ScummVM, sous licence GPL v2. Recadrés et retracés pour tenir dans un rond.
-- **Icônes Xbox, borne d'arcade, disquette, fantôme d'émulation, Boing Ball de l'Amiga, CPC et logos retracés (Neo Geo, Nintendo 64, Dreamcast, Saturn, PC Engine, Game Boy, SEGA…)** — dessinées pour Kumo, d'après les logos d'origine.
+- **Logos de consoles de Wikimedia Commons** (`src/consoleLogos.ts`) — Capcom, NAOMI, Game Gear, Mega-CD, 32X, Atari Lynx, Jaguar et ST, Neo Geo Pocket Color, WonderSwan, Virtual Boy, MSX, ZX Spectrum, 3DO, ColecoVision, Intellivision et Vectrex : domaine public (logos textuels trop simples pour le droit d'auteur), marques de leurs détenteurs. Recadrés et retracés pour tenir dans un rond.
+- **Icônes Xbox, borne d'arcade, disquette, fantôme d'émulation, Boing Ball de l'Amiga, CPC, ScummVM (en police Fredoka) et logos retracés (Neo Geo, Nintendo 64, Dreamcast, Saturn, PC Engine, Game Boy, SEGA…)** — dessinées pour Kumo, d'après les logos d'origine.
 - **Services en ligne utilisés à la demande de l'utilisateur** :
   - [SteamGridDB](https://www.steamgriddb.com) (clé API personnelle de l'utilisateur) ;
   - [HowLongToBeat](https://howlongtobeat.com) (pas d'API officielle : Kumo interroge le site comme un navigateur et garde les résultats 7 jours) ;

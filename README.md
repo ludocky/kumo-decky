@@ -27,6 +27,8 @@
 | Chasseurs de succès : tes plus rares, ceux à portée de main | « Je joue à quoi ce soir ? » : la roulette et ses filtres |
 | <img src="docs/screenshots/library-dark.png" alt="Bibliothèque avec le logo de la boutique et la note ProtonDB sur chaque jaquette" width="420"> | <img src="docs/screenshots/collections-light.png" alt="Collections sur un seul écran" width="420"> |
 | Bibliothèque : boutique d'origine, note ProtonDB, pastille Deck | Collections sur un seul écran |
+| <img src="docs/screenshots/lancement-dark.png" alt="Écran de lancement de Street Fighter 6 : capture du jeu en fond, logo, « Le jeu s'ouvre… depuis 0:53 », étapes passées, tuiles temps de jeu, dernière partie et succès, musique en sourdine" width="420"> | <img src="docs/screenshots/consoles-dark.png" alt="Bibliothèque, onglet Consoles : logo de la console dans un petit rond blanc en bas de chaque jaquette (GameCube, Xbox 360)" width="420"> |
+| Écran de lancement : il tient jusqu'à l'arrivée du jeu | Jeux émulés : le logo de la console sur la jaquette |
 | <img src="docs/screenshots/artwork-dark.png" alt="Choix des illustrations depuis SteamGridDB" width="420"> | <img src="docs/screenshots/music-light.png" alt="Musique d'un jeu : fichier, recherche YouTube, volume" width="420"> |
 | Illustrations depuis SteamGridDB, sans autre plugin | Musique de chaque jeu |
 | <img src="docs/screenshots/power-dark.png" alt="Menu Marche/arrêt au style Kumo" width="420"> | <img src="docs/screenshots/panel-dark.png" alt="Panneau Kumo : réglages rapides" width="340"> |
@@ -56,6 +58,10 @@ En mode Jeu, Steam agrandit son interface sur l'écran du Deck : Kumo passe alor
 | Bibliothèque : filtres ronds, 4 grandes jaquettes par rangée | Collections : 6 grandes tuiles, jaquettes en éventail |
 | <img src="docs/screenshots/deck-portable-fiche.png" alt="Fiche d'un jeu Portable : vitrine en diagonale, actions en boutons ronds, temps de jeu, à propos et durée de vie" width="420"> | <img src="docs/screenshots/deck-portable-panneau.png" alt="Panneau Kumo ouvert avec le bouton Steam : réglages rapides" width="420"> |
 | Fiche d'un jeu : tout sur un écran | Panneau Kumo (bouton Steam) |
+| <img src="docs/screenshots/deck-portable-consoles.png" alt="Bibliothèque Portable, filtre Consoles : pastilles Nintendo GameCube 69, Xbox 360 40, PlayStation 3 16, Arcade 4, Nintendo Switch" width="420"> | <img src="docs/screenshots/deck-portable-fiche-emu.png" alt="Fiche d'Animal Crossing émulé : rond GameCube sur l'image, tuile Console, Nintendo GameCube · Dolphin · roms/gc" width="420"> |
+| Filtre Consoles : une pastille et le logo de chaque machine | Fiche d'un jeu émulé : console, émulateur, dossier |
+| <img src="docs/screenshots/deck-portable-lancement.png" alt="Écran de lancement en mode Portable : capture du jeu en fond, compteur et tuiles d'infos" width="420"> | |
+| Écran de lancement en Portable | |
 
 ## Ce que fait Kumo
 
@@ -79,6 +85,8 @@ En mode Jeu, Steam agrandit son interface sur l'écran du Deck : Kumo passe alor
 - **Bibliothèque et collections** : des jaquettes légères. Un **filet fin en bas** donne la **pastille Steam Deck** (Vérifié, Jouable, Non pris en charge) et la **note ProtonDB** (Platine, Or, Argent…), jeux hors Steam compris (retrouvés sur Steam par leur nom). La **boutique d'origine** (Steam, Epic, GOG, Amazon, Ubisoft, EA, Battle.net, itch.io… et, pour l'émulation, la console émulée, lue dans les dossiers d'EmuDeck) est une petite icône ronde devant le nom. Un jeu **non installé** est grisé, et un **reflet de lumière** traverse la jaquette sélectionnée. Chaque collection montre l'icône d'un de ses jeux, tiré au hasard.
 - **Fiche d'un jeu** : temps de jeu, dernière partie, succès, place sur le disque, développeur, compatibilité Deck, version de Proton, note ProtonDB, **À propos** (description de la boutique Steam, avis des joueurs Steam, note Metacritic ; pour un jeu hors Steam, sa fiche Steam retrouvée par son nom ou le résumé Wikipédia), **tableau de chasse des succès** (tes plus rares, ce qui reste à portée de main, d'après le pourcentage mondial de Steam), **galerie de tes captures d'écran** (éventail dans la bannière, visionneuse LB / RB), **progression RetroAchievements** pour les jeux d'émulation (badges, succès, points ; compte gratuit et clé personnelle) et **durée de vie HowLongToBeat** (histoire, extras, 100 %) en capsules légères avec des icônes « bulles » de Kumo, et ton temps de jeu à côté (sans prétendre que le jeu est fini).
 - **Panneau Kumo** (bouton Steam) : luminosité, volume, Wi-Fi, mode avion, mode nuit (filtre chaud doux, ou filtre Kumo sur les TV qui ne gèrent pas les couleurs), ne pas déranger, performance, téléchargements, amis, et **Quitter** le jeu en cours (jeux hors Steam compris).
+- **Écran de lancement** : dès l'appui sur **Jouer**, et **jusqu'à ce que la fenêtre du jeu s'affiche vraiment** (jeux qui compilent leurs shaders, lanceurs, émulateurs). Pendant l'attente : tes **captures du jeu** en fond, le temps écoulé et les étapes passées, des infos qui tournent (temps de jeu, dernière partie, succès, durée HowLongToBeat, ProtonDB, place sur le disque), et la **musique de la fiche en sourdine**. **B** le masque.
+- **Jeux émulés** : la console est reconnue d'après le dossier `roms/<console>` (EmuDeck, RetroDECK, ES-DE), sinon l'extension du fichier (`.sfc`, `.gba`…) ou le cœur RetroArch, sinon l'émulateur. **54 logos de console** en couleurs (Nintendo, PlayStation, Xbox, Sega, Atari, SNK, ordinateurs rétro, bornes Capcom et Sega…), sur les jaquettes, le filtre **Consoles** et la fiche (console · émulateur · dossier).
 - **Volet de droite** (···) : notifications, amis et discussions (messages en bulles), réglages, performance… en cartes.
 - **Menus et notifications de Steam** aux couleurs de Kumo : menu **Marche/arrêt** avec une icône par action, menu des options d'un jeu, bulles de notification (messages d'amis, téléchargements…), en Clair comme en Sombre.
 
@@ -97,7 +105,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.33**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.34**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -109,6 +117,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.3.34** — **Logo ScummVM dessiné pour Kumo** (« SCUMM » au-dessus de « VM », plus lisible dans le rond, sans reprendre le logo du projet), nouvelles captures du README (écran de lancement, consoles, fiche d'un jeu émulé).
 - **0.3.33** — **Écran de lancement jusqu'à l'arrivée du jeu** : il ne s'efface plus 2,5 s après « démarré » mais quand la fenêtre du jeu passe au premier plan (jeux lents, émulateurs, lanceurs). Pendant l'attente : tes captures du jeu en fond, le temps écoulé et les étapes passées, des infos qui tournent (temps de jeu, dernière partie, succès, HowLongToBeat, ProtonDB, place sur le disque), et la musique de la fiche en sourdine. Console reconnue aussi hors d'un dossier `roms/` (cœur RetroArch, extension du fichier du jeu comme `.sfc` ou `.gba`). Kumo plus léger : logos Jaguar, Intellivision et ScummVM retracés, le téléchargement passe de 320 à 286 Ko.
 - **0.3.32** — **54 logos de console fidèles et en couleurs** : vrais logos des machines (Nintendo 64, SEGA, PlayStation plus épais, Wii, Switch, Game Boy en deux lignes…), adaptés au rond, aussi en petit rond blanc sur les jaquettes en mode TV. **24 nouvelles machines** reconnues dans les dossiers EmuDeck : Game Boy Color, Virtual Boy, Master System, Game Gear, Mega-CD, 32X, Neo Geo Pocket, WonderSwan, 3DO, ColecoVision, Intellivision, Vectrex, Atari Lynx, Jaguar et ST, Amstrad CPC, MSX, ZX Spectrum, Amiga, Apple, Android, ScummVM, plus les bornes Capcom (CPS) et Sega (NAOMI, Model 2/3), qui ne passent plus pour des jeux Dreamcast.
 - **0.3.31** — **Nouvelles icônes de console** : Neo Geo (disque « NEO GEO ») et PSP (logo en lignes brisées, en traits épais, enfin lisible dans le rond), sur les jaquettes, les pastilles du filtre Consoles et la fiche des jeux émulés.
