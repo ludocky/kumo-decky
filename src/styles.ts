@@ -243,6 +243,8 @@ html[data-kumo-theme=dark] .kp-hero-deck{box-shadow:0 0 0 3px #231D3D,0 4px 12px
 /* Boutique d'origine : logo blanc à droite du filet du bas de la jaquette. */
 .kp-strip .kp-store{margin-left:auto;flex:none;width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;color:#fff}
 .kp-strip .kp-store svg{width:15px;height:15px;fill:currentColor}
+.kp-strip .kp-store-cons{width:20px;height:20px;background:#fff;border-radius:50%}
+.kp-strip .kp-store-cons svg{width:13px;height:13px}
 /* Filet du bas de la jaquette : compatibilité Deck et note ProtonDB, sur fond sombre translucide. */
 .kp-strip{position:absolute;left:0;right:0;bottom:0;z-index:1;height:28px;display:flex;align-items:center;gap:7px;padding:0 9px;box-sizing:border-box;
   background:linear-gradient(to top,rgba(14,10,32,.9),rgba(14,10,32,.72));color:#fff}

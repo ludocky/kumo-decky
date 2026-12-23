@@ -290,12 +290,14 @@ const CoverMarks: FC<{ g: L.Game }> = ({ g }) => {
 };
 
 // Boutique d'origine : logo blanc, d'une seule couleur pour toutes les boutiques, à droite du filet.
+// Jeu émulé : le logo de sa console, en couleurs, dans un petit rond blanc.
 const StoreMark: FC<{ g: L.Game }> = ({ g }) => {
   const [, bump] = useState(0);
   useEffect(() => onSourcesChange(() => bump((n) => n + 1)), []);
   const id = storeOf(g.raw);
   const st = id ? STORES[id] : null;
   if (!st) return null;
+  if (st.inner) return <ConsoleMark id={id!} size={20} glyph={13} cls="kp-store kp-store-cons" />;
   return (
     <span className={`kp-store kp-store-${id}`} aria-label={st.label}>
       <svg aria-hidden="true" viewBox={st.viewBox ?? "0 0 24 24"}>{st.inner ? <g dangerouslySetInnerHTML={{ __html: st.inner }} /> : <path d={st.path} fillRule={st.evenodd ? "evenodd" : undefined} />}</svg>

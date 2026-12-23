@@ -20,14 +20,23 @@ const Check: FC<{ size: number; color: string }> = ({ size, color }) => (
   <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 12.5l4 4 8-9" /></svg>
 );
 export const PCheck = Check;
-// Console d'un jeu émulé : un rond blanc avec son logo (ou le dessin Kumo).
+// Logo répété sur la page (jaquettes, puces) : ses dégradés et découpes reçoivent des noms à lui, sinon
+// un logo caché (jaquette non sélectionnée) priverait les autres de leurs couleurs.
+let logoSeq = 0;
+const ownIds = (svg: string): string => {
+  if (!svg.includes('id="')) return svg;
+  const n = ++logoSeq;
+  return svg.replace(/id="([^"]+)"/g, `id="$1-k${n}"`).replace(/url\(#([^)]+)\)/g, `url(#$1-k${n})`).replace(/href="#([^"]+)"/g, `href="#$1-k${n}"`);
+};
+// Console d'un jeu émulé : un rond blanc avec son logo en couleurs (les plus larges débordent un peu du carré).
 export const ConsoleMark: FC<{ id: StoreId; size: number; glyph?: number; cls?: string }> = ({ id, size, glyph, cls = "" }) => {
   const st = STORES[id];
   const g = glyph ?? Math.round(size * 0.6);
+  const inner = useMemo(() => (st.inner ? ownIds(st.inner) : ""), [st.inner]);
   return (
     <span className={`kp-pcmark ${cls}`} style={{ width: size, height: size }} role="img" aria-label={st.label}>
-      <svg aria-hidden="true" width={g} height={g} viewBox={st.viewBox ?? "0 0 24 24"} style={{ color: st.fg }}>
-        {st.inner ? <g dangerouslySetInnerHTML={{ __html: st.inner }} /> : <path d={st.path} fill={st.fg} fillRule={st.evenodd ? "evenodd" : undefined} />}
+      <svg aria-hidden="true" width={g} height={g} viewBox={st.viewBox ?? "0 0 24 24"} style={{ color: st.fg, overflow: st.wide ? "visible" : undefined }}>
+        {inner ? <g dangerouslySetInnerHTML={{ __html: inner }} /> : <path d={st.path} fill={st.fg} fillRule={st.evenodd ? "evenodd" : undefined} />}
       </svg>
     </span>
   );

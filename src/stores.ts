@@ -5,11 +5,11 @@
 import { t } from "./i18n";
 import { callable } from "@decky/api";
 import { every } from "./playing";
+import { CONSOLE_LOGOS } from "./consoleLogos";
 import {
   siBattledotnet, siEa, siEpicgames, siGamejolt, siGogdotcom, siHumblebundle, siItchdotio, siLegacygames,
   siLutris, siNvidia, siRockstargames, siSteam, siUbisoft, siAmazongames,
-  siRetroarch, siNintendo, siNintendo3ds, siNintendods, siNintendogamecube, siNintendoswitch, siWii, siWiiu,
-  siPlaystation, siPlaystation2, siPlaystation3, siPlaystation4, siPlaystationvita, siSega, siAtari, siCommodore,
+  siNintendo,
 } from "simple-icons";
 
 const w = window as any;
@@ -22,33 +22,24 @@ export type StoreId =
   // avec le logo de sa marque quand il existe, ou un dessin Kumo.
   | ConsoleId;
 export type ConsoleId =
-  | "nes" | "snes" | "n64" | "gb" | "gba" | "gc" | "wii" | "wiiu" | "switch" | "nds" | "n3ds" | "nintendo"
-  | "psx" | "ps2" | "ps3" | "ps4" | "psp" | "psvita" | "xboxog" | "xbox360" | "megadrive" | "saturn" | "dreamcast"
-  | "neogeo" | "pcengine" | "atari" | "commodore" | "arcade" | "dos" | "retroarch";
+  | "nes" | "snes" | "n64" | "virtualboy" | "gb" | "gbc" | "gba" | "gc" | "wii" | "wiiu" | "switch" | "nds" | "n3ds" | "nintendo"
+  | "psx" | "ps2" | "ps3" | "ps4" | "psp" | "psvita" | "xboxog" | "xbox360"
+  | "megadrive" | "mastersystem" | "gamegear" | "megacd" | "sega32x" | "saturn" | "dreamcast"
+  | "neogeo" | "ngp" | "wonderswan" | "pcengine" | "threedo" | "colecovision" | "intellivision" | "vectrex"
+  | "atari" | "lynx" | "jaguar" | "atarist" | "commodore" | "amstradcpc" | "msx" | "zxspectrum" | "amiga" | "apple" | "android"
+  | "arcade" | "capcom" | "segaarcade" | "dos" | "scummvm" | "retroarch";
 
-// inner : dessin SVG complet (lettres…) à la place du tracé, en currentColor.
-export interface StoreInfo { label: string; path: string; fg: string; bg?: string; viewBox?: string; evenodd?: boolean; inner?: string }
+// inner : logo SVG complet, en couleurs (consoles), à la place du tracé d'une seule couleur.
+// wide : le logo dépasse un peu du carré 24×24 pour remplir le rond.
+export interface StoreInfo { label: string; path: string; fg: string; bg?: string; viewBox?: string; evenodd?: boolean; inner?: string; wide?: boolean }
 
-// Logos : Simple Icons (CC0) ; Xbox et émulation dessinés pour Kumo.
+// Logos des boutiques : Simple Icons (CC0) ; Xbox dessiné pour Kumo.
 const XBOX = "M12 2.2a9.8 9.8 0 0 0-6.3 2.3c1.7-.6 4.3 1 6.3 2.6 2-1.6 4.6-3.2 6.3-2.6A9.8 9.8 0 0 0 12 2.2zM4.6 5.6A9.8 9.8 0 0 0 5 18.6c-.8-2.6 2.3-6.8 4.6-9.3C7.2 6.9 5.6 5.5 4.6 5.6zm14.8 0c-1 0-2.6 1.3-5 3.7 2.3 2.5 5.4 6.7 4.6 9.3a9.8 9.8 0 0 0 .4-13zM12 11.3c-2.6 2.5-5.6 6.4-5.1 8.3a9.8 9.8 0 0 0 10.2 0c.5-1.9-2.5-5.8-5.1-8.3z";
-// Borne d'arcade (manche à balai et deux boutons), disquette, cartouche de jeu.
-const ARCADE = "M12 2a3.2 3.2 0 1 1 0 6.4A3.2 3.2 0 0 1 12 2zM10.9 8.4h2.2V14h-2.2zM4.5 14h15a2 2 0 0 1 2 2v3.5a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2V16a2 2 0 0 1 2-2zm12.5 2.6a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3zm-3.4 0a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3z";
-const FLOPPY = "M5 3h12l3.5 3.5V19a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm2.5 0v5.5h8V3zm5 1.2v3.1h1.8V4.2zM7 13v8h10v-8z";
-const CARTRIDGE = "M6 2h12a2 2 0 0 1 2 2v14.5l-1.5 1.5V22h-13v-2L4 18.5V4a2 2 0 0 1 2-2zm2 3v7h8V5zm0 12.5V20h1.4v-2.5zm3.3 0V20h1.4v-2.5zm3.3 0V20H16v-2.5z";
-// Manettes et consoles dessinées pour Kumo (pas de logo libre pour ces machines).
-const NES = "M2 8h20a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zm3 2.3v1.6H3.4v1.6H5v1.6h1.6v-1.6h1.6v-1.6H6.6v-1.6zm12.2 1.9a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zm3.3 0a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6z";
+// Super Nintendo : la manette (glyphe blanc du filtre Consoles de la bibliothèque).
 export const SNES = "M6.5 7h11a5 5 0 0 1 0 10h-11a5 5 0 0 1 0-10zM6 9.6v1.6H4.4v1.6H6v1.6h1.6v-1.6h1.6v-1.6H7.6V9.6zm11.5-.4a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm-2.2 2.2a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm4.4 0a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm-2.2 2.2a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z";
-const N64 = "M4 7h16a2.5 2.5 0 0 1 2.4 3.2l-2.6 9a1.6 1.6 0 0 1-3 .1L15 14h-1.4l-.6 7a1 1 0 0 1-2 0l-.6-7H9l-1.8 5.3a1.6 1.6 0 0 1-3-.1l-2.6-9A2.5 2.5 0 0 1 4 7zm2 2.4v1.4H4.6v1.4H6v1.4h1.4v-1.4h1.4v-1.4H7.4V9.4zm11.6.2a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z";
-const GB = "M6 2h12a2 2 0 0 1 2 2v14.5A3.5 3.5 0 0 1 16.5 22H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm1.5 2.5v7h9v-7zm.7 10.4v1.4H6.8v1.4h1.4v1.4h1.4v-1.4H11v-1.4H9.6v-1.4zm8.3.3a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm-2.3 1.6a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z";
-const GBA = "M5 6h14c2.5 0 4 1.6 4 3.5v5c0 1.9-1.5 3.5-4 3.5H5c-2.5 0-4-1.6-4-3.5v-5C1 7.6 2.5 6 5 6zm3 2.3v7.4h8V8.3zm-3.4 2v1.3H3.3v1.4h1.3v1.3H6v-1.3h1.3v-1.4H6v-1.3zm14 .2a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm-1.8 2a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z";
-// Neo Geo : disque plein, « NEO » au-dessus de « GEO » en lettres découpées (dessin Kumo d'après le logo).
-const NEOGEO = '<mask id="kp-neogeo-m"><rect width="24" height="24" fill="#fff"/>' +
-  '<text x="12" y="11.3" text-anchor="middle" font-family="Kumo Fredoka, Fredoka, sans-serif" font-weight="700" font-size="7.6" letter-spacing="-0.2" fill="#000">NEO</text>' +
-  '<text x="12" y="18.7" text-anchor="middle" font-family="Kumo Fredoka, Fredoka, sans-serif" font-weight="700" font-size="7.6" letter-spacing="-0.2" fill="#000">GEO</text></mask>' +
-  '<circle cx="12" cy="12" r="11.2" fill="currentColor" mask="url(#kp-neogeo-m)"/>';
-// PSP : le logo en lignes brisées, en traits épais pour rester lisible dans un rond (dessin Kumo).
-const PSP = '<path d="M2 9.3H8.1V11.8H2.1V14.7M8.3 14.4H11.5V9.3H14.8M15.8 9.3H21.9V11.8H15.9V14.7" fill="none" stroke="currentColor" stroke-width="1.35"/>';
-const HUCARD = "M4 5h16a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 20 19H4a1.5 1.5 0 0 1-1.5-1.5v-11A1.5 1.5 0 0 1 4 5zm2 3v8h7V8zm9 1v1.4h4V9zm0 2.8v1.4h4v-1.4zm0 2.8V16h4v-1.4z";
+
+// Console : son logo en couleurs (fichier consoleLogos.ts, fait d'après la maquette validée).
+const logo = (label: string, id: string): StoreInfo => ({ label, path: "", fg: "#2A1F3D", inner: CONSOLE_LOGOS[id].inner, wide: CONSOLE_LOGOS[id].wide });
 
 export const STORES: Record<StoreId, StoreInfo> = {
   steam: { label: "Steam", path: siSteam.path, fg: "#1B2838" },
@@ -66,37 +57,61 @@ export const STORES: Record<StoreId, StoreInfo> = {
   xbox: { label: "Xbox", path: XBOX, fg: "#107C10" },
   geforcenow: { label: "GeForce NOW", path: siNvidia.path, fg: "#76B900" },
   lutris: { label: "Lutris", path: siLutris.path, fg: "#E88B00" },
-  emu: { label: t("Émulation"), path: CARTRIDGE, fg: "#6C4CF1", evenodd: true },
-  nes: { label: "NES", path: NES, fg: "#E60012", evenodd: true },
-  snes: { label: "Super Nintendo", path: SNES, fg: "#5A4DB2", evenodd: true },
-  n64: { label: "Nintendo 64", path: N64, fg: "#E60012", evenodd: true },
-  gb: { label: "Game Boy", path: GB, fg: "#5A6B2E", evenodd: true },
-  gba: { label: "Game Boy Advance", path: GBA, fg: "#4A3FB0", evenodd: true },
-  gc: { label: "Nintendo GameCube", path: siNintendogamecube.path, fg: "#6A5FBB" },
-  wii: { label: "Wii", path: siWii.path, fg: "#34BEED" },
-  wiiu: { label: "Wii U", path: siWiiu.path, fg: "#009AC7" },
-  switch: { label: "Nintendo Switch", path: siNintendoswitch.path, fg: "#E60012" },
-  nds: { label: "Nintendo DS", path: siNintendods.path, fg: "#D12228" },
-  n3ds: { label: "Nintendo 3DS", path: siNintendo3ds.path, fg: "#D12228" },
+  emu: logo(t("Émulation"), "emu"),
+  nes: logo("NES", "nes"),
+  snes: logo("Super Nintendo", "snes"),
+  n64: logo("Nintendo 64", "n64"),
+  virtualboy: logo("Virtual Boy", "virtualboy"),
+  gb: logo("Game Boy", "gb"),
+  gbc: logo("Game Boy Color", "gbc"),
+  gba: logo("Game Boy Advance", "gba"),
+  gc: logo("Nintendo GameCube", "gc"),
+  wii: logo("Wii", "wii"),
+  wiiu: logo("Wii U", "wiiu"),
+  switch: logo("Nintendo Switch", "switch"),
+  nds: logo("Nintendo DS", "nds"),
+  n3ds: logo("Nintendo 3DS", "n3ds"),
   nintendo: { label: "Nintendo", path: siNintendo.path, fg: "#E60012" },
-  psx: { label: "PlayStation", path: siPlaystation.path, fg: "#003791" },
-  ps2: { label: "PlayStation 2", path: siPlaystation2.path, fg: "#003791" },
-  ps3: { label: "PlayStation 3", path: siPlaystation3.path, fg: "#003791" },
-  ps4: { label: "PlayStation 4", path: siPlaystation4.path, fg: "#003791" },
-  psp: { label: "PSP", path: "", inner: PSP, fg: "#003791" },
-  psvita: { label: "PS Vita", path: siPlaystationvita.path, fg: "#003791" },
-  xboxog: { label: "Xbox", path: XBOX, fg: "#107C10" },
-  xbox360: { label: "Xbox 360", path: XBOX, fg: "#107C10" },
-  megadrive: { label: "Mega Drive", path: siSega.path, fg: "#0089CF" },
-  saturn: { label: "Saturn", path: siSega.path, fg: "#0089CF" },
-  dreamcast: { label: "Dreamcast", path: siSega.path, fg: "#0089CF" },
-  neogeo: { label: "Neo Geo", path: "", inner: NEOGEO, fg: "#1E2A6B" },
-  pcengine: { label: "PC Engine", path: HUCARD, fg: "#F08C00", evenodd: true },
-  atari: { label: "Atari", path: siAtari.path, fg: "#E4202E" },
-  commodore: { label: "Commodore", path: siCommodore.path, fg: "#1E2A4A" },
-  arcade: { label: t("Arcade"), path: ARCADE, fg: "#E8407F", evenodd: true },
-  dos: { label: "DOS", path: FLOPPY, fg: "#2A1F3D", evenodd: true },
-  retroarch: { label: "RetroArch", path: siRetroarch.path, fg: "#2A1F3D" },
+  psx: logo("PlayStation", "psx"),
+  ps2: logo("PlayStation 2", "ps2"),
+  ps3: logo("PlayStation 3", "ps3"),
+  ps4: logo("PlayStation 4", "ps4"),
+  psp: logo("PSP", "psp"),
+  psvita: logo("PS Vita", "psvita"),
+  xboxog: logo("Xbox", "xboxog"),
+  xbox360: logo("Xbox 360", "xbox360"),
+  megadrive: logo("Mega Drive", "megadrive"),
+  mastersystem: logo("Master System", "mastersystem"),
+  gamegear: logo("Game Gear", "gamegear"),
+  megacd: logo("Mega-CD", "megacd"),
+  sega32x: logo("32X", "sega32x"),
+  saturn: logo("Saturn", "saturn"),
+  dreamcast: logo("Dreamcast", "dreamcast"),
+  neogeo: logo("Neo Geo", "neogeo"),
+  ngp: logo("Neo Geo Pocket", "ngp"),
+  wonderswan: logo("WonderSwan", "wonderswan"),
+  pcengine: logo("PC Engine", "pcengine"),
+  threedo: logo("3DO", "threedo"),
+  colecovision: logo("ColecoVision", "colecovision"),
+  intellivision: logo("Intellivision", "intellivision"),
+  vectrex: logo("Vectrex", "vectrex"),
+  atari: logo("Atari", "atari"),
+  lynx: logo("Atari Lynx", "lynx"),
+  jaguar: logo("Atari Jaguar", "jaguar"),
+  atarist: logo("Atari ST", "atarist"),
+  commodore: logo("Commodore", "commodore"),
+  amstradcpc: logo("Amstrad CPC", "amstradcpc"),
+  msx: logo("MSX", "msx"),
+  zxspectrum: logo("ZX Spectrum", "zxspectrum"),
+  amiga: logo("Amiga", "amiga"),
+  apple: logo("Apple", "apple"),
+  android: logo("Android", "android"),
+  arcade: logo(t("Arcade"), "arcade"),
+  capcom: logo("Capcom", "capcom"),
+  segaarcade: logo("Sega Arcade", "segaarcade"),
+  dos: logo("DOS", "dos"),
+  scummvm: logo("ScummVM", "scummvm"),
+  retroarch: logo("RetroArch", "retroarch"),
 };
 
 // Préfixes « boutique:identifiant » (Unifideck, Junk Store…) et lanceurs Heroic.
@@ -144,28 +159,38 @@ const EMULATORS: [RegExp, ConsoleId, string][] = [
   [/flycast/i, "dreamcast", "Flycast"], [/redream/i, "dreamcast", "Redream"],
   [/xenia/i, "xbox360", "Xenia"], [/xemu/i, "xboxog", "xemu"],
   [/mgba/i, "gba", "mGBA"], [/snes9x|bsnes/i, "snes", "Snes9x"], [/nestopia|mesen/i, "nes", "Mesen"], [/mupen|simple64/i, "n64", "Mupen64"], [/ares\b/i, "nintendo", "ares"],
-  [/teknoparrot/i, "arcade", "TeknoParrot"], [/\bmame\b/i, "arcade", "MAME"], [/fbneo|finalburn/i, "arcade", "FinalBurn Neo"], [/supermodel/i, "arcade", "Supermodel"],
-  [/dosbox/i, "dos", "DOSBox"], [/scummvm/i, "dos", "ScummVM"],
+  [/teknoparrot/i, "arcade", "TeknoParrot"], [/\bmame\b/i, "arcade", "MAME"], [/fbneo|finalburn/i, "arcade", "FinalBurn Neo"], [/supermodel/i, "segaarcade", "Supermodel"],
+  [/dosbox/i, "dos", "DOSBox"], [/scummvm/i, "scummvm", "ScummVM"],
 ];
 // Dossier de jeux d'émulation (…/roms/<console>/…, noms d'EmuDeck et ES-DE) : il dit la console, avant l'émulateur.
 const ROM_DIRS: [RegExp, ConsoleId][] = [
-  [/^(nes|famicom|fds)$/, "nes"], [/^(snes|sfc|snesna|satellaview|sufami)$/, "snes"], [/^(n64|n64dd)$/, "n64"], [/^(gb|gbc)$/, "gb"], [/^gba$/, "gba"],
+  [/^(nes|famicom|fds)$/, "nes"], [/^(snes|sfc|snesna|sneshd|satellaview|sufami)$/, "snes"], [/^(n64|n64dd)$/, "n64"], [/^virtualboy$/, "virtualboy"],
+  [/^gb$/, "gb"], [/^gbc$/, "gbc"], [/^gba$/, "gba"],
   [/^(gc|gamecube|ngc)$/, "gc"], [/^wii$/, "wii"], [/^wiiu$/, "wiiu"], [/^switch2?$/, "switch"], [/^nds$/, "nds"], [/^(n3ds|3ds)$/, "n3ds"],
-  [/^(virtualboy|pokemini|nintendo)$/, "nintendo"],
+  [/^(pokemini|nintendo)$/, "nintendo"],
   [/^(psx|ps1|playstation)$/, "psx"], [/^ps2$/, "ps2"], [/^ps3$/, "ps3"], [/^ps4$/, "ps4"], [/^psp$/, "psp"], [/^psvita$/, "psvita"],
   [/^xbox$/, "xboxog"], [/^xbox360$/, "xbox360"],
-  [/^(genesis|megadrive|megacd|segacd|sega32x|mastersystem|gamegear|sg-1000)$/, "megadrive"], [/^saturn$/, "saturn"],
-  [/^(dreamcast|dc|naomi2?|atomiswave)$/, "dreamcast"], [/^(neogeo|neogeocd|neogeocdjp)$/, "neogeo"],
-  [/^(pcengine|pcenginecd|tg16|tg-cd|supergrafx)$/, "pcengine"], [/^(atari\w*|lynx|jaguar)$/, "atari"], [/^(c64|amiga\w*|vic20|c16|cdtv)$/, "commodore"],
-  [/^(arcade|mame|fbneo|teknoparrot|model2|model3|cps[123]?|daphne)$/, "arcade"], [/^(dos|pc|scummvm)$/, "dos"],
+  [/^(genesis|megadrive|megadrivejp)$/, "megadrive"], [/^(mastersystem|sg-1000|sg1000)$/, "mastersystem"], [/^gamegear$/, "gamegear"],
+  [/^(megacd|megacdjp|segacd)$/, "megacd"], [/^sega32x\w*$/, "sega32x"], [/^saturn\w*$/, "saturn"], [/^(dreamcast|dc)$/, "dreamcast"],
+  [/^(neogeo|neogeocd|neogeocdjp)$/, "neogeo"], [/^(ngp|ngpc)$/, "ngp"], [/^(wonderswan|wonderswancolor)$/, "wonderswan"],
+  [/^(pcengine|pcenginecd|tg16|tg-cd|supergrafx)$/, "pcengine"], [/^3do$/, "threedo"], [/^(colecovision|coleco)$/, "colecovision"],
+  [/^intellivision$/, "intellivision"], [/^vectrex$/, "vectrex"],
+  [/^(atarilynx|lynx)$/, "lynx"], [/^(atarijaguar\w*|jaguar\w*)$/, "jaguar"], [/^atarist$/, "atarist"], [/^atari\w*$/, "atari"],
+  [/^(c64|c128|vic20|c16|plus4|pet)$/, "commodore"], [/^(amiga\w*|cdtv)$/, "amiga"], [/^amstradcpc$/, "amstradcpc"],
+  [/^(msx\w*)$/, "msx"], [/^(zxspectrum|zx81)$/, "zxspectrum"], [/^(apple2\w*|macintosh|mac)$/, "apple"], [/^android$/, "android"],
+  [/^(cps[123]?)$/, "capcom"], [/^(naomi2?|model2|model3|atomiswave|chihiro|triforce|lindbergh)$/, "segaarcade"],
+  [/^(arcade|mame|fbneo|teknoparrot|daphne)$/, "arcade"], [/^(dos|pc)$/, "dos"], [/^scummvm$/, "scummvm"],
 ];
 // Nom complet de quelques machines rangées sous la même icône.
 const DIR_NAMES: Record<string, string> = {
-  famicom: "Famicom", fds: "Famicom Disk System", gbc: "Game Boy Color", mastersystem: "Master System", gamegear: "Game Gear",
-  segacd: "Mega-CD", megacd: "Mega-CD", sega32x: "32X", naomi: "NAOMI", naomi2: "NAOMI 2", atomiswave: "Atomiswave", switch2: "Nintendo Switch 2",
-  atari2600: "Atari 2600", atari5200: "Atari 5200", atari7800: "Atari 7800", lynx: "Atari Lynx", jaguar: "Atari Jaguar", atarist: "Atari ST",
-  c64: "Commodore 64", amiga: "Amiga", amiga1200: "Amiga 1200", amigacd32: "Amiga CD32", virtualboy: "Virtual Boy", pokemini: "Pokémon Mini",
-  pcenginecd: "PC Engine CD", tg16: "TurboGrafx-16", supergrafx: "SuperGrafx", neogeocd: "Neo Geo CD", scummvm: "ScummVM",
+  famicom: "Famicom", fds: "Famicom Disk System", sneshd: "Super Nintendo", switch2: "Nintendo Switch 2", sg1000: "SG-1000", "sg-1000": "SG-1000",
+  segacd: "Sega CD", ngpc: "Neo Geo Pocket Color", wonderswancolor: "WonderSwan Color", naomi: "NAOMI", naomi2: "NAOMI 2",
+  model2: "Sega Model 2", model3: "Sega Model 3", atomiswave: "Atomiswave", chihiro: "Chihiro", triforce: "Triforce", lindbergh: "Lindbergh",
+  cps1: "CP System", cps2: "CP System II", cps3: "CP System III",
+  atari2600: "Atari 2600", atari5200: "Atari 5200", atari7800: "Atari 7800", atari800: "Atari 800", atarijaguarcd: "Atari Jaguar CD",
+  c64: "Commodore 64", c128: "Commodore 128", vic20: "VIC-20", amiga600: "Amiga 600", amiga1200: "Amiga 1200", amigacd32: "Amiga CD32",
+  cdtv: "CDTV", msx2: "MSX2", apple2: "Apple II", apple2gs: "Apple IIGS", macintosh: "Macintosh", zx81: "ZX81", pokemini: "Pokémon Mini",
+  pcenginecd: "PC Engine CD", tg16: "TurboGrafx-16", supergrafx: "SuperGrafx", neogeocd: "Neo Geo CD",
 };
 const FRONTENDS = /es-de|emulationstation|retrodeck|emudeck|pegasus-fe|steam-rom-manager/i;
 const GENERIC_EMU = /\/emulation\/|emudeck|retrodeck|es-de|emulationstation|\/roms\//i;
@@ -193,7 +218,7 @@ function classify(appid: number): Source {
   const emu = EMULATORS.find(([re]) => re.test(all));
   const dir = /\/roms\/([^/"]+)\//i.exec(all)?.[1]?.toLowerCase();
   // Dossiers d'EmuDeck sans jeux (services en streaming, Remote Play, applications) : pas des jeux émulés.
-  if (dir && /^(cloud|remoteplay|generic-applications|android|desktop|ports-apps)$/.test(dir)) return { store: null };
+  if (dir && /^(cloud|remoteplay|generic-applications|desktop|ports-apps)$/.test(dir)) return { store: null };
   // Lanceurs d'émulation (ES-DE, RetroDECK…) : icône d'émulation, mais pas de console.
   if (!dir && !emu && FRONTENDS.test(all)) return { store: "emu", frontend: true };
   const fromDir = dir ? ROM_DIRS.find(([re]) => re.test(dir))?.[1] : undefined;
@@ -203,9 +228,11 @@ function classify(appid: number): Source {
 
 // Boutique du jeu (overview Steam) ; null si inconnue (jeu local, application…).
 // Boutiques « émulateur » : le jeu est une ROM (pas de note ProtonDB, pas de fiche Steam).
-export const EMU_STORES = new Set<StoreId>(["emu", "nes", "snes", "n64", "gb", "gba", "gc", "wii", "wiiu", "switch", "nds", "n3ds", "nintendo",
-  "psx", "ps2", "ps3", "ps4", "psp", "psvita", "xboxog", "xbox360", "megadrive", "saturn", "dreamcast", "neogeo", "pcengine", "atari", "commodore",
-  "arcade", "dos", "retroarch"]);
+export const EMU_STORES = new Set<StoreId>(["emu", "nes", "snes", "n64", "virtualboy", "gb", "gbc", "gba", "gc", "wii", "wiiu", "switch", "nds",
+  "n3ds", "nintendo", "psx", "ps2", "ps3", "ps4", "psp", "psvita", "xboxog", "xbox360", "megadrive", "mastersystem", "gamegear", "megacd",
+  "sega32x", "saturn", "dreamcast", "neogeo", "ngp", "wonderswan", "pcengine", "threedo", "colecovision", "intellivision", "vectrex", "atari",
+  "lynx", "jaguar", "atarist", "commodore", "amstradcpc", "msx", "zxspectrum", "amiga", "apple", "android", "arcade", "capcom", "segaarcade",
+  "dos", "scummvm", "retroarch"]);
 
 export function storeOf(o: any): StoreId | null {
   if (!o) return null;
