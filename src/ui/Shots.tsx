@@ -18,8 +18,8 @@ let all: Promise<Shot[]> | null = null;
 let allAt = 0;
 
 // Toutes les captures (gardées 30 s : une nouvelle capture apparaît au retour sur la fiche).
-function allShots(): Promise<Shot[]> {
-  if (all && Date.now() - allAt < 30000) return all;
+function allShots(force = false): Promise<Shot[]> {
+  if (!force && all && Date.now() - allAt < 30000) return all;
   allAt = Date.now();
   all = (async () => {
     const s = SC();
@@ -41,6 +41,10 @@ function allShots(): Promise<Shot[]> {
 }
 export const shotsFor = async (g: L.Game): Promise<Shot[]> =>
   (await allShots()).filter((s: any) => s.game === g.gameid || s.appid === g.appid).sort((a, b) => b.created - a.created);
+// Captures prises pendant une partie (relues tout de suite : elles viennent d'être faites).
+export const shotsBetween = async (g: L.Game, from: number, to: number): Promise<Shot[]> =>
+  (await allShots(true)).filter((s: any) => (s.game === g.gameid || s.appid === g.appid) && s.created >= from && s.created <= to)
+    .sort((a, b) => a.created - b.created);
 
 const when = (sec: number) => {
   const d = new Date(sec * 1000);

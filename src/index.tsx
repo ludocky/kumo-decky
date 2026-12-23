@@ -1,7 +1,7 @@
 import { t } from "./i18n";
 import { ButtonItem, DropdownItem, PanelSection, PanelSectionRow, staticClasses, ToggleField } from "@decky/ui";
 import { definePlugin } from "@decky/api";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { startPages, stopPages } from "./pages";
 import { startPatcher, stopPatcher } from "./patcher";
 import { startQuickAccessTheme, stopQuickAccessTheme } from "./quickaccess";
@@ -10,6 +10,8 @@ import { menuStore } from "./steam";
 import { KumoMark } from "./ui/icons";
 import { checkUpdate, installUpdate, notifyUpdate, UpdateInfo } from "./update";
 import { showNotes } from "./ui/Notes";
+import { startSessions, stopSessions } from "./session";
+import { autoArtOn, autoArtState, missingCounts, onAutoArt, runAutoArt, setAutoArtOn, startAutoArt } from "./autoart";
 import { startPower, stopPower } from "./power";
 import { patchesOn, setPatchesOn } from "./patches";
 import { GLYPH_STYLES, GlyphStyle, setGlyphStyle, useGlyphStyle } from "./ui/glyphs";
@@ -43,6 +45,10 @@ function Content() {
   const [upd, setUpd] = useState<UpdateInfo | null>(null);
   const [updMsg, setUpdMsg] = useState("");
   const [patches, setPatches] = useState(patchesOn());
+  const [autoArt, setAutoArt] = useState(autoArtOn());
+  const [art, setArt] = useState(autoArtState());
+  useEffect(() => onAutoArt(() => setArt(autoArtState())), []);
+  const counts = useMemo(() => missingCounts(), [art.running]);
   useEffect(() => { checkUpdate(false).then(setUpd); }, []);
   const recheck = async () => {
     setUpdMsg(t("Vérification…"));
@@ -62,6 +68,20 @@ function Content() {
         <ToggleField label={t("Pastille « Nouveau patch »")} description={t("Sur les jeux installés mis à jour cette semaine, d'après les actualités Steam.")}
           checked={patches} onChange={(v) => { setPatches(v); setPatchesOn(v); }} />
       </PanelSectionRow>
+      <PanelSectionRow>
+        <ToggleField label={t("Illustrations automatiques")} description={t("Jeux hors Steam sans jaquette, fond ou logo : Kumo prend la première image de SteamGridDB. Tes images choisies ne sont jamais remplacées.")}
+          checked={autoArt} onChange={(v) => { setAutoArt(v); setAutoArtOn(v); }} />
+      </PanelSectionRow>
+      {autoArt && (
+        <PanelSectionRow>
+          <ButtonItem layout="below" disabled={art.running} onClick={() => runAutoArt(true)}
+            description={art.nokey ? t("Ajoute d'abord ta clé SteamGridDB : fiche d'un jeu → Illustrations.")
+              : art.running ? t("Recherche… {i} / {n} jeux", { i: art.done, n: art.total })
+              : t("{a} sans jaquette · {b} sans fond · {c} sans logo", { a: counts.capsule, b: counts.hero, c: counts.logo })}>
+            {t("Compléter maintenant")}
+          </ButtonItem>
+        </PanelSectionRow>
+      )}
       <PanelSectionRow>
         <DropdownItem label={t("Boutons affichés")} description={t("Selon ta manette. Xbox par défaut.")}
           rgOptions={GLYPH_STYLES} selectedOption={glyphs} onChange={(o) => setGlyphStyle(o.data as GlyphStyle)} />
@@ -101,6 +121,8 @@ function Content() {
 export default definePlugin(() => {
   (Object.keys(PARTS) as Part[]).forEach((p) => { if (isOn(p)) PARTS[p].start(); });
   startPower(); // mesure de la consommation pendant les parties sur batterie
+  startAutoArt(); // illustrations des jeux hors Steam ajoutés depuis la dernière fois (si le réglage est actif)
+  startSessions(); // début et fin des parties, pour le résumé « Partie terminée »
   setTimeout(() => { notifyUpdate(); }, 15000); // après le démarrage de Steam, sans le ralentir
   return {
     name: "Kumo",
@@ -110,6 +132,7 @@ export default definePlugin(() => {
     onDismount() {
       (Object.keys(PARTS) as Part[]).forEach((p) => PARTS[p].stop());
       stopPower();
+      stopSessions();
     },
   };
 });

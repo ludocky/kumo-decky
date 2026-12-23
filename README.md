@@ -105,7 +105,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.40**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.3.41**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -117,6 +117,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.3.41** — **Fichier du jeu introuvable** : la fiche d'un jeu émulé le signale (Jouer grisé, chemin cherché) et, si le même fichier est rangé ailleurs dans le dossier de la console, « Corriger le raccourci » le reprend. **Illustrations automatiques** (réglage du menu Decky) : les jeux hors Steam sans jaquette, fond ou logo reçoivent la première image SteamGridDB du même jeu, sans jamais remplacer une image choisie. **Résumé après la partie** : en revenant dans Steam, une carte montre la durée, les succès débloqués et les captures prises.
 - **0.3.40** — **Bibliothèque et collections (mode TV) : A lance le jeu, Y ouvre sa fiche**, comme en Portable. La barre du jeu sélectionné rappelle ces touches au lieu d'avoir des boutons qu'on ne pouvait pas atteindre sans changer de jeu (un jeu non installé l'indique, « Non installé », et A ouvre sa fiche, où se trouve Installer). L'état installé des jeux Unifideck est juste dès que sa liste arrive, même juste après le démarrage. **Légende des jaquettes** dans la barre du bas, comme sur l'accueil : elle se décale vers la gauche si les touches de Steam prennent le centre. **Fiche d'un jeu hors Steam : le nom et le logo de sa boutique** (Epic Games, GOG, Amazon Games…), en logo rond en haut à gauche de l'image et dans les pastilles, au lieu de « Raccourci hors Steam » ; en Portable aussi.
 - **0.3.39** — **La bibliothèque retrouve ta place** : après une fiche, les illustrations ou la musique d'un jeu, le retour te ramène sur ce jeu, même tout en bas de la liste (au lieu du début). Le tri choisi est gardé aussi, dans la bibliothèque et dans chaque collection. **« À propos » trouvé pour plus de jeux hors Steam** : Wikipédia est maintenant cherché au chiffre romain et à l'édition près (« God Of War 3 Remastered » trouve « God of War III »), et par ses redirections (« Mario Smash Football »).
 - **0.3.38** — **Jeux émulés : l'écran de lancement part dès que l'émulateur s'affiche** (Steam ne reconnaît pas toujours la fenêtre d'un émulateur, comme Dolphin en flatpak : l'écran restait alors jusqu'à 5 minutes). **Notes de version dans le menu Decky** : un bouton « Nouveautés de la … » les affiche, en français ou en anglais. Durée de vie : « moyennes des joueurs » passe dans l'en-tête de la tuile. **Fiche TV d'un jeu émulé : le logo rond de sa console** en haut à gauche de l'image, et des pastilles avec le nom de la console et de l'émulateur (au lieu de « Raccourci hors Steam »).

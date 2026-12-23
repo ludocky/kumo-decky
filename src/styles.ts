@@ -628,6 +628,36 @@ html[data-kumo-theme=dark] .kp-h-brag b{color:#FFC531}
 @media (prefers-reduced-motion: reduce){.kp-page *,.kp-page{animation:none!important;transition:none!important}}
 
 /* Écran de lancement : tient jusqu'à ce que la fenêtre du jeu s'affiche */
+.kp-session{position:fixed;inset:0;z-index:49;display:flex;align-items:center;justify-content:center;background:rgba(20,15,46,.72);animation:kp-launch-in .25s ease-out both}
+.kp-session-bg{position:absolute;inset:-20px;background-size:cover;background-position:center;filter:blur(12px) brightness(.5) saturate(1.1);opacity:.6}
+.kp-session-card{position:relative;width:880px;max-width:calc(100vw - 48px);box-sizing:border-box;border-radius:32px;background:#231D3D;border:4px solid #2D2650;box-shadow:0 30px 80px rgba(0,0,0,.5);
+  padding:28px 34px;display:flex;flex-direction:column;gap:18px;color:#fff;font-family:"Kumo Nunito",Nunito,sans-serif;font-weight:700}
+.kp-session-head{display:flex;align-items:center;gap:22px}
+.kp-session-cover{width:92px;aspect-ratio:2/3;object-fit:cover;border-radius:14px;flex:none}
+.kp-session-title{display:flex;flex-direction:column;gap:7px;min-width:0}
+.kp-session-kicker{font-family:"Kumo Fredoka",sans-serif;font-size:14px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:#C9B8FF}
+.kp-session-logo{height:58px;max-width:420px;object-fit:contain;object-position:left center}
+.kp-session-name{font-family:"Kumo Fredoka",sans-serif;font-size:30px}
+.kp-session-when{font-size:14px;color:rgba(255,255,255,.7)}
+.kp-session-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.kp-session-tiles .kp-launch-tile{height:68px}
+.kp-session-tiles .kp-launch-tile-t b{font-size:22px}
+.kp-session-more{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.kp-session-col{display:flex;flex-direction:column;gap:8px;min-width:0}
+.kp-session-sub{font-size:13px;color:#C9B8FF;letter-spacing:.06em;text-transform:uppercase}
+.kp-session-ach{display:flex;align-items:center;gap:10px;font-size:15px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kp-session-ach img{width:30px;height:30px;border-radius:8px;flex:none}
+.kp-session-ach i{margin-left:auto;font-style:normal;font-size:12px;color:rgba(255,255,255,.6);padding-left:8px}
+.kp-session-plus{font-size:13px;color:rgba(255,255,255,.6)}
+.kp-session-shots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.kp-session-shots img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:10px}
+.kp-session-act{display:flex;align-items:center;gap:12px}
+.kp-session-act .kp-tab.kp-cyan{background:#34C3EE;color:#08303D}
+.kp-session-left{font-size:13px;color:rgba(255,255,255,.6)}
+.kp-session-bar{width:90px;height:5px;border-radius:3px;background:rgba(255,255,255,.15);position:relative;overflow:hidden}
+.kp-session-bar i{position:absolute;inset:0;background:#8A5CFF;border-radius:3px;transform-origin:left;animation:kp-session-bar linear both}
+@keyframes kp-session-bar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.kp-session-compact .kp-session-card{zoom:.72}
 .kp-launch{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:#140F2E;animation:kp-launch-in .25s ease-out both;overflow:hidden}
 .kp-launch-bg{position:absolute;inset:-12px;background-size:cover;background-position:center;filter:blur(3px) saturate(1.15);transform:scale(1.04);animation:kp-launch-fade 1s ease-out both}
 .kp-launch::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(20,15,46,.25),rgba(20,15,46,.88) 78%)}
@@ -999,6 +1029,25 @@ html[data-kumo-theme=dark] .kp-bat-pct{color:var(--c)}
 .kp-patch svg{position:absolute;top:6px;right:6px}
 .kp-chip2.kp-chip-patch{background:#E8407F}
 /* Encadré « Nouveautés » de la fiche d'un jeu. */
+.kp-missing{display:flex;align-items:flex-start;gap:20px;padding:22px 26px;background:#FFE8EF;border:3px solid #F25F8B;color:#4A1630}
+.kp-missing-ic{width:52px;height:52px;flex:none;border-radius:50%;background:#F25F8B;display:flex;align-items:center;justify-content:center}
+.kp-missing-txt{display:flex;flex-direction:column;gap:7px;min-width:0;flex:1;font-size:15px}
+.kp-missing-txt b{font-size:24px}
+.kp-missing-path{font-family:ui-monospace,"DejaVu Sans Mono",monospace;font-size:14px;padding:7px 12px;border-radius:12px;background:rgba(74,22,48,.08);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kp-missing-ok{background:rgba(63,208,122,.18);color:#145A32}
+.kp-missing-msg{font-size:14px;color:#B0244F}
+.kp-missing-act{display:flex;flex-direction:column;gap:10px;flex:none}
+html[data-kumo-theme=dark] .kp-missing{background:#3A1730;color:#fff;border-color:#F25F8B}
+html[data-kumo-theme=dark] .kp-missing-path{background:rgba(0,0,0,.3);color:#FFC6D8}
+html[data-kumo-theme=dark] .kp-missing-ok{background:rgba(63,208,122,.16);color:#9FF0BF}
+html[data-kumo-theme=dark] .kp-missing-msg{color:#FF9DBA}
+.kp-tab.kp-off,.kp-pplay.kp-off{background:#DCD6EA;color:#7D7495}
+html[data-kumo-theme=dark] :is(.kp-tab.kp-off,.kp-pplay.kp-off){background:#3A3156;color:rgba(255,255,255,.55)}
+.kp-portable .kp-missing{flex:1;min-height:0;gap:14px;padding:14px 16px;border-radius:22px}
+.kp-portable .kp-missing-ic{width:38px;height:38px}
+.kp-portable .kp-missing-txt{gap:5px;font-size:12.5px}
+.kp-portable .kp-missing-txt b{font-size:18px}
+.kp-portable .kp-missing-path{font-size:11.5px;padding:5px 9px;border-radius:9px}
 .kp-news{display:flex;align-items:center;gap:18px;padding:12px 18px;min-width:0}
 .kp-news-ic{width:48px;height:48px;flex:none;border-radius:50%;background:#E8407F;color:#fff;display:flex;align-items:center;justify-content:center}
 .kp-news-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}

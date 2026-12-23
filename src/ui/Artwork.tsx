@@ -52,7 +52,7 @@ const appidFromPath = (): number | null => {
   return m ? Number(m[1]) : null;
 };
 
-async function apply(appid: number, type: number, src: string): Promise<boolean> {
+export async function applyArt(appid: number, type: number, src: string): Promise<boolean> {
   if (type === ICON) {
     const r = await iconSave(appid, src, accountId());
     if (!r?.path) return false;
@@ -148,7 +148,7 @@ export const ArtworkPage: FC = () => {
   };
   const choose = async (src: string, id?: number) => {
     setStatus({ t: APPLYING[kind], wait: true });
-    const ok = await apply(g.appid, type, src);
+    const ok = await applyArt(g.appid, type, src);
     setStatus(ok ? { t: DONE[kind], ok: true } : { t: t("Impossible de poser cette image.") });
     if (ok && id !== undefined) setApplied((a) => ({ ...a, [kind]: id }));
   };

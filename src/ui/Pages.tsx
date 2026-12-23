@@ -10,6 +10,7 @@ import { useLogoTone } from "../logotone";
 import { logScreen } from "../diag";
 import { useCompact } from "../compact";
 import { gridFirst, gridRecall, gridRemember, refocusRecalled } from "./gridMemory";
+import { SessionOverlay } from "./Session";
 import { ConsoleMark, PBand, PCheck, PortableCollections, PortableHome, PortableLibrary, useSources, verified } from "./Portable";
 import { hidePatch, loadPatch, markSeen, patchOf, showBadge, showCard, usePatches } from "../patches";
 import * as S from "../steam";
@@ -108,6 +109,7 @@ export const Page: FC<{ underHeader?: boolean; fixed?: boolean; section?: Sectio
       onFocusCapture={scrollToFocus} onButtonDown={onButtonDown} {...pad}>
       {children}
       <LaunchOverlay />
+      <SessionOverlay />
     </Focusable>
   );
 };
@@ -1173,6 +1175,74 @@ function useGameData(appid: number | null) {
   }, [appid]);
 }
 
+// Fichier d'un jeu émulé introuvable : le raccourci vise un fichier qui n'existe plus (rangé ailleurs,
+// renommé…). Kumo le dit sur la fiche et, s'il retrouve le même fichier dans le dossier de la console,
+// propose de corriger le raccourci. Les options de lancement sont demandées à Steam lui-même :
+// sa copie en cache peut garder un ancien chemin.
+interface FileState { ok?: boolean; path?: string; found?: string | null; error?: string }
+const fileCheck = callable<[opts: string], FileState>("file_check");
+const fileLink = callable<[old: string, nw: string], { ok: boolean }>("file_link");
+const launchOptions = (appid: number): Promise<string> => new Promise((res) => {
+  const t0 = setTimeout(() => res(""), 3000);
+  try {
+    const u = (window as any).SteamClient.Apps.RegisterForAppDetails(appid, (d: any) => {
+      clearTimeout(t0); u?.unregister?.(); res(String(d?.strShortcutLaunchOptions ?? d?.strLaunchOptions ?? ""));
+    });
+  } catch { clearTimeout(t0); res(""); }
+});
+const ignoredFiles = new Set<number>();
+const romShort = (p: string) => { const i = p.indexOf("/roms/"); return i >= 0 ? p.slice(i + 1) : p; };
+interface Missing { path: string; found: string | null; msg: string; fix: () => void; ignore: () => void }
+function useMissingFile(g: L.Game | null): Missing | null {
+  const [st, setSt] = useState<FileState | null>(null);
+  const [msg, setMsg] = useState("");
+  const [, bump] = useState(0);
+  const emu = g ? emuInfo(g.raw) : null;
+  useEffect(() => {
+    setSt(null); setMsg("");
+    if (!g || !emu || ignoredFiles.has(g.appid)) return;
+    let on = true;
+    launchOptions(g.appid).then((o) => (o ? fileCheck(o) : null)).then((r) => on && r && setSt(r)).catch(() => {});
+    return () => { on = false; };
+  }, [g?.appid, !!emu]);
+  if (!g || !st || st.ok !== false || !st.path || ignoredFiles.has(g.appid)) return null;
+  const path = st.path;
+  const found = st.found ?? null;
+  const fix = async () => {
+    if (!found) return;
+    const o = await launchOptions(g.appid);
+    if (!o.includes(path)) { setMsg(t("Le raccourci a changé entre-temps : rouvre la fiche.")); return; }
+    try { (window as any).SteamClient.Apps.SetShortcutLaunchOptions(g.appid, o.split(path).join(found)); } catch { setMsg(t("Steam a refusé la correction.")); return; }
+    // Unifideck réécrit les raccourcis avec sa propre copie : un lien garde aussi l'ancien chemin valable.
+    if ((window as any).DeckyPluginLoader?.plugins?.some?.((p: any) => p.name === "Unifideck")) await fileLink(path, found).catch(() => null);
+    setSt({ ok: true, path: found });
+  };
+  const ignore = () => { ignoredFiles.add(g.appid); bump((n) => n + 1); };
+  return { path, found, msg, fix, ignore };
+}
+const MissingCard: FC<{ m: Missing }> = ({ m }) => (
+  <Focusable className="kp-card kp-missing" flow-children="row" noFocusRing>
+    <span className="kp-missing-ic" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 4l9 16H3z" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinejoin="round" /><path d="M12 10v4.5" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" /><circle cx="12" cy="17.4" r="1.4" fill="#fff" /></svg></span>
+    <div className="kp-missing-txt">
+      <b className="kp-f">{t("Fichier du jeu introuvable")}</b>
+      <span>{t("Le raccourci cherche :")}</span>
+      <code className="kp-missing-path">{romShort(m.path)}</code>
+      {m.found ? <><span>{t("Trouvé dans le dossier de la console :")}</span><code className="kp-missing-path kp-missing-ok">{romShort(m.found)}</code></>
+        : <span>{t("Aucun fichier du même nom dans le dossier de la console.")}</span>}
+      {m.msg && <span className="kp-missing-msg">{m.msg}</span>}
+    </div>
+    <Focusable className="kp-missing-act" flow-children="column" noFocusRing>
+      {m.found && <Press className="kp-tab kp-green" onPress={m.fix} autoFocus><Glyph b="confirm" />{t("Corriger le raccourci")}</Press>}
+      <Press className="kp-tab" onPress={m.ignore} autoFocus={!m.found}>{t("Ignorer")}</Press>
+    </Focusable>
+  </Focusable>
+);
+// Jouer quand le fichier manque : la manette va sur l'encadré au lieu de lancer un jeu qui échouerait.
+const toMissingCard = () => {
+  const doc: Document = (S.mainWindow() as any)?.BrowserWindow?.document ?? document;
+  doc.querySelector<HTMLElement>(".kp-missing .kp-tab")?.focus();
+};
+
 export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
   const compact = useCompact();
   const appid = currentAppId();
@@ -1192,6 +1262,7 @@ export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
   useEffect(() => { setHeroBroken(false); setLogoBroken(false); }, [appid]);
   const g = appid ? L.gameById(appid) : null;
   const sc = useGameAbout(g);
+  const missing = useMissingFile(g);
   usePatches();
   const patchable = !!g && g.installed && g.raw?.app_type !== SHORTCUT_TYPE;
   useEffect(() => { if (appid && patchable) loadPatch(appid); }, [appid, patchable]);
@@ -1211,7 +1282,7 @@ export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
   const wiki = sc?.src === "wiki" && !!sc.text;
   const wikiSpan = Math.max(1, 4 - 2 - (hasAch ? 1 : 0) - (hasDisk ? 1 : 0));
   const storeAbout = sc?.src === "steam";
-  if (compact) return <PGame g={g} d={d} patch={patch && showCard(g.appid) ? patch : null} sc={sc} onSteam={() => setSteamView(true)} />;
+  if (compact) return <PGame g={g} d={d} patch={patch && showCard(g.appid) ? patch : null} sc={sc} missing={missing} onSteam={() => setSteamView(true)} />;
 
   return (
     <Page underHeader fixed className="kp-gp"
@@ -1240,7 +1311,9 @@ export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
       </div>
 
       <Focusable className="kp-actions" flow-children="row" noFocusRing>
-        {g.installed ? (
+        {missing ? (
+          <Press className="kp-tab kp-big kp-off" onPress={() => toMissingCard()} label={t("Fichier du jeu introuvable")}><Glyph b="confirm" />{t("Jouer")}</Press>
+        ) : g.installed ? (
           <Press className="kp-tab kp-green kp-big" onPress={() => L.playGame(g)} autoFocus><Glyph b="confirm" />{t("Jouer")}</Press>
         ) : (
           <Press className="kp-tab kp-green kp-big" onPress={() => setSteamView(true)} autoFocus><I.IcDownload size={20} />{t("Installer")}</Press>
@@ -1256,6 +1329,7 @@ export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
         <Press className="kp-tab kp-big kp-soft" onPress={() => setSteamView(true)}>{t("Vue Steam")}</Press>
       </Focusable>
 
+      {missing && <MissingCard m={missing} />}
       {patch && showCard(g.appid) && <PatchCard appid={g.appid} patch={patch} />}
 
       <div className={wiki ? "kp-stats kp-stats-4" : "kp-stats"}>
@@ -1361,7 +1435,7 @@ const PHowLong: FC<{ g: L.Game }> = ({ g }) => {
     </div>
   );
 };
-const PGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null; sc: GameAbout | null; onSteam: () => void }> = ({ g, d, patch, sc, onSteam }) => {
+const PGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null; sc: GameAbout | null; missing: Missing | null; onSteam: () => void }> = ({ g, d, patch, sc, missing, onSteam }) => {
   const [heroBroken, setHeroBroken] = useState(false);
   const [logoBroken, setLogoBroken] = useState(false);
   const [shots, setShots] = useState<Shot[]>([]);
@@ -1410,7 +1484,8 @@ const PGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null; s
                 : <h1 className="kp-pvit-title">{g.name}</h1>}
               <Focusable className="kp-pvit-act" flow-children="row" noFocusRing>
                 {g.installed
-                  ? <Press className="kp-pplay" onPress={() => L.playGame(g)} onMenu={menu} autoFocus><Glyph b="confirm" />{t("Jouer")}</Press>
+                  ? missing ? <Press className="kp-pplay kp-off" onPress={() => toMissingCard()} onMenu={menu}><Glyph b="confirm" />{t("Jouer")}</Press>
+                  : <Press className="kp-pplay" onPress={() => L.playGame(g)} onMenu={menu} autoFocus><Glyph b="confirm" />{t("Jouer")}</Press>
                   : <Press className="kp-pplay" onPress={onSteam} onMenu={menu} autoFocus><I.IcDownload size={20} />{t("Installer")}</Press>}
                 <Press className="kp-pmini" label={t("Vue Steam")} onPress={onSteam} onMenu={menu}>
                   <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5" /></svg>
@@ -1431,7 +1506,7 @@ const PGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null; s
                 <span className="kp-pgstat-t"><span>{t("Sur le disque")}</span><b>{disk > 0 ? L.sizeText(disk) : t("Non installé")}</b></span></div>
             )}
           </div>
-          <div className="kp-pgbottom">
+          {missing ? <MissingCard m={missing} /> : <div className="kp-pgbottom">
             <div className="kp-pgleft">
               <PAbout g={g} sc={sc} />
               {emu ? (
@@ -1450,7 +1525,7 @@ const PGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null; s
               )}
             </div>
             <PHowLong g={g} />
-          </div>
+          </div>}
         </div>
       </Focusable>
     </Page>

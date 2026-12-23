@@ -1,0 +1,66 @@
+// Résumé après la partie : Kumo note le début et la fin de chaque partie (signal de Steam), puis, au retour
+// sur ses pages, montre ce qui s'est passé : durée, succès débloqués pendant la partie, captures prises.
+// Rien pour une partie de moins d'une minute, ni si le retour arrive plus de 3 minutes après la fin.
+import { gameById, Game } from "./library";
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+const w = window as any;
+const MIN_MS = 60000;
+const KEEP_MS = 3 * 60000;
+
+export interface Ended { appid: number; start: number; end: number; minutesBefore: number }
+const running = new Map<number, { start: number; minutesBefore: number }>();
+let ended: Ended | null = null;
+const listeners = new Set<() => void>();
+const emit = () => listeners.forEach((f) => f());
+export const onSessionEnd = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f); }; };
+export const endedSession = (): Ended | null => (ended && Date.now() - ended.end < KEEP_MS ? ended : null);
+export const dismissSession = () => { ended = null; emit(); };
+export const sessionGame = (e: Ended): Game | null => gameById(e.appid);
+
+let sub: any = null;
+export function startSessions() {
+  if (sub) return;
+  try {
+    sub = w.SteamClient.GameSessions.RegisterForAppLifetimeNotifications((n: any) => {
+      const appid = Number(n?.unAppID) >>> 0;
+      if (!appid) return;
+      if (n.bRunning) {
+        running.set(appid, { start: Date.now(), minutesBefore: gameById(appid)?.minutes ?? 0 });
+        return;
+      }
+      const s = running.get(appid);
+      running.delete(appid);
+      if (!s || Date.now() - s.start < MIN_MS) return;
+      ended = { appid, start: s.start, end: Date.now(), minutesBefore: s.minutesBefore };
+      emit();
+    });
+  } catch { sub = null; }
+  // Réglage de test : un résumé sans jouer (window.__kumoSessionTest(appid, minutes)).
+  w.__kumoSessionTest = (appid: number, minutes = 72) => {
+    const end = Date.now();
+    ended = { appid, start: end - minutes * 60000, end, minutesBefore: Math.max(0, (gameById(appid)?.minutes ?? 0) - minutes) };
+    emit();
+  };
+}
+export function stopSessions() {
+  try { sub?.unregister?.(); } catch { /* déjà parti */ }
+  sub = null;
+}
+
+// Succès débloqués entre le début et la fin de la partie (jeux Steam), du plus rare au plus courant.
+export interface NewAch { name: string; img: string; pct: number }
+export async function sessionAchievements(e: Ended): Promise<{ list: NewAch[]; done: number; total: number } | null> {
+  try {
+    const r: any = await w.SteamClient?.Apps?.GetMyAchievementsForApp?.(String(e.appid));
+    const j = typeof r === "string" ? JSON.parse(r) : r;
+    const all: any[] = j?.data?.rgAchievements ?? [];
+    if (!all.length) return null;
+    const from = Math.floor(e.start / 1000) - 5;
+    const to = Math.ceil(e.end / 1000) + 60;
+    const list = all.filter((x) => x.bAchieved && x.rtUnlocked >= from && x.rtUnlocked <= to)
+      .map((x) => ({ name: String(x.strName ?? ""), img: String(x.strImage ?? ""), pct: Number(x.flAchieved) || 0 }))
+      .sort((a, b) => a.pct - b.pct);
+    return { list, done: all.filter((x) => x.bAchieved).length, total: all.length };
+  } catch { return null; }
+}

@@ -467,6 +467,58 @@ def _clean_text(s, limit=600):
     return re.sub(r"\s+", " ", s).strip()[:limit]
 
 
+# --- Fichier d'un jeu émulé ---
+# Le fichier du jeu est le chemin entre guillemets des options de lancement (« -e "/…/roms/gc/jeu.rvz" »).
+_LAUNCHER_EXT = (".sh", ".appimage", ".exe", ".py", ".desktop")
+
+
+def _rom_path(opts):
+    import re
+    for a, b in re.findall(r'"(/[^"]+)"|\'(/[^\']+)\'', opts or ""):
+        p = a or b
+        low = p.lower()
+        if low.endswith(_LAUNCHER_EXT) or "/tools/launchers/" in low:
+            continue
+        if "/roms/" in low or os.path.splitext(low)[1]:
+            return p
+    return None
+
+
+# Le fichier manque : le même nom (ou le même nom avec une autre extension, .iso devenu .rvz…) plus bas
+# dans le dossier de la console (roms/<console>), par exemple après un rangement dans un sous-dossier.
+def _rom_search(path):
+    import re
+    m = re.match(r"(.*/roms/[^/]+)/", path)
+    root = m.group(1) if m else os.path.dirname(path)
+    if not os.path.isdir(root):
+        return None
+    name = os.path.basename(path)
+    stem = os.path.splitext(name)[0].lower()
+    same_stem = None
+    seen = 0
+    for d, dirs, files in os.walk(root):
+        if d[len(root):].count("/") >= 3:
+            dirs[:] = []
+        for f in files:
+            seen += 1
+            if f == name:
+                return os.path.join(d, f)
+            if same_stem is None and os.path.splitext(f)[0].lower() == stem and not f.lower().endswith((".txt", ".xml", ".png", ".jpg")):
+                same_stem = os.path.join(d, f)
+        if seen > 30000:
+            break
+    return same_stem
+
+
+def _file_check(opts):
+    p = _rom_path(opts)
+    if not p:
+        return {"ok": True}
+    if os.path.exists(p):
+        return {"ok": True, "path": p}
+    return {"ok": False, "path": p, "found": _rom_search(p)}
+
+
 def _game_title(name):
     """Nom comparable : sans (région), [version], ni marques."""
     import re
@@ -800,6 +852,28 @@ class Plugin:
     # Raccourcis hors Steam : { appid: [exécutable, options de lancement] }, pour reconnaître
     # la boutique ou le lanceur d'origine de chaque jeu.
     # account : numéro de compte Steam (32 bits) de l'utilisateur connecté, pour lire ses raccourcis à lui.
+    # Fichier d'un jeu émulé introuvable ? (NAS lent ou endormi : on abandonne après 8 s, sans rien signaler.)
+    async def file_check(self, opts: str = ""):
+        try:
+            return await asyncio.wait_for(_bg(_file_check, str(opts)), 8)
+        except Exception as e:
+            decky.logger.warning(f"vérification du fichier du jeu : {e}")
+            return {"error": "timeout"}
+
+    # Garde l'ancien chemin valable par un lien vers le fichier retrouvé, pour un gestionnaire de raccourcis
+    # (Unifideck, Steam ROM Manager) qui remettrait l'ancien chemin. Seulement à l'intérieur de roms/.
+    async def file_link(self, old: str = "", new: str = ""):
+        try:
+            old, new = str(old), str(new)
+            if "/roms/" not in old or "/roms/" not in new or os.path.lexists(old) or not os.path.isfile(new):
+                return {"ok": False}
+            os.symlink(os.path.relpath(new, os.path.dirname(old)), old)
+            decky.logger.info(f"lien créé : {old} → {new}")
+            return {"ok": True}
+        except Exception as e:
+            decky.logger.warning(f"lien vers le fichier du jeu : {e}")
+            return {"ok": False}
+
     async def shortcut_sources(self, account: str = ""):
         path = _shortcuts_file("".join(c for c in str(account) if c.isdigit()))
         if not path:
