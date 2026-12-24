@@ -3,7 +3,7 @@
 // Elles sont gardées par Steam lui-même : elles restent même si Kumo est désinstallé.
 import { callable, openFilePicker } from "@decky/api";
 import { Focusable, TextField } from "@decky/ui";
-import { FC, useEffect, useState } from "react";
+import { FC, useEffect, useRef, useState } from "react";
 import { t } from "../i18n";
 import * as L from "../library";
 import * as S from "../steam";
@@ -104,6 +104,16 @@ export const ArtworkPage: FC = () => {
   const [assets, setAssets] = useState<Asset[] | null>(null);
   const [page, setPage] = useState(0);
   const [more, setMore] = useState(false);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const focusAt = useRef<number | null>(null);
+  useEffect(() => {
+    const i = focusAt.current;
+    if (i === null) return;
+    focusAt.current = null;
+    const el = gridRef.current?.querySelectorAll<HTMLElement>(".kp-art-item")[i];
+    // Deux essais : Steam replace parfois la sélection juste après l'ajout des images.
+    if (el) { window.setTimeout(() => el.focus(), 30); window.setTimeout(() => { if (el.ownerDocument.activeElement !== el) el.focus(); }, 250); }
+  }, [assets]);
   const [status, setStatus] = useState<{ t: string; ok?: boolean; wait?: boolean } | null>(null);
   const [applied, setApplied] = useState<Record<string, number>>({});
   const [preview, setPreview] = useState<Partial<Record<Kind, string>>>({});
@@ -148,10 +158,17 @@ export const ArtworkPage: FC = () => {
 
   if (!g) return <Page underHeader><TopBar /><div className="kp-empty">{t("Jeu introuvable.")}</div></Page>;
 
+  // Voir plus : la suite s'ajoute à la grille et la manette se pose sur la première nouvelle image
+  // (le bouton changeait de place ou disparaissait, et la sélection était perdue).
   const loadMore = () => {
     if (!game) return;
     const p = page + 1;
-    getAssets(game.id, kind, p).then((r) => { setAssets((a) => [...(a ?? []), ...(r?.items ?? [])]); setPage(p); setMore((r?.items?.length ?? 0) >= 50); });
+    const from = assets?.length ?? 0;
+    getAssets(game.id, kind, p).then((r) => {
+      const n = r?.items?.length ?? 0;
+      setAssets((a) => [...(a ?? []), ...(r?.items ?? [])]); setPage(p); setMore(n >= 50);
+      if (n) focusAt.current = from;
+    });
   };
   const choose = async (src: string, id?: number, thumb?: string) => {
     setStatus({ t: APPLYING[kind], wait: true });
@@ -226,7 +243,7 @@ export const ArtworkPage: FC = () => {
       )}
 
       {key && game && (
-        <Focusable className={`kp-art-grid kp-art-${kind}`} flow-children="grid" noFocusRing onButtonDown={onButtonDown}>
+        <Focusable ref={gridRef} className={`kp-art-grid kp-art-${kind}`} flow-children="grid" noFocusRing onButtonDown={onButtonDown}>
           {assets === null && <div className="kp-empty">{t("Recherche des images…")}</div>}
           {assets?.length === 0 && <div className="kp-empty">{t("Aucune image de ce type pour ce jeu.")}</div>}
           {assets?.map((a) => (
