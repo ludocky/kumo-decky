@@ -78,6 +78,7 @@ function scheduleHeader() {
     try { tuneHeader(); } catch { /* fenêtre en cours de changement */ }
   }, Math.max(16, 250 - (Date.now() - hdrLast)));
 }
+const badgeSeen = new WeakSet<Element>();
 function tuneHeader() {
   const win: Window | undefined = mainWindow()?.BrowserWindow;
   const doc = win?.document;
@@ -119,8 +120,11 @@ function tuneHeader() {
     }
   }
   // Pastilles de messages non lus dans le bandeau (jaunes chez Steam) : rouges chez Kumo.
+  // Chaque élément n'est examiné qu'une fois (lire sa couleur force un recalcul) : une nouvelle pastille
+  // arrive comme un nouvel élément.
   barEl0(doc)?.querySelectorAll<HTMLElement>("div,span").forEach((e) => {
-    if (e.hasAttribute("data-kumo-badge")) return;
+    if (badgeSeen.has(e)) return;
+    badgeSeen.add(e);
     if (/^rgba?\(255, 21[0-9], (9[0-9]|0)/.test(win!.getComputedStyle(e).backgroundColor)) e.setAttribute("data-kumo-badge", "");
   });
   // Touches de la barre d'aide du bas : redessinées selon la manette choisie dans Kumo.

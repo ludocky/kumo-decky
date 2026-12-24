@@ -237,14 +237,17 @@ const hoverIn = (e: any) => {
 };
 const hoverOut = (e: any) => { if (hovered === e.currentTarget) unhover(); };
 
-export const Press: FC<{ className: string; onPress?: () => void; onFocus?: () => void; onMenu?: (evt: any) => void; label?: string; okLabel?: string; style?: any; autoFocus?: boolean; children: ReactNode }> = ({
-  className, onPress, onFocus, onMenu, label, okLabel, style, autoFocus, children,
+export const Press: FC<{ className: string; onPress?: () => void; onFocus?: () => void; onMenu?: (evt: any) => void; label?: string; okLabel?: string; style?: any; autoFocus?: boolean; y?: PadAction; children: ReactNode }> = ({
+  className, onPress, onFocus, onMenu, label, okLabel, style, autoFocus, y, children,
 }) => {
   const run = useOnce(onPress);
   const extra: any = { onGamepadFocus: onFocus, "data-kumo-autofocus": autoFocus ? "" : undefined };
   if (okLabel) extra.onOKActionDescription = okLabel; // texte de la touche A dans la barre du bas de Steam
   // Touche ≡ : menu des actions du jeu (illustrations, musique, propriétés…).
   if (onMenu) { extra.onMenuButton = onMenu; extra.onMenuActionDescription = t("Options du jeu"); }
+  // Touche Y propre à l'élément (passe avant celle de la page) : la barre du bas suit la sélection
+  // sans que la page entière ait à se redessiner.
+  if (y) { extra.onOptionsButton = y.run; extra.onOptionsActionDescription = y.label; }
   return (
     <Focusable className={className} onActivate={run} onClick={run} onMouseEnter={hoverIn} onMouseLeave={hoverOut} aria-label={label} style={style} noFocusRing {...extra}>
       {children}
@@ -422,8 +425,16 @@ const CoverLegendInner: FC = () => {
       leg.classList.toggle("kp-legend-hide", !fits);
     };
     // Nouveau contrôle après l'animation d'entrée des touches (au premier passage elles peuvent être encore à 0 de large).
+    // Seulement si les touches affichées ont changé (leur texte, lu sans recalcul de la page) : Steam redessine
+    // la barre à chaque déplacement de la manette, et mesurer toute la barre à chaque fois coûtait ~15 ms par pas.
     let late: any;
-    const mo = new win.MutationObserver(() => { win.requestAnimationFrame(check); clearTimeout(late); late = setTimeout(check, 450); });
+    let seen = "";
+    const mo = new win.MutationObserver(() => {
+      const sig = host.textContent ?? "";
+      if (sig === seen) return;
+      seen = sig;
+      win.requestAnimationFrame(check); clearTimeout(late); late = setTimeout(check, 450);
+    });
     mo.observe(host, { childList: true, subtree: true, characterData: true });
     const t0 = setTimeout(check, 300);
     return () => { mo.disconnect(); clearTimeout(t0); clearTimeout(late); };
@@ -518,7 +529,7 @@ const CoverInner: FC<{ g: L.Game; onFocus?: () => void; autoFocus?: boolean; pla
   return (
     // A ouvre toujours la fiche (le réflexe : voir les infos du jeu) ; dans la grille, Y lance le jeu.
     <Press className="kp-game" label={g.name} onPress={() => openGame(g.appid)} onFocus={focus} autoFocus={autoFocus}
-      okLabel={play ? t("Fiche du jeu") : undefined}
+      okLabel={play ? t("Fiche du jeu") : undefined} y={play && g.installed ? { label: t("Jouer"), run: () => L.playGame(g) } : undefined}
       onMenu={(e) => S.openKumoGameMenu(g.appid, e?.currentTarget)}>
       <div className="kp-cover">
         {src && !broken ? <img src={src} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} /> : g.name}
@@ -807,7 +818,10 @@ const GRID_FIRST = 48;
 const GameGrid: FC<{ games: L.Game[]; header: ReactNode; sub?: ReactNode; section: Section; sort: L.Sort; setSort: (s: L.Sort) => void; memKey: string }> = ({ games, header, sub, section, sort, setSort, memKey }) => {
   // Retour sur la page : le jeu quitté est retrouvé (voir gridMemory).
   const [recalled] = useState(() => gridRecall(memKey));
-  const [sel, setSel] = useState<number | null>(recalled); // numéro du jeu : la liste peut être relue entre-temps
+  // Jeu sélectionné : gardé hors de l'état de la grille. Avant, chaque déplacement redessinait toute la page
+  // (bandeau, onglets, des centaines de jaquettes) pour changer la seule barre du jeu sélectionné (~85 ms).
+  const sel = useRef<number | null>(recalled); // numéro du jeu : la liste peut être relue entre-temps
+  const showSel = useRef<((appid: number) => void) | null>(null);
   // Les grandes bibliothèques (1 500 jeux…) se chargent par paquets, à mesure qu'on descend :
   // à l'ouverture, juste un peu plus que l'écran (la page s'affiche plus vite), puis 60 de plus
   // dès que la sélection approche de la fin.
@@ -839,7 +853,8 @@ const GameGrid: FC<{ games: L.Game[]; header: ReactNode; sub?: ReactNode; sectio
   const landed = useRef(false); // la manette est arrivée sur le jeu retrouvé
   const lastFocus = useRef<number | null>(null);
   const onCoverFocus = (appid: number) => {
-    setSel(appid);
+    sel.current = appid;
+    showSel.current?.(appid);
     lastFocus.current = appid;
     if (appid === recalled) landed.current = true;
     gridRemember(memKey, appid);
@@ -847,11 +862,10 @@ const GameGrid: FC<{ games: L.Game[]; header: ReactNode; sub?: ReactNode; sectio
     const l = limitRef.current;
     if (i > l - 24 && l < total.current) setLimit(l + 60);
   };
-  const g = shown.find((x) => x.appid === sel) ?? shown[0] ?? null;
   const start = recalled != null && shown.some((x) => x.appid === recalled) ? recalled : shown[0]?.appid;
   useEffect(() => (recalled != null ? refocusRecalled(scrollRef.current, () => landed.current && lastFocus.current !== recalled) : undefined), []);
   return (
-    <Page underHeader fixed section={section} top={g?.installed ? { label: t("Jouer"), run: () => L.playGame(g) } : undefined}>
+    <Page underHeader fixed section={section}>
       <TopBar on={section} />
       <Focusable className={`kp-top ${section === "bibliotheque" ? "kp-top-lib" : ""}`} flow-children="row" noFocusRing>
         {header}
@@ -864,16 +878,7 @@ const GameGrid: FC<{ games: L.Game[]; header: ReactNode; sub?: ReactNode; sectio
       {sub}
       {/* Barre du jeu sélectionné : fixe, en haut, elle ne recouvre jamais les jaquettes. Elle rappelle les
           touches (A, Y) au lieu d'avoir ses propres boutons, qu'on ne pouvait pas atteindre sans changer de jeu. */}
-      {g && (
-        <div className="kp-sel">
-          <span key={g.appid} className="kp-f kp-sel-name">{g.name}</span>
-          <span className="kp-muted kp-sel-meta">{L.playtimeText(g)} · {g.installed ? t("Installé") : t("Non installé")}</span>
-          <span style={{ flex: 1 }} />
-          {/* A ouvre la fiche ; Y lance le jeu s'il est installé (sinon la fiche propose Installer). */}
-          <span className="kp-sel-key"><Glyph b="confirm" />{t("Fiche du jeu")}</span>
-          {g.installed && <span className="kp-sel-key"><Glyph b="top" />{t("Jouer")}</span>}
-        </div>
-      )}
+      <SelBar shown={shown} first={sel.current} api={showSel} />
       {shown.length === 0 && <div className="kp-card kp-empty">{t("Aucun jeu ici")}</div>}
       {/* Seule la grille défile. */}
       <Focusable ref={scrollRef} className="kp-grid-scroll" flow-children="column" noFocusRing>
@@ -885,6 +890,24 @@ const GameGrid: FC<{ games: L.Game[]; header: ReactNode; sub?: ReactNode; sectio
       </Focusable>
       {shown.length > 0 && <CoverLegend />}
     </Page>
+  );
+};
+
+// Barre du jeu sélectionné : seule à se redessiner quand la manette passe d'une jaquette à l'autre.
+const SelBar: FC<{ shown: L.Game[]; first: number | null; api: { current: ((appid: number) => void) | null } }> = ({ shown, first, api }) => {
+  const [id, setId] = useState<number | null>(first);
+  useEffect(() => { api.current = setId; return () => { api.current = null; }; }, []);
+  const g = shown.find((x) => x.appid === id) ?? shown[0] ?? null;
+  if (!g) return null;
+  return (
+    <div className="kp-sel">
+      <span key={g.appid} className="kp-f kp-sel-name">{g.name}</span>
+      <span className="kp-muted kp-sel-meta">{L.playtimeText(g)} · {g.installed ? t("Installé") : t("Non installé")}</span>
+      <span style={{ flex: 1 }} />
+      {/* A ouvre la fiche ; Y lance le jeu s'il est installé (sinon la fiche propose Installer). */}
+      <span className="kp-sel-key"><Glyph b="confirm" />{t("Fiche du jeu")}</span>
+      {g.installed && <span className="kp-sel-key"><Glyph b="top" />{t("Jouer")}</span>}
+    </div>
   );
 };
 
