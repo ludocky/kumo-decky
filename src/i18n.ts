@@ -495,5 +495,9 @@ const EN: Record<string, string> = {
   "Nouveautés de la bêta {v}": "What's new in beta {v}",
   "Remplace la version bêta par la dernière version officielle.": "Replaces the beta build with the latest official release.",
   "Revenir à la version stable ({v})": "Switch back to stable ({v})",
+  "Réc.": "Rec.",
+  "Inst.": "Inst.",
+  "Légende des icônes": "Icon legend",
+  "Rappelle les icônes des jaquettes (ProtonDB, Deck, boutique…) dans la barre du bas.": "Shows the cover icons legend (ProtonDB, Deck, store…) in the bottom bar.",
   // FIN
 };

@@ -61,16 +61,18 @@ function usePortableDoc(ref: { current: HTMLElement | null }) {
 
 // Bandeau : logo et rubriques à gauche ; les icônes de Steam (loupe, batterie, profil…) se posent à droite.
 type Sec = "accueil" | "bibliotheque" | "collections";
-export const PBand: FC<{ on: Sec }> = ({ on }) => {
+export const PBand: FC<{ on: Sec; bumpers?: boolean }> = ({ on, bumpers = true }) => {
   const ref = useRef<HTMLDivElement>(null);
   usePortableDoc(ref);
   return (
     <div className="kp-band kp-pband" ref={ref}>
       <span className="kp-pband-logo" role="img" aria-label="Kumo"><I.KumoMark size={26} /></span>
       <Focusable className="kp-ptabs" flow-children="row" noFocusRing>
+        {bumpers && <Glyph b="lb" cls="kp-gl kp-pnav-bump" />}
         <Press className={`kp-ptab ${on === "accueil" ? "kp-on" : ""}`} onPress={() => S.navigate("/library/home")}>{t("Accueil")}</Press>
         <Press className={`kp-ptab ${on === "bibliotheque" ? "kp-on" : ""}`} onPress={() => S.navigate("/library")}>{t("Bibliothèque")}</Press>
         <Press className={`kp-ptab ${on === "collections" ? "kp-on" : ""}`} onPress={() => S.navigate(ROUTE_COLLECTIONS)}>{t("Collections")}</Press>
+        {bumpers && <Glyph b="rb" cls="kp-gl kp-pnav-bump" />}
         <Press className="kp-ptab" onPress={() => S.navigate("/steamweb")}>{t("Magasin")}</Press>
       </Focusable>
     </div>
@@ -153,6 +155,7 @@ export const PortableHome: FC = () => {
 // Bibliothèque : filtres en boutons ronds de couleur (et le nombre de jeux dessous), grille de 4 grandes jaquettes.
 const SORT_NEXT: Record<L.Sort, L.Sort> = { alpha: "recent", recent: "installed", installed: "alpha" };
 const SORT_LABEL: Record<L.Sort, string> = { alpha: "A → Z", recent: t("Récents"), installed: t("Installés") };
+const SORT_SHORT: Record<L.Sort, string> = { alpha: "A–Z", recent: t("Réc."), installed: t("Inst.") };
 const FILTERS: { k: L.Shelf; cls: string; label: string; icon: ReactNode }[] = [
   { k: "all", cls: "kp-pf-yellow", label: t("Tous les jeux"), icon: (
     <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24"><rect x="3" y="5" width="10" height="14" rx="3.2" transform="rotate(-14 8 12)" fill="#3A2600" fillOpacity=".35" /><rect x="10" y="4" width="11" height="15.5" rx="3.4" fill="#3A2600" /><path d="M15.5 8.2l1 2.1 2.2.3-1.6 1.6.4 2.2-2-1.1-2 1.1.4-2.2-1.6-1.6 2.2-.3z" fill="#FFC531" /></svg>
@@ -237,9 +240,16 @@ export const PortableLibrary: FC<{ games: L.Game[]; shelf: L.Shelf; setShelf: (s
       <Focusable className="kp-plib" flow-children="row" noFocusRing>
         <Focusable className="kp-prail" flow-children="column" noFocusRing>
           {FILTERS.map((f) => (
-            <Press key={f.k} className={`kp-pfilter ${f.cls} ${shelf === f.k ? "kp-on" : ""}`} label={f.label} onPress={() => setShelf(f.k)}>{f.icon}</Press>
+            <Press key={f.k} className={`kp-pfilter kp-ptip ${f.cls} ${shelf === f.k ? "kp-on" : ""}`} label={f.label} onPress={() => setShelf(f.k)}>
+              {f.icon}
+              <span className="kp-ptip-txt" aria-hidden="true">{f.label}</span>
+            </Press>
           ))}
-          <Press className="kp-pfilter kp-pf-orange" label={t("Trier : {s}", { s: SORT_LABEL[sort] })} onPress={() => setSort(SORT_NEXT[sort])}><SortIcon /></Press>
+          <Press className="kp-pfilter kp-ptip kp-pf-orange" label={t("Trier : {s}", { s: SORT_LABEL[sort] })} onPress={() => setSort(SORT_NEXT[sort])}>
+            <SortIcon />
+            <span className="kp-psort-tag" aria-hidden="true">{SORT_SHORT[sort]}</span>
+            <span className="kp-ptip-txt" aria-hidden="true">{t("Trier : {s}", { s: SORT_LABEL[sort] })}</span>
+          </Press>
           <span className="kp-pcount"><b>{games.length}</b><span>{tn(games.length, "jeu", "jeux")}</span></span>
         </Focusable>
         <div className="kp-plibmain">
@@ -351,6 +361,7 @@ html[data-kumo-portable] [data-kumo-hdr=bar]{transform:translateY(2px)}
 .kp-page.kp-portable>.kp-pband{position:relative;top:0;margin:0;height:44px;padding:0 18px;gap:8px;border-radius:0 0 18px 18px}
 .kp-pband-logo{display:flex;position:relative;z-index:1;margin-right:4px}
 .kp-ptabs{display:flex;align-items:center;gap:6px;position:relative;z-index:1}
+.kp-pnav-bump.kg.kg-bump{min-width:26px;height:20px;padding:0 5px;font-size:10px;background:rgba(20,14,45,.55)!important;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35)!important;flex:none}
 .kp-ptab{height:28px;padding:0 10px;border-radius:999px;color:#fff;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13.5px;display:flex;align-items:center;white-space:nowrap;transition:background .15s,transform .15s}
 .kp-ptab.kp-on{background:#fff;color:#2A1F3D;padding:0 12px}
 .kp-ptab.gpfocus{background:rgba(255,255,255,.28);transform:scale(1.06)}
@@ -391,10 +402,12 @@ html[data-kumo-theme=dark] .kp-pvit-logo.kp-logo-dark{filter:drop-shadow(0 0 1px
 .kp-pcover.gpfocus :is(.kp-pdeck,.kp-pcap){display:flex}
 /* Bibliothèque */
 .kp-plib{display:flex;gap:16px;padding:12px 24px 0 16px;flex:1 1 0;min-height:0}
-.kp-prail{width:64px;flex:none;display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:6px}
+.kp-prail{width:64px;flex:none;display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:6px;position:relative;z-index:5}
 .kp-pfilter{width:50px;height:50px;flex:none;box-sizing:border-box;border-radius:50%;border:3px solid var(--pv-edge);display:flex;align-items:center;justify-content:center;transition:transform .15s,box-shadow .15s}
 .kp-pfilter.kp-on{border-color:#fff;box-shadow:0 0 0 3px #7B5CFF}
 .kp-pfilter.gpfocus{box-shadow:0 0 0 3px #7B5CFF,0 8px 18px rgba(123,92,255,.45);transform:scale(1.08)}
+.kp-psort-tag{position:absolute;bottom:-7px;left:50%;transform:translateX(-50%);padding:1px 6px;border-radius:999px;background:#14101F;color:#fff;
+  font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:9.5px;line-height:12px;white-space:nowrap;box-shadow:0 0 0 1.5px var(--pv-edge)}
 .kp-pf-yellow{background:#FFC531}.kp-pf-green{background:#3FD07A}.kp-pf-cyan{background:#34C3EE}.kp-pf-pink{background:#E8407F}.kp-pf-orange{background:#FF9A4A}
 .kp-pcount{display:flex;flex-direction:column;align-items:center;margin-top:2px}
 .kp-pcount b{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:18px;line-height:22px;color:var(--ink)}

@@ -422,8 +422,8 @@ const AmisTab: FC = () => {
     <>
       <h1 className="kumo-pill">{t("Amis")}</h1>
       <Focusable className="kumo-row" flow-children="row" noFocusRing>
-        <span className="kumo-btn kumo-dark">{t("En ligne · {n}", { n: list.length })}</span>
-        <span className="kumo-btn">{t("Tous · {n}", { n: S.friendsCount() })}</span>
+        <span className="kumo-count kumo-count-on">{t("En ligne · {n}", { n: list.length })}</span>
+        <span className="kumo-count">{t("Tous · {n}", { n: S.friendsCount() })}</span>
         <Btn className="kumo-soft" onPress={() => S.openQuickAccess(QuickAccessTab.Friends)}><I.IcChat size={18} />{t("Contacts et chat")}</Btn>
       </Focusable>
       {list.length === 0 && <div className="kumo-card kumo-empty">{t("Aucun ami en ligne pour l'instant")}</div>}

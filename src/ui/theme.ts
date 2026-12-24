@@ -57,5 +57,21 @@ export function useTheme(): Theme {
   useEffect(() => { listeners.add(set); set(current); return () => { listeners.delete(set); }; }, []);
   return t;
 }
+
+// Légende des icônes des jaquettes dans la barre du bas (activée par défaut, désactivable dans Decky).
+const LEGEND_KEY = "kumo:legend";
+const legendListeners = new Set<(on: boolean) => void>();
+let legendVisible = (() => { try { return localStorage.getItem(LEGEND_KEY) !== "0"; } catch { return true; } })();
+export const legendOn = () => legendVisible;
+export function setLegendOn(on: boolean) {
+  legendVisible = on;
+  try { localStorage.setItem(LEGEND_KEY, on ? "1" : "0"); } catch { /* stockage indisponible */ }
+  legendListeners.forEach((l) => l(on));
+}
+export function useLegendOn(): boolean {
+  const [on, set] = useState(legendVisible);
+  useEffect(() => { legendListeners.add(set); set(legendVisible); return () => { legendListeners.delete(set); }; }, []);
+  return on;
+}
 // Réglage de test : changer d'apparence sans passer par le menu (window.__kumoTheme("light" | "dark")).
 (window as any).__kumoTheme = (t: Theme) => setTheme(t === "dark" ? "dark" : "light");

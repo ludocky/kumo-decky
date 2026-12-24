@@ -58,8 +58,8 @@ html,body{background:transparent!important}
   display:flex;flex-direction:column;gap:7px;position:relative;overflow:hidden;color:var(--ink);
   background-image:radial-gradient(rgba(255,255,255,.28) 1.5px,transparent 1.7px);background-size:14px 14px;transition:transform .1s}
 .kumo-tile.gpfocus,.kumo-tile:focus-within{outline-color:transparent}
-/* Tuiles de couleur : textes et icônes toujours foncés (pas de mélange blanc/noir). */
-.kumo-tile.kumo-light{color:#2A1F3D}
+/* Tuiles violet et rose : texte blanc pour un contraste net (comme en Portable). */
+.kumo-tile.kumo-light{color:#fff}
 .kumo-th{display:flex;align-items:center;gap:10px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:19px;line-height:24px}
 .kumo-ts{font-weight:800;font-size:13px;line-height:17px}
 .kumo-right{margin-left:auto}
@@ -81,6 +81,9 @@ html,body{background:transparent!important}
 /* Boutons ronds */
 .kumo-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;padding:0 16px;border:3px solid #fff;border-radius:999px;
   font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:15px;box-shadow:0 4px 10px rgba(60,40,120,.14);background:#fff;color:var(--ink);flex:none;white-space:nowrap}
+.kumo-count{display:inline-flex;align-items:center;height:34px;padding:0 13px;border-radius:999px;background:rgba(42,31,61,.08);color:var(--muted);
+  font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:14px;flex:none;white-space:nowrap}
+.kumo-count-on{background:rgba(47,184,102,.15);color:#1E7A45}
 
 .kumo-btn.kumo-dark{background:var(--ink);color:#fff}
 .kumo-btn.kumo-green{background:#3FD07A;color:#14301F}
@@ -114,12 +117,12 @@ html,body{background:transparent!important}
 .kumo-scroll>*{animation:kumo-fade .32s cubic-bezier(.2,.8,.2,1) both}
 .kumo-scroll>*:nth-child(2){animation-delay:.04s}.kumo-scroll>*:nth-child(3){animation-delay:.08s}
 .kumo-scroll>*:nth-child(4){animation-delay:.12s}.kumo-scroll>*:nth-child(5){animation-delay:.16s}.kumo-scroll>*:nth-child(n+6){animation-delay:.2s}
-.kumo-tile,.kumo-btn,.kumo-nav,.kumo-list-item,.kumo-card{transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s cubic-bezier(.2,.8,.2,1),background-color .2s,color .2s,outline-color .18s}
+.kumo-tile,.kumo-btn,.kumo-nav,.kumo-list-item,.kumo-card{transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s cubic-bezier(.2,.8,.2,1),background-color .2s,color .2s,border-color .18s,outline-color .18s}
 .kumo-tile{outline:4px solid transparent;outline-offset:2px}
-.kumo-tile.gpfocus{transform:translateY(-2px) scale(1.03);box-shadow:0 14px 26px rgba(60,40,120,.26);outline-color:transparent;will-change:transform;
+.kumo-tile.gpfocus,html[data-kumo-theme=dark] .kumo-tile.gpfocus{transform:translateY(-2px) scale(1.03);border-color:#fff;box-shadow:0 0 0 4px #7B5CFF,0 14px 26px rgba(123,92,255,.38);outline-color:transparent;will-change:transform;
   animation:kumo-beat 2.6s ease-in-out .3s infinite}
-/* Tuile choisie du panneau : pas de contour, un léger grossissement qui bat très doucement. */
-@keyframes kumo-beat{0%,100%{transform:translateY(-2px) scale(1.03)}50%{transform:translateY(-3px) scale(1.05)}}
+/* Tuile choisie du panneau : double anneau signature blanc + violet et battement très doux. */
+@keyframes kumo-beat{0%,100%{transform:translateY(-2px) scale(1.03)}50%{transform:translateY(-3px) scale(1.045)}}
 .kumo-btn{outline:3px solid transparent;outline-offset:2px}
 .kumo-btn.gpfocus{transform:scale(1.06)}
 /* Boutons sélectionnés : ils changent de couleur au lieu d'être entourés. */
@@ -132,7 +135,7 @@ html,body{background:transparent!important}
 .kumo-nav svg{transition:transform .25s cubic-bezier(.2,.8,.2,1)}
 .kumo-nav.gpfocus svg,.kumo-nav.kumo-on svg{transform:scale(1.12)}
 .kumo-list-item{outline:3px solid transparent;outline-offset:2px}
-.kumo-list-item.gpfocus{transform:translateX(4px) scale(1.015);outline-color:transparent;box-shadow:0 10px 22px rgba(60,40,120,.22)}
+.kumo-list-item.gpfocus{transform:translateX(4px) scale(1.015);outline-color:transparent;box-shadow:0 0 0 3px #7B5CFF,0 10px 22px rgba(75,47,214,.26)}
 .kumo-fill{transition:width .18s ease}.kumo-knob{transition:left .18s ease}
 .kumo-tile[role=slider]{position:relative;padding-bottom:24px}
 .kumo-tile .kumo-hint{display:flex;align-items:center;justify-content:center;gap:5px;bottom:5px}
@@ -140,7 +143,7 @@ html,body{background:transparent!important}
 .kumo-hint{position:absolute;left:14px;right:14px;bottom:3px;font-size:10px;font-weight:800;letter-spacing:.02em;text-align:center;opacity:0;transform:translateY(3px);transition:opacity .2s,transform .2s;pointer-events:none}
 .kumo-tile.gpfocus .kumo-hint{opacity:.85;transform:none}
 .kumo-knob{transition:left .18s ease,transform .2s cubic-bezier(.2,.8,.2,1),background-color .2s}
-.kumo-tile.kumo-editing{box-shadow:0 0 0 6px rgba(255,255,255,.55),0 14px 26px rgba(60,40,120,.3)}
+.kumo-tile.kumo-editing,html[data-kumo-theme=dark] .kumo-tile.kumo-editing{border-color:#fff;box-shadow:0 0 0 5px #7B5CFF,0 0 0 9px rgba(123,92,255,.35),0 14px 26px rgba(60,40,120,.3)}
 .kumo-tile.kumo-editing .kumo-knob{transform:scale(1.3);background:var(--violet,#7B5CFF);border-color:#fff}
 .kumo-tile.kumo-editing .kumo-track{background:#fff}
 .kumo-pill{animation:kumo-pop .4s cubic-bezier(.2,.8,.2,1) both}
@@ -169,6 +172,8 @@ html[data-kumo-theme=dark] .kumo-nav.kumo-on{background:#2D2650;color:#C9B8FF}
 html[data-kumo-theme=dark] .kumo-avatar,html[data-kumo-theme=dark] .kumo-av{border-color:#2D2650}
 html[data-kumo-theme=dark] .kumo-status,html[data-kumo-theme=dark] .kumo-card,html[data-kumo-theme=dark] .kumo-btn:not(.kumo-red):not(.kumo-green){background:#231D3D;color:var(--ink);box-shadow:0 4px 12px rgba(0,0,0,.35)}
 html[data-kumo-theme=dark] .kumo-btn{border-color:#2D2650}
+html[data-kumo-theme=dark] .kumo-count{background:rgba(238,234,251,.09);color:var(--muted)}
+html[data-kumo-theme=dark] .kumo-count-on{background:rgba(63,208,122,.16);color:#5BD18B}
 html[data-kumo-theme=dark] .kumo-btn.kumo-dark{background:#0E0B1E;color:#fff}
 html[data-kumo-theme=dark] .kumo-btn.kumo-soft{background:#33295F;color:#D9CCFF}
 html[data-kumo-theme=dark] .kumo-btn.kumo-picked{box-shadow:inset 0 0 0 3px #8E6BFF,0 4px 12px rgba(0,0,0,.35)}
@@ -178,7 +183,7 @@ html[data-kumo-theme=dark] .kumo-btn.kumo-green.gpfocus{background:#1F9D55;color
 html[data-kumo-theme=dark] .kumo-sep{background:#3A3160}
 html[data-kumo-theme=dark] .kumo-pill{border-color:#2D2650}
 html[data-kumo-theme=dark] .kumo-tile{border-color:#2D2650;color:#2A1F3D}
-html[data-kumo-theme=dark] .kumo-tile.kumo-light{color:#2A1F3D}
+html[data-kumo-theme=dark] .kumo-tile.kumo-light{color:#fff}
 html[data-kumo-theme=dark] :is(.kumo-fill,.kumo-bar>div,.kumo-sw.kumo-on){background:#2A1F3D}
 html[data-kumo-theme=dark] .kumo-knob{border-color:#2A1F3D}
 html[data-kumo-theme=dark] .kumo-gl{background:#0E0B1E}
@@ -245,7 +250,7 @@ html[data-kumo-theme=dark] .kp-hero-deck{box-shadow:0 0 0 3px #231D3D,0 4px 12px
 .kp-cover{position:relative;width:100%;aspect-ratio:2/3;border:2px solid #fff;border-radius:16px;overflow:hidden;box-shadow:0 8px 18px rgba(60,40,120,.16);
   background:linear-gradient(160deg,#3B2A7A,#E36C8E);display:flex;align-items:flex-end;padding:10px;color:#fff;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:14px}
 .kp-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.kp-game.gpfocus .kp-cover{outline:2px solid var(--ink);outline-offset:3px;transform:translateY(-3px)}
+.kp-game.gpfocus .kp-cover{transform:translateY(-3px)}
 .kp-cap{font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:15px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kp-badge{position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;z-index:1}
 /* Boutique d'origine : logo blanc à droite du filet du bas de la jaquette. */
@@ -274,7 +279,7 @@ html[data-kumo-theme=dark] .kp-hero-deck{box-shadow:0 0 0 3px #231D3D,0 4px 12px
 .kp-deck-no svg{stroke-width:3}
 .kp-coll{width:230px;height:140px;flex:none;border:4px solid #fff;border-radius:24px;box-shadow:0 8px 18px rgba(60,40,120,.16);padding:14px 16px;
   display:flex;flex-direction:column;justify-content:space-between;background-image:radial-gradient(rgba(255,255,255,.28) 1.5px,transparent 1.7px);background-size:14px 14px;color:var(--ink)}
-.kp-coll.kp-light{color:#2A1F3D}
+.kp-coll.kp-light{color:#fff}
 .kp-coll svg{flex:none;width:30px;height:30px}
 .kp-coll-name{font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:19px;line-height:23px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .kp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
@@ -329,7 +334,7 @@ html[data-kumo-theme=dark] .kp-hero-deck{box-shadow:0 0 0 3px #231D3D,0 4px 12px
 .kp-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
 .kp-stat{min-height:110px;border:4px solid #fff;border-radius:24px;box-shadow:0 8px 18px rgba(60,40,120,.16);padding:14px 18px;display:flex;flex-direction:column;gap:6px;
   background-image:radial-gradient(rgba(255,255,255,.28) 1.5px,transparent 1.7px);background-size:14px 14px;color:var(--ink)}
-.kp-stat.kp-light{color:#2A1F3D}
+.kp-stat.kp-light{color:#fff}
 .kp-yellow{background-color:#FFC531}.kp-cyan{background-color:#34C3EE}.kp-violet{background-color:#8E6BFF}.kp-green{background-color:#3FD07A}
 .kp-stat-label{font-weight:800;font-size:14px}
 .kp-stat-num{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:28px;line-height:32px}
@@ -561,11 +566,11 @@ html[data-kumo-theme=dark] .kp-h-brag b{color:#FFC531}
 .kp-coll-pic img{width:100%;height:100%;object-fit:cover;display:block}
 .kp-home-colls .kp-coll-name{font-size:16px;line-height:19px;-webkit-line-clamp:1}
 /* ---------- Horloge à segments (style écran de calculatrice) ---------- */
-.kp-clock{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:10px;padding:0 4px}
+.kp-clock{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:10px;padding:4px 12px;border-radius:999px;background:rgba(20,14,45,.20)}
 .kp-clock-digits{display:flex;align-items:center;gap:3px;filter:drop-shadow(0 1px 4px rgba(40,20,120,.35))}
 .kp-seg{width:15px;height:25px;transform:skewX(-7deg)}
 .kp-seg rect{fill:#fff;transition:opacity .25s}
-.kp-seg rect.kp-off{opacity:.13}
+.kp-seg rect.kp-off{opacity:.06}
 .kp-colon{display:flex;flex-direction:column;gap:5px;margin:0 2px;animation:kp-blink 2s steps(1) infinite}
 .kp-colon i{width:4px;height:4px;border-radius:1px;background:#fff;display:block}
 @keyframes kp-blink{50%{opacity:.15}}
@@ -583,25 +588,26 @@ html[data-kumo-theme=dark] .kp-h-brag b{color:#FFC531}
 .kp-band-logo svg{filter:drop-shadow(0 2px 4px rgba(40,20,120,.3))}
 .kp-band .kp-clock{z-index:1}
 .kp-top{min-height:48px}
+.kp-nav-bump{flex:none;opacity:.88}
 .kp-empty{padding:26px;text-align:center;color:var(--muted);font-size:16px}
 /* ---------- Animations des pages ---------- */
 @keyframes kp-in{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 .kp-page>*{animation:kp-in .42s cubic-bezier(.2,.8,.2,1) both}
 .kp-page>*:nth-child(2){animation-delay:.05s}.kp-page>*:nth-child(3){animation-delay:.1s}.kp-page>*:nth-child(4){animation-delay:.15s}
 .kp-page>*:nth-child(5){animation-delay:.2s}.kp-page>*:nth-child(n+6){animation-delay:.25s}
-.kp-tab,.kp-coll,.kp-stat,.kp-cover,.kp-back-kumo,.kp-sel{transition:transform .24s cubic-bezier(.2,.8,.2,1),box-shadow .24s cubic-bezier(.2,.8,.2,1),background-color .2s,color .2s,outline-color .18s}
+.kp-tab,.kp-coll,.kp-stat,.kp-cover,.kp-back-kumo,.kp-sel{transition:transform .24s cubic-bezier(.2,.8,.2,1),box-shadow .24s cubic-bezier(.2,.8,.2,1),background-color .2s,color .2s,border-color .18s,outline-color .18s}
 .kp-tab,.kp-coll{outline:3px solid transparent;outline-offset:2px}
 .kp-tab.gpfocus{transform:scale(1.06)}
 /* Boutons sélectionnés : changement de couleur, sans contour. */
 .kp-tab.gpfocus,.kp-tab.kp-on.gpfocus,.kp-tab.kp-soft.gpfocus{background:var(--violet);color:#fff;outline-color:transparent;box-shadow:0 8px 18px rgba(75,47,214,.35)}
 .kp-tab.kp-green.gpfocus{background:#17A352;color:#fff;box-shadow:0 8px 18px rgba(23,163,82,.4)}
 .kp-tab.gpfocus .kp-gl{background:#fff;color:var(--violet)}
-.kp-coll.gpfocus{transform:translateY(-3px) scale(1.04);box-shadow:0 16px 28px rgba(60,40,120,.28);outline:2px solid var(--ink);outline-offset:3px;will-change:transform;
+.kp-coll.gpfocus,html[data-kumo-theme=dark] .kp-coll.gpfocus{transform:translateY(-3px) scale(1.04);border-color:#fff;box-shadow:0 0 0 4px #7B5CFF,0 16px 28px rgba(123,92,255,.42);outline:none;will-change:transform;
   animation:kp-coll-beat 2.6s ease-in-out .3s infinite}
-/* Tuile de collection sélectionnée : contour fin (comme les jaquettes) et battement très doux. */
-@keyframes kp-coll-beat{0%,100%{transform:translateY(-3px) scale(1.04)}50%{transform:translateY(-4px) scale(1.065)}}
-.kp-cover{outline:2px solid transparent;outline-offset:3px}
-.kp-game.gpfocus .kp-cover{transform:translateY(-2px) scale(1.025);box-shadow:0 18px 32px rgba(60,40,120,.32);outline-color:var(--ink)}
+/* Tuile de collection sélectionnée : double anneau signature blanc + violet et battement très doux. */
+@keyframes kp-coll-beat{0%,100%{transform:translateY(-3px) scale(1.04)}50%{transform:translateY(-4px) scale(1.055)}}
+.kp-cover{outline:none}
+.kp-game.gpfocus .kp-cover,html[data-kumo-theme=dark] .kp-game.gpfocus .kp-cover{transform:translateY(-2px) scale(1.025);border-color:#fff;box-shadow:0 0 0 2px #fff,0 0 0 5px #7B5CFF,0 18px 32px rgba(123,92,255,.42)}
 .kp-cover img{transition:transform .5s cubic-bezier(.2,.8,.2,1)}
 .kp-game.gpfocus .kp-cover img{transform:scale(1.05)}
 /* Titre des jaquettes : pastille discrète, qui s'allume en violet quand la jaquette est choisie. */
@@ -670,6 +676,7 @@ html[data-kumo-theme=dark] .kp-h-brag b{color:#FFC531}
 .kp-launch-txt{display:flex;flex-direction:column;gap:10px;min-width:0;flex-grow:1;color:#fff;font-family:"Kumo Fredoka",sans-serif}
 .kp-launch-kicker{font-size:14px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:#C9B8FF}
 .kp-launch-logo{height:70px;max-width:100%;object-fit:contain;object-position:left center;filter:drop-shadow(0 4px 14px rgba(0,0,0,.45))}
+:is(.kp-launch-logo,.kp-session-logo).kp-logo-dark{filter:drop-shadow(0 0 1px rgba(238,234,251,.9)) drop-shadow(0 0 1px rgba(238,234,251,.9)) drop-shadow(0 4px 14px rgba(0,0,0,.45))}
 .kp-launch-name{font-size:34px;font-weight:700;line-height:1.1;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .kp-launch-step{display:flex;align-items:center;gap:12px;font-size:18px;font-weight:500;color:rgba(255,255,255,.9);min-height:26px}
 .kp-launch-time{margin-left:auto;font-family:"Kumo Nunito",Nunito,sans-serif;font-weight:800;font-size:15px;color:#C9B8FF;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -717,8 +724,7 @@ html[data-kumo-theme=dark] :is(.kp-card,.kp-sel){background:#231D3D;box-shadow:0
 html[data-kumo-theme=dark] .kp-chip{background:#33295F;color:#D9CCFF}
 html[data-kumo-theme=dark] :is(.kp-cover,.kp-coll,.kp-stat,.kp-banner,.kp-pill,.kp-banner-title,.kp-card,.kp-sel){border-color:#2D2650}
 html[data-kumo-theme=dark] :is(.kp-coll,.kp-stat){color:#2A1F3D}
-html[data-kumo-theme=dark] :is(.kp-coll,.kp-stat).kp-light{color:#2A1F3D}
-html[data-kumo-theme=dark] :is(.kp-coll.gpfocus,.kp-game.gpfocus .kp-cover){outline-color:#EEEAFB}
+html[data-kumo-theme=dark] :is(.kp-coll,.kp-stat).kp-light{color:#fff}
 html[data-kumo-theme=dark] .kp-pill{color:#2A1F3D}
 html[data-kumo-theme=dark] .kp-cap{background:rgba(35,29,61,.9);color:var(--ink);box-shadow:inset 0 0 0 1.5px rgba(160,140,255,.18)}
 html[data-kumo-theme=dark] .kp-game.gpfocus .kp-cap{color:#fff}
@@ -780,8 +786,8 @@ html[data-kumo-theme=dark] [data-kumo-hdr=search]:is([data-kumo-open],:focus-wit
 .kp-art-logo .kp-art-img img{object-fit:contain;padding:12px;box-sizing:border-box}
 .kp-art-icon .kp-art-img{aspect-ratio:1;background:linear-gradient(150deg,#3B2A7A,#8A5CFF 60%,#E36C8E)}
 .kp-art-icon .kp-art-img img{object-fit:contain;padding:14px;box-sizing:border-box}
-.kp-art-item.gpfocus .kp-art-img{transform:translateY(-3px) scale(1.04);box-shadow:0 18px 32px rgba(60,40,120,.32)}
-.kp-art-on .kp-art-img{border-color:#3FD07A}
+.kp-art-item.gpfocus .kp-art-img,html[data-kumo-theme=dark] .kp-art-item.gpfocus .kp-art-img{transform:translateY(-3px) scale(1.04);border-color:#fff;box-shadow:0 0 0 4px #7B5CFF,0 18px 32px rgba(123,92,255,.42)}
+.kp-art-on .kp-art-img,html[data-kumo-theme=dark] .kp-art-on .kp-art-img{border-color:#3FD07A}
 .kp-art-on .kp-art-img::after{content:"✓";position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;background:#3FD07A;color:#fff;
   display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;box-shadow:0 3px 8px rgba(20,10,60,.3)}
 .kp-art-by{font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px}

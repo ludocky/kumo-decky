@@ -7,6 +7,7 @@ import { locale, t, tn } from "../i18n";
 import * as L from "../library";
 import { dismissSession, endedSession, Ended, NewAch, onSessionEnd, sessionAchievements, sessionGame } from "../session";
 import { useCompact } from "../compact";
+import { useLogoTone } from "../logotone";
 import { Glyph } from "./glyphs";
 import * as I from "./icons";
 import { Press } from "./Pages";
@@ -30,7 +31,10 @@ const SessionCard: FC<{ e: Ended }> = ({ e }) => {
   const [shots, setShots] = useState<Shot[]>([]);
   const [shown] = useState(Date.now());
   const [, tick] = useState(0);
+  const [logoBad, setLogoBad] = useState(false);
   const btnRef = useRef<HTMLDivElement>(null);
+  const logo = g ? L.logoImage(g) : null;
+  const logoTone = useLogoTone(logo && !logoBad ? logo : null);
   useEffect(() => {
     if (!g) return;
     let on = true;
@@ -45,7 +49,7 @@ const SessionCard: FC<{ e: Ended }> = ({ e }) => {
   const minutes = Math.max(1, Math.round((e.end - e.start) / 60000));
   const total = Math.max(g.minutes, e.minutesBefore + minutes);
   const left = Math.max(0, Math.ceil((SHOW_MS - (Date.now() - shown)) / 1000));
-  const cover = L.verticalImage(g), logo = L.logoImage(g), hero = L.heroImage(g);
+  const cover = L.verticalImage(g), hero = L.heroImage(g);
   const seeShots = () => { dismissSession(); openShots(g, [...shots].reverse(), 0); };
   return (
     <div className={`kp-session ${compact ? "kp-session-compact" : ""}`}>
@@ -57,7 +61,7 @@ const SessionCard: FC<{ e: Ended }> = ({ e }) => {
           {cover && <img className="kp-session-cover" src={cover} alt="" />}
           <div className="kp-session-title">
             <span className="kp-session-kicker">{t("Partie terminée")}</span>
-            {logo ? <img className="kp-session-logo" src={logo} alt={g.name} /> : <b className="kp-session-name">{g.name}</b>}
+            {logo && !logoBad ? <img className={`kp-session-logo${logoTone ? ` kp-logo-${logoTone}` : ""}`} src={logo} alt={g.name} onError={() => setLogoBad(true)} /> : <b className="kp-session-name">{g.name}</b>}
             <span className="kp-session-when">{t("De {a} à {b}", { a: hm(e.start), b: hm(e.end) })}</span>
           </div>
         </div>

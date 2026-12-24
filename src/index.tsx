@@ -15,6 +15,7 @@ import { autoArtOn, autoArtState, missingCounts, onAutoArt, runAutoArt, setAutoA
 import { startPower, stopPower } from "./power";
 import { patchesOn, setPatchesOn } from "./patches";
 import { GLYPH_STYLES, GlyphStyle, setGlyphStyle, useGlyphStyle } from "./ui/glyphs";
+import { legendOn, setLegendOn } from "./ui/theme";
 
 // Chaque partie de Kumo peut être coupée séparément depuis le menu Decky.
 const PARTS = {
@@ -47,6 +48,7 @@ function Content() {
   const [beta, setBeta] = useState(betaChannelOn());
   const [betaMsg, setBetaMsg] = useState("");
   const [patches, setPatches] = useState(patchesOn());
+  const [legend, setLegend] = useState(legendOn());
   const [autoArt, setAutoArt] = useState(autoArtOn());
   const [art, setArt] = useState(autoArtState());
   useEffect(() => onAutoArt(() => setArt(autoArtState())), []);
@@ -85,6 +87,10 @@ function Content() {
       <PanelSectionRow>
         <ToggleField label={t("Pastille « Nouveau patch »")} description={t("Sur les jeux installés mis à jour cette semaine, d'après les actualités Steam.")}
           checked={patches} onChange={(v) => { setPatches(v); setPatchesOn(v); }} />
+      </PanelSectionRow>
+      <PanelSectionRow>
+        <ToggleField label={t("Légende des icônes")} description={t("Rappelle les icônes des jaquettes (ProtonDB, Deck, boutique…) dans la barre du bas.")}
+          checked={legend} onChange={(v) => { setLegend(v); setLegendOn(v); }} />
       </PanelSectionRow>
       <PanelSectionRow>
         <ToggleField label={t("Illustrations automatiques")} description={t("Jeux hors Steam sans jaquette, fond ou logo : Kumo prend la première image de SteamGridDB. Tes images choisies ne sont jamais remplacées.")}

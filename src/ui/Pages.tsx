@@ -24,6 +24,7 @@ import { Bubble, Capsule } from "./bubbles";
 import { openDice } from "./Dice";
 import { openShots, Shot, shotsFor } from "./Shots";
 import { openHunt } from "./Hunt";
+import { useLegendOn } from "./theme";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -134,6 +135,8 @@ const LaunchOverlay: FC = () => {
   const [hltb, setHltb] = useState<number>(0);
   const [, tick] = useState(0);
   const [logoBad, setLogoBad] = useState(false);
+  const logo = g ? L.logoImage(g) : null;
+  const logoTone = useLogoTone(logo && !logoBad ? logo : null);
   useEffect(() => { if (launch) setTimeout(() => boxRef.current?.focus(), 30); }, [!!launch]);
   useEffect(() => {
     if (!g) return;
@@ -148,7 +151,7 @@ const LaunchOverlay: FC = () => {
   if (!launch || !g) return null;
   const elapsed = Date.now() - launch.started;
   const slot = Math.floor(elapsed / 6000);
-  const hero = L.heroImage(g), cover = L.verticalImage(g), logo = L.logoImage(g);
+  const hero = L.heroImage(g), cover = L.verticalImage(g);
   const bg = shots.length ? shots[slot % shots.length].url : hero;
   // Infos du jeu, par groupes de trois qui tournent.
   const d = L.details(g.appid);
@@ -180,7 +183,7 @@ const LaunchOverlay: FC = () => {
           {cover && <img className="kp-launch-cover" src={cover} />}
           <div className="kp-launch-txt">
             <div className="kp-launch-kicker">{launch.failed ? t("Oups") : t("Lancement")}</div>
-            {logo && !logoBad ? <img className="kp-launch-logo" src={logo} alt={g.name} onError={() => setLogoBad(true)} />
+            {logo && !logoBad ? <img className={`kp-launch-logo${logoTone ? ` kp-logo-${logoTone}` : ""}`} src={logo} alt={g.name} onError={() => setLogoBad(true)} />
               : <div className="kp-launch-name">{g.name}</div>}
             <div className="kp-launch-step">{!launch.failed && <span className="kp-launch-spin" />}{launch.step}
               {!launch.failed && <span className="kp-launch-time">{t("depuis {t}", { t: mmss(elapsed) })}</span>}</div>
@@ -255,9 +258,11 @@ export const TopBar: FC<{ on?: Section }> = ({ on }) => (
         viennent se poser à droite, en blanc sur le dégradé. */}
     <KumoBand />
     <Focusable className="kp-top" flow-children="row" noFocusRing>
+      {on && <Glyph b="lb" cls="kp-gl kp-nav-bump" />}
       <Press className={`kp-tab ${on === "accueil" ? "kp-on" : ""}`} onPress={() => S.navigate("/library/home")}>{t("Accueil")}</Press>
       <Press className={`kp-tab ${on === "bibliotheque" ? "kp-on" : ""}`} onPress={() => S.navigate("/library")}>{t("Bibliothèque")}</Press>
       <Press className={`kp-tab ${on === "collections" ? "kp-on" : ""}`} onPress={() => S.navigate(ROUTE_COLLECTIONS)}>{t("Collections")}</Press>
+      {on && <Glyph b="rb" cls="kp-gl kp-nav-bump" />}
       <Press className="kp-tab" onPress={() => S.navigate("/steamweb")}>{t("Magasin")}</Press>
     </Focusable>
   </>
@@ -363,9 +368,10 @@ const StoreMark: FC<{ g: L.Game }> = ({ g }) => {
 };
 
 // Légende des icônes des jaquettes, discrète, au centre de la barre du bas de Steam (accueil, bibliothèque et
-// collections en mode TV).
+// collections en mode TV). Désactivable depuis le menu Decky.
 // La barre de Steam passe au-dessus des pages : la légende est donc placée dedans.
-const CoverLegend: FC = () => {
+const CoverLegend: FC = () => (useLegendOn() ? <CoverLegendInner /> : null);
+const CoverLegendInner: FC = () => {
   const ref = useRef<HTMLSpanElement>(null);
   const [host, setHost] = useState<Element | null>(null);
   useEffect(() => {
@@ -1411,7 +1417,7 @@ const CineGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null
       <CineBg hero={L.heroImage(g)} />
       <TopBar />
       <CineMark g={g} emu={emu} store={store} ring={44} />
-      <div className="kp-cine-zone">
+      <div className={`kp-cine-zone${shots.length > 0 ? " kp-cine-has-shots" : ""}`}>
         {shots.length > 0 && <CineShots g={g} shots={shots} mi={16} />}
         <CineLogo g={g} />
         <CineChips g={g} d={d} emu={emu} />
@@ -1434,9 +1440,9 @@ const PGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null; s
   return (
     <Page underHeader fixed className="kp-portable kp-pgame kp-cine kp-pcine" top={pad.top} left={pad.left}>
       <CineBg hero={L.heroImage(g)} />
-      <PBand on="bibliotheque" />
+      <PBand on="bibliotheque" bumpers={false} />
       <CineMark g={g} emu={emu} store={store} ring={30} />
-      <div className="kp-cine-zone">
+      <div className={`kp-cine-zone${shots.length > 0 ? " kp-cine-has-shots" : ""}`}>
         {shots.length > 0 && <CineShots g={g} shots={shots} mi={12} />}
         <CineLogo g={g} />
         {/* Portable : pas d'encadré Nouveautés, la mise à jour récente reste en pastille. */}
