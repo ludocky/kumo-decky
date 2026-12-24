@@ -26,7 +26,8 @@ html,body{background:transparent!important}
 .kumo-logo{height:48px;display:flex;align-items:center;gap:6px;font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:24px;color:var(--violet)}
 .kumo-nav{width:112px;height:80px;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
   font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:12px;color:#5E5873;text-align:center;transition:background .12s}
-.kumo-nav.kumo-on{background:var(--lav);color:var(--violet);box-shadow:inset 0 0 0 3px #6C4CF1}
+/* Rubrique ouverte : fond teinté et icône colorée, sans anneau (l'anneau violet faisait croire que la sélection y restait) */
+.kumo-nav.kumo-on{background:var(--lav);color:var(--violet)}
 .kumo-nav.gpfocus{background:#F1EDFF;color:var(--violet)}
 .kumo-nav.kumo-on.gpfocus{box-shadow:none}
 .kumo-avatar{width:40px;height:40px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 6px rgba(60,40,120,.2);object-fit:cover;background:#FFD1DC}
@@ -178,6 +179,8 @@ html[data-kumo-theme=dark] .kumo-nav.kumo-on{background:#2D2650;color:#C9B8FF}
 html[data-kumo-theme=dark] .kumo-avatar,html[data-kumo-theme=dark] .kumo-av{border-color:#2D2650}
 html[data-kumo-theme=dark] .kumo-status,html[data-kumo-theme=dark] .kumo-card,html[data-kumo-theme=dark] .kumo-btn:not(.kumo-red):not(.kumo-green){background:#231D3D;color:var(--ink);box-shadow:0 4px 12px rgba(0,0,0,.35)}
 html[data-kumo-theme=dark] .kumo-btn{border-color:#2D2650}
+/* Sombre : la règle du fond sombre ci-dessus passait devant la sélection, le bouton choisi ne se distinguait plus */
+html[data-kumo-theme=dark] .kumo-btn.gpfocus:not(.kumo-red):not(.kumo-green){background:#6C4CF1;color:#fff;border-color:#fff;box-shadow:0 8px 18px rgba(108,76,241,.45)}
 html[data-kumo-theme=dark] .kumo-count{background:rgba(238,234,251,.09);color:var(--muted)}
 html[data-kumo-theme=dark] .kumo-count-on{background:rgba(63,208,122,.16);color:#5BD18B}
 html[data-kumo-theme=dark] .kumo-btn.kumo-dark{background:#0E0B1E;color:#fff}

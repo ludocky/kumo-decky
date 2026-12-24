@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-24 (Claude, 0.4.2 stable)
+> Dernière mise à jour : 2026-12-24 (Claude, 0.4.3 stable)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.2` | [`v0.4.2`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.2) (**Latest**) | Publiée (avec `Kumo.zip`) | 0.4.0 (refonte UI/UX) + historique des onglets (0.4.1) + finitions des menus (0.4.2). |
+| **`main`** | `0.4.3` | [`v0.4.3`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.3) (**Latest**) | Publiée (avec `Kumo.zip`) | 0.4.0 (refonte UI/UX) + historique des onglets (0.4.1) + finitions des menus (0.4.2) + sélection du panneau (0.4.3). |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
 
 > **Fait le 24/12 :** sur demande de l'utilisateur, la dernière bêta est devenue la stable `0.4.0` (`ui-ux-polish` fusionnée dans `main`). Les prochaines bêtas repartent de `main` (`0.4.1-beta.1`…), toujours sans passer en stable sans son feu vert.
@@ -46,6 +46,7 @@ Détail complet dans [`docs/plan_ameliorations_ui_ux.md`](./plan_ameliorations_u
 - **beta.8** : Bibliothèque et pages de collection (TV et Portable) : A ouvre la fiche, Y lance le jeu (seulement s'il est installé ; barre du jeu et pied de page à jour). Tuiles du bas de la fiche TV en rangée manette (`Focusable flow-children="row"`) : droite passe de Durée de vie à À propos. Pastille « HLTB » (Fredoka, rond lavande) à la place du sablier (maquette K, option B). Tuile À propos : logo Steam ou Wikipédia (Simple Icons, en violet) selon la source, livre sinon.
 - **beta.9** : Accueil Portable : A sur une jaquette ouvre la fiche, Y lance le jeu (celui de la vitrine quand on y revient). Image de la vitrine (TV et Portable) recadrée pour que son centre tombe au milieu de la partie visible du biais (`useAimDiag` dans `Pages.tsx`, au chargement et à chaque changement de taille).
 - **beta.10** : Bibliothèque TV allégée : le jeu sélectionné n'est plus un état de `GameGrid` (barre `SelBar` seule redessinée, Y = Jouer porté par la jaquette via `Press y=`) ; la légende des icônes ne se replace que si le texte de la barre du bas change ; les pastilles de l'en-tête ne sont examinées qu'une fois (`badgeSeen`). Mesuré : calcul Kumo ~155 → ~60 ms et React ~75 → ~64 ms sur 17 déplacements. Piste écartée : `content-visibility` sur les jaquettes (mesures trop instables, risque de couper l'effet de sélection).
+- **0.4.3 (stable)** : `.kumo-nav.kumo-on` sans anneau (seule la sélection est encadrée) ; en Sombre, `.kumo-btn.gpfocus` reprend le dessus sur la règle de fond sombre (`html[data-kumo-theme=dark] .kumo-btn…`), défaut présent depuis 0.1.0.
 - **0.4.2 (stable)** : légende cachée quand le panneau Kumo est ouvert (`data-kumo-panel` posé par `Panel.tsx` sur Big Picture) ; menu Decky : boutons Magasin/Paramètres de la pastille visibles à la sélection, voile `HighlightOnFocus` retiré autour d'un plugin sélectionné (`quickaccess.ts`) ; Alimentation (`.kumo-power`) et lignes `desktop` / `exitbp` du menu Marche/arrêt en rouge ; `GenericConfirmDialog` de Steam au style Kumo, rouge pour le passage au bureau (`menus.ts`). Le vrai « Basculer vers le bureau » n'a pas été cliqué (risque de fermer la session) : testé avec une ConfirmModal Decky de même composant.
 - **0.4.1 (stable)** : les onglets Accueil / Bibliothèque / Collections (bandeau TV et Portable, LB / RB) remplacent la page dans l'historique au lieu d'en ajouter une (`navigateTab` dans `steam.ts`, `TAB_ROUTES` dans `Pages.tsx`) ; depuis une autre page, on ajoute toujours. Vérifié aussi que Kumo n'accumule rien en naviguant longtemps (minuteries, éléments, écouteurs stables après 40 écrans).
 - **0.4.0 (stable)** : reprend beta.10 + Accueil TV aligné (jaquettes de la rangée : « A Fiche du jeu », « Y Jouer »). README à jour (lignes 0.3.44 et 0.4.0).
