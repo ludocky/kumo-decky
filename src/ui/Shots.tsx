@@ -80,6 +80,9 @@ const Viewer: FC<{ g: L.Game; shots: Shot[]; start: number; onClose: () => void;
     const row = thumbs.current;
     const on = row?.querySelector<HTMLElement>(".on");
     if (!row || !on) return;
+    // LB / RB changent d'image : la manette suit sur la vignette, sinon l'ancienne gardait son cadre.
+    const active = on.ownerDocument.activeElement;
+    if (active !== on && row.contains(active)) on.focus({ preventScroll: true });
     row.scrollTo({ left: on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2, behavior: "smooth" });
   }, [i]);
   return (
@@ -92,9 +95,7 @@ const Viewer: FC<{ g: L.Game; shots: Shot[]; start: number; onClose: () => void;
           <span className="kp-shotv-count">{g.name} · {i + 1} / {n}</span>
           <span className="kp-shotv-close" onClick={close}><Glyph b="cancel" />{t("Fermer")}</span>
         </div>
-        <span className="kp-shotv-nav kp-shotv-prev" onClick={() => go(-1)} aria-label={t("Précédente")}><I.IcChevron size={22} /><Glyph b="lb" /></span>
         <img className="kp-shotv-big" src={s.url} alt="" />
-        <span className="kp-shotv-nav kp-shotv-next" onClick={() => go(1)} aria-label={t("Suivante")}><Glyph b="rb" /><I.IcChevron size={22} /></span>
         <div className="kp-shotv-date">{when(s.created)}</div>
         <Focusable className="kp-shotv-thumbs" flow-children="row" noFocusRing ref={thumbs}>
           {shots.map((x, k) => (
