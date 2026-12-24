@@ -92,6 +92,9 @@ html[data-kumo-theme=dark] .kp-cine-card{background-color:#231D3D}
 .kp-cine-ti{width:42px;height:42px;flex:none;border-radius:50%;background:rgba(255,255,255,.85);display:flex;align-items:center;justify-content:center}
 .kp-cine-ti-lav{width:36px;height:36px;background:#B9A6FF;color:#241A55}
 .kp-cine-ti-w{color:#5A3FD0;${FR};font-weight:700;font-size:20px}
+/* Durée de vie (maquette K, option B) : le sigle HowLongToBeat en Fredoka dans le rond lavande */
+.kp-cine-hltb-ic{${FR};font-weight:700;font-size:10px;letter-spacing:.02em;line-height:1;color:#2A1F5C}
+.kp-pcine .kp-cine-hltb-ic{font-size:8.5px}
 .kp-cine-tl2{display:flex;flex-direction:column;line-height:1.15;min-width:0}
 .kp-cine-tl2 b{font-size:18px;font-weight:600}
 .kp-cine-tl2 span{font-size:11.5px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

@@ -82,12 +82,13 @@ export const PBand: FC<{ on: Sec; bumpers?: boolean }> = ({ on, bumpers = true }
 };
 
 // Jaquette Portable : A lance le jeu ; dans la grille, le jeu choisi montre son nom et sa compatibilité Deck.
+// info : jaquette de la Bibliothèque, où A ouvre la fiche (Y lance le jeu, géré par la page) ; ailleurs A lance le jeu.
 const PCoverInner: FC<{ g: L.Game; info?: boolean; autoFocus?: boolean; onFocus?: () => void }> = ({ g, info, autoFocus, onFocus }) => {
   const [broken, setBroken] = useState(false);
   const src = L.verticalImage(g);
   const emu = info ? emuInfo(g.raw) : null;
   return (
-    <Press className="kp-pcover" label={g.name} onPress={() => L.playGame(g)} onFocus={onFocus} autoFocus={autoFocus}
+    <Press className="kp-pcover" label={g.name} onPress={() => (info ? openGame(g.appid) : L.playGame(g))} okLabel={info ? t("Fiche du jeu") : undefined} onFocus={onFocus} autoFocus={autoFocus}
       onMenu={(e) => S.openKumoGameMenu(g.appid, e?.currentTarget)}>
       {src && !broken ? <img src={src} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} /> : <span className="kp-pcover-name">{g.name}</span>}
       {info && verified(g) && <span className="kp-pdeck" role="img" aria-label={t("Vérifié Steam Deck")}><Check size={13} color="#fff" /></span>}
@@ -255,10 +256,11 @@ export const PortableLibrary: FC<{ games: L.Game[]; shelf: L.Shelf; setShelf: (s
     return () => el.removeEventListener("scroll", onScroll);
   }, [shown.length === 0]);
   useEffect(() => (recalled != null ? refocusRecalled(scrollRef.current, () => landed.current && sel.current !== recalled) : undefined), []);
-  const fiche = () => { const id = sel.current ?? shown[0]?.appid; if (id) openGame(id); };
+  // Y lance le jeu sélectionné ; pas encore installé, sa fiche s'ouvre (bouton Installer).
+  const jouer = () => { const id = sel.current ?? shown[0]?.appid; const x = id ? L.gameById(id) : null; if (x?.installed) L.playGame(x); else if (id) openGame(id); };
   return (
     <Page underHeader fixed section="bibliotheque" className="kp-portable kp-plibpage"
-      top={shown.length ? { label: t("Fiche du jeu"), run: fiche } : undefined}
+      top={shown.length ? { label: t("Jouer"), run: jouer } : undefined}
       left={onSteam ? { label: t("Vue Steam"), run: onSteam } : undefined}>
       <PBand on="bibliotheque" />
       <Focusable className="kp-plib" flow-children="row" noFocusRing>

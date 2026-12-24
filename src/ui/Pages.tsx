@@ -25,6 +25,7 @@ import { openDice } from "./Dice";
 import { openShots, Shot, shotsFor } from "./Shots";
 import { openHunt } from "./Hunt";
 import { useLegendOn } from "./theme";
+import { siSteam, siWikipedia } from "simple-icons";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -515,8 +516,9 @@ const CoverInner: FC<{ g: L.Game; onFocus?: () => void; autoFocus?: boolean; pla
     onFocus?.();
   };
   return (
-    <Press className="kp-game" label={g.name} onPress={() => (play && g.installed ? L.playGame(g) : openGame(g.appid))} onFocus={focus} autoFocus={autoFocus}
-      okLabel={play ? (g.installed ? t("Jouer") : t("Fiche du jeu")) : undefined}
+    // A ouvre toujours la fiche (le réflexe : voir les infos du jeu) ; dans la grille, Y lance le jeu.
+    <Press className="kp-game" label={g.name} onPress={() => openGame(g.appid)} onFocus={focus} autoFocus={autoFocus}
+      okLabel={play ? t("Fiche du jeu") : undefined}
       onMenu={(e) => S.openKumoGameMenu(g.appid, e?.currentTarget)}>
       <div className="kp-cover">
         {src && !broken ? <img src={src} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} /> : g.name}
@@ -822,7 +824,7 @@ const GameGrid: FC<{ games: L.Game[]; header: ReactNode; sub?: ReactNode; sectio
   const start = recalled != null && shown.some((x) => x.appid === recalled) ? recalled : shown[0]?.appid;
   useEffect(() => (recalled != null ? refocusRecalled(scrollRef.current, () => landed.current && lastFocus.current !== recalled) : undefined), []);
   return (
-    <Page underHeader fixed section={section} top={g ? { label: t("Fiche du jeu"), run: () => openGame(g.appid) } : undefined}>
+    <Page underHeader fixed section={section} top={g?.installed ? { label: t("Jouer"), run: () => L.playGame(g) } : undefined}>
       <TopBar on={section} />
       <Focusable className={`kp-top ${section === "bibliotheque" ? "kp-top-lib" : ""}`} flow-children="row" noFocusRing>
         {header}
@@ -840,9 +842,9 @@ const GameGrid: FC<{ games: L.Game[]; header: ReactNode; sub?: ReactNode; sectio
           <span key={g.appid} className="kp-f kp-sel-name">{g.name}</span>
           <span className="kp-muted kp-sel-meta">{L.playtimeText(g)} · {g.installed ? t("Installé") : t("Non installé")}</span>
           <span style={{ flex: 1 }} />
-          {/* Jeu non installé : A ouvre sa fiche (bouton Installer), comme Y. */}
-          {g.installed ? <><span className="kp-sel-key"><Glyph b="confirm" />{t("Jouer")}</span><span className="kp-sel-key"><Glyph b="top" />{t("Fiche du jeu")}</span></>
-            : <span className="kp-sel-key"><Glyph b="confirm" />{t("Fiche du jeu")}</span>}
+          {/* A ouvre la fiche ; Y lance le jeu s'il est installé (sinon la fiche propose Installer). */}
+          <span className="kp-sel-key"><Glyph b="confirm" />{t("Fiche du jeu")}</span>
+          {g.installed && <span className="kp-sel-key"><Glyph b="top" />{t("Jouer")}</span>}
         </div>
       )}
       {shown.length === 0 && <div className="kp-card kp-empty">{t("Aucun jeu ici")}</div>}
@@ -1412,7 +1414,7 @@ const CineTiles: FC<{ g: L.Game; sc: GameAbout | null; compact?: boolean; missin
   const it = life.it;
   const lifeTile = (!life.done || it) && (
     <CineTile cls="kp-cine-card kp-cine-life" onPress={life.many ? life.other : null} act={t("Pas le bon jeu ?")}>
-      <span className="kp-cine-tl"><span className="kp-cine-ti kp-cine-ti-lav"><Ci n="hour" size={compact ? 16 : 19} /></span>
+      <span className="kp-cine-tl"><span className="kp-cine-ti kp-cine-ti-lav" title="HowLongToBeat"><b className="kp-cine-hltb-ic">HLTB</b></span>
         <span className="kp-cine-tl2"><b className="kp-f">{t("Durée de vie")}</b>
           {/* Plusieurs jeux trouvés sur HowLongToBeat : le nom de celui retenu et sa place, pour savoir sur quoi on tombe. */}
           {life.many && it ? <span className="kp-cine-hltb">{it.name} · {life.pos} / {life.n}</span>
@@ -1439,14 +1441,19 @@ const CineTiles: FC<{ g: L.Game; sc: GameAbout | null; compact?: boolean; missin
   );
   const aboutTile = ab && (
     <CineTile cls="kp-cine-vio kp-cine-about" onPress={ab.text || ab.open ? () => openAboutModal(g, ab) : null} act={t("Lire en entier")}>
-      <span className="kp-cine-tl"><span className="kp-cine-ti kp-cine-ti-w">{ab.src === "Wikipédia" ? "W" : <Ci n="book" size={compact ? 15 : 19} />}</span>
+      <span className="kp-cine-tl"><span className="kp-cine-ti kp-cine-ti-w" title={ab.src}>
+          {/* Logo de la source (Simple Icons), en violet dans le rond blanc ; livre pour une autre source. */}
+          {ab.src === "Wikipédia" ? <SrcLogo path={siWikipedia.path} size={compact ? 18 : 23} />
+            : ab.src === t("Boutique Steam") ? <SrcLogo path={siSteam.path} size={compact ? 16 : 21} />
+            : <Ci n="book" size={compact ? 15 : 19} />}</span>
         <span className="kp-cine-tl2"><b className="kp-f">{t("À propos")}</b><span>{ab.src}</span></span></span>
       <span className={`kp-cine-txt ${reviews ? "kp-cine-txt2" : ""}`}>{ab.text === null ? t("Chargement…") : ab.text || t("Pas de description sur la boutique.")}</span>
       {reviews}
     </CineTile>
   );
+  // Rangée pour la manette : gauche / droite passent d'une tuile à l'autre (sinon Steam les enchaînait vers le bas).
   const row = (
-    <div className="kp-cine-tiles">
+    <Focusable className="kp-cine-tiles" flow-children="row" noFocusRing>
       <div className="kp-cine-tile kp-cine-sun kp-cine-stat">
         <span className="kp-cine-tl"><span className="kp-cine-ti"><Ci n="clock" size={ti} /></span>{t("Temps de jeu")}</span>
         <b className="kp-cine-v">{playTime(g)}</b>
@@ -1457,11 +1464,15 @@ const CineTiles: FC<{ g: L.Game; sc: GameAbout | null; compact?: boolean; missin
       </div>
       {lifeTile}
       {!compact && aboutTile}
-    </div>
+    </Focusable>
   );
   if (!compact) return row;
   return <>{row}{missing ? <MissingCard m={missing} /> : aboutTile}</>;
 };
+
+const SrcLogo: FC<{ path: string; size: number }> = ({ path, size }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><path d={path} fill="currentColor" /></svg>
+);
 
 // Fond : l'image du jeu, assombrie à gauche (logo et boutons lisibles) et fondue dans la page en bas.
 const CineBg: FC<{ hero: string | null }> = ({ hero }) => {
