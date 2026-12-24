@@ -49,6 +49,12 @@ export const Panel: FC<{ open: boolean; steamMenu: ReactNode }> = ({ open, steam
   const openedAt = useRef(0);
   const focusTimer = useRef<number | null>(null);
   const cancelFocusTab = () => { if (focusTimer.current !== null) { window.clearTimeout(focusTimer.current); focusTimer.current = null; } };
+  // Panneau ouvert : la légende des icônes de la barre du bas (dans Big Picture) passerait dessous, coupée.
+  useEffect(() => {
+    const root = S.mainWindow()?.BrowserWindow?.document?.documentElement;
+    root?.toggleAttribute("data-kumo-panel", open);
+    return () => root?.removeAttribute("data-kumo-panel");
+  }, [open]);
   useEffect(() => {
     if (!open) { cancelFocusTab(); return; }
     openedAt.current = Date.now();
@@ -103,7 +109,7 @@ export const Panel: FC<{ open: boolean; steamMenu: ReactNode }> = ({ open, steam
         <NavItem id="telech" tab={tab} setTab={pickTab} focusTab={focusTab} label={t("Téléchargements")}><I.IcDownload size={30} /></NavItem>
         <NavItem id="amis" tab={tab} setTab={pickTab} focusTab={focusTab} label={t("Amis")}><I.IcFriends size={30} /></NavItem>
         <div className="kumo-rail-bottom">
-          <Btnish label={t("Alimentation")} onPress={S.openPowerMenu} onFocus={cancelFocusTab}><I.IcPower size={30} /></Btnish>
+          <Btnish className="kumo-power" label={t("Alimentation")} onPress={S.openPowerMenu} onFocus={cancelFocusTab}><I.IcPower size={30} /></Btnish>
         </div>
       </Focusable>
 
@@ -154,12 +160,12 @@ const NavItem: FC<{ id: Tab; tab: Tab; setTab: (x: Tab) => void; focusTab: (x: T
   );
 };
 
-const Btnish: FC<{ label: string; onPress: () => void; onFocus?: () => void; children: ReactNode }> = ({ label, onPress, onFocus, children }) => {
+const Btnish: FC<{ label: string; onPress: () => void; onFocus?: () => void; className?: string; children: ReactNode }> = ({ label, onPress, onFocus, className, children }) => {
   const last = useRef(0);
   const run = () => { if (Date.now() - last.current > 250) { last.current = Date.now(); onPress(); } };
   const extra: any = onFocus ? { onGamepadFocus: onFocus } : {};
   return (
-    <Focusable className="kumo-nav" onActivate={run} onClick={run} noFocusRing {...extra}>
+    <Focusable className={`kumo-nav${className ? ` ${className}` : ""}`} onActivate={run} onClick={run} noFocusRing {...extra}>
       {children}<span>{label}</span>
     </Focusable>
   );

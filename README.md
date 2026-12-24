@@ -105,7 +105,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.1**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.2**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -117,6 +117,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.2** — **Finitions des menus** : la légende des icônes se masque quand le panneau Kumo est ouvert ; dans le menu Decky, Magasin et Paramètres montrent enfin quand ils sont sélectionnés, et la ligne d'un plugin n'a plus de cadre gris en trop ; Alimentation et « Basculer vers le bureau » (ou « Quitter le mode Big Picture ») passent en rouge quand on les sélectionne ; les fenêtres de confirmation de Steam prennent le style Kumo, en rouge pour le passage au bureau.
 - **0.4.1** — **Historique plus court** : passer d'un onglet à l'autre (Accueil, Bibliothèque, Collections, par le bandeau ou LB / RB) remplace la page au lieu d'en ajouter une. B ramène directement à l'écran d'avant les onglets (la fiche d'un jeu, par exemple) au lieu de repasser par chaque onglet visité.
 - **0.4.0** — **Refonte de l'interface**, testée pendant dix bêtas. **A ouvre la fiche du jeu, Y le lance**, partout (Bibliothèque, collections, Accueil, en TV comme en Portable). **Musique du dernier jeu joué sur l'Accueil**, avec un bouton pour la couper et un réglage dans le menu Decky. **Fiches sur un seul écran** : RetroAchievements s'ouvre avec le bouton rond Succès, une mise à jour récente devient une pastille ; la tuile Durée de vie dit quel jeu HowLongToBeat a retenu (« Crazy Taxi · 1 / 6 ») avec une pastille HLTB, et À propos montre le logo Steam ou Wikipédia. **Accueil** : vitrine recadrée sur la partie visible, plus d'air sous l'en-tête, molette pour faire défiler les rangées, icônes de collection sans doublon. **En-tête TV** aligné sur toutes les pages, onglets espacés et cliquables à la souris ou au doigt. **Volume jusqu'à 150 %** dans le panneau Kumo (la part au-delà de 100 % en rouge). **Bibliothèque plus légère** à parcourir. Et tout le travail des lots 1 à 5 : contrastes, anneau de focus unifié, repères L1/R1, légende des icônes, « Je joue à quoi ce soir ? » revu, chasse aux succès, page Musique avec volume, parité TV ↔ Portable.
 - **0.3.44** — **Fenêtre de mise à jour** centrée (Oui / Non, avec les notes) au lieu d'une notification, **canal bêta-test** dans le menu Decky pour essayer les versions à venir (retour à la stable en un clic), et correctif du calque de Steam qui restait sur le panneau Kumo en jeu (onglet Profil).

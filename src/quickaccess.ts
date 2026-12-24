@@ -5,7 +5,7 @@
 // encre violette, élément focalisé à la manette → lavande. Chaque changement est mémorisé pour être
 // défait proprement quand on coupe l'option.
 import { every } from "./playing";
-import { getGamepadNavigationTrees, quickAccessControlsClasses, quickAccessMenuClasses } from "@decky/ui";
+import { gamepadDialogClasses, getGamepadNavigationTrees, quickAccessControlsClasses, quickAccessMenuClasses } from "@decky/ui";
 import { FONT_CSS } from "./fonts.generated";
 import { NIGHT_CSS, nightOn, themeDoc, unthemeDoc } from "./ui/theme";
 
@@ -43,6 +43,11 @@ ${VARS}
 [data-kumo-qam-title]{align-self:flex-start;width:auto!important;margin:6px 16px 10px!important;padding:4px 20px!important;border:3px solid var(--kq-border);border-radius:999px;
   background:linear-gradient(90deg,#4F7BFF,#8A5CFF)!important;color:#fff!important;font-family:"Kumo Fredoka",sans-serif!important;font-weight:700!important;box-shadow:0 6px 16px rgba(90,80,255,.32)!important}
 [data-kumo-qam-title] *{color:#fff!important;font-family:"Kumo Fredoka",sans-serif!important;background-color:transparent!important;box-shadow:none!important}
+/* Boutons de la pastille de titre (Magasin et Paramètres de Decky) : un rond blanc quand ils sont sélectionnés,
+   sinon rien ne montrait où était la manette (seul le texte de la barre du bas le disait). */
+[data-kumo-qam-title] .DialogButton{border-radius:999px!important;transition:background-color .15s,transform .15s}
+[data-kumo-qam-title] .DialogButton:is(.gpfocus,:hover){background-color:#fff!important;transform:scale(1.08)}
+[data-kumo-qam-title] .DialogButton:is(.gpfocus,:hover) *{color:#6C4CF1!important}
 [data-kumo-qam-surface]{border-radius:14px}
 [data-kumo-qam-sec]{box-sizing:border-box;margin:0 22px 14px 10px!important;padding:12px 14px 10px!important;background:${WHITE};border-radius:22px;
   box-shadow:0 6px 16px var(--kq-shadow);animation:kumo-qam-in .38s cubic-bezier(.2,.8,.2,1) both}
@@ -317,7 +322,12 @@ function attach() {
     st.id = STYLE_ID;
     // Classes de Steam connues de Decky (elles changent à chaque mise à jour).
     const C: any = quickAccessControlsClasses ?? {};
-    st.textContent = CSS + (C.BatteryPercentageLabel ? `.${C.BatteryPercentageLabel}{font-size:26px!important;line-height:30px!important;font-family:"Kumo Fredoka",sans-serif!important;font-weight:700!important}` : "");
+    const G: any = gamepadDialogClasses ?? {};
+    st.textContent = CSS + (C.BatteryPercentageLabel ? `.${C.BatteryPercentageLabel}{font-size:26px!important;line-height:30px!important;font-family:"Kumo Fredoka",sans-serif!important;font-weight:700!important}` : "")
+      // Ligne d'un plugin (Kumo, Unifideck…) : Steam éclaircit toute la ligne autour du bouton sélectionné,
+      // qui est déjà violet ; ce voile gris faisait un deuxième cadre.
+      + (G.HighlightOnFocus ? `[data-kumo-qam-root] .${G.HighlightOnFocus}.gpfocuswithin:has(.DialogButton.gpfocus){background:transparent!important}
+[data-kumo-qam-root] .${G.HighlightOnFocus}.gpfocuswithin:has(.DialogButton.gpfocus)::after{opacity:0!important}` : "");
     d.head.appendChild(st);
   }
   observer = new MutationObserver(schedule);

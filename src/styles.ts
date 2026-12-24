@@ -136,6 +136,8 @@ html,body{background:transparent!important}
 .kumo-nav.gpfocus,.kumo-nav.kumo-on.gpfocus{background:var(--violet);color:#fff}
 .kumo-btn:active,.kumo-tile:active{transform:scale(.97)}
 .kumo-nav.gpfocus{transform:scale(1.05)}
+/* Alimentation : rouge quand on la sélectionne */
+.kumo-nav.kumo-power.gpfocus,.kumo-nav.kumo-power:hover{background:#E5484D!important;color:#fff!important}
 .kumo-nav svg{transition:transform .25s cubic-bezier(.2,.8,.2,1)}
 .kumo-nav.gpfocus svg,.kumo-nav.kumo-on svg{transform:scale(1.12)}
 .kumo-list-item{outline:3px solid transparent;outline-offset:2px}
@@ -287,6 +289,8 @@ html[data-kumo-theme=dark] .kp-hero-deck{box-shadow:0 0 0 3px #231D3D,0 4px 12px
 .kp-cover:has(.kp-uninst) img{filter:saturate(.35) brightness(.72)}
 .kp-legend{position:absolute!important;left:0;right:0;top:0;bottom:0;margin:auto!important;width:max-content;z-index:1;height:25px;padding:0 13px;border-radius:999px;background:rgba(20,14,45,.28);display:flex;align-items:center;gap:17px;
   font-family:"Kumo Nunito",sans-serif;font-weight:800;font-size:11.5px;color:rgba(255,255,255,.78);white-space:nowrap;pointer-events:none}
+/* Panneau Kumo ouvert : la légende de la barre du bas est masquée (elle passait sous le panneau) */
+html[data-kumo-panel] .kp-legend{visibility:hidden!important}
 .kp-legend span{display:flex;align-items:center;gap:6px}
 .kp-legend i{display:flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;flex:none;font-style:normal}
 .kp-legend svg{width:10px;height:10px;fill:none;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}

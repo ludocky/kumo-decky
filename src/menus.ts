@@ -24,12 +24,30 @@ ${item} .kmn-ic{flex:none;display:flex;width:20px;height:20px;color:var(--kmn-ic
 ${item} .kmn-ic svg{width:100%;height:100%}
 ${foc}{background:var(--kmn-fbg)!important;color:var(--kmn-fink)!important}
 ${[focused ? `${item}${focused} .kmn-ic` : "", `${item}.gpfocus .kmn-ic`, `${item}:hover .kmn-ic`].filter(Boolean).join(",")}{color:var(--kmn-fic)}
+/* Quitter vers le bureau (Basculer vers le bureau, ou Quitter le mode Big Picture) : en rouge quand on le sélectionne */
+${["desktop", "exitbp"].flatMap((k) => [focused ? `${item}${focused}[data-kmn=${k}]` : "", `${item}.gpfocus[data-kmn=${k}]`, `${item}[data-kmn=${k}]:hover`]).filter(Boolean).join(",")}{background:#E5484D!important;color:#fff!important}
+${["desktop", "exitbp"].flatMap((k) => [focused ? `${item}${focused}[data-kmn=${k}] .kmn-ic` : "", `${item}.gpfocus[data-kmn=${k}] .kmn-ic`, `${item}[data-kmn=${k}]:hover .kmn-ic`]).filter(Boolean).join(",")}{color:#fff}
 ${item}[data-kmn=cancel]:not(.gpfocus${focused ? `):not(${focused}` : ""}){color:var(--kmn-muted)!important}
 ${sep ? `${sep}{height:1.5px!important;background:var(--kmn-line)!important;margin:7px 14px!important;border:none!important}` : ""}
 ${head ? `${head}[data-kmn-hidden]{visibility:hidden}` : ""}
 .kmn-head{display:flex;align-items:center;gap:11px;padding:4px 8px 12px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:21px;color:var(--kmn-ink)}
 .kmn-head i{width:37px;height:37px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#4F7BFF,#8A5CFF);color:#fff;flex:none}
 .kmn-head i svg{width:22px;height:22px}
+/* Fenêtres de confirmation de Steam (passage au bureau, etc.) : même carte que les menus Kumo. */
+.GenericConfirmDialog{background:var(--kmn-card)!important;border:3px solid var(--kmn-line)!important;border-radius:28px!important;box-shadow:0 22px 56px rgba(0,0,0,.5)!important;padding:26px 30px 24px!important;overflow:hidden}
+.GenericConfirmDialog .DialogHeader{display:flex!important;align-items:center;gap:12px;font-family:"Kumo Fredoka",sans-serif!important;font-weight:600!important;font-size:24px!important;color:var(--kmn-ink)!important;text-transform:none!important;letter-spacing:0!important}
+.GenericConfirmDialog :is(.DialogBodyText,.DialogBody){color:var(--kmn-muted)!important;font-family:"Kumo Nunito",sans-serif!important;font-weight:700!important;font-size:17px!important}
+.GenericConfirmDialog .DialogFooter{margin-top:22px!important}
+.GenericConfirmDialog .DialogButton{min-height:50px;border:none!important;border-radius:999px!important;font-family:"Kumo Fredoka",sans-serif!important;font-weight:600!important;font-size:18px!important;
+  box-shadow:none!important;transition:transform .15s,box-shadow .15s,background-color .15s!important}
+.GenericConfirmDialog .DialogButton.Primary{background:linear-gradient(90deg,#4F7BFF,#8A5CFF)!important;color:#fff!important}
+.GenericConfirmDialog .DialogButton.Secondary{background:var(--kmn-line)!important;color:var(--kmn-ink)!important}
+.GenericConfirmDialog .DialogButton:is(.gpfocus,:hover){transform:scale(1.03);box-shadow:0 0 0 3px var(--kmn-card),0 0 0 6px #6C4CF1!important}
+.GenericConfirmDialog[data-kmn-dlg=desktop] .DialogButton.Primary{background:#E5484D!important}
+.GenericConfirmDialog[data-kmn-dlg=desktop] .DialogButton.Primary:is(.gpfocus,:hover){box-shadow:0 0 0 3px var(--kmn-card),0 0 0 6px #E5484D!important}
+.kmn-dlg-ic{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;color:#fff;background:linear-gradient(135deg,#4F7BFF,#8A5CFF)}
+.kmn-dlg-ic svg{width:22px;height:22px}
+.GenericConfirmDialog[data-kmn-dlg=desktop] .kmn-dlg-ic{background:#E5484D}
 .kmn-b{flex:none;width:20px;height:20px;border-radius:50%;background:#14101F;display:flex;align-items:center;justify-content:center;font-family:"Kumo Fredoka",sans-serif;font-size:10px;font-weight:700;color:#E85A5E}
 .kmn-b svg{width:9px;height:9px}
 `;
@@ -72,6 +90,18 @@ export function decorateMenus(doc: Document) {
     el.dataset.kmn = hit ? hit[1] : "";
     if (hit) { const i = doc.createElement("span"); i.className = "kmn-ic"; i.innerHTML = svg(hit[2]); el.prepend(i); }
   }
+  // Fenêtre de confirmation de Steam : pastille devant le titre ; rouge pour le passage au bureau.
+  for (const d of Array.from(doc.querySelectorAll<HTMLElement>(".GenericConfirmDialog:not([data-kmn-dlg])"))) {
+    const h = d.querySelector<HTMLElement>(".DialogHeader");
+    const title = (h?.textContent ?? "").trim();
+    const desk = /bureau|desktop/i.test(title);
+    d.dataset.kmnDlg = desk ? "desktop" : "";
+    if (!h || !title) continue;
+    const i = doc.createElement("i");
+    i.className = "kmn-dlg-ic";
+    i.innerHTML = svg(desk ? ICONS.find(([, k]) => k === "desktop")![2] : POWER);
+    if (desk || /veille|arrêt|redémarr|déconnex|sleep|shut|restart|sign out/i.test(title)) h.prepend(i);
+  }
   // En-tête dans la carte : titre de Steam repris, avec une pastille pour le menu Marche/arrêt.
   for (const b of Array.from(doc.querySelectorAll<HTMLElement>(`.${box}:not([data-kmn-box])`))) {
     b.dataset.kmnBox = "";
@@ -90,6 +120,6 @@ export function decorateMenus(doc: Document) {
 
 export function undecorateMenus(doc: Document | undefined) {
   if (!doc) return;
-  doc.querySelectorAll(".kmn-ic,.kmn-b,.kmn-head").forEach((e) => e.remove());
-  doc.querySelectorAll("[data-kmn],[data-kmn-box],[data-kmn-hidden]").forEach((e) => { e.removeAttribute("data-kmn"); e.removeAttribute("data-kmn-box"); e.removeAttribute("data-kmn-hidden"); });
+  doc.querySelectorAll(".kmn-ic,.kmn-b,.kmn-head,.kmn-dlg-ic").forEach((e) => e.remove());
+  doc.querySelectorAll("[data-kmn],[data-kmn-box],[data-kmn-hidden],[data-kmn-dlg]").forEach((e) => { e.removeAttribute("data-kmn"); e.removeAttribute("data-kmn-box"); e.removeAttribute("data-kmn-hidden"); e.removeAttribute("data-kmn-dlg"); });
 }
