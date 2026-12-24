@@ -306,6 +306,16 @@ export function emuInfo(o: any): EmuInfo | null {
   return { id, console: (folder && DIR_NAMES[folder]) || STORES[id].label, emulator: s?.emulator ?? null, folder };
 }
 
+// Nom du fichier du jeu émulé (sans dossier ni extension), lu dans son raccourci : « SSX 3 (Europe) (En,Fr,De,Es) ».
+export function romStem(appid: number): string {
+  const sc = shortcuts[String(appid)];
+  if (!sc) return "";
+  const all = `${sc[0]} ${sc[1]}`;
+  let hit = "";
+  for (const m of all.matchAll(/\/([^/"]+)\.[a-z0-9]{2,4}(?=["'\s]|$)/gi)) if (/\/roms\/|\/games\//i.test(all)) hit = m[1];
+  return hit;
+}
+
 // État installé corrigé : seul Unifideck sait si ses jeux sont réellement installés.
 export function installedOverride(appid: number): boolean | undefined {
   return unifi.get(appid)?.installed;

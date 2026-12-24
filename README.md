@@ -105,7 +105,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.7**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.8**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -117,6 +117,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.8** — **Vignettes de RetroArch dans Illustrations** : pour les jeux émulés, une 2e source d'images à côté de SteamGridDB, sans clé ni compte (jaquettes officielles de chaque région, écran titre, capture en jeu, logo). Kumo retrouve le jeu par le nom de son fichier, puis par son titre, et passe tout seul sur RetroArch quand SteamGridDB n'a rien.
 - **0.4.7** — **Noms de consoles plus courts** : Switch, DS, 3DS, Lynx et Jaguar s'affichent sans leur fabricant, comme GameCube.
 - **0.4.6** — **Filtre Consoles de la bibliothèque** : les consoles sont classées par ordre alphabétique (et non plus par nombre de jeux), en TV comme en Portable ; « Nintendo GameCube » devient « GameCube ».
 - **0.4.5** — **Onglet Steam du panneau Kumo** : après une mise à jour de Kumo, une version précédente restée accrochée au menu de Steam pouvait s'afficher, écrasée, dans « Le menu de Steam » ; Kumo l'écarte maintenant. Pendant une partie, Haut depuis la première ligne du menu de Steam remonte vers la carte du jeu (Reprendre, Manette, Quitter) au lieu de boucler sur Marche/arrêt.

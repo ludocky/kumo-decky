@@ -3,9 +3,12 @@ import base64
 import glob
 import json
 import os
+import re
 import shutil
 import ssl
 import struct
+import time
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -287,6 +290,136 @@ def _sgdb(path, key, params=None):
 async def _bg(fn, *args, **kwargs):
     import functools
     return await asyncio.get_running_loop().run_in_executor(None, functools.partial(fn, *args, **kwargs))
+
+# ---------- Illustrations : vignettes libres de RetroArch (libretro-thumbnails, sur GitHub, sans clé) ----------
+# Un dépôt par machine ; chaque dépôt a un dossier par type d'image, nommé d'après les listes No-Intro / Redump.
+LIBRETRO = {
+    "nes": ["Nintendo_-_Nintendo_Entertainment_System", "Nintendo_-_Family_Computer_Disk_System"],
+    "snes": ["Nintendo_-_Super_Nintendo_Entertainment_System", "Nintendo_-_Satellaview"], "n64": ["Nintendo_-_Nintendo_64", "Nintendo_-_Nintendo_64DD"],
+    "virtualboy": ["Nintendo_-_Virtual_Boy"], "gb": ["Nintendo_-_Game_Boy"], "gbc": ["Nintendo_-_Game_Boy_Color"],
+    "gba": ["Nintendo_-_Game_Boy_Advance"], "gc": ["Nintendo_-_GameCube"], "wii": ["Nintendo_-_Wii"], "wiiu": ["Nintendo_-_Wii_U"],
+    "nds": ["Nintendo_-_Nintendo_DS", "Nintendo_-_Nintendo_DSi"], "n3ds": ["Nintendo_-_Nintendo_3DS", "Nintendo_-_Nintendo_3DS_Digital"],
+    "psx": ["Sony_-_PlayStation"], "ps2": ["Sony_-_PlayStation_2"], "ps3": ["Sony_-_PlayStation_3", "Sony_-_PlayStation_3_Downloadable"],
+    "ps4": ["Sony_-_PlayStation_4"], "psp": ["Sony_-_PlayStation_Portable"], "psvita": ["Sony_-_PlayStation_Vita"],
+    "xboxog": ["Microsoft_-_Xbox"], "xbox360": ["Microsoft_-_Xbox_360"],
+    "megadrive": ["Sega_-_Mega_Drive_-_Genesis"], "mastersystem": ["Sega_-_Master_System_-_Mark_III", "Sega_-_SG-1000"],
+    "gamegear": ["Sega_-_Game_Gear"], "megacd": ["Sega_-_Mega-CD_-_Sega_CD"], "sega32x": ["Sega_-_32X"], "saturn": ["Sega_-_Saturn"],
+    "dreamcast": ["Sega_-_Dreamcast"], "neogeo": ["SNK_-_Neo_Geo", "SNK_-_Neo_Geo_CD"], "ngp": ["SNK_-_Neo_Geo_Pocket_Color", "SNK_-_Neo_Geo_Pocket"],
+    "wonderswan": ["Bandai_-_WonderSwan_Color", "Bandai_-_WonderSwan"],
+    "pcengine": ["NEC_-_PC_Engine_-_TurboGrafx_16", "NEC_-_PC_Engine_CD_-_TurboGrafx-CD", "NEC_-_PC_Engine_SuperGrafx"],
+    "threedo": ["The_3DO_Company_-_3DO"], "colecovision": ["Coleco_-_ColecoVision"], "intellivision": ["Mattel_-_Intellivision"],
+    "vectrex": ["GCE_-_Vectrex"], "atari": ["Atari_-_2600", "Atari_-_7800", "Atari_-_5200"], "lynx": ["Atari_-_Lynx"],
+    "jaguar": ["Atari_-_Jaguar", "Atari_-_Jaguar_CD"], "atarist": ["Atari_-_ST"], "commodore": ["Commodore_-_64", "Commodore_-_VIC-20"],
+    "amstradcpc": ["Amstrad_-_CPC"], "msx": ["Microsoft_-_MSX", "Microsoft_-_MSX2"], "zxspectrum": ["Sinclair_-_ZX_Spectrum"],
+    "amiga": ["Commodore_-_Amiga", "Commodore_-_CD32"], "arcade": ["MAME", "FBNeo_-_Arcade_Games"], "capcom": ["FBNeo_-_Arcade_Games", "MAME"],
+    "segaarcade": ["Sega_-_Naomi", "Sega_-_Naomi_2", "Atomiswave"], "dos": ["DOS"], "scummvm": ["ScummVM"],
+}
+RETRO_DIRS = ("Named_Boxarts", "Named_Titles", "Named_Snaps", "Named_Logos")
+# Dossiers proposés pour chaque emplacement de Steam (dans cet ordre).
+RETRO_KINDS = {"capsule": ["Named_Boxarts"], "hero": ["Named_Titles", "Named_Snaps"], "header": ["Named_Titles", "Named_Snaps"],
+               "logo": ["Named_Logos"], "icon": ["Named_Logos"]}
+RETRO_TTL = 14 * 24 * 3600
+_retro_mem = {}
+_retro_links = {}
+
+
+def _retro_dir():
+    d = os.path.join(os.path.dirname(_settings_path()), "retroarch")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def _gh_json(url):
+    data, _ = _http(url, None, 30 * 1024 * 1024)
+    return json.loads(data.decode("utf-8"))
+
+
+def _retro_index(repo):
+    """Noms des images d'un dépôt, par dossier : [nom, empreinte, lien symbolique]. Gardé 14 jours sur le Deck."""
+    if repo in _retro_mem:
+        return _retro_mem[repo]
+    path = os.path.join(_retro_dir(), repo + ".json")
+    old = None
+    try:
+        with open(path, encoding="utf-8") as f:
+            old = json.load(f)
+        if time.time() - os.path.getmtime(path) < RETRO_TTL:
+            _retro_mem[repo] = old
+            return old
+    except Exception:
+        pass
+    try:
+        root = _gh_json(f"https://api.github.com/repos/libretro-thumbnails/{repo}/git/trees/HEAD")
+        out = {}
+        for e in root.get("tree", []):
+            if e.get("type") == "tree" and e.get("path") in RETRO_DIRS:
+                sub = _gh_json(e["url"])
+                out[e["path"]] = [[x["path"][:-4], x.get("sha", ""), 1 if x.get("mode") == "120000" else 0]
+                                  for x in sub.get("tree", []) if x.get("path", "").lower().endswith(".png")]
+        with open(path + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(out, f, ensure_ascii=False)
+        os.replace(path + ".tmp", path)
+        _retro_mem[repo] = out
+        return out
+    except Exception as e:
+        decky.logger.warning(f"vignettes RetroArch {repo} : {e}")
+        if old is not None:
+            return old
+        raise
+
+
+def _retro_norm(s):
+    s = re.sub(r"\([^)]*\)|\[[^\]]*\]", " ", s or "")
+    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode("ascii").lower()
+    s = re.sub(r"\b(the|and)\b", " ", s)
+    return re.sub(r"[^a-z0-9]+", "", s)
+
+
+def _retro_url(repo, folder, name):
+    return f"https://raw.githubusercontent.com/libretro-thumbnails/{repo}/HEAD/{folder}/" + urllib.parse.quote(name + ".png")
+
+
+def _retro_resolve(repo, folder, name, sha):
+    """Un lien symbolique du dépôt contient le nom de l'image visée : on le lit une fois."""
+    key = (repo, sha)
+    if key not in _retro_links:
+        try:
+            data, _ = _http(_retro_url(repo, folder, name), None, 4096)
+            target = data.decode("utf-8").strip()
+            sub, _, base = target.rpartition("/")
+            _retro_links[key] = (os.path.basename(sub) or folder, base[:-4] if base.lower().endswith(".png") else base)
+        except Exception:
+            _retro_links[key] = None
+    return _retro_links[key]
+
+
+def _retro_tags(name):
+    return [t.strip() for g in re.findall(r"\(([^)]*)\)", name) for t in g.split(",")]
+
+
+def _retro_find(console, rom, name):
+    """Titre retrouvé dans les dépôts de la machine : par nom de fichier exact, puis par titre (sans régions)."""
+    repos = LIBRETRO.get(console) or []
+    queries = [q for q in (_retro_norm(rom), _retro_norm(name)) if q]
+    for repo in repos:
+        idx = _retro_index(repo)
+        names = {n for d in RETRO_DIRS for n, _, _ in idx.get(d, [])}
+        if rom and rom in names:
+            base = _retro_norm(rom)
+            return repo, idx, base
+        by = {}
+        for n in names:
+            by.setdefault(_retro_norm(n), []).append(n)
+        for q in queries:
+            if q in by:
+                return repo, idx, q
+        for q in queries:
+            if len(q) >= 4:
+                near = sorted((b for b in by if b.startswith(q) or (len(q) >= 6 and q in b)), key=len)
+                if near:
+                    return repo, idx, near[0]
+    return None, None, None
+
 
 
 def _game(g):
@@ -1065,6 +1198,55 @@ class Plugin:
                         "w": it.get("width"), "h": it.get("height"), "style": it.get("style"),
                         "author": (it.get("author") or {}).get("name", "")})
         return {"items": out}
+
+    # Vignettes de RetroArch pour un jeu émulé : le titre retrouvé, ses versions (régions, disques) et les images
+    # de l'emplacement demandé. Sans clé ; les listes de noms sont gardées 14 jours sur le Deck.
+    async def retro_assets(self, console: str = "", rom: str = "", name: str = "", kind: str = "capsule"):
+        if console not in LIBRETRO:
+            return {"error": "console"}
+        if kind not in RETRO_KINDS:
+            return {"error": "kind"}
+        try:
+            repo, idx, base = await _bg(_retro_find, console, rom.strip()[:200], name.strip()[:120])
+        except Exception as e:
+            decky.logger.warning(f"recherche RetroArch : {e}")
+            return {"error": "net"}
+        if not repo:
+            return {"items": [], "title": "", "versions": 0}
+        variants = sorted({n for d in RETRO_DIRS for n, _, _ in idx.get(d, []) if _retro_norm(n) == base})
+        want = set(_retro_tags(rom))
+        order = ["France", "Europe", "World", "USA", "Japan"]
+        def rank(n):
+            tags = _retro_tags(n)
+            region = min((order.index(t) for t in tags if t in order), default=len(order))
+            return (0 if n == rom else 1, -len(want & set(tags)), region, len(n), n)
+        variants.sort(key=rank)
+        title = re.sub(r"\s*[\(\[].*$", "", variants[0]).strip() if variants else ""
+        # libretro remplace « & » et « : » par « _ » dans ses noms de fichiers.
+        title = title.replace(" _ ", " & ").replace("_ ", " : ").replace("_", " ")
+        items, seen = [], set()
+        for folder in RETRO_KINDS[kind]:
+            entries = {n: (sha, link) for n, sha, link in idx.get(folder, [])}
+            for n in variants:
+                if n not in entries:
+                    continue
+                sha, link = entries[n]
+                src_folder, src_name = folder, n
+                if link:
+                    got = await _bg(_retro_resolve, repo, folder, n, sha)
+                    if not got:
+                        continue
+                    src_folder, src_name = got
+                url = _retro_url(repo, src_folder, src_name)
+                # Mêmes octets sous deux noms (régions identiques) : une seule image.
+                same = sha if not link else url
+                if url in seen or same in seen:
+                    continue
+                seen.update((url, same))
+                items.append({"id": f"{folder}/{n}", "url": url, "thumb": url, "dir": folder, "tags": _retro_tags(n)})
+                if len(items) >= 24:
+                    break
+        return {"items": items, "title": title, "versions": len(variants)}
 
     # Image (adresse SteamGridDB ou fichier local) en base64, prête pour Steam.
     async def image_b64(self, src: str = ""):

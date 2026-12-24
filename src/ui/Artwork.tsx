@@ -4,9 +4,11 @@
 import { callable, openFilePicker } from "@decky/api";
 import { Focusable, TextField } from "@decky/ui";
 import { FC, useEffect, useRef, useState } from "react";
-import { t } from "../i18n";
+import { siRetroarch } from "simple-icons";
+import { t, tn } from "../i18n";
 import * as L from "../library";
 import * as S from "../steam";
+import { emuInfo, romStem } from "../stores";
 import { Glyph } from "./glyphs";
 import * as I from "./icons";
 import { Page, Press, TopBar } from "./Pages";
@@ -42,6 +44,44 @@ const getAssets = callable<[gameId: number, kind: string, page: number], { items
 const imageB64 = callable<[src: string], { data?: string; ext?: string; error?: string }>("image_b64");
 const iconSave = callable<[appid: number, src: string, account: string], { path?: string; error?: string }>("icon_save");
 const iconOriginal = callable<[appid: number], { path?: string; none?: boolean }>("icon_original");
+// Vignettes libres de RetroArch (jeux émulés), en plus de SteamGridDB.
+interface RItem { id: string; url: string; thumb: string; dir: string; tags: string[] }
+const retroAssets = callable<[console: string, rom: string, name: string, kind: string], { items?: RItem[]; title?: string; versions?: number; error?: string }>("retro_assets");
+const RETRO_CONSOLES = new Set(["nes", "snes", "n64", "virtualboy", "gb", "gbc", "gba", "gc", "wii", "wiiu", "nds", "n3ds", "psx", "ps2", "ps3", "ps4",
+  "psp", "psvita", "xboxog", "xbox360", "megadrive", "mastersystem", "gamegear", "megacd", "sega32x", "saturn", "dreamcast", "neogeo", "ngp",
+  "wonderswan", "pcengine", "threedo", "colecovision", "intellivision", "vectrex", "atari", "lynx", "jaguar", "atarist", "commodore", "amstradcpc",
+  "msx", "zxspectrum", "amiga", "arcade", "capcom", "segaarcade", "dos", "scummvm"]);
+type Src = "sgdb" | "retro";
+const RETRO_TYPE: Record<string, string> = { Named_Boxarts: t("Jaquette"), Named_Titles: t("Écran titre"), Named_Snaps: t("Capture en jeu"), Named_Logos: t("Logo") };
+const REGIONS: Record<string, string> = {
+  Europe: t("Europe"), USA: t("États-Unis"), Japan: t("Japon"), France: t("France"), Germany: t("Allemagne"), Spain: t("Espagne"), Italy: t("Italie"),
+  World: t("Monde"), Korea: t("Corée"), Asia: t("Asie"), Australia: t("Australie"), UK: t("Royaume-Uni"), Netherlands: t("Pays-Bas"), Brazil: t("Brésil"),
+  China: t("Chine"), Taiwan: t("Taïwan"), Canada: t("Canada"), Sweden: t("Suède"), Scandinavia: t("Scandinavie"),
+};
+const STAGES: Record<string, string> = { beta: t("bêta"), proto: t("prototype"), demo: t("démo"), sample: t("démo"), kiosk: t("borne de démo"), debug: t("version de test") };
+// « Jaquette · Europe · disque 2 » d'après les étiquettes du nom No-Intro / Redump.
+const retroLabel = (it: RItem) => {
+  const parts: string[] = [];
+  for (const tag of it.tags) {
+    if (REGIONS[tag]) parts.push(REGIONS[tag]);
+    else if (/^Disc (\d+)$/i.test(tag)) parts.push(t("disque {n}", { n: tag.slice(5) }));
+    else if (/^Bonus Disc$/i.test(tag)) parts.push(t("disque bonus"));
+    else if (/^Rev \w+$/i.test(tag)) parts.push(t("rév. {n}", { n: tag.slice(4) }));
+    else if (/^v\d/.test(tag)) parts.push(tag);
+    else if (STAGES[tag.toLowerCase()]) parts.push(STAGES[tag.toLowerCase()]);
+  }
+  return [RETRO_TYPE[it.dir] ?? "", ...parts].filter(Boolean).join(" · ");
+};
+const IcGrid: FC<{ s: number }> = ({ s }) => {
+  const q = s / 2 - 1.5;
+  return (
+    <svg width={s} height={s} viewBox={`0 0 ${s} ${s}`} aria-hidden="true">
+      <rect width={q} height={q} rx={2} fill="#fff" /><rect x={s - q} width={q} height={q} rx={2} fill="#fff" opacity={0.7} />
+      <rect y={s - q} width={q} height={q} rx={2} fill="#fff" opacity={0.7} /><rect x={s - q} y={s - q} width={q} height={q} rx={2} fill="#fff" />
+    </svg>
+  );
+};
+const IcRetro: FC<{ s: number }> = ({ s }) => <svg width={s} height={s} viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d={siRetroarch.path} /></svg>;
 // Numéro de compte (32 bits) de l'utilisateur connecté : son dossier userdata.
 const accountId = (): string => {
   try { return String(BigInt((window as any).App?.m_CurrentUser?.strSteamID ?? "0") - 76561197960265728n); } catch { return ""; }
@@ -114,8 +154,15 @@ export const ArtworkPage: FC = () => {
     // Deux essais : Steam replace parfois la sélection juste après l'ajout des images.
     if (el) { window.setTimeout(() => el.focus(), 30); window.setTimeout(() => { if (el.ownerDocument.activeElement !== el) el.focus(); }, 250); }
   }, [assets]);
+  const [found, setFound] = useState(false); // recherche SteamGridDB terminée
+  const emu = g ? emuInfo(g.raw) : null;
+  const retroOk = !!emu && RETRO_CONSOLES.has(emu.id);
+  const [retro, setRetro] = useState<{ items: RItem[]; title: string; versions: number; error?: string } | null>(null);
+  const [rsearch, setRsearch] = useState<string | null>(null);
+  const [picked, setPicked] = useState<Src | null>(null); // source choisie à la main (sinon : choix automatique)
+  const [retroSize, setRetroSize] = useState("");
   const [status, setStatus] = useState<{ t: string; ok?: boolean; wait?: boolean } | null>(null);
-  const [applied, setApplied] = useState<Record<string, number>>({});
+  const [applied, setApplied] = useState<Record<string, number | string>>({});
   const [preview, setPreview] = useState<Partial<Record<Kind, string>>>({});
   const [curBroken, setCurBroken] = useState(false);
   // L'icône ne se change que pour un jeu hors Steam (raccourci).
@@ -138,11 +185,13 @@ export const ArtworkPage: FC = () => {
   useEffect(() => {
     if (!g || !key) return;
     let live = true; // une réponse arrivée après un autre choix est ignorée
+    setFound(false);
     findGames(g.appid, search ?? g.name, search === null && g.raw?.app_type !== SHORTCUT).then((r) => {
       if (!live) return;
       const list = r?.games ?? [];
       setGames(list);
       setGame(list[0] ?? null);
+      setFound(true);
       if (r?.error === "net") setStatus({ t: t("SteamGridDB ne répond pas. Vérifie la connexion.") });
     }).catch(() => live && setStatus({ t: t("SteamGridDB ne répond pas. Vérifie la connexion.") }));
     return () => { live = false; };
@@ -156,7 +205,25 @@ export const ArtworkPage: FC = () => {
     return () => { live = false; };
   }, [game?.id, kind]);
 
+  // Autre jeu : source et recherche RetroArch repartent de zéro.
+  useEffect(() => { setPicked(null); setRsearch(null); }, [g?.appid]);
+  // Vignettes RetroArch du jeu émulé, pour l'onglet affiché (par nom de fichier, puis par titre).
+  useEffect(() => {
+    setRetro(null); setRetroSize("");
+    if (!g || !emu || !retroOk) return;
+    let live = true;
+    retroAssets(emu.id, rsearch === null ? romStem(g.appid) : "", rsearch ?? g.name, kind)
+      .then((r) => { if (live) setRetro({ items: r?.items ?? [], title: r?.title ?? "", versions: r?.versions ?? 0, error: r?.error }); })
+      .catch(() => live && setRetro({ items: [], title: "", versions: 0, error: "net" }));
+    return () => { live = false; };
+  }, [g?.appid, kind, rsearch, retroOk]);
+
   if (!g) return <Page underHeader><TopBar /><div className="kp-empty">{t("Jeu introuvable.")}</div></Page>;
+
+  // Source affichée : celle choisie à la main, sinon RetroArch quand SteamGridDB n'a rien pour cet onglet.
+  const sgdbEmpty = key === false || (key === true && found && !game) || (!!game && assets !== null && assets.length === 0);
+  const src: Src = !retroOk ? "sgdb" : picked ?? (sgdbEmpty && (retro?.items.length ?? 0) > 0 ? "retro" : "sgdb");
+  const wide = kind === "hero" || kind === "header";
 
   // Voir plus : la suite s'ajoute à la grille et la manette se pose sur la première nouvelle image
   // (le bouton changeait de place ou disparaissait, et la sélection était perdue).
@@ -170,13 +237,13 @@ export const ArtworkPage: FC = () => {
       if (n) focusAt.current = from;
     });
   };
-  const choose = async (src: string, id?: number, thumb?: string) => {
+  const choose = async (url: string, id?: number | string, thumb?: string) => {
     setStatus({ t: APPLYING[kind], wait: true });
-    const ok = await applyArt(g.appid, type, src);
+    const ok = await applyArt(g.appid, type, url);
     setStatus(ok ? { t: DONE[kind], ok: true } : { t: t("Impossible de poser cette image.") });
     if (ok) {
       if (id !== undefined) setApplied((a) => ({ ...a, [kind]: id }));
-      if (thumb || /^https?:\/\//i.test(src)) setPreview((p) => ({ ...p, [kind]: thumb || src }));
+      if (thumb || /^https?:\/\//i.test(url)) setPreview((p) => ({ ...p, [kind]: thumb || url }));
     }
   };
   const fromFile = async () => {
@@ -227,9 +294,51 @@ export const ArtworkPage: FC = () => {
         <span className="kp-art-cur-hint"><Glyph b="lb" /><Glyph b="rb" />{t("Changer d'onglet")}</span>
       </div>
 
-      {key === false && <KeyCard onDone={() => setKeyState(true)} />}
+      {retroOk && (
+        <Focusable className="kp-art-match" flow-children="row" noFocusRing onButtonDown={onButtonDown}>
+          <Press className={`kp-tab kp-art-src ${src === "sgdb" ? "kp-on" : ""}`} onPress={() => setPicked("sgdb")} label={t("Images de SteamGridDB")}>
+            <span className="kp-art-src-ic kp-art-src-sg"><IcGrid s={13} /></span>SteamGridDB
+            {key && assets ? <i>{assets.length}{more ? "+" : ""}</i> : null}
+          </Press>
+          <Press className={`kp-tab kp-art-src ${src === "retro" ? "kp-on" : ""}`} onPress={() => setPicked("retro")} label={t("Vignettes de RetroArch")}>
+            <span className="kp-art-src-ic kp-art-src-ra"><IcRetro s={16} /></span>RetroArch
+            {retro ? <i>{retro.items.length}</i> : null}
+          </Press>
+          <span className="kp-art-sep" />
+          {src === "sgdb" && key && games.slice(0, 4).map((x) => (
+            <Press key={x.id} className={`kp-tab ${game?.id === x.id ? "kp-on" : ""}`} onPress={() => setGame(x)}>{x.name}{x.year ? ` (${x.year})` : ""}</Press>
+          ))}
+          {src === "retro" && retro?.title && (
+            <span className="kp-art-found">{retro.title} · {tn(retro.versions, "{n} version", "{n} versions")}</span>
+          )}
+          {src === "retro" && wide && retroSize && <span className="kp-art-warn">{t("{s} : un peu flou en grand fond", { s: retroSize })}</span>}
+          {(src === "retro" || key) && (
+            <div className="kp-art-field kp-art-search">
+              <TextField placeholder={t("Chercher un autre jeu…")} onBlur={(e) => { const v = e.currentTarget.value.trim(); if (v) (src === "retro" ? setRsearch : setSearch)(v); }}
+                onKeyDown={(e) => { if (e.key === "Enter") { const v = (e.currentTarget as HTMLInputElement).value.trim(); if (v) (src === "retro" ? setRsearch : setSearch)(v); } }} />
+            </div>
+          )}
+        </Focusable>
+      )}
 
-      {key && (
+      {src === "retro" && (
+        <Focusable className={`kp-art-grid kp-art-${kind} ${wide ? "kp-art-r43" : ""}`} flow-children="grid" noFocusRing onButtonDown={onButtonDown}>
+          {retro === null && <div className="kp-empty">{t("Recherche des images…")}</div>}
+          {retro?.error === "net" && <div className="kp-empty">{t("RetroArch (GitHub) ne répond pas. Vérifie la connexion.")}</div>}
+          {retro && !retro.error && retro.items.length === 0 && <div className="kp-empty">{t("Aucune image de ce type pour ce jeu dans RetroArch.")}</div>}
+          {retro?.items.map((a, i) => (
+            <Press key={a.id} className={`kp-art-item ${applied[kind] === a.id ? "kp-art-on" : ""}`} onPress={() => choose(a.url, a.id, a.thumb)} label={retroLabel(a)}>
+              <span className="kp-art-img"><img src={a.thumb} alt="" loading="lazy"
+                onLoad={i === 0 && wide ? (e) => { const im = e.currentTarget; setRetroSize(`${im.naturalWidth} × ${im.naturalHeight}`); } : undefined} /></span>
+              <span className="kp-art-by">{retroLabel(a)}</span>
+            </Press>
+          ))}
+        </Focusable>
+      )}
+
+      {src === "sgdb" && key === false && <KeyCard onDone={() => setKeyState(true)} />}
+
+      {src === "sgdb" && key && !retroOk && (
         <Focusable className="kp-art-match" flow-children="row" noFocusRing>
           <span className="kp-muted">{t("SteamGridDB :")}</span>
           {games.slice(0, 4).map((x) => (
@@ -242,7 +351,7 @@ export const ArtworkPage: FC = () => {
         </Focusable>
       )}
 
-      {key && game && (
+      {src === "sgdb" && key && game && (
         <Focusable ref={gridRef} className={`kp-art-grid kp-art-${kind}`} flow-children="grid" noFocusRing onButtonDown={onButtonDown}>
           {assets === null && <div className="kp-empty">{t("Recherche des images…")}</div>}
           {assets?.length === 0 && <div className="kp-empty">{t("Aucune image de ce type pour ce jeu.")}</div>}
@@ -255,7 +364,7 @@ export const ArtworkPage: FC = () => {
           {more && <Press className="kp-tab kp-art-more" onPress={loadMore}>{t("Voir plus")}</Press>}
         </Focusable>
       )}
-      {key && !game && games.length === 0 && <div className="kp-empty">{t("Ce jeu n'est pas trouvé sur SteamGridDB. Essaie « Chercher un autre jeu ».")}</div>}
+      {src === "sgdb" && key && found && !game && games.length === 0 && <div className="kp-empty">{t("Ce jeu n'est pas trouvé sur SteamGridDB. Essaie « Chercher un autre jeu ».")}</div>}
 
       {status && <div key={status.t} className={`kp-sel kp-art-status ${status.ok ? "kp-art-ok" : ""} ${status.wait ? "" : "kp-art-toast"}`} role="status">{status.t}</div>}
     </Page>
