@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-24 (Claude, 0.4.6 stable)
+> Dernière mise à jour : 2026-12-24 (Claude, 0.4.7 stable)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.6` | [`v0.4.6`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.6) (**Latest**) | Publiée (avec `Kumo.zip`) | 0.4.0 (refonte UI/UX) + correctifs 0.4.1 à 0.4.6. |
+| **`main`** | `0.4.7` | [`v0.4.7`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.7) (**Latest**) | Publiée (avec `Kumo.zip`) | 0.4.0 (refonte UI/UX) + correctifs 0.4.1 à 0.4.7. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
 
 > **Fait le 24/12 :** sur demande de l'utilisateur, la dernière bêta est devenue la stable `0.4.0` (`ui-ux-polish` fusionnée dans `main`). Les prochaines bêtas repartent de `main` (`0.4.1-beta.1`…), toujours sans passer en stable sans son feu vert.
@@ -48,6 +48,7 @@ Détail complet dans [`docs/plan_ameliorations_ui_ux.md`](./plan_ameliorations_u
 - **beta.10** : Bibliothèque TV allégée : le jeu sélectionné n'est plus un état de `GameGrid` (barre `SelBar` seule redessinée, Y = Jouer porté par la jaquette via `Press y=`) ; la légende des icônes ne se replace que si le texte de la barre du bas change ; les pastilles de l'en-tête ne sont examinées qu'une fois (`badgeSeen`). Mesuré : calcul Kumo ~155 → ~60 ms et React ~75 → ~64 ms sur 17 déplacements. Piste écartée : `content-visibility` sur les jaquettes (mesures trop instables, risque de couper l'effet de sélection).
 - **0.4.5 (stable)** : `patcher.ts` : le wrapper `KumoMainMenu` garde `__kumoOriginal` et remonte la chaîne si un autre Kumo (version précédente) enveloppe déjà le menu ; les anciens rendus Safe « panneau » sont déroulés via `props.fallback` (sinon un 2e panneau Kumo s'affichait, écrasé, dans l'onglet Steam). Le menu de Steam rendu dans l'onglet Kumo perd ses `onMoveUp`/`onMoveDown` (bouclage) : Haut depuis Accueil va sur la carte du jeu.
 - **0.4.6 (stable)** : puces du filtre Consoles (`groups` dans `ui/Pages.tsx` et `ui/Portable.tsx`) triées par `STORES[id].label` (`localeCompare` fr) au lieu du nombre de jeux ; `stores.ts` : `gc` s'appelle « GameCube ».
+- **0.4.7 (stable)** : `stores.ts` : libellés sans fabricant quand le nom tient seul (`switch` « Switch », `nds` « DS », `n3ds` « 3DS », `lynx` « Lynx », `jaguar` « Jaguar ») ; gardés : Nintendo 64, Atari ST, Super Nintendo. Les libellés ne servent qu'à l'affichage (aucune détection ne s'appuie dessus).
 - **0.4.4 (stable)** : page Illustrations, « Voir plus » : sélection posée sur la première nouvelle image (`focusAt` + `gridRef` dans `Artwork.tsx`, deuxième essai à 250 ms car Steam déplaçait la sélection d'une rangée).
 - **0.4.3 (stable)** : `.kumo-nav.kumo-on` sans anneau (seule la sélection est encadrée) ; en Sombre, `.kumo-btn.gpfocus` reprend le dessus sur la règle de fond sombre (`html[data-kumo-theme=dark] .kumo-btn…`), défaut présent depuis 0.1.0.
 - **0.4.2 (stable)** : légende cachée quand le panneau Kumo est ouvert (`data-kumo-panel` posé par `Panel.tsx` sur Big Picture) ; menu Decky : boutons Magasin/Paramètres de la pastille visibles à la sélection, voile `HighlightOnFocus` retiré autour d'un plugin sélectionné (`quickaccess.ts`) ; Alimentation (`.kumo-power`) et lignes `desktop` / `exitbp` du menu Marche/arrêt en rouge ; `GenericConfirmDialog` de Steam au style Kumo, rouge pour le passage au bureau (`menus.ts`). Le vrai « Basculer vers le bureau » n'a pas été cliqué (risque de fermer la session) : testé avec une ConfirmModal Decky de même composant.
