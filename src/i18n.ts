@@ -514,5 +514,9 @@ const EN: Record<string, string> = {
   "Image actuellement affichée par Steam": "Image currently shown by Steam",
   "Aucune image actuelle": "No current image",
   "Changer d'onglet": "Switch tab",
+  "Toutes": "All",
+  "Autonomie estimée": "Estimated battery life",
+  "RetroAchievements ne répond pas. Réessaie dans un moment.": "RetroAchievements isn't responding. Try again in a moment.",
+  "Cette console n'est pas encore prise en charge sur RetroAchievements.": "This console isn't supported on RetroAchievements yet.",
   // FIN
 };

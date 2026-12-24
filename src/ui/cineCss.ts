@@ -34,7 +34,7 @@ html[data-kumo-theme=dark] .kp-cine-bg{border-radius:0}
 .kp-cine-deck{background:#8C84A8!important;color:#fff}
 
 /* Logo, pastilles, actions : à gauche, posés en bas de l'image */
-.kp-cine-zone{height:calc(100vh - 406px);min-height:320px;flex:none;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;
+.kp-cine-zone{height:calc(100vh - 346px);min-height:320px;flex:none;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;
   gap:20px;padding:0 0 24px 24px}
 .kp-cine-logo{display:block;max-width:min(560px,40vw);max-height:min(190px,24vh);width:auto;height:auto;object-fit:contain;object-position:left bottom;
   filter:drop-shadow(0 6px 14px rgba(0,0,0,.55));animation:kp-in .6s ${EASE} .2s both}

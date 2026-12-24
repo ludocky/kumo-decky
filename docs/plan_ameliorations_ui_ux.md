@@ -120,16 +120,16 @@ Objectif : faire passer les modales (`Dice`, `Hunt`, `À propos`) et les pages *
 
 Objectif : harmoniser complètement les capacités des modes TV et Portable, et optimiser l'espace de la Bibliothèque TV.
 
-- [ ] **5.1 — Sous-filtres par console en Bibliothèque TV**
+- [x] **5.1 — Sous-filtres par console en Bibliothèque TV**
   - Porter la barre de pastilles par machine (`Nintendo GameCube 69`, `Xbox 360 40`…) de `PortableLibrary` vers `LibraryPage` quand l'onglet *Consoles* est sélectionné.
 
-- [ ] **5.2 — Combler les manques du mode Portable (sans casser l'épure)**
+- [x] **5.2 — Combler les manques du mode Portable (sans casser l'épure)**
   - **Autonomie du jeu à reprendre** : afficher le petit badge `≈ 2 h 09` (via `usePowerEstimate`) dans la vitrine de `PortableHome` quand on est sur batterie.
   - **Accès à « Au hasard » (`openDice`)** : petit bouton rond dé dans les actions de la vitrine ou carte dédiée au début/fin de la rangée de jeux récents.
   - **RetroAchievements sur `PGame`** : intégrer une version compacte de `<RetroCard />` (ou un bouton/modale dédié dans le dock Cinéma des jeux émulés).
   - **Accès `Vue Steam`** : ajouter un raccourci discret depuis `PortableLibrary`.
 
-- [ ] **5.3 — Compacter l'en-tête de la Bibliothèque TV**
+- [x] **5.3 — Compacter l'en-tête de la Bibliothèque TV**
   - Fusionner la rangée d'onglets principaux (*Accueil / Bibliothèque / Collections / Magasin*) dans le bandeau violet supérieur (à la manière de `PBand`, tout en gardant l'horloge centrée ou légèrement décalée) et alléger la barre de sélection `.kp-sel` pour libérer ~70–90 px verticaux pour la grille de jaquettes.
 
 - [ ] **5.4 — Rafraîchir les captures du `README.md`** *(sur Steam Deck / Big Picture)*

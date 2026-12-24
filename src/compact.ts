@@ -42,7 +42,9 @@ export function uncompactDoc(d: Document | null | undefined) {
 export const COMPACT_CSS = `
 html[data-kumo-compact] .kp-page{zoom:var(--kumo-z)}
 html[data-kumo-compact] .kp-legend{display:none!important}
-html[data-kumo-compact] .kp-band .kp-clock{left:36%}
+html[data-kumo-compact] .kp-band:not(.kp-band-nav) .kp-clock{left:36%}
+html[data-kumo-compact] .kp-band-nav .kp-band-logo span{display:none}
+html[data-kumo-compact] .kp-band-nav .kp-clock{left:54%}
 html[data-kumo-compact] .kumo-root{zoom:var(--kumo-z);height:calc(100vh / var(--kumo-z))}
 html[data-kumo-compact] .kumo-root:not(.kumo-in-game) .kumo-status-row{display:none}
 /* Fenêtres de Kumo (tirage au sort, chasse aux succès, captures, à propos) : même réduction, tailles de l'écran de 1280×800. */

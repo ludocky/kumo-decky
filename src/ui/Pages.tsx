@@ -86,7 +86,7 @@ export const Page: FC<{ underHeader?: boolean; fixed?: boolean; section?: Sectio
         const active = root?.ownerDocument.activeElement as HTMLElement | null;
         // Au retour (Magasin, page Steam…), Steam remet la manette sur l'onglet qui avait servi à partir :
         // on la ramène sur l'élément principal de la page.
-        const onLeftTab = !!active?.closest(".kp-top") && active.classList.contains("kp-tab") && !active.classList.contains("kp-on");
+        const onLeftTab = !!active?.closest(".kp-top,.kp-band-tabs") && (active.classList.contains("kp-tab") || active.classList.contains("kp-btab")) && !active.classList.contains("kp-on");
         if (!root || (root.contains(active) && !onLeftTab)) return;
         root.querySelector<HTMLElement>("[data-kumo-autofocus]")?.focus();
       }, ms)
@@ -243,29 +243,29 @@ export const Press: FC<{ className: string; onPress?: () => void; onFocus?: () =
 };
 
 // ---------------------------------------------------------------------------------------------
-// Bandeau violet de Kumo (logo, horloge) ; aussi posé sur la page de résultats de recherche de Steam.
-export const KumoBand: FC<{ className?: string }> = ({ className }) => (
-  <div className={className ? `kp-band ${className}` : "kp-band"}>
-    <div className="kp-band-logo" role="img" aria-label="Kumo"><I.KumoMark size={30} />kumo</div>
+// Bandeau violet de Kumo (logo, onglets en TV, horloge) ; aussi posé sur la page de résultats de recherche de Steam.
+export const KumoBand: FC<{ className?: string; nav?: ReactNode }> = ({ className, nav }) => (
+  <div className={`kp-band${nav ? " kp-band-nav" : ""}${className ? ` ${className}` : ""}`}>
+    <div className="kp-band-logo" role="img" aria-label="Kumo"><I.KumoMark size={28} /><span>kumo</span></div>
+    {nav}
     <Clock />
   </div>
 );
 
 type Section = "accueil" | "bibliotheque" | "collections";
 export const TopBar: FC<{ on?: Section }> = ({ on }) => (
-  <>
-    {/* Bandeau violet : logo, horloge au centre ; les icônes de Steam (recherche, batterie, profil)
-        viennent se poser à droite, en blanc sur le dégradé. */}
-    <KumoBand />
-    <Focusable className="kp-top" flow-children="row" noFocusRing>
-      {on && <Glyph b="lb" cls="kp-gl kp-nav-bump" />}
-      <Press className={`kp-tab ${on === "accueil" ? "kp-on" : ""}`} onPress={() => S.navigate("/library/home")}>{t("Accueil")}</Press>
-      <Press className={`kp-tab ${on === "bibliotheque" ? "kp-on" : ""}`} onPress={() => S.navigate("/library")}>{t("Bibliothèque")}</Press>
-      <Press className={`kp-tab ${on === "collections" ? "kp-on" : ""}`} onPress={() => S.navigate(ROUTE_COLLECTIONS)}>{t("Collections")}</Press>
-      {on && <Glyph b="rb" cls="kp-gl kp-nav-bump" />}
-      <Press className="kp-tab" onPress={() => S.navigate("/steamweb")}>{t("Magasin")}</Press>
-    </Focusable>
-  </>
+  <KumoBand
+    nav={
+      <Focusable className="kp-band-tabs" flow-children="row" noFocusRing>
+        {on && <Glyph b="lb" cls="kp-gl kp-band-bump" />}
+        <Press className={`kp-btab ${on === "accueil" ? "kp-on" : ""}`} onPress={() => S.navigate("/library/home")}>{t("Accueil")}</Press>
+        <Press className={`kp-btab ${on === "bibliotheque" ? "kp-on" : ""}`} onPress={() => S.navigate("/library")}>{t("Bibliothèque")}</Press>
+        <Press className={`kp-btab ${on === "collections" ? "kp-on" : ""}`} onPress={() => S.navigate(ROUTE_COLLECTIONS)}>{t("Collections")}</Press>
+        {on && <Glyph b="rb" cls="kp-gl kp-band-bump" />}
+        <Press className="kp-btab" onPress={() => S.navigate("/steamweb")}>{t("Magasin")}</Press>
+      </Focusable>
+    }
+  />
 );
 
 // Horloge façon écran de calculatrice : chiffres à 7 segments dessinés en SVG.
@@ -703,7 +703,7 @@ const DockCollections: FC = () => {
 // Grille de jeux commune à une collection et à la bibliothèque.
 const SORTS: [L.Sort, string][] = [["recent", t("Récents")], ["alpha", "A → Z"], ["installed", t("Installés")]];
 const GRID_FIRST = 48;
-const GameGrid: FC<{ games: L.Game[]; header: ReactNode; section: Section; sort: L.Sort; setSort: (s: L.Sort) => void; memKey: string }> = ({ games, header, section, sort, setSort, memKey }) => {
+const GameGrid: FC<{ games: L.Game[]; header: ReactNode; sub?: ReactNode; section: Section; sort: L.Sort; setSort: (s: L.Sort) => void; memKey: string }> = ({ games, header, sub, section, sort, setSort, memKey }) => {
   // Retour sur la page : le jeu quitté est retrouvé (voir gridMemory).
   const [recalled] = useState(() => gridRecall(memKey));
   const [sel, setSel] = useState<number | null>(recalled); // numéro du jeu : la liste peut être relue entre-temps
@@ -760,12 +760,13 @@ const GameGrid: FC<{ games: L.Game[]; header: ReactNode; section: Section; sort:
           <Press key={k} className={`kp-tab ${sort === k ? "kp-on" : ""}`} onPress={() => setSort(k)}>{label}</Press>
         ))}
       </Focusable>
+      {sub}
       {/* Barre du jeu sélectionné : fixe, en haut, elle ne recouvre jamais les jaquettes. Elle rappelle les
           touches (A, Y) au lieu d'avoir ses propres boutons, qu'on ne pouvait pas atteindre sans changer de jeu. */}
       {g && (
         <div className="kp-sel">
-          <span key={g.appid} className="kp-f kp-sel-name" style={{ fontWeight: 600, fontSize: 19, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{g.name}</span>
-          <span className="kp-muted" style={{ whiteSpace: "nowrap" }}>{L.playtimeText(g)} · {g.installed ? t("Installé") : t("Non installé")}</span>
+          <span key={g.appid} className="kp-f kp-sel-name">{g.name}</span>
+          <span className="kp-muted kp-sel-meta">{L.playtimeText(g)} · {g.installed ? t("Installé") : t("Non installé")}</span>
           <span style={{ flex: 1 }} />
           {/* Jeu non installé : A ouvre sa fiche (bouton Installer), comme Y. */}
           {g.installed ? <><span className="kp-sel-key"><Glyph b="confirm" />{t("Jouer")}</span><span className="kp-sel-key"><Glyph b="top" />{t("Fiche du jeu")}</span></>
@@ -807,17 +808,28 @@ export const CollectionPage: FC = () => {
 const SHELVES: [L.Shelf, string][] = [["all", t("Tous les jeux")], ["installed", t("Installés")], ["nonsteam", t("Hors Steam")], ["favorite", t("Favoris")], ["consoles", t("Consoles")]];
 let lastShelf: L.Shelf = "all";
 let lastSort: L.Sort = "alpha";
+let lastTvConsole: StoreId | null = null;
 export const LibraryPage: FC<{ original: ReactNode }> = ({ original }) => {
   const [steamView, setSteamView] = useState(false);
   const [shelf, setShelfState] = useState<L.Shelf>(lastShelf);
   const setShelf = (s: L.Shelf) => { lastShelf = s; setShelfState(s); };
   const [sort, setSortState] = useState<L.Sort>(lastSort);
   const setSort = (s: L.Sort) => { lastSort = s; setSortState(s); };
+  const [cons, setConsState] = useState<StoreId | null>(lastTvConsole);
+  const setCons = (c: StoreId | null) => { lastTvConsole = c; setConsState(c); };
   const compact = useCompact();
   useSources(); // jeux Unifideck : « installé » connu une fois sa liste reçue
   if (steamView) return <SteamView original={original} onBack={() => setSteamView(false)} />;
-  const games = L.shelfGames(shelf, sort);
-  if (compact) return <PortableLibrary games={games} shelf={shelf} setShelf={setShelf} sort={sort} setSort={setSort} />;
+  const allGames = L.shelfGames(shelf, sort);
+  if (compact) return <PortableLibrary games={allGames} shelf={shelf} setShelf={setShelf} sort={sort} setSort={setSort} onSteam={() => setSteamView(true)} />;
+  // Sous-filtres par console (mode TV) : même logique que PortableLibrary, avec une option « Toutes ».
+  const groups = shelf === "consoles" ? (() => {
+    const m = new Map<StoreId, number>();
+    for (const g of allGames) { const e = emuInfo(g.raw); if (e) m.set(e.id, (m.get(e.id) ?? 0) + 1); }
+    return [...m.entries()].sort((x, y) => y[1] - x[1]);
+  })() : [];
+  const pick = shelf === "consoles" && cons && groups.some(([id]) => id === cons) ? cons : null;
+  const games = pick ? allGames.filter((g) => emuInfo(g.raw)?.id === pick) : allGames;
   const header = (
     <>
       {SHELVES.map(([k, label]) => (
@@ -826,8 +838,20 @@ export const LibraryPage: FC<{ original: ReactNode }> = ({ original }) => {
       <Press className="kp-tab kp-soft" onPress={() => setSteamView(true)}>{t("Vue Steam")}</Press>
     </>
   );
-  // Nouvel onglet : nouvelle grille (on repart des 48 premières jaquettes, en haut de la liste).
-  return <GameGrid key={shelf} games={games} header={header} section="bibliotheque" sort={sort} setSort={setSort} memKey={`lib:${shelf}:${sort}`} />;
+  const sub = shelf === "consoles" && groups.length > 1 ? (
+    <Focusable className="kp-cchips" flow-children="row" noFocusRing>
+      <Press className={`kp-cchip ${!pick ? "kp-on" : ""}`} onPress={() => setCons(null)}>
+        {t("Toutes")}<i>{allGames.length}</i>
+      </Press>
+      {groups.map(([id, n]) => (
+        <Press key={id} className={`kp-cchip ${pick === id ? "kp-on" : ""}`} label={STORES[id].label} onPress={() => setCons(id)}>
+          <ConsoleMark id={id} size={24} glyph={15} />{STORES[id].label}<i>{n}</i>
+        </Press>
+      ))}
+    </Focusable>
+  ) : undefined;
+  // Nouvel onglet ou console : nouvelle grille (on repart des 48 premières jaquettes, en haut de la liste).
+  return <GameGrid key={`${shelf}:${pick ?? "all"}`} games={games} header={header} sub={sub} section="bibliotheque" sort={sort} setSort={setSort} memKey={`lib:${shelf}:${pick ?? "all"}:${sort}`} />;
 };
 
 // La page d'origine de Steam, avec une pastille pour revenir à Kumo.
@@ -1285,7 +1309,7 @@ const CineRb: FC<{ c: string; label: string; onPress: () => void; soft?: boolean
     <span className="kp-cine-rb-c" style={{ color: c }}>{children}</span><span className="kp-cine-rb-l">{label}</span>
   </Press>
 );
-const CineDock: FC<{ g: L.Game; d: any; missing: Missing | null; onSteam: () => void; ic: number }> = ({ g, d, missing, onSteam, ic }) => {
+const CineDock: FC<{ g: L.Game; d: any; missing: Missing | null; onSteam: () => void; onRetro?: (() => void) | null; ic: number }> = ({ g, d, missing, onSteam, onRetro, ic }) => {
   const ref = useRef<HTMLSpanElement>(null);
   const menu = () => S.openKumoGameMenu(g.appid, ref.current?.querySelector<HTMLElement>(".kp-cine-rb") ?? undefined);
   const ach = d?.achievements;
@@ -1295,7 +1319,8 @@ const CineDock: FC<{ g: L.Game; d: any; missing: Missing | null; onSteam: () => 
       {!g.installed ? <Press className="kp-cine-play" onPress={onSteam} onMenu={menu} autoFocus>{pc}{t("Installer")}</Press>
         : missing ? <Press className="kp-cine-play kp-off" onPress={() => toMissingCard()} onMenu={menu} label={t("Fichier du jeu introuvable")}>{pc}{t("Jouer")}</Press>
         : <Press className="kp-cine-play" onPress={() => L.playGame(g)} onMenu={menu} autoFocus>{pc}{t("Jouer")}</Press>}
-      {ach && ach.nTotal > 0 && <CineRb c="#FF9A4D" label={t("Succès")} onPress={() => openHunt(g)}><Ci n="trophy" size={ic} /></CineRb>}
+      {ach && ach.nTotal > 0 ? <CineRb c="#FF9A4D" label={t("Succès")} onPress={() => openHunt(g)}><Ci n="trophy" size={ic} /></CineRb>
+        : onRetro && <CineRb c="#FFC531" label={t("Succès")} onPress={onRetro}><Ci n="trophy" size={ic} /></CineRb>}
       <span ref={ref} style={{ display: "contents" }}><CineRb c="#FFC531" label="Options" onPress={menu}><Ci n="gear" size={ic} /></CineRb></span>
       <CineRb c="#34C3EE" label={t("Illustrations")} onPress={() => S.navigate(`/kumo/illustrations/${g.appid}`)}><Ci n="img" size={ic} /></CineRb>
       <CineRb c="#3FD07A" label={t("Musique")} onPress={() => S.navigate(`/kumo/musique/${g.appid}`)}><Ci n="music" size={ic} /></CineRb>
@@ -1485,6 +1510,65 @@ const CineGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null
   );
 };
 
+// Modale RetroAchievements (mode Portable) : même esprit que RetroCard, sans charger la fiche fixe.
+const RetroModal: FC<{ g: L.Game; onClose: () => void; closeModal?: () => void }> = ({ g, onClose, closeModal }) => {
+  const [r, setR] = useState<RaInfo | null>(null);
+  const cur = useRef(g.appid); cur.current = g.appid;
+  const load = (other = 0) => {
+    const id = g.appid;
+    setR(null);
+    raGame(id, g.name, raAccount(), other).then((x) => cur.current === id && setR(x)).catch(() => cur.current === id && setR({ error: "net" }));
+  };
+  useEffect(() => { load(); }, [g.appid]);
+  const close = () => { onClose(); closeModal?.(); };
+  const total = r?.total ?? 0, earned = r?.earned ?? 0;
+  const rest = Math.max(0, total - (r?.badges?.length ?? 0));
+  return (
+    <ModalRoot bAllowFullSize bHideCloseIcon onCancel={close} closeModal={close} modalClassName="kp-dice-modal">
+      <Focusable className="kp-aboutm" flow-children="column" noFocusRing>
+        <div className="kp-aboutm-head">
+          <span className="kp-aboutm-ic kp-ra-ic"><I.IcTrophy size={20} /></span>
+          <div className="kp-aboutm-titles">
+            <span className="kp-aboutm-title">RetroAchievements</span>
+            <span className="kp-aboutm-src">{g.name}{r?.console ? ` · ${r.console}` : ""}{r?.title ? ` · ${r.title}` : ""}</span>
+          </div>
+          <span className="kp-h-close" onClick={close}><Glyph b="cancel" />{t("Fermer")}</span>
+        </div>
+        <div className="kp-aboutm-body">
+          {!r ? <p>{t("Chargement des succès…")}</p>
+            : r.error ? <p>{t("RetroAchievements ne répond pas. Réessaie dans un moment.")}</p>
+            : r.unsupported ? <p>{t("Cette console n'est pas encore prise en charge sur RetroAchievements.")}</p>
+            : r.notfound ? <p>{t("Pas de succès RetroAchievements pour ce jeu {c} : le site n'en propose pas encore.", { c: r.console ?? "" })}</p>
+            : r.nokey ? <p>{t("Relie ton compte RetroAchievements pour voir tes succès sur ce jeu {c}.", { c: r.console ?? "" })}</p>
+            : total > 0 ? (
+              <div className="kp-ram-wrap">
+                <div className="kp-caps">
+                  <Capsule k="trophee" c="yellow" value={`${earned} / ${total}`} label={`${t("Succès")} · ${pctText(earned / total)}`} />
+                  <Capsule k="extras" c="purple" value={String(r.points ?? 0)} label={t("points sur {n}", { n: r.pointsTotal ?? 0 })} />
+                </div>
+                <div className="kp-ra-badges kp-ram-badges">
+                  {r.badges?.map((b, i) => <img key={i} className={b.on ? "" : "kp-ra-lock"} src={b.url} alt="" title={b.title} />)}
+                  {rest > 0 && <span className="kp-ra-more">+ {rest}</span>}
+                </div>
+              </div>
+            ) : <p>{t("Ce jeu n'a pas encore de succès sur RetroAchievements.")}</p>}
+        </div>
+        <Focusable className="kp-aboutm-act" flow-children="row" noFocusRing>
+          {r?.gameId ? <Press className="kp-tab kp-on" autoFocus onPress={() => { close(); S.openExternal(`https://retroachievements.org/game/${r.gameId}`); }}>{t("Voir sur le site")}</Press>
+            : r?.notfound ? <Press className="kp-tab kp-on" autoFocus onPress={() => { close(); S.openExternal(`https://retroachievements.org/system/${r.consoleId}/games`); }}>{t("Voir les jeux {c}", { c: r.console ?? "" })}</Press>
+            : r?.nokey ? <Press className="kp-tab kp-on" autoFocus onPress={() => { close(); S.navigate("/kumo/retroachievements"); }}>{t("Relier mon compte")}</Press> : null}
+          {(r?.choices ?? 0) > 1 && <Press className="kp-tab" onPress={() => load(1)} label={t("Autre jeu trouvé")}>{t("Pas le bon jeu ?")}</Press>}
+          <Press className="kp-tab kp-soft" autoFocus={!r?.gameId && !r?.notfound && !r?.nokey} onPress={close}>{t("Fermer")}</Press>
+        </Focusable>
+      </Focusable>
+    </ModalRoot>
+  );
+};
+function openRetroModal(g: L.Game) {
+  let h: { Close: () => void } | null = null;
+  h = showModal(<RetroModal g={g} onClose={() => h?.Close()} />);
+}
+
 const PGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null; sc: GameAbout | null; missing: Missing | null; onSteam: () => void }> = ({ g, d, patch, sc, missing, onSteam }) => {
   useSources();
   const shots = useShots(g);
@@ -1501,7 +1585,7 @@ const PGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null; s
         <CineLogo g={g} />
         {/* Portable : pas d'encadré Nouveautés, la mise à jour récente reste en pastille. */}
         <CineChips g={g} d={d} emu={emu} patch={patch} />
-        <CineDock g={g} d={d} missing={missing} onSteam={onSteam} ic={18} />
+        <CineDock g={g} d={d} missing={missing} onSteam={onSteam} onRetro={emu ? () => openRetroModal(g) : null} ic={18} />
       </div>
       <CineTiles g={g} sc={sc} compact missing={missing} />
     </Page>
