@@ -1,6 +1,6 @@
 import { callable } from "@decky/api";
 import { every, useSigTick } from "../playing";
-import { Focusable, footerClasses, QuickAccessTab } from "@decky/ui";
+import { Focusable, footerClasses, ModalRoot, QuickAccessTab, showModal } from "@decky/ui";
 import { createPortal } from "react-dom";
 import { FC, FocusEvent, memo, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import * as L from "../library";
@@ -1326,6 +1326,53 @@ const CineTile: FC<{ cls: string; onPress?: (() => void) | null; act?: string; c
       {act && <span className="kp-cine-hint" aria-hidden="true">{act}</span>}
     </Press>
   ) : <div className={`kp-cine-tile ${cls}`}>{children}</div>;
+// Modale « À propos » : lit le résumé complet sans quitter Kumo, avec lien vers la boutique / Wikipédia.
+const AboutModal: FC<{ g: L.Game; ab: AboutInfo; onClose: () => void; closeModal?: () => void }> = ({ g, ab, onClose, closeModal }) => {
+  const close = () => { onClose(); closeModal?.(); };
+  return (
+    <ModalRoot bAllowFullSize bHideCloseIcon onCancel={close} closeModal={close} modalClassName="kp-dice-modal">
+      <Focusable className="kp-aboutm" flow-children="column" noFocusRing>
+        <div className="kp-aboutm-head">
+          <span className="kp-aboutm-ic">{ab.src === "Wikipédia" ? "W" : <Ci n="book" size={20} />}</span>
+          <div className="kp-aboutm-titles">
+            <span className="kp-aboutm-title">{g.name}</span>
+            <span className="kp-aboutm-src">{t("À propos")} · {ab.src}</span>
+          </div>
+          <span className="kp-h-close" onClick={close}><Glyph b="cancel" />{t("Fermer")}</span>
+        </div>
+        {(ab.score > 0 || ab.meta > 0) && (
+          <div className="kp-aboutm-tags">
+            {ab.score > 0 && (
+              <span className="kp-aboutm-tag">
+                <i style={{ background: ab.score >= 6 ? "#3FD07A" : ab.score === 5 ? "#FFC531" : "#FF7AB6" }} />
+                {ab.pct > 0 ? `${pctText(ab.pct / 100)} ${t("positives")}` : REVIEW_WORDS[ab.score]}
+                {ab.pct > 0 && REVIEW_WORDS[ab.score] ? ` · ${REVIEW_WORDS[ab.score]}` : ""}
+              </span>
+            )}
+            {ab.meta > 0 && (
+              <span className="kp-aboutm-tag">
+                <i style={{ background: ab.meta >= 75 ? "#3FD07A" : ab.meta >= 50 ? "#FFC531" : "#FF7AB6" }} />
+                Metacritic {ab.meta}
+              </span>
+            )}
+          </div>
+        )}
+        <div className="kp-aboutm-body">
+          <p>{ab.text || t("Pas de description sur la boutique.")}</p>
+        </div>
+        <Focusable className="kp-aboutm-act" flow-children="row" noFocusRing>
+          {ab.open && <Press className="kp-tab kp-on" autoFocus onPress={() => { close(); ab.open?.(); }}>{ab.act}</Press>}
+          <Press className="kp-tab kp-soft" autoFocus={!ab.open} onPress={close}>{t("Fermer")}</Press>
+        </Focusable>
+      </Focusable>
+    </ModalRoot>
+  );
+};
+function openAboutModal(g: L.Game, ab: AboutInfo) {
+  let h: { Close: () => void } | null = null;
+  h = showModal(<AboutModal g={g} ab={ab} onClose={() => h?.Close()} />);
+}
+
 const CineTiles: FC<{ g: L.Game; sc: GameAbout | null; compact?: boolean; missing?: Missing | null }> = ({ g, sc, compact, missing }) => {
   const life = useHltb(g);
   const ab = useAbout(g, sc);
@@ -1357,7 +1404,7 @@ const CineTiles: FC<{ g: L.Game; sc: GameAbout | null; compact?: boolean; missin
     </span>
   );
   const aboutTile = ab && (
-    <CineTile cls="kp-cine-vio kp-cine-about" onPress={ab.open} act={ab.act}>
+    <CineTile cls="kp-cine-vio kp-cine-about" onPress={ab.text || ab.open ? () => openAboutModal(g, ab) : null} act={t("Lire en entier")}>
       <span className="kp-cine-tl"><span className="kp-cine-ti kp-cine-ti-w">{ab.src === "Wikipédia" ? "W" : <Ci n="book" size={compact ? 15 : 19} />}</span>
         <span className="kp-cine-tl2"><b className="kp-f">{t("À propos")}</b><span>{ab.src}</span></span></span>
       <span className={`kp-cine-txt ${reviews ? "kp-cine-txt2" : ""}`}>{ab.text === null ? t("Chargement…") : ab.text || t("Pas de description sur la boutique.")}</span>

@@ -97,20 +97,20 @@ Objectif : supprimer les redondances et affiner les micro-interactions sur les �
 
 Objectif : faire passer les modales (`Dice`, `Hunt`, `À propos`) et les pages *Illustrations / Musique* d'un niveau « joli » à « ultra-confortable au quotidien ».
 
-- [ ] **4.1 — Améliorer la roulette « Je joue à quoi ce soir ? » (`src/ui/Dice.tsx`)**
+- [x] **4.1 — Améliorer la roulette « Je joue à quoi ce soir ? » (`src/ui/Dice.tsx`)**
   - **Debounce / tirage maîtrisé** : mettre à jour instantanément le compteur `X jeux possibles` à chaque clic sur un filtre, et attendre ~450 ms d'inactivité (ou l'appui sur `Relancer`) avant de lancer la roulette et les requêtes réseau HLTB/ProtonDB.
   - **Jeu non installé** : si le jeu tiré n'est pas installé, afficher `Voir la fiche` / `Installer` au lieu de `Jouer`.
   - **Respect du thème Clair** : décliner `.kp-dice` (et `.kp-session-card`) en thème Clair + Sombre comme `Hunt`.
   - **Filtre par Collection ou Console** : ajouter un sélecteur de source (*Toute la bibliothèque*, ou une collection / console précise).
 
-- [ ] **4.2 — Rendre le tableau de chasse des succès interactif (`src/ui/Hunt.tsx`)**
+- [x] **4.2 — Rendre le tableau de chasse des succès interactif (`src/ui/Hunt.tsx`)**
   - Rendre chaque ligne focalisable (avec scroll fluide si plus de 7 succès) et afficher en bas de la modale un bandeau de détail avec la **description complète** du succès focalisé + un raccourci `X` pour révéler temporairement un succès caché.
 
-- [ ] **4.3 — Modale de lecture « À propos » in-app**
+- [x] **4.3 — Modale de lecture « À propos » in-app**
   - Au clic sur la tuile *À propos* de la fiche Cinéma, ouvrir une petite modale Kumo (style `Hunt`) affichant le résumé complet sans coupure + un bouton `Voir sur la boutique` / `Lire sur Wikipédia`.
   - Fichiers : `src/ui/Pages.tsx`, `src/styles.ts`.
 
-- [ ] **4.4 — Finitions *Illustrations* & *Musique***
+- [x] **4.4 — Finitions *Illustrations* & *Musique***
   - Sur `src/ui/Artwork.tsx` : afficher un petit aperçu « Actuel » de l'image déjà posée pour l'emplacement choisi (`Jaquette`, `Fond`, `Logo`, `Bannière`, `Icône`).
   - Sur `src/ui/Music.tsx` : ajouter une barre visuelle de volume (ou réutiliser un curseur manette) et permettre de lancer/arrêter l'écoute rapidement via `Y`.
 

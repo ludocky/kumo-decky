@@ -66,6 +66,21 @@ export const heroImage = (g: Game): string | null =>
       `https://shared.steamstatic.com/store_item_assets/steam/apps/${g.appid}/library_hero.jpg`,
     null
   );
+export const headerImage = (g: Game): string | null =>
+  safe(
+    () =>
+      w.appStore.GetCustomLandcapeImageURLs(g.raw)?.[0] ??
+      w.appStore.GetHeaderURLForApp?.(g.raw) ??
+      (g.raw.app_type === 1073741824 ? null : `https://shared.steamstatic.com/store_item_assets/steam/apps/${g.appid}/header.jpg`),
+    null
+  );
+export const iconImage = (g: Game): string | null =>
+  safe(
+    () =>
+      w.appStore.GetIconURLForApp?.(g.raw) ??
+      (g.raw.icon_data ? `data:image/${g.raw.icon_data_format || "png"};base64,${g.raw.icon_data}` : null),
+    null
+  );
 
 // ---------- Lancement d'un jeu ----------
 // Dès l'appui sur « Jouer », Kumo affiche un écran de lancement jusqu'à ce que la fenêtre du jeu passe

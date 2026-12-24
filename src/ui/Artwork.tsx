@@ -7,6 +7,7 @@ import { FC, useEffect, useState } from "react";
 import { t } from "../i18n";
 import * as L from "../library";
 import * as S from "../steam";
+import { Glyph } from "./glyphs";
 import * as I from "./icons";
 import { Page, Press, TopBar } from "./Pages";
 
@@ -105,10 +106,16 @@ export const ArtworkPage: FC = () => {
   const [more, setMore] = useState(false);
   const [status, setStatus] = useState<{ t: string; ok?: boolean; wait?: boolean } | null>(null);
   const [applied, setApplied] = useState<Record<string, number>>({});
+  const [preview, setPreview] = useState<Partial<Record<Kind, string>>>({});
+  const [curBroken, setCurBroken] = useState(false);
   // L'icône ne se change que pour un jeu hors Steam (raccourci).
   const KINDS = g?.raw?.app_type === SHORTCUT ? ALL_KINDS : ALL_KINDS.filter((x) => x.k !== "icon");
-  const type = (KINDS.find((x) => x.k === kind) ?? KINDS[0]).type;
+  const activeKind = KINDS.find((x) => x.k === kind) ?? KINDS[0];
+  const type = activeKind.type;
+  const curSrc = !g ? null
+    : preview[kind] ?? (kind === "capsule" ? L.verticalImage(g) : kind === "hero" ? L.heroImage(g) : kind === "logo" ? L.logoImage(g) : kind === "header" ? L.headerImage(g) : L.iconImage(g));
 
+  useEffect(() => { setCurBroken(false); }, [g?.appid, kind, curSrc]);
   useEffect(() => { hasKey().then(setKeyState).catch(() => setKeyState(false)); }, []);
   // Message en notification : il s'efface tout seul (sauf « en cours… ») et quand on change d'onglet.
   useEffect(() => {
@@ -146,11 +153,14 @@ export const ArtworkPage: FC = () => {
     const p = page + 1;
     getAssets(game.id, kind, p).then((r) => { setAssets((a) => [...(a ?? []), ...(r?.items ?? [])]); setPage(p); setMore((r?.items?.length ?? 0) >= 50); });
   };
-  const choose = async (src: string, id?: number) => {
+  const choose = async (src: string, id?: number, thumb?: string) => {
     setStatus({ t: APPLYING[kind], wait: true });
     const ok = await applyArt(g.appid, type, src);
     setStatus(ok ? { t: DONE[kind], ok: true } : { t: t("Impossible de poser cette image.") });
-    if (ok && id !== undefined) setApplied((a) => ({ ...a, [kind]: id }));
+    if (ok) {
+      if (id !== undefined) setApplied((a) => ({ ...a, [kind]: id }));
+      if (thumb || /^https?:\/\//i.test(src)) setPreview((p) => ({ ...p, [kind]: thumb || src }));
+    }
   };
   const fromFile = async () => {
     try {
@@ -179,8 +189,26 @@ export const ArtworkPage: FC = () => {
         ))}
         <span className="kp-art-gap" />
         <Press className="kp-tab" onPress={fromFile}><I.IcDisk size={18} />{t("Depuis un fichier")}</Press>
-        <Press className="kp-tab kp-soft" onPress={async () => { const ok = await reset(g.appid, type); setStatus(ok ? { t: RESET[kind], ok: true } : { t: t("Rien à remettre.") }); setApplied((a) => { const n = { ...a }; delete n[kind]; return n; }); }}>{t("Revenir à l'original")}</Press>
+        <Press className="kp-tab kp-soft" onPress={async () => {
+          const ok = await reset(g.appid, type);
+          setStatus(ok ? { t: RESET[kind], ok: true } : { t: t("Rien à remettre.") });
+          setApplied((a) => { const n = { ...a }; delete n[kind]; return n; });
+          setPreview((p) => { const n = { ...p }; delete n[kind]; return n; });
+        }}>{t("Revenir à l'original")}</Press>
       </Focusable>
+
+      <div className="kp-card kp-art-cur">
+        <span className={`kp-art-cur-box kp-art-cur-${kind}`}>
+          {curSrc && !curBroken ? <img src={curSrc} alt="" onError={() => setCurBroken(true)} /> : <span className="kp-art-cur-none">—</span>}
+        </span>
+        <div className="kp-art-cur-info">
+          <span className="kp-art-cur-lab">{t("Illustration actuelle")} · {activeKind.label}</span>
+          <span className={`kp-muted ${applied[kind] || preview[kind] ? "kp-art-ok" : ""}`}>
+            {applied[kind] || preview[kind] ? t("Modifiée dans cette session") : curSrc && !curBroken ? t("Image actuellement affichée par Steam") : t("Aucune image actuelle")}
+          </span>
+        </div>
+        <span className="kp-art-cur-hint"><Glyph b="lb" /><Glyph b="rb" />{t("Changer d'onglet")}</span>
+      </div>
 
       {key === false && <KeyCard onDone={() => setKeyState(true)} />}
 
@@ -202,7 +230,7 @@ export const ArtworkPage: FC = () => {
           {assets === null && <div className="kp-empty">{t("Recherche des images…")}</div>}
           {assets?.length === 0 && <div className="kp-empty">{t("Aucune image de ce type pour ce jeu.")}</div>}
           {assets?.map((a) => (
-            <Press key={a.id} className={`kp-art-item ${applied[kind] === a.id ? "kp-art-on" : ""}`} onPress={() => choose(a.url, a.id)} label={t("Image de {who}", { who: a.author || "SteamGridDB" })}>
+            <Press key={a.id} className={`kp-art-item ${applied[kind] === a.id ? "kp-art-on" : ""}`} onPress={() => choose(a.url, a.id, a.thumb)} label={t("Image de {who}", { who: a.author || "SteamGridDB" })}>
               <span className="kp-art-img"><img src={a.thumb} alt="" loading="lazy" /></span>
               <span className="kp-art-by">{a.author || " "}</span>
             </Press>

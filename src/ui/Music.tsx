@@ -7,6 +7,7 @@ import { pct, t, tn } from "../i18n";
 import * as L from "../library";
 import * as M from "../music";
 import * as S from "../steam";
+import { Glyph } from "./glyphs";
 import * as I from "./icons";
 import { Page, Press, TopBar } from "./Pages";
 
@@ -98,6 +99,15 @@ const YouTube: FC<{ appid: number; name: string; onDone: (msg: string) => void }
 };
 const step = (v: number, d: number) => Math.round(Math.max(0, Math.min(1, v + d)) * 20) / 20;
 
+const VolBar: FC<{ value: number; onSet: (v: number) => void }> = ({ value, onSet }) => (
+  <div className="kp-mus-bar" aria-hidden="true" onClick={(e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    if (r.width > 0) onSet(step(0, (e.clientX - r.left) / r.width));
+  }}>
+    <i style={{ width: `${Math.round(Math.max(0, Math.min(1, value)) * 100)}%` }} />
+  </div>
+);
+
 export const MusicPage: FC = () => {
   const appid = appidFromPath();
   const g = appid ? L.gameById(appid) : null;
@@ -131,7 +141,7 @@ export const MusicPage: FC = () => {
   const setGlobal = async (enabled: boolean, volume: number) => { await M.musicSettings(enabled, volume); if (!enabled) { M.stopMusic(); setPlaying(false); } M.setLiveVolume(volume * (track?.volume ?? 1)); reload(); };
 
   return (
-    <Page underHeader className="kp-mus">
+    <Page underHeader className="kp-mus" top={track ? { label: playing ? t("Arrêter") : t("Écouter"), run: listen } : undefined}>
       <TopBar />
       <div className="kp-art-head">
         <h1 className="kp-pill kp-art-pill">{t("Musique")}</h1>
@@ -141,7 +151,7 @@ export const MusicPage: FC = () => {
       <Focusable className="kp-art-tools" flow-children="row" noFocusRing>
         <Press className="kp-tab" onPress={() => S.navigate(`/library/app/${g.appid}`)} label={t("Retour au jeu")}>{t("‹ Retour")}</Press>
         <Press className="kp-tab kp-green" onPress={pick} autoFocus><I.IcDisk size={18} />{t("Choisir un fichier")}</Press>
-        {track && <Press className="kp-tab" onPress={listen}>{playing ? <><I.IcPause size={18} />{t("Arrêter")}</> : <><I.IcPlay size={16} />{t("Écouter")}</>}</Press>}
+        {track && <Press className="kp-tab" onPress={listen}><Glyph b="top" />{playing ? <><I.IcPause size={18} />{t("Arrêter")}</> : <><I.IcPlay size={16} />{t("Écouter")}</>}</Press>}
         {track && <Press className="kp-tab kp-soft" onPress={async () => { M.stopMusic(200); setPlaying(false); await M.musicRemove(g.appid); M.forgetMusic(g.appid); setMsg(t("Musique retirée.")); reload(); }}>{t("Retirer")}</Press>}
       </Focusable>
 
@@ -152,6 +162,7 @@ export const MusicPage: FC = () => {
           <Focusable className="kp-mus-vol" flow-children="row" noFocusRing>
             <span className="kp-muted">{t("Volume")}</span>
             <Press className="kp-tab" onPress={() => setGameVolume(step(track.volume, -0.1))} label={t("Moins fort")}>−</Press>
+            <VolBar value={track.volume} onSet={setGameVolume} />
             <span className="kp-mus-pct">{pct(track.volume)}</span>
             <Press className="kp-tab" onPress={() => setGameVolume(step(track.volume, 0.1))} label={t("Plus fort")}>+</Press>
           </Focusable>
@@ -167,6 +178,7 @@ export const MusicPage: FC = () => {
           <Press className={`kp-tab ${on ? "kp-on" : ""}`} onPress={() => setGlobal(!on, st?.volume ?? 0.6)}>{on ? t("Musique activée") : t("Musique coupée")}</Press>
           <span className="kp-muted">{t("Volume général")}</span>
           <Press className="kp-tab" onPress={() => setGlobal(on, step(st?.volume ?? 0.6, -0.1))} label={t("Moins fort")}>−</Press>
+          <VolBar value={st?.volume ?? 0.6} onSet={(v) => setGlobal(on, v)} />
           <span className="kp-mus-pct">{pct(st?.volume ?? 0.6)}</span>
           <Press className="kp-tab" onPress={() => setGlobal(on, step(st?.volume ?? 0.6, 0.1))} label={t("Plus fort")}>+</Press>
         </Focusable>

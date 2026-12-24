@@ -45,13 +45,14 @@ html[data-kumo-compact] .kp-legend{display:none!important}
 html[data-kumo-compact] .kp-band .kp-clock{left:36%}
 html[data-kumo-compact] .kumo-root{zoom:var(--kumo-z);height:calc(100vh / var(--kumo-z))}
 html[data-kumo-compact] .kumo-root:not(.kumo-in-game) .kumo-status-row{display:none}
-/* Fenêtres de Kumo (tirage au sort, chasse aux succès, captures) : même réduction, tailles de l'écran de 1280×800. */
-html[data-kumo-compact] :is(.kp-dice,.kp-hunt,.kp-shotv){zoom:var(--kumo-z)}
+/* Fenêtres de Kumo (tirage au sort, chasse aux succès, captures, à propos) : même réduction, tailles de l'écran de 1280×800. */
+html[data-kumo-compact] :is(.kp-dice,.kp-hunt,.kp-shotv,.kp-aboutm){zoom:var(--kumo-z)}
 html[data-kumo-compact] .kp-dice{width:1000px;height:653px}
 html[data-kumo-compact] .kp-dice-cover:is(.s0,.s4){height:150px}
 html[data-kumo-compact] .kp-dice-cover:is(.s1,.s3){height:180px}
 html[data-kumo-compact] .kp-dice-cover.s2{height:255px}
-html[data-kumo-compact] .kp-hunt{width:1080px;height:593px}
+html[data-kumo-compact] .kp-hunt{width:1080px;height:620px}
+html[data-kumo-compact] .kp-aboutm{width:760px;max-height:560px}
 html[data-kumo-compact] .kp-shotv{width:1280px;height:670px}
 html[data-kumo-compact] .kp-shotv-big{height:min(100%,461px)}
 `;
