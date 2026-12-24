@@ -503,6 +503,7 @@ function unwatchCap(cap: HTMLElement) {
 
 // Jaquette verticale ; si l'image manque, on garde le dégradé avec le nom du jeu.
 // play : dans la bibliothèque et les collections, A lance un jeu installé (Y ouvre sa fiche), comme en Portable.
+// play : jaquette de la Bibliothèque ou de l'Accueil, où A affiche « Fiche du jeu » et Y lance le jeu installé.
 const CoverInner: FC<{ g: L.Game; onFocus?: () => void; autoFocus?: boolean; play?: boolean }> = ({ g, onFocus, autoFocus, play }) => {
   const [broken, setBroken] = useState(false);
   const src = L.verticalImage(g);
@@ -766,7 +767,7 @@ const DockHome: FC = () => {
       {rest.length > 0 && <h2 className="kp-sec">{t("Récemment joués")}</h2>}
       {rest.length > 0 && (
         <Focusable className="kp-row kp-home-covers" flow-children="row" noFocusRing onWheel={wheelX}>
-          {rest.map((g) => <Cover key={g.appid} g={g} />)}
+          {rest.map((g) => <Cover key={g.appid} g={g} play />)}
         </Focusable>
       )}
 

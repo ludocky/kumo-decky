@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-24 (Claude, beta.10)
+> Dernière mise à jour : 2026-12-24 (Claude, 0.4.0 stable)
 
 ---
 
@@ -9,10 +9,10 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** (`1f79df1`) | `0.3.44` | [`v0.3.44`](https://github.com/ludocky/kumo-decky/releases/tag/v0.3.44) (**Latest**) | Publiée (avec `Kumo.zip`) | Fenêtre centrée de mise à jour (Oui/Non, FR+EN), **Canal bêta-test** dans le volet Decky, correctif overlay en jeu (onglet Profil). |
-| **`ui-ux-polish`** | `0.4.0-beta.10` | [`v0.4.0-beta.10`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.0-beta.10) (**Pre-release**) | Publiée (avec `Kumo.zip`) | Base `0.3.44` + refonte UI/UX complète (**Lots 1 à 5**, 21/22 tâches terminées) + en-tête TV aligné (beta.2) + onglets cliquables et molette sur l'Accueil (beta.3) + musique sur l'Accueil et onglets espacés (beta.4) + volume jusqu'à 150 % (beta.5) + icônes de collection sans doublon (beta.6) + fiches sur un écran et Durée de vie lisible (beta.7) + A = fiche / Y = jouer, logos de source (beta.8) + Accueil Portable harmonisé, vitrine recadrée (beta.9) + Bibliothèque allégée (beta.10). |
+| **`main`** | `0.4.0` | [`v0.4.0`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.0) (**Latest**) | Publiée (avec `Kumo.zip`) | Refonte UI/UX complète (lots 1 à 5 + bêtas 2 à 10), fusionnée depuis `ui-ux-polish` le 24/12. |
+| **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
 
-> **Règle importante :** ne jamais fusionner `ui-ux-polish` dans `main` ni publier `v0.4.0` stable sans feu vert explicite de l'utilisateur après ses tests sur Steam Deck.
+> **Fait le 24/12 :** sur demande de l'utilisateur, la dernière bêta est devenue la stable `0.4.0` (`ui-ux-polish` fusionnée dans `main`). Les prochaines bêtas repartent de `main` (`0.4.1-beta.1`…), toujours sans passer en stable sans son feu vert.
 
 ---
 
@@ -46,6 +46,7 @@ Détail complet dans [`docs/plan_ameliorations_ui_ux.md`](./plan_ameliorations_u
 - **beta.8** : Bibliothèque et pages de collection (TV et Portable) : A ouvre la fiche, Y lance le jeu (seulement s'il est installé ; barre du jeu et pied de page à jour). Tuiles du bas de la fiche TV en rangée manette (`Focusable flow-children="row"`) : droite passe de Durée de vie à À propos. Pastille « HLTB » (Fredoka, rond lavande) à la place du sablier (maquette K, option B). Tuile À propos : logo Steam ou Wikipédia (Simple Icons, en violet) selon la source, livre sinon.
 - **beta.9** : Accueil Portable : A sur une jaquette ouvre la fiche, Y lance le jeu (celui de la vitrine quand on y revient). Image de la vitrine (TV et Portable) recadrée pour que son centre tombe au milieu de la partie visible du biais (`useAimDiag` dans `Pages.tsx`, au chargement et à chaque changement de taille).
 - **beta.10** : Bibliothèque TV allégée : le jeu sélectionné n'est plus un état de `GameGrid` (barre `SelBar` seule redessinée, Y = Jouer porté par la jaquette via `Press y=`) ; la légende des icônes ne se replace que si le texte de la barre du bas change ; les pastilles de l'en-tête ne sont examinées qu'une fois (`badgeSeen`). Mesuré : calcul Kumo ~155 → ~60 ms et React ~75 → ~64 ms sur 17 déplacements. Piste écartée : `content-visibility` sur les jaquettes (mesures trop instables, risque de couper l'effet de sélection).
+- **0.4.0 (stable)** : reprend beta.10 + Accueil TV aligné (jaquettes de la rangée : « A Fiche du jeu », « Y Jouer »). README à jour (lignes 0.3.44 et 0.4.0).
 - **Lot 5** : sous-filtres Consoles en Bibliothèque TV, parité Portable (batterie + bouton *Au hasard* sur Vitrine, *Vue Steam* / `X` en Bibliothèque, `RetroModal` sur fiche Portable), fusion `TopBar` + `KumoBand` TV.
 
 ---
@@ -57,7 +58,7 @@ Détail complet dans [`docs/plan_ameliorations_ui_ux.md`](./plan_ameliorations_u
    - Tester **`0.4.0-beta.10`** via le **Canal bêta-test** (thèmes Clair & Sombre, modes Portable & TV, manette).
 2. **Corrections éventuelles post-test** : à faire sur `ui-ux-polish` en publiant `0.4.0-beta.11`, etc.
 3. **Tâche `5.4` (seule case encore `[ ]` dans le plan)** : mettre à jour les captures d'écran du `README.md` depuis le vrai Steam Deck.
-4. **Passage en stable `v0.4.0`** (uniquement sur demande de l'utilisateur) : fusionner `ui-ux-polish` → `main`, passer `package.json` à `0.4.0`, publier en release stable (`Latest`).
+4. ~~Passage en stable `v0.4.0`~~ : fait le 24/12.
 
 ---
 
