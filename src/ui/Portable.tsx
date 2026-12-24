@@ -13,7 +13,7 @@ import { t, tn } from "../i18n";
 import * as I from "./icons";
 import { Glyph } from "./glyphs";
 import { openDice } from "./Dice";
-import { collIcon, openCollection, MusicButton, openGame, Page, Press, ROUTE_COLLECTIONS, splitName, useAimDiag, useHomeMusic, wheelX } from "./Pages";
+import { collIcon, openCollection, MusicButton, openGame, Page, Press, ROUTE_COLLECTIONS, splitName, TAB_ROUTES, useAimDiag, useHomeMusic, wheelX } from "./Pages";
 import { gridFirst, gridRecall, gridRemember, refocusRecalled } from "./gridMemory";
 
 const SHORTCUT_TYPE = 1073741824;
@@ -71,9 +71,9 @@ export const PBand: FC<{ on: Sec; bumpers?: boolean }> = ({ on, bumpers = true }
       <span className="kp-pband-logo" role="img" aria-label="Kumo"><I.KumoMark size={26} /></span>
       <Focusable className="kp-ptabs" flow-children="row" noFocusRing>
         {bumpers && <Glyph b="lb" cls="kp-gl kp-pnav-bump" />}
-        <Press className={`kp-ptab ${on === "accueil" ? "kp-on" : ""}`} onPress={() => S.navigate("/library/home")}>{t("Accueil")}</Press>
-        <Press className={`kp-ptab ${on === "bibliotheque" ? "kp-on" : ""}`} onPress={() => S.navigate("/library")}>{t("Bibliothèque")}</Press>
-        <Press className={`kp-ptab ${on === "collections" ? "kp-on" : ""}`} onPress={() => S.navigate(ROUTE_COLLECTIONS)}>{t("Collections")}</Press>
+        <Press className={`kp-ptab ${on === "accueil" ? "kp-on" : ""}`} onPress={() => S.navigateTab("/library/home", TAB_ROUTES)}>{t("Accueil")}</Press>
+        <Press className={`kp-ptab ${on === "bibliotheque" ? "kp-on" : ""}`} onPress={() => S.navigateTab("/library", TAB_ROUTES)}>{t("Bibliothèque")}</Press>
+        <Press className={`kp-ptab ${on === "collections" ? "kp-on" : ""}`} onPress={() => S.navigateTab(ROUTE_COLLECTIONS, TAB_ROUTES)}>{t("Collections")}</Press>
         {bumpers && <Glyph b="rb" cls="kp-gl kp-pnav-bump" />}
         <Press className="kp-ptab" onPress={() => S.navigate("/steamweb")}>{t("Magasin")}</Press>
       </Focusable>

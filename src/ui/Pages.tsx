@@ -74,6 +74,7 @@ const scrollToFocus = (e: FocusEvent<HTMLElement>) => {
 
 // L1 / R1 passent d'une section à l'autre, comme dans le panneau Kumo.
 const SECTIONS: [Section, string][] = [["accueil", "/library/home"], ["bibliotheque", "/library"], ["collections", ROUTE_COLLECTIONS]];
+export const TAB_ROUTES = SECTIONS.map(([, r]) => r);
 
 type PadAction = { label: string; run: () => void };
 // Molette (ou pavé tactile) au-dessus d'une rangée de l'Accueil : elle défile en largeur,
@@ -109,7 +110,7 @@ export const Page: FC<{ underHeader?: boolean; fixed?: boolean; section?: Sectio
     const b = evt?.detail?.button;
     if (!section || (b !== 5 && b !== 6)) return; // 5 = L1, 6 = R1
     const i = SECTIONS.findIndex(([s]) => s === section) + (b === 6 ? 1 : -1);
-    S.navigate(SECTIONS[(i + SECTIONS.length) % SECTIONS.length][1]);
+    S.navigateTab(SECTIONS[(i + SECTIONS.length) % SECTIONS.length][1], TAB_ROUTES);
   };
   // Touches Y (haut) et X (gauche) propres à la page, valables où que soit la manette.
   const pad: Record<string, unknown> = {};
@@ -271,9 +272,9 @@ export const TopBar: FC<{ on?: Section }> = ({ on }) => (
     nav={
       <Focusable className="kp-band-tabs" flow-children="row" noFocusRing>
         {on && <Glyph b="lb" cls="kp-gl kp-band-bump" />}
-        <Press className={`kp-btab ${on === "accueil" ? "kp-on" : ""}`} onPress={() => S.navigate("/library/home")}>{t("Accueil")}</Press>
-        <Press className={`kp-btab ${on === "bibliotheque" ? "kp-on" : ""}`} onPress={() => S.navigate("/library")}>{t("Bibliothèque")}</Press>
-        <Press className={`kp-btab ${on === "collections" ? "kp-on" : ""}`} onPress={() => S.navigate(ROUTE_COLLECTIONS)}>{t("Collections")}</Press>
+        <Press className={`kp-btab ${on === "accueil" ? "kp-on" : ""}`} onPress={() => S.navigateTab("/library/home", TAB_ROUTES)}>{t("Accueil")}</Press>
+        <Press className={`kp-btab ${on === "bibliotheque" ? "kp-on" : ""}`} onPress={() => S.navigateTab("/library", TAB_ROUTES)}>{t("Bibliothèque")}</Press>
+        <Press className={`kp-btab ${on === "collections" ? "kp-on" : ""}`} onPress={() => S.navigateTab(ROUTE_COLLECTIONS, TAB_ROUTES)}>{t("Collections")}</Press>
         {on && <Glyph b="rb" cls="kp-gl kp-band-bump" />}
         <Press className="kp-btab" onPress={() => S.navigate("/steamweb")}>{t("Magasin")}</Press>
       </Focusable>

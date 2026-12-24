@@ -313,6 +313,18 @@ export const navigate = (route: string) =>
     mainWindow()?.Navigate(route);
   }, undefined);
 
+// Passage d'un onglet Kumo à un autre (Accueil, Bibliothèque, Collections), par le bandeau ou LB / RB : la page
+// d'onglet est remplacée au lieu d'être ajoutée, sinon chaque aller-retour empilait une page et B devait
+// toutes les repasser. Depuis une autre page (fiche d'un jeu…), on l'ajoute : B y ramène. Rien si on y est déjà.
+export const navigateTab = (route: string, tabs: string[]) =>
+  safe(() => {
+    menuStore()?.CloseSideMenus();
+    const w = mainWindow();
+    const here: string = w?.m_history?.location?.pathname ?? "";
+    if (here === route) return;
+    w?.Navigate(route, tabs.includes(here));
+  }, undefined);
+
 // ---------- Menu « actions du jeu » de Steam (touche ≡ sur un jeu) ----------
 // C'est le menu du centre où les plugins (SteamGridDB, ThemeDeck…) ajoutent « Modifier les illustrations »,
 // la musique, etc. On réutilise le composant de Steam pour garder tous ces ajouts.
