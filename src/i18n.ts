@@ -482,5 +482,18 @@ const EN: Record<string, string> = {
   "Lire sur Wikipédia": "Read on Wikipedia",
   "Boutique PC": "PC store",
   "moyennes": "averages",
+  "Kumo {v} (bêta) est disponible": "Kumo {v} (beta) is available",
+  "Voulez-vous mettre à jour Kumo maintenant ?": "Would you like to update Kumo now?",
+  "Oui, mettre à jour": "Yes, update",
+  "Non, plus tard": "No, later",
+  "Canal bêta-test": "Beta testing channel",
+  "Tester les prochaines versions avant leur sortie officielle.": "Try upcoming versions before their official release.",
+  "Aucune version bêta plus récente pour le moment.": "No newer beta version available right now.",
+  "Tu utilises déjà la dernière bêta.": "You're already on the latest beta.",
+  "Version test — tu pourras revenir en stable à tout moment.": "Test build — you can switch back to stable anytime.",
+  "Installer la bêta {v}": "Install beta {v}",
+  "Nouveautés de la bêta {v}": "What's new in beta {v}",
+  "Remplace la version bêta par la dernière version officielle.": "Replaces the beta build with the latest official release.",
+  "Revenir à la version stable ({v})": "Switch back to stable ({v})",
   // FIN
 };

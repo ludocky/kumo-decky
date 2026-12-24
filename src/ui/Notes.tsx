@@ -37,3 +37,25 @@ export function showNotes(version: string, body: string) {
     </ConfirmModal>,
   );
 }
+
+// Fenêtre centrée proposant la mise à jour au démarrage (Oui / Non, en français et en anglais).
+export function showUpdatePrompt(version: string, body: string, prerelease: boolean, onConfirm: () => void) {
+  const items = parseNotes(body);
+  const title = prerelease ? t("Kumo {v} (bêta) est disponible", { v: version }) : t("Kumo {v} est disponible", { v: version });
+  showModal(
+    <ConfirmModal
+      strTitle={title}
+      strOKButtonText={t("Oui, mettre à jour")}
+      strCancelButtonText={t("Non, plus tard")}
+      onOK={onConfirm}>
+      <p style={{ margin: "0 0 12px" }}>{t("Voulez-vous mettre à jour Kumo maintenant ?")}</p>
+      {items.length > 0 && (
+        <ul style={{ margin: 0, paddingLeft: "1.2em", lineHeight: 1.45, maxHeight: "38vh", overflowY: "auto" }}>
+          {items.map((it, i) => (
+            <li key={i} style={{ marginLeft: it.sub ? "1.2em" : 0, marginBottom: ".4em", listStyle: it.sub ? "circle" : "disc" }}>{rich(it.text)}</li>
+          ))}
+        </ul>
+      )}
+    </ConfirmModal>,
+  );
+}

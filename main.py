@@ -98,6 +98,7 @@ def _shortcut_icon(vdf, appid):
 
 
 RELEASES_API = "https://api.github.com/repos/ludocky/kumo-decky/releases/latest"
+RELEASES_LIST_API = "https://api.github.com/repos/ludocky/kumo-decky/releases?per_page=15"
 
 
 def _plugin_version():
@@ -111,14 +112,49 @@ def _plugin_version():
         return "0"
 
 
-def _version_tuple(v):
-    out = []
-    for part in str(v).split("-")[0].split("."):
+def _is_prerelease(v):
+    return "-" in str(v or "")
+
+
+def _version_key(v):
+    """Clé de comparaison SemVer gérant les pré-versions (0.4.0-beta.1 < 0.4.0-beta.2 < 0.4.0)."""
+    import re
+    s = str(v or "").strip().lstrip("vV")
+    base, _, pre = s.partition("-")
+    nums = []
+    for part in base.split("."):
         try:
-            out.append(int(part))
+            nums.append(int(part))
         except ValueError:
-            out.append(0)
-    return tuple(out)
+            nums.append(0)
+    while len(nums) < 3:
+        nums.append(0)
+    if not pre:
+        return (tuple(nums), 1, ())
+    tokens = []
+    for tok in re.split(r"[.\-]", pre.lower()):
+        if tok.isdigit():
+            tokens.append((0, int(tok)))
+        elif tok:
+            tokens.append((1, tok))
+    return (tuple(nums), 0, tuple(tokens))
+
+
+def _extract_release(rel):
+    if not isinstance(rel, dict) or rel.get("draft"):
+        return None
+    zip_url = next((a.get("browser_download_url") for a in rel.get("assets") or []
+                    if str(a.get("name", "")).lower() == "kumo.zip"), None)
+    ver = str(rel.get("tag_name", "")).lstrip("vV")
+    if not ver:
+        return None
+    return {
+        "latest": ver,
+        "url": zip_url,
+        "page": rel.get("html_url"),
+        "notes": str(rel.get("body") or "")[:8000],
+        "prerelease": bool(rel.get("prerelease")),
+    }
 
 
 # ---------- RetroAchievements (compte et clé Web API de l'utilisateur) ----------
@@ -807,30 +843,102 @@ def _patch_fetch(appid):
 class Plugin:
     # --- Mises à jour ---
     # Dernière release publiée sur GitHub, comparée à la version installée. Interrogé au plus
-    # toutes les 6 heures (force : bouton « Vérifier ») ; l'installation passe par Decky.
-    async def update_check(self, force: bool = False):
+    # toutes les 6 heures (force : bouton « Vérifier ») ; beta=True inclut les pre-releases GitHub.
+    async def update_check(self, force: bool = False, beta: bool = False):
         import time
         current = _plugin_version()
         st = _load()
         c = st.get("update") or {}
-        if force or time.time() - c.get("at", 0) > 6 * 3600 or not c.get("latest") or "notes" not in c:
+        need = (
+            force
+            or time.time() - c.get("at", 0) > 6 * 3600
+            or not c.get("latest")
+            or "notes" not in c
+            or (beta and not c.get("hasBeta"))
+        )
+        if need:
             try:
-                data, _ = await _bg(_http, RELEASES_API, None, 2 * 1024 * 1024)
-                rel = json.loads(data)
-                zip_url = next((a.get("browser_download_url") for a in rel.get("assets") or []
-                                if str(a.get("name", "")).lower() == "kumo.zip"), None)
-                c = {"at": time.time(), "latest": str(rel.get("tag_name", "")).lstrip("vV"),
-                     "url": zip_url, "page": rel.get("html_url"), "notes": str(rel.get("body") or "")[:8000]}
+                if beta:
+                    data, _ = await _bg(_http, RELEASES_LIST_API, None, 2 * 1024 * 1024)
+                    raw = json.loads(data)
+                    parsed = [r for r in (_extract_release(x) for x in (raw if isinstance(raw, list) else [])) if r]
+                    stables = [r for r in parsed if not r["prerelease"] and r.get("url")]
+                    betas = [r for r in parsed if r["prerelease"] and r.get("url")]
+                    stable_rel = max(stables, key=lambda r: _version_key(r["latest"])) if stables else None
+                    if not stable_rel:
+                        try:
+                            sdata, _ = await _bg(_http, RELEASES_API, None, 2 * 1024 * 1024)
+                            stable_rel = _extract_release(json.loads(sdata))
+                        except Exception:
+                            stable_rel = None
+                    beta_rel = max(betas, key=lambda r: _version_key(r["latest"])) if betas else None
+                    c = {
+                        "at": time.time(),
+                        "latest": stable_rel["latest"] if stable_rel else "",
+                        "url": stable_rel.get("url") if stable_rel else None,
+                        "page": stable_rel.get("page") if stable_rel else None,
+                        "notes": stable_rel.get("notes", "") if stable_rel else "",
+                        "hasBeta": True,
+                        "beta": beta_rel,
+                    }
+                else:
+                    data, _ = await _bg(_http, RELEASES_API, None, 2 * 1024 * 1024)
+                    stable_rel = _extract_release(json.loads(data)) or {}
+                    c = {
+                        "at": time.time(),
+                        "latest": stable_rel.get("latest", ""),
+                        "url": stable_rel.get("url"),
+                        "page": stable_rel.get("page"),
+                        "notes": stable_rel.get("notes", ""),
+                        "hasBeta": False,
+                        "beta": c.get("beta"),
+                    }
                 st["update"] = c
                 _save(st)
             except Exception as e:
                 decky.logger.warning(f"vérification des mises à jour : {e}")
-                if not c.get("latest"):
-                    return {"current": current, "error": "net"}
-        latest = c.get("latest") or ""
-        return {"current": current, "latest": latest, "url": c.get("url"), "page": c.get("page"),
-                "notes": c.get("notes") or "",
-                "newer": bool(c.get("url")) and _version_tuple(latest) > _version_tuple(current)}
+                if not c.get("latest") and not (beta and c.get("beta")):
+                    return {"current": current, "currentBeta": _is_prerelease(current), "error": "net"}
+
+        stable_ver = c.get("latest") or ""
+        stable_info = {
+            "latest": stable_ver,
+            "url": c.get("url"),
+            "page": c.get("page"),
+            "notes": c.get("notes") or "",
+            "prerelease": False,
+            "newer": bool(c.get("url")) and _version_key(stable_ver) > _version_key(current),
+        } if stable_ver else None
+
+        beta_info = None
+        raw_beta = c.get("beta") if beta else None
+        if isinstance(raw_beta, dict) and raw_beta.get("latest") and raw_beta.get("url"):
+            bver = raw_beta["latest"]
+            # Une pré-version déjà dépassée par une stable n'est plus proposée.
+            if not stable_ver or _version_key(bver) > _version_key(stable_ver):
+                beta_info = {
+                    "latest": bver,
+                    "url": raw_beta.get("url"),
+                    "page": raw_beta.get("page"),
+                    "notes": raw_beta.get("notes") or "",
+                    "prerelease": True,
+                    "newer": _version_key(bver) > _version_key(current),
+                }
+
+        target = beta_info if (beta and beta_info) else (stable_info or {})
+        latest = target.get("latest") or ""
+        return {
+            "current": current,
+            "currentBeta": _is_prerelease(current),
+            "latest": latest,
+            "url": target.get("url"),
+            "page": target.get("page"),
+            "notes": target.get("notes") or "",
+            "prerelease": bool(target.get("prerelease")),
+            "newer": bool(target.get("newer")),
+            "stable": stable_info,
+            "beta": beta_info,
+        }
 
     async def _main(self):
         decky.logger.info("Kumo démarré")

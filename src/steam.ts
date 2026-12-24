@@ -138,24 +138,42 @@ export const me = (): Me =>
 // ---------- Jeu en cours ----------
 // Fenêtres « overlay » de Steam (une par jeu lancé) : en jeu, le bouton Steam y ouvre aussi la colonne du jeu
 // (Reprendre, Manette, Notes…) et une page, qui se superposent au panneau Kumo.
-export const overlayDocs = (): Document[] =>
-  safe(() => ((w.SteamUIStore?.WindowStore?.SteamUIWindows ?? []) as any[])
-    .filter((x) => x?.WindowType === 1 || x?.IsOverlayWindow?.())
-    .map((x) => x?.BrowserWindow?.document as Document | undefined)
-    .filter((d): d is Document => !!d), [] as Document[]);
+export const overlayDocs = (excludeDoc?: Document | null): Document[] =>
+  safe(() => {
+    const mainDoc = mainWindow()?.BrowserWindow?.document;
+    const seen = new Set<Document>();
+    for (const x of (w.SteamUIStore?.WindowStore?.SteamUIWindows ?? []) as any[]) {
+      const isOverlay =
+        x?.WindowType === 1 ||
+        x?.IsOverlayWindow?.() ||
+        x?.IsVRGamepadUIOverlayWindow?.() ||
+        /overlay/i.test(String(x?.m_strName ?? x?.BrowserWindow?.name ?? ""));
+      const d = x?.BrowserWindow?.document as Document | undefined;
+      if (isOverlay && d && d !== mainDoc && d !== excludeDoc) seen.add(d);
+    }
+    return Array.from(seen);
+  }, [] as Document[]);
 const OVERLAY_STYLE = "kumo-overlay-hide";
+const hiddenOverlayDocs = new Set<Document>();
 // Panneau Kumo ouvert en jeu : le contenu de l'overlay est caché, puis rendu à la fermeture du panneau.
-export function hideOverlay(on: boolean) {
-  for (const d of overlayDocs()) {
+export function hideOverlay(on: boolean, excludeDoc?: Document | null) {
+  const docs = on ? overlayDocs(excludeDoc) : Array.from(new Set([...overlayDocs(excludeDoc), ...hiddenOverlayDocs]));
+  for (const d of docs) {
     try {
-      if (on && !d.getElementById(OVERLAY_STYLE)) {
-        const st = d.createElement("style");
-        st.id = OVERLAY_STYLE;
-        st.textContent = "html[data-kumo-panel] body *{visibility:hidden!important}";
-        d.head.appendChild(st);
+      if (on) {
+        if (!d.getElementById(OVERLAY_STYLE)) {
+          const st = d.createElement("style");
+          st.id = OVERLAY_STYLE;
+          st.textContent = "html[data-kumo-panel] body *{visibility:hidden!important}";
+          d.head.appendChild(st);
+        }
+        d.documentElement.setAttribute("data-kumo-panel", "");
+        hiddenOverlayDocs.add(d);
+      } else {
+        d.documentElement.removeAttribute("data-kumo-panel");
+        hiddenOverlayDocs.delete(d);
       }
-      d.documentElement.toggleAttribute("data-kumo-panel", on);
-    } catch { /* fenêtre en train de se fermer */ }
+    } catch { hiddenOverlayDocs.delete(d); }
   }
 }
 

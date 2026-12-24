@@ -54,13 +54,25 @@ export const Panel: FC<{ open: boolean; steamMenu: ReactNode }> = ({ open, steam
     const m = setTimeout(() => logScreen(S.runningGame() ? "panneau en jeu" : "panneau", railRef.current), 900); // mesure d'écran (journal)
     return () => { clearTimeout(id); clearTimeout(m); };
   }, [open]);
-  // En jeu, Steam ouvre aussi la colonne du jeu de son overlay, qui passe par-dessus le panneau : cachée tant qu'il est ouvert.
+  const me = S.me();
+  const bat = S.battery();
+  const running = S.runningGame();
+  const inGame = !!running;
+
+  // En jeu, Steam ouvre aussi la colonne du jeu de son overlay, qui passe par-dessus le panneau :
+  // cachée tant qu'il est ouvert (surveillance continue si l'overlay apparaît après l'ouverture, ex. dans l'onglet Profil).
   useEffect(() => {
-    if (!open || !S.runningGame()) return;
-    S.hideOverlay(true);
-    const again = setTimeout(() => S.hideOverlay(true), 400); // l'overlay peut s'ouvrir juste après le menu
-    return () => { clearTimeout(again); S.hideOverlay(false); };
-  }, [open]);
+    if (!open || !inGame) return;
+    const doc = railRef.current?.ownerDocument;
+    const hide = () => S.hideOverlay(true, doc);
+    hide();
+    const fast = setTimeout(hide, 150);
+    const iv = setInterval(hide, 350);
+    return () => { clearTimeout(fast); clearInterval(iv); S.hideOverlay(false, doc); };
+  }, [open, inGame]);
+  useEffect(() => {
+    if (open && inGame) S.hideOverlay(true, railRef.current?.ownerDocument);
+  }, [tab]);
   const focusTab = (x: Tab) => { if (Date.now() - openedAt.current > 400) setTab(x); };
 
   const onButtonDown = (evt: any) => {
@@ -70,9 +82,6 @@ export const Panel: FC<{ open: boolean; steamMenu: ReactNode }> = ({ open, steam
       setTab(TABS[(i + TABS.length) % TABS.length]);
     }
   };
-
-  const me = S.me();
-  const bat = S.battery();
 
   return (
     <Focusable className="kumo-root" flow-children="row" onButtonDown={onButtonDown} noFocusRing>
@@ -108,7 +117,7 @@ export const Panel: FC<{ open: boolean; steamMenu: ReactNode }> = ({ open, steam
         <GameCard />
         <Focusable className="kumo-scroll" flow-children="column" noFocusRing
           onFocusCapture={(e) => { try { (e.target as HTMLElement).scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch { /* rien */ } }}>
-          {tab === "steam" && <SteamTab steamMenu={steamMenu} />}
+          {tab === "steam" && <SteamTab steamMenu={steamMenu} runningName={running?.name ?? null} />}
           {tab === "reglages" && <ReglagesTab open={open} />}
           {tab === "perf" && <PerfTab />}
           {tab === "telech" && <TelechTab />}
@@ -153,25 +162,66 @@ const GameCard: FC = () => {
   if (!g) return null;
   const icon = S.appIcon(g.appid);
   return (
-    <div className="kumo-card kumo-game">
+    <Focusable className="kumo-card kumo-game" flow-children="row" noFocusRing>
       {icon ? <img className="kumo-cover" src={icon} alt="" /> : <div className="kumo-cover" aria-hidden="true" />}
       <div className="kumo-col">
         <span className="kumo-t1">{g.name}</span>
         <span className="kumo-t2">{t("En cours depuis {d}", { d: duration((Date.now() - g.startedAt) / 1000) })}</span>
       </div>
-      <Btn className="kumo-red" onPress={() => { S.quitGame(g.appid); S.closeMenus(); }}><I.IcClose size={18} />{t("Quitter")}</Btn>
-    </div>
+      <div className="kumo-game-act">
+        <Btn className="kumo-icon kumo-green" label={t("Reprendre")} onPress={S.closeMenus}><I.IcPlay size={16} /></Btn>
+        <Btn className="kumo-icon kumo-soft" label={t("Manette")} onPress={() => S.navigate(`/app/${g.appid}/controllerconfigurator`)}><I.IcPad size={20} /></Btn>
+        <Btn className="kumo-red" onPress={() => { S.quitGame(g.appid); S.closeMenus(); }}><I.IcClose size={18} />{t("Quitter")}</Btn>
+      </div>
+    </Focusable>
   );
 };
 
 // ---------------------------------------------------------------------------------------------
-const SteamTab: FC<{ steamMenu: ReactNode }> = ({ steamMenu }) => {
+// Dans le menu Steam d'origine en jeu, la 1re ligne (l'app en cours) déclenche un calque superposé
+// (Reprendre / Manette / Notes…) qui déborde sur le rail Kumo et reste coincé si on repart à gauche.
+// Comme GameCard affiche déjà l'app en cours avec Reprendre / Manette / Quitter, on masque ce doublon.
+const SteamTab: FC<{ steamMenu: ReactNode; runningName: string | null }> = ({ steamMenu, runningName }) => {
   const me = S.me();
+  const boxRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    const clean = () => {
+      box.querySelectorAll<HTMLElement>("[data-kumo-running-dup]").forEach((el) => el.removeAttribute("data-kumo-running-dup"));
+      if (!runningName) return;
+      const target = runningName.trim().toLowerCase();
+      if (!target) return;
+      // Repère les entrées du menu Steam (au moins 4 éléments focalisables dans le conteneur).
+      const items = Array.from(box.querySelectorAll<HTMLElement>(".Focusable,[tabindex]")).filter(
+        (el) => !el.querySelector(".Focusable,[tabindex]"),
+      );
+      if (items.length < 4) return;
+      const first = items[0];
+      const norm = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
+      if (norm(first.textContent ?? "") === norm(target)) {
+        first.setAttribute("data-kumo-running-dup", "");
+        // Si le focus était posé sur cette ligne doublon, le déplacer sur l'entrée suivante (Accueil)
+        // afin que Steam referme immédiatement son sous-menu en jeu.
+        const doc = box.ownerDocument;
+        if (first.classList.contains("gpfocus") || doc.activeElement === first || first.contains(doc.activeElement)) {
+          items[1]?.focus?.();
+        }
+      }
+    };
+    clean();
+    const mo = new MutationObserver(clean);
+    mo.observe(box, { childList: true, subtree: true });
+    return () => {
+      mo.disconnect();
+      box.querySelectorAll<HTMLElement>("[data-kumo-running-dup]").forEach((el) => el.removeAttribute("data-kumo-running-dup"));
+    };
+  }, [runningName]);
   return (
     <>
       <h1 className="kumo-pill">{t("Bonjour {name}", { name: me.name })}</h1>
       <span className="kumo-sub">{t("Le menu de Steam")}</span>
-      <div className="kumo-steam">{steamMenu}</div>
+      <div className="kumo-steam" ref={boxRef}>{steamMenu}</div>
     </>
   );
 };

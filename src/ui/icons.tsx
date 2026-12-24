@@ -99,3 +99,6 @@ export const IcLayers: FC<{ size?: number }> = (p) => <Stroke {...p}><path d="M1
 export const IcDice: FC<{ size?: number }> = (p) => <Stroke {...p}><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor" /><circle cx="12" cy="12" r="1.3" fill="currentColor" /><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor" /></Stroke>;
 export const IcCamera: FC<{ size?: number }> = (p) => <Stroke {...p}><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></Stroke>;
 export const IcCheck: FC<{ size?: number }> = (p) => <Stroke {...p}><path d="M5 12.5l4.5 4.5L19 7.5" /></Stroke>;
+export const IcPad: FC<{ size?: number }> = (p) => (
+  <Stroke {...p}><path d="M7.5 8h9a4 4 0 0 1 3.9 3.2l.8 4.3a2.4 2.4 0 0 1-4.2 2L15.5 16h-7L7 17.5a2.4 2.4 0 0 1-4.2-2l.8-4.3A4 4 0 0 1 7.5 8z" /><path d="M8 10.8v3.4M6.3 12.5h3.4" /></Stroke>
+);

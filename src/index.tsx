@@ -8,8 +8,8 @@ import { startQuickAccessTheme, stopQuickAccessTheme } from "./quickaccess";
 import { startToastTheme, stopToastTheme } from "./toasts";
 import { menuStore } from "./steam";
 import { KumoMark } from "./ui/icons";
-import { checkUpdate, installUpdate, notifyUpdate, UpdateInfo } from "./update";
-import { showNotes } from "./ui/Notes";
+import { betaChannelOn, checkUpdate, installUpdate, notifyUpdate, setBetaChannelOn, UpdateInfo } from "./update";
+import { showNotes, showUpdatePrompt } from "./ui/Notes";
 import { startSessions, stopSessions } from "./session";
 import { autoArtOn, autoArtState, missingCounts, onAutoArt, runAutoArt, setAutoArtOn, startAutoArt } from "./autoart";
 import { startPower, stopPower } from "./power";
@@ -44,18 +44,36 @@ function Content() {
   const [state, setState] = useState(() => Object.fromEntries((Object.keys(PARTS) as Part[]).map((p) => [p, isOn(p)])) as Record<Part, boolean>);
   const [upd, setUpd] = useState<UpdateInfo | null>(null);
   const [updMsg, setUpdMsg] = useState("");
+  const [beta, setBeta] = useState(betaChannelOn());
+  const [betaMsg, setBetaMsg] = useState("");
   const [patches, setPatches] = useState(patchesOn());
   const [autoArt, setAutoArt] = useState(autoArtOn());
   const [art, setArt] = useState(autoArtState());
   useEffect(() => onAutoArt(() => setArt(autoArtState())), []);
   const counts = useMemo(() => missingCounts(), [art.running]);
-  useEffect(() => { checkUpdate(false).then(setUpd); }, []);
+  useEffect(() => { checkUpdate(false, beta).then(setUpd); }, []);
   const recheck = async () => {
     setUpdMsg(t("Vérification…"));
-    const r = await checkUpdate(true);
+    const r = await checkUpdate(true, beta);
     setUpd(r);
     setUpdMsg(!r || r.error ? t("GitHub ne répond pas. Vérifie la connexion.") : r.newer ? "" : t("Kumo est à jour."));
+    if (beta) setBetaMsg(!r || r.error ? "" : !r.beta ? t("Aucune version bêta plus récente pour le moment.") : r.beta.newer ? "" : t("Tu utilises déjà la dernière bêta."));
   };
+  const toggleBeta = async (on: boolean) => {
+    setBeta(on);
+    setBetaChannelOn(on);
+    setBetaMsg(on ? t("Vérification…") : "");
+    const r = await checkUpdate(on, on);
+    setUpd(r);
+    if (on) {
+      setBetaMsg(!r || r.error ? t("GitHub ne répond pas. Vérifie la connexion.")
+        : !r.beta ? t("Aucune version bêta plus récente pour le moment.")
+        : r.beta.newer ? "" : t("Tu utilises déjà la dernière bêta."));
+    }
+  };
+  const stableRel = upd?.stable;
+  const betaRel = beta ? upd?.beta : null;
+  const showRollback = !!(upd?.currentBeta && stableRel?.url && stableRel.latest && !stableRel.newer);
   return (
     <PanelSection title="Kumo">
       {(Object.keys(PARTS) as Part[]).map((p) => (
@@ -91,11 +109,11 @@ function Content() {
           {t("Ouvrir le panneau Kumo")}
         </ButtonItem>
       </PanelSectionRow>
-      {upd?.newer && (
+      {stableRel?.newer && (
         <PanelSectionRow>
           <ButtonItem layout="below" description={t("Decky va télécharger la nouvelle version et te demander de confirmer.")}
-            onClick={async () => { if (!(await installUpdate(upd))) setUpdMsg(t("La mise à jour n'a pas pu démarrer.")); }}>
-            {t("Mettre à jour vers {v}", { v: upd.latest ?? "" })}
+            onClick={async () => { if (!(await installUpdate(stableRel))) setUpdMsg(t("La mise à jour n'a pas pu démarrer.")); }}>
+            {t("Mettre à jour vers {v}", { v: stableRel.latest })}
           </ButtonItem>
         </PanelSectionRow>
       )}
@@ -104,10 +122,38 @@ function Content() {
           {t("Vérifier les mises à jour")}
         </ButtonItem>
       </PanelSectionRow>
-      {upd?.notes && upd.latest && (
+      {stableRel?.notes && stableRel.latest && (
         <PanelSectionRow>
-          <ButtonItem layout="below" onClick={() => showNotes(upd.latest ?? "", upd.notes ?? "")}>
-            {t("Nouveautés de la {v}", { v: upd.latest })}
+          <ButtonItem layout="below" onClick={() => showNotes(stableRel.latest, stableRel.notes ?? "")}>
+            {t("Nouveautés de la {v}", { v: stableRel.latest })}
+          </ButtonItem>
+        </PanelSectionRow>
+      )}
+      <PanelSectionRow>
+        <ToggleField label={t("Canal bêta-test")}
+          description={betaMsg || t("Tester les prochaines versions avant leur sortie officielle.")}
+          checked={beta} onChange={toggleBeta} />
+      </PanelSectionRow>
+      {betaRel?.newer && (
+        <PanelSectionRow>
+          <ButtonItem layout="below" description={t("Version test — tu pourras revenir en stable à tout moment.")}
+            onClick={async () => { if (!(await installUpdate(betaRel))) setBetaMsg(t("La mise à jour n'a pas pu démarrer.")); }}>
+            {t("Installer la bêta {v}", { v: betaRel.latest })}
+          </ButtonItem>
+        </PanelSectionRow>
+      )}
+      {betaRel?.notes && betaRel.latest && (
+        <PanelSectionRow>
+          <ButtonItem layout="below" onClick={() => showNotes(betaRel.latest, betaRel.notes ?? "")}>
+            {t("Nouveautés de la bêta {v}", { v: betaRel.latest })}
+          </ButtonItem>
+        </PanelSectionRow>
+      )}
+      {showRollback && stableRel && (
+        <PanelSectionRow>
+          <ButtonItem layout="below" description={t("Remplace la version bêta par la dernière version officielle.")}
+            onClick={async () => { if (!(await installUpdate(stableRel))) setUpdMsg(t("La mise à jour n'a pas pu démarrer.")); }}>
+            {t("Revenir à la version stable ({v})", { v: stableRel.latest })}
           </ButtonItem>
         </PanelSectionRow>
       )}
@@ -115,8 +161,9 @@ function Content() {
   );
 }
 
-// Réglage de test : ouvre la fenêtre des notes de version telles que GitHub les donne (window.__kumoNotesTest()).
+// Réglages de test : ouvrent les fenêtres de notes ou de mise à jour (window.__kumoNotesTest(), window.__kumoUpdateTest()).
 (window as any).__kumoNotesTest = () => checkUpdate(true).then((i) => { if (i?.latest) showNotes(i.latest, i.notes ?? ""); return i?.notes?.length ?? -1; });
+(window as any).__kumoUpdateTest = () => checkUpdate(true).then((i) => { if (i?.latest) showUpdatePrompt(i.latest, i.notes ?? "", !!i.prerelease, () => { installUpdate(i); }); return i?.latest ?? null; });
 
 export default definePlugin(() => {
   (Object.keys(PARTS) as Part[]).forEach((p) => { if (isOn(p)) PARTS[p].start(); });
