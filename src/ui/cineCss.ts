@@ -106,8 +106,14 @@ html[data-kumo-theme=dark] .kp-hl-a{background:#3E3320;color:#FFD15A}
 html[data-kumo-theme=dark] .kp-hl-b{background:#1E3346;color:#7FDBFF}
 html[data-kumo-theme=dark] .kp-hl-c{background:#30264F;color:#C9B8FF}
 .kp-cine-wait{font-size:13px;opacity:.7}
-.kp-cine-hint{position:absolute;right:14px;top:14px;font-size:11px;line-height:16px;padding:2px 9px;border-radius:999px;background:#EFEAFF;color:#4B2FD6;opacity:0;transition:opacity .15s}
+.kp-cine-go{position:absolute;right:14px;top:14px;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:rgba(108,76,241,.14);color:#4B2FD6;opacity:.78;transition:opacity .15s}
+html[data-kumo-theme=dark] .kp-cine-go{background:rgba(185,166,255,.18);color:#D9CCFF}
+.kp-cine-vio .kp-cine-go{background:rgba(255,255,255,.22);color:#fff}
+.kp-cine-tile.gpfocus .kp-cine-go{opacity:0}
+.kp-cine-hint{position:absolute;right:14px;top:14px;font-size:11px;line-height:16px;padding:2px 9px;border-radius:999px;background:#EFEAFF;color:#4B2FD6;opacity:0;transition:opacity .15s;pointer-events:none}
 html[data-kumo-theme=dark] .kp-cine-hint{background:#33295F;color:#D9CCFF}
+.kp-cine-vio .kp-cine-hint,html[data-kumo-theme=dark] .kp-cine-vio .kp-cine-hint{background:rgba(255,255,255,.92);color:#4B2FD6}
 .kp-cine-tile.gpfocus .kp-cine-hint{opacity:1}
 .kp-cine-txt{font-size:14.5px;line-height:1.45;color:rgba(255,255,255,.94);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .kp-cine-txt2{-webkit-line-clamp:2}
@@ -169,6 +175,8 @@ html[data-kumo-theme=dark] .kp-pcine .kp-cine-tile{box-shadow:none}
 .kp-pcine .kp-cine-hls span{background:none!important}
 .kp-pcine .kp-cine-hls b{${FR};font-weight:700;font-size:12px;margin-right:3px}
 .kp-pcine .kp-cine-wait{font-size:10.5px}
+.kp-pcine .kp-cine-go{top:7px;right:8px;width:18px;height:18px}
+.kp-pcine .kp-cine-go svg{width:12px;height:12px}
 .kp-pcine .kp-cine-hint{top:6px;right:8px;font-size:10px;line-height:13px;padding:1px 7px}
 .kp-pcine .kp-cine-about{flex:none;margin:10px 12px 0;height:84px;display:grid;grid-template-columns:auto minmax(0,1fr);grid-auto-rows:auto;column-gap:12px;row-gap:2px;
   align-content:center;padding:8px 14px}

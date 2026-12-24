@@ -44,6 +44,7 @@ html[data-kumo-compact] .kp-page{zoom:var(--kumo-z)}
 html[data-kumo-compact] .kp-legend{display:none!important}
 html[data-kumo-compact] .kp-band .kp-clock{left:36%}
 html[data-kumo-compact] .kumo-root{zoom:var(--kumo-z);height:calc(100vh / var(--kumo-z))}
+html[data-kumo-compact] .kumo-root:not(.kumo-in-game) .kumo-status-row{display:none}
 /* Fenêtres de Kumo (tirage au sort, chasse aux succès, captures) : même réduction, tailles de l'écran de 1280×800. */
 html[data-kumo-compact] :is(.kp-dice,.kp-hunt,.kp-shotv){zoom:var(--kumo-z)}
 html[data-kumo-compact] .kp-dice{width:1000px;height:653px}

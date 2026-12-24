@@ -1,6 +1,6 @@
 import { callable } from "@decky/api";
 import { every, useSigTick } from "../playing";
-import { Focusable, footerClasses } from "@decky/ui";
+import { Focusable, footerClasses, QuickAccessTab } from "@decky/ui";
 import { createPortal } from "react-dom";
 import { FC, FocusEvent, memo, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import * as L from "../library";
@@ -628,24 +628,25 @@ const DockHome: FC = () => {
     <Page section="accueil" fixed className="kp-home">
       <TopBar on="accueil" />
       {last ? (
-        <div className="kp-hero-row">
+        <Focusable className="kp-hero-row" flow-children="row" noFocusRing>
           <ResumeTile g={last} />
-          <div className="kp-widgets">
-            <div className="kp-card kp-widget">
+          <Focusable className="kp-widgets" flow-children="column" noFocusRing>
+            <Press className="kp-card kp-widget kp-widget-btn" label={t("Amis")} okLabel={t("Contacts et chat")} onPress={() => S.openQuickAccess(QuickAccessTab.Friends)}>
               <div style={{ display: "flex" }}>
                 {friends.slice(0, 3).map((f, i) =>
                   f.avatar ? <img key={f.accountid} src={f.avatar} alt="" style={{ width: 40, height: 40, borderRadius: "50%", border: "3px solid #fff", marginLeft: i ? -12 : 0 }} />
                     : <span key={f.accountid} style={{ width: 40, height: 40, borderRadius: "50%", border: "3px solid #fff", background: "#E6DEFF", marginLeft: i ? -12 : 0 }} />
                 )}
               </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
                 <span className="kp-f" style={{ fontWeight: 600, fontSize: 18 }}>{tn(friends.length, "{n} ami en ligne", "{n} amis en ligne")}</span>
                 <span style={{ fontWeight: 700, fontSize: 13, color: "#1E7A45" }}>{inGame ? t("{n} en jeu en ce moment", { n: inGame }) : t("Personne en jeu")}</span>
               </div>
-            </div>
+              <span className="kp-widget-go" aria-hidden="true"><I.IcChevron size={18} /></span>
+            </Press>
             <BatteryWidget bat={bat} game={last} />
-          </div>
-        </div>
+          </Focusable>
+        </Focusable>
       ) : (
         <div className="kp-card kp-empty">{t("Aucun jeu lancé récemment")}</div>
       )}
@@ -1011,15 +1012,17 @@ const BatteryWidget: FC<{ bat: S.Battery; game: L.Game }> = ({ bat, game }) => {
   const sub = !bat.present ? "" : full ? t("Chargée") : bat.charging ? t("En charge")
     : crit ? t("Branche ton Deck !") : bat.secondsLeft > 0 ? t("Encore {d} environ", { d: hm(bat.secondsLeft / 60) }) : "";
   return (
-    <div className={`kp-card kp-widget kp-bat kp-bat-${lvl} ${crit && gameMin > 0 ? "kp-bat-has-game" : ""}`}>
+    <Press className={`kp-card kp-widget kp-widget-btn kp-bat kp-bat-${lvl} ${crit && gameMin > 0 ? "kp-bat-has-game" : ""}`}
+      label={t("Batterie")} okLabel={t("Réglages d'alimentation")} onPress={() => S.navigate("/settings/power")}>
       <div className="kp-bat-top">
         <span className="kp-f kp-bat-pct">{bat.present ? pctText(bat.level) : t("Secteur")}</span>
         {gameMin > 0 && !crit ? gameTxt
           : <span className={`kp-muted kp-bat-sub ${crit ? "kp-bat-plug" : ""}`}>{bat.charging && !full && <I.IcBolt size={14} />}{sub}</span>}
+        <span className="kp-widget-go" aria-hidden="true"><I.IcChevron size={16} /></span>
       </div>
       <div className={`kp-bat-bar ${bat.charging && !full ? "kp-bat-chg" : ""}`}><i style={{ width: `${(bat.present ? bat.level : 1) * 100}%` }} /></div>
       {crit && gameMin > 0 && <div className="kp-bat-game">{gameTxt}</div>}
-    </div>
+    </Press>
   );
 };
 
@@ -1316,8 +1319,13 @@ const CineShots: FC<{ g: L.Game; shots: Shot[]; mi: number }> = ({ g, shots, mi 
 // Tuiles du bas.
 const playTime = (g: L.Game) => (g.minutes < 60 ? `${g.minutes} min` : `${Math.round(g.minutes / 60)} h`);
 const CineTile: FC<{ cls: string; onPress?: (() => void) | null; act?: string; children: ReactNode }> = ({ cls, onPress, act, children }) =>
-  onPress ? <Press className={`kp-cine-tile ${cls}`} onPress={onPress} label={act} okLabel={act}>{children}</Press>
-    : <div className={`kp-cine-tile ${cls}`}>{children}</div>;
+  onPress ? (
+    <Press className={`kp-cine-tile ${cls}`} onPress={onPress} label={act} okLabel={act}>
+      {children}
+      <span className="kp-cine-go" aria-hidden="true"><I.IcChevron size={14} /></span>
+      {act && <span className="kp-cine-hint" aria-hidden="true">{act}</span>}
+    </Press>
+  ) : <div className={`kp-cine-tile ${cls}`}>{children}</div>;
 const CineTiles: FC<{ g: L.Game; sc: GameAbout | null; compact?: boolean; missing?: Missing | null }> = ({ g, sc, compact, missing }) => {
   const life = useHltb(g);
   const ab = useAbout(g, sc);
@@ -1340,7 +1348,6 @@ const CineTiles: FC<{ g: L.Game; sc: GameAbout | null; compact?: boolean; missin
           {it.plus > 0 && <span className="kp-cine-hl kp-hl-b"><span>{t("+ extras")}</span><b className="kp-f">{hrs(it.plus)}</b></span>}
           {it.full > 0 && <span className="kp-cine-hl kp-hl-c"><span>{t("100 %")}</span><b className="kp-f">{hrs(it.full)}</b></span>}
         </>}
-      {life.many && <span className="kp-cine-hint">{t("Pas le bon jeu ?")}</span>}
     </CineTile>
   );
   const reviews = ab && (ab.score > 0 || ab.meta > 0) && (

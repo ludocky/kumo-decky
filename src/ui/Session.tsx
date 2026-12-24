@@ -29,32 +29,37 @@ const SessionCard: FC<{ e: Ended }> = ({ e }) => {
   const compact = useCompact();
   const [ach, setAch] = useState<{ list: NewAch[]; done: number; total: number } | null>(null);
   const [shots, setShots] = useState<Shot[]>([]);
-  const [shown] = useState(Date.now());
-  const [, tick] = useState(0);
+  const [left, setLeft] = useState(Math.ceil(SHOW_MS / 1000));
+  const [paused, setPaused] = useState(false);
   const [logoBad, setLogoBad] = useState(false);
+  const mountedAt = useRef(Date.now());
   const btnRef = useRef<HTMLDivElement>(null);
   const logo = g ? L.logoImage(g) : null;
   const logoTone = useLogoTone(logo && !logoBad ? logo : null);
+  const pause = () => { if (!paused && Date.now() - mountedAt.current > 400) setPaused(true); };
   useEffect(() => {
     if (!g) return;
     let on = true;
     sessionAchievements(e).then((a) => on && setAch(a));
     shotsBetween(g, Math.floor(e.start / 1000) - 5, Math.ceil(e.end / 1000) + 5).then((s) => on && setShots(s)).catch(() => {});
-    const id = window.setInterval(() => tick((n) => n + 1), 1000);
-    const close = window.setTimeout(dismissSession, SHOW_MS);
-    setTimeout(() => btnRef.current?.querySelector<HTMLElement>(".kp-tab")?.focus(), 60);
-    return () => { on = false; window.clearInterval(id); window.clearTimeout(close); };
+    const f = window.setTimeout(() => btnRef.current?.querySelector<HTMLElement>(".kp-tab")?.focus(), 60);
+    return () => { on = false; window.clearTimeout(f); };
   }, []);
+  useEffect(() => {
+    if (!g || paused) return;
+    if (left <= 0) { dismissSession(); return; }
+    const id = window.setTimeout(() => setLeft((n) => n - 1), 1000);
+    return () => window.clearTimeout(id);
+  }, [g, paused, left]);
   if (!g) return null;
   const minutes = Math.max(1, Math.round((e.end - e.start) / 60000));
   const total = Math.max(g.minutes, e.minutesBefore + minutes);
-  const left = Math.max(0, Math.ceil((SHOW_MS - (Date.now() - shown)) / 1000));
   const cover = L.verticalImage(g), hero = L.heroImage(g);
   const seeShots = () => { dismissSession(); openShots(g, [...shots].reverse(), 0); };
   return (
-    <div className={`kp-session ${compact ? "kp-session-compact" : ""}`}>
+    <div className={`kp-session ${compact ? "kp-session-compact" : ""} ${paused ? "kp-session-paused" : ""}`} onMouseMove={pause} onPointerDown={pause}>
       {hero && <div className="kp-session-bg" style={{ backgroundImage: `url("${hero}")` }} />}
-      <Focusable className="kp-session-card" flow-children="column" noFocusRing
+      <Focusable className="kp-session-card" flow-children="column" noFocusRing onButtonDown={pause}
         onCancel={() => { dismissSession(); return true; }} onCancelActionDescription={t("Fermer")}
         onOptionsButton={shots.length ? seeShots : undefined} onOptionsActionDescription={shots.length ? t("Voir les captures") : undefined}>
         <div className="kp-session-head">
@@ -102,7 +107,7 @@ const SessionCard: FC<{ e: Ended }> = ({ e }) => {
           {shots.length > 0 && <Press className="kp-tab kp-cyan" onPress={seeShots}><Glyph b="top" />{t("Voir les captures")}</Press>}
           <Press className="kp-tab" onPress={dismissSession}><Glyph b="cancel" />{t("Fermer")}</Press>
           <span style={{ flexGrow: 1 }} />
-          <span className="kp-session-left">{t("se ferme dans {n} s", { n: left })}</span>
+          <span className="kp-session-left">{paused ? t("Fermeture en pause") : t("se ferme dans {n} s", { n: left })}</span>
           <span className="kp-session-bar"><i style={{ animationDuration: `${SHOW_MS}ms` }} /></span>
         </Focusable>
       </Focusable>

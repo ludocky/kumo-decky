@@ -47,12 +47,14 @@ export const Panel: FC<{ open: boolean; steamMenu: ReactNode }> = ({ open, steam
   // et on la remet sur la rubrique active.
   const railRef = useRef<HTMLDivElement>(null);
   const openedAt = useRef(0);
+  const focusTimer = useRef<number | null>(null);
+  const cancelFocusTab = () => { if (focusTimer.current !== null) { window.clearTimeout(focusTimer.current); focusTimer.current = null; } };
   useEffect(() => {
-    if (!open) return;
+    if (!open) { cancelFocusTab(); return; }
     openedAt.current = Date.now();
     const id = setTimeout(() => railRef.current?.querySelector<HTMLElement>(".kumo-nav.kumo-on")?.focus(), 80);
     const m = setTimeout(() => logScreen(S.runningGame() ? "panneau en jeu" : "panneau", railRef.current), 900); // mesure d'écran (journal)
-    return () => { clearTimeout(id); clearTimeout(m); };
+    return () => { clearTimeout(id); clearTimeout(m); cancelFocusTab(); };
   }, [open]);
   const me = S.me();
   const bat = S.battery();
@@ -73,29 +75,35 @@ export const Panel: FC<{ open: boolean; steamMenu: ReactNode }> = ({ open, steam
   useEffect(() => {
     if (open && inGame) S.hideOverlay(true, railRef.current?.ownerDocument);
   }, [tab]);
-  const focusTab = (x: Tab) => { if (Date.now() - openedAt.current > 400) setTab(x); };
+  // Court délai au passage sur la colonne : descendre jusqu'à Alimentation ne fait plus clignoter chaque rubrique.
+  const pickTab = (x: Tab) => { cancelFocusTab(); setTab(x); };
+  const focusTab = (x: Tab) => {
+    cancelFocusTab();
+    if (Date.now() - openedAt.current <= 400 || x === tab) return;
+    focusTimer.current = window.setTimeout(() => { focusTimer.current = null; setTab(x); }, 130);
+  };
 
   const onButtonDown = (evt: any) => {
     const b = evt?.detail?.button;
     if (b === GamepadButton.BUMPER_LEFT || b === GamepadButton.BUMPER_RIGHT) {
       const i = TABS.indexOf(tab) + (b === GamepadButton.BUMPER_RIGHT ? 1 : -1);
-      setTab(TABS[(i + TABS.length) % TABS.length]);
+      pickTab(TABS[(i + TABS.length) % TABS.length]);
     }
   };
 
   return (
-    <Focusable className="kumo-root" flow-children="row" onButtonDown={onButtonDown} noFocusRing>
+    <Focusable className={`kumo-root ${inGame ? "kumo-in-game" : ""}`} flow-children="row" onButtonDown={onButtonDown} noFocusRing>
       <Focusable className="kumo-rail" flow-children="column" noFocusRing ref={railRef}>
         <div className="kumo-logo" role="img" aria-label="Kumo"><I.KumoMark />kumo</div>
-        <NavItem id="steam" tab={tab} setTab={setTab} focusTab={focusTab} label={me.name}>
+        <NavItem id="steam" tab={tab} setTab={pickTab} focusTab={focusTab} label={me.name}>
           {me.avatar ? <img className="kumo-avatar" src={me.avatar} alt="" /> : <span className="kumo-avatar" />}
         </NavItem>
-        <NavItem id="reglages" tab={tab} setTab={setTab} focusTab={focusTab} label={t("Réglages")}><I.IcSliders size={30} /></NavItem>
-        <NavItem id="perf" tab={tab} setTab={setTab} focusTab={focusTab} label={t("Performance")}><I.IcGauge size={30} /></NavItem>
-        <NavItem id="telech" tab={tab} setTab={setTab} focusTab={focusTab} label={t("Téléchargements")}><I.IcDownload size={30} /></NavItem>
-        <NavItem id="amis" tab={tab} setTab={setTab} focusTab={focusTab} label={t("Amis")}><I.IcFriends size={30} /></NavItem>
+        <NavItem id="reglages" tab={tab} setTab={pickTab} focusTab={focusTab} label={t("Réglages")}><I.IcSliders size={30} /></NavItem>
+        <NavItem id="perf" tab={tab} setTab={pickTab} focusTab={focusTab} label={t("Performance")}><I.IcGauge size={30} /></NavItem>
+        <NavItem id="telech" tab={tab} setTab={pickTab} focusTab={focusTab} label={t("Téléchargements")}><I.IcDownload size={30} /></NavItem>
+        <NavItem id="amis" tab={tab} setTab={pickTab} focusTab={focusTab} label={t("Amis")}><I.IcFriends size={30} /></NavItem>
         <div className="kumo-rail-bottom">
-          <Btnish label={t("Alimentation")} onPress={S.openPowerMenu}><I.IcPower size={30} /></Btnish>
+          <Btnish label={t("Alimentation")} onPress={S.openPowerMenu} onFocus={cancelFocusTab}><I.IcPower size={30} /></Btnish>
         </div>
       </Focusable>
 
@@ -146,11 +154,12 @@ const NavItem: FC<{ id: Tab; tab: Tab; setTab: (x: Tab) => void; focusTab: (x: T
   );
 };
 
-const Btnish: FC<{ label: string; onPress: () => void; children: ReactNode }> = ({ label, onPress, children }) => {
+const Btnish: FC<{ label: string; onPress: () => void; onFocus?: () => void; children: ReactNode }> = ({ label, onPress, onFocus, children }) => {
   const last = useRef(0);
   const run = () => { if (Date.now() - last.current > 250) { last.current = Date.now(); onPress(); } };
+  const extra: any = onFocus ? { onGamepadFocus: onFocus } : {};
   return (
-    <Focusable className="kumo-nav" onActivate={run} onClick={run} noFocusRing>
+    <Focusable className="kumo-nav" onActivate={run} onClick={run} noFocusRing {...extra}>
       {children}<span>{label}</span>
     </Focusable>
   );
@@ -300,17 +309,6 @@ const ReglagesTab: FC<{ open: boolean }> = ({ open }) => {
         <Btn className={`kumo-big ${theme === "dark" ? "kumo-soft kumo-picked" : ""}`} onPress={() => setTheme("dark")}>
           <I.IcMoon size={20} />{t("Sombre")}
         </Btn>
-        {S.bluetoothAvailable() ? (
-          // Mode Jeu : l'interrupteur Bluetooth est en haut des réglages du volet de droite.
-          <Btn className="kumo-big" onPress={() => S.openQuickAccess(QuickAccessTab.Settings)}>
-            <I.IcBluetooth size={20} />{t("Bluetooth et plus")}
-          </Btn>
-        ) : (
-          // Big Picture depuis le bureau : le Bluetooth est géré par le bureau, pas par Steam.
-          <Btn className="kumo-big" onPress={() => S.navigate("/settings")}>
-            <I.IcSliders size={20} />{t("Réglages Steam")}
-          </Btn>
-        )}
       </Focusable>
       <span className="kumo-sub">{t("Boutons affichés")}</span>
       <Focusable className="kumo-grid2" flow-children="grid" noFocusRing>
@@ -319,6 +317,18 @@ const ReglagesTab: FC<{ open: boolean }> = ({ open }) => {
             <GlyphPreview s={p.s} /><span className="kumo-pad-name">{p.label}</span>
           </Btn>
         ))}
+      </Focusable>
+      <span className="kumo-sub">{t("Système")}</span>
+      <Focusable className="kumo-row" flow-children="row" noFocusRing>
+        {S.bluetoothAvailable() && (
+          // Mode Jeu : l'interrupteur Bluetooth est en haut des réglages du volet de droite.
+          <Btn className="kumo-big" onPress={() => S.openQuickAccess(QuickAccessTab.Settings)}>
+            <I.IcBluetooth size={20} />{t("Bluetooth et plus")}
+          </Btn>
+        )}
+        <Btn className="kumo-big" onPress={() => S.navigate("/settings")}>
+          <I.IcSliders size={20} />{t("Réglages Steam")}
+        </Btn>
       </Focusable>
     </>
   );
@@ -347,8 +357,8 @@ const PerfTab: FC = () => {
       <LinkTile color="violet" light icon={<I.IcGauge />} title={t("Images par seconde, TDP, affichage")}
         sub={t("Ouvre le panneau Performance de Steam")} arrow={<I.IcChevron size={22} />} onPress={() => S.openQuickAccess(QuickAccessTab.Perf)} />
       <Focusable className="kumo-grid2" flow-children="grid" noFocusRing>
-        <LinkTile color="yellow" icon={<I.IcBolt />} title={t("Économie")} sub={t("Réglages de performance")} arrow={<I.IcChevron size={22} />}
-          onPress={() => S.openQuickAccess(QuickAccessTab.Perf)} />
+        <LinkTile color="yellow" icon={<I.IcDisk />} title={t("Stockage")} sub={t("Espace disque et jeux")} arrow={<I.IcChevron size={22} />}
+          onPress={() => S.navigate("/settings/storage")} />
         <LinkTile color="green" icon={<I.IcLeaf />} title={t("Batterie")} sub={t("Réglages d'alimentation")} arrow={<I.IcChevron size={22} />}
           onPress={() => S.navigate("/settings/power")} />
       </Focusable>

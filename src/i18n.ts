@@ -499,5 +499,9 @@ const EN: Record<string, string> = {
   "Inst.": "Inst.",
   "Légende des icônes": "Icon legend",
   "Rappelle les icônes des jaquettes (ProtonDB, Deck, boutique…) dans la barre du bas.": "Shows the cover icons legend (ProtonDB, Deck, store…) in the bottom bar.",
+  "Système": "System",
+  "Stockage": "Storage",
+  "Espace disque et jeux": "Disk space and games",
+  "Fermeture en pause": "Auto-close paused",
   // FIN
 };

@@ -73,22 +73,22 @@ Objectif : rendre la position du curseur et les raccourcis manette **immédiatem
 
 Objectif : supprimer les redondances et affiner les micro-interactions sur les écrans principaux.
 
-- [ ] **3.1 — Assainir le Panneau Kumo (`src/ui/Panel.tsx`)**
-  - **Double barre de statut** : masquer `.kumo-status-row` en mode compact/Portable (la barre Steam est déjà visible à droite du panneau).
-  - **Rubrique *Apparence de Kumo*** : séparer `Bluetooth et plus` / `Réglages Steam` de la ligne `Clair / Sombre`.
-  - **Micro-délai sur `focusTab`** : attendre ~120 ms avant de changer d'onglet au focus manette pour éviter 4 re-rendus en cascade quand on descend jusqu'à *Alimentation*.
-  - **Onglet *Performance*** : fusionner les deux tuiles qui ouvrent toutes les deux `QuickAccessTab.Perf` et remplacer le doublon par un raccourci utile (ex. Stockage Steam `/settings/storage` ou résumé conso batterie).
+- [x] **3.1 — Assainir le Panneau Kumo (`src/ui/Panel.tsx`)**
+  - **Double barre de statut** : masquer `.kumo-status-row` en mode compact/Portable (hors jeu, quand la barre Steam est déjà visible à droite du panneau).
+  - **Rubrique *Apparence de Kumo*** : séparer `Bluetooth et plus` / `Réglages Steam` dans une rubrique *Système* dédiée.
+  - **Micro-délai sur `focusTab`** : attendre ~130 ms avant de changer d'onglet au focus manette pour éviter 4 re-rendus en cascade quand on descend jusqu'à *Alimentation*.
+  - **Onglet *Performance*** : remplacer le doublon `Économie` (qui ouvrait le même panneau que la grande tuile) par `Stockage` (`/settings/storage`).
 
-- [ ] **3.2 — Rendre interactifs les widgets de l'Accueil TV**
+- [x] **3.2 — Rendre interactifs les widgets de l'Accueil TV**
   - Transformer la carte *Amis en ligne* (ouvre `QuickAccessTab.Friends`) et la carte *Batterie* (ouvre `/settings/power`) en `<Press>` focalisables.
   - Fichiers : `src/ui/Pages.tsx`, `src/styles.ts`.
 
-- [ ] **3.3 — Pause du timer dans `SessionOverlay` dès une interaction**
+- [x] **3.3 — Pause du timer dans `SessionOverlay` dès une interaction**
   - Mettre en pause le compte à rebours automatique de 15 s (et figer la barre de progression) dès que l'utilisateur navigue ou interagit avec la carte *Partie terminée*.
   - Fichiers : `src/ui/Session.tsx`, `src/styles.ts`.
 
-- [ ] **3.4 — Signifier les tuiles cliquables sur la fiche Cinéma**
-  - Ajouter un repère discret (petit chevron / icône lien) visible au repos sur *À propos* et *Durée de vie* (quand plusieurs choix HLTB existent), pour les différencier des tuiles purement informatives (*Temps de jeu*, *Dernière partie*).
+- [x] **3.4 — Signifier les tuiles cliquables sur la fiche Cinéma**
+  - Ajouter un repère discret (petit chevron `.kp-cine-go`) visible au repos sur *À propos* et *Durée de vie* (quand plusieurs choix HLTB existent), pour les différencier des tuiles purement informatives (*Temps de jeu*, *Dernière partie*).
   - Fichiers : `src/ui/Pages.tsx`, `src/ui/cineCss.ts`.
 
 ---
