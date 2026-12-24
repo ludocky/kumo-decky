@@ -13,7 +13,7 @@ import { t, tn } from "../i18n";
 import * as I from "./icons";
 import { Glyph } from "./glyphs";
 import { openDice } from "./Dice";
-import { collIcon, openCollection, openGame, Page, Press, ROUTE_COLLECTIONS, splitName } from "./Pages";
+import { collIcon, openCollection, openGame, Page, Press, ROUTE_COLLECTIONS, splitName, wheelX } from "./Pages";
 import { gridFirst, gridRecall, gridRemember, refocusRecalled } from "./gridMemory";
 
 const SHORTCUT_TYPE = 1073741824;
@@ -158,7 +158,7 @@ export const PortableHome: FC = () => {
       {last ? <Vitrine g={last} /> : <div className="kp-card kp-empty">{t("Aucun jeu lancé récemment")}</div>}
       {rest.length > 0 && <div className="kp-psep" role="separator" />}
       {rest.length > 0 && (
-        <Focusable className="kp-row kp-prow" flow-children="row" noFocusRing onFocusCapture={() => undefined}>
+        <Focusable className="kp-row kp-prow" flow-children="row" noFocusRing onFocusCapture={() => undefined} onWheel={wheelX}>
           {rest.map((g) => <PCover key={g.appid} g={g} onFocus={() => { sel.current = g.appid; }} />)}
         </Focusable>
       )}

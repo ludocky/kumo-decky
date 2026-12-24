@@ -75,6 +75,15 @@ const scrollToFocus = (e: FocusEvent<HTMLElement>) => {
 const SECTIONS: [Section, string][] = [["accueil", "/library/home"], ["bibliotheque", "/library"], ["collections", ROUTE_COLLECTIONS]];
 
 type PadAction = { label: string; run: () => void };
+// Molette (ou pavé tactile) au-dessus d'une rangée de l'Accueil : elle défile en largeur,
+// puisque l'Accueil tient sur un écran et ne défile pas en hauteur.
+export const wheelX = (e: any) => {
+  const el = e.currentTarget as HTMLElement;
+  const d = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : 0;
+  if (!d || el.scrollWidth <= el.clientWidth) return;
+  el.scrollLeft += d;
+};
+
 export const Page: FC<{ underHeader?: boolean; fixed?: boolean; section?: Section; className?: string; top?: PadAction; left?: PadAction; children: ReactNode }> = ({ underHeader, fixed, section, className = "", top, left, children }) => {
   const ref = useRef<HTMLDivElement>(null);
   // À l'arrivée, la manette se pose sur l'action principale (Jouer, première jaquette…) au lieu de nulle part.
@@ -653,13 +662,13 @@ const DockHome: FC = () => {
 
       {rest.length > 0 && <h2 className="kp-sec">{t("Récemment joués")}</h2>}
       {rest.length > 0 && (
-        <Focusable className="kp-row kp-home-covers" flow-children="row" noFocusRing>
+        <Focusable className="kp-row kp-home-covers" flow-children="row" noFocusRing onWheel={wheelX}>
           {rest.map((g) => <Cover key={g.appid} g={g} />)}
         </Focusable>
       )}
 
       <h2 className="kp-sec">{t("Mes collections")}</h2>
-      <Focusable className="kp-row kp-home-colls" flow-children="row" noFocusRing>
+      <Focusable className="kp-row kp-home-colls" flow-children="row" noFocusRing onWheel={wheelX}>
         <Press className="kp-coll kp-dice-tile" onPress={openDice} label={t("Je joue à quoi ce soir ?")}>
           <span style={{ display: "flex", alignItems: "center" }}><span className="kp-coll-pic kp-dice-pic"><I.IcDice size={24} /></span></span>
           <span>

@@ -380,6 +380,12 @@ html[data-kumo-onpage] [data-kumo-hdr=bar],html[data-kumo-search] [data-kumo-hdr
 [data-kumo-hdr=search]>*{transition:none!important}
 [data-kumo-hdr=search]:not([data-kumo-open]):not(:focus-within)>:is(div,svg:first-of-type){opacity:0!important}
 [data-kumo-hdr=search]:not([data-kumo-open]):not(:focus-within)>svg:last-of-type:not(:first-of-type){opacity:1!important}
+/* Fermée, la recherche de Steam reste un champ invisible étalé sur toute la gauche de l'en-tête : il prenait
+   le clic des onglets Kumo (Accueil, Bibliothèque…). Seul le bout du champ, sous la loupe, reste cliquable
+   (c'est le champ qui ouvre la recherche au clic, pas l'icône). */
+[data-kumo-hdr=search]:not([data-kumo-open]):not(:focus-within){pointer-events:none!important}
+[data-kumo-hdr=search]:not([data-kumo-open]):not(:focus-within)>svg{pointer-events:none!important}
+[data-kumo-hdr=search]:not([data-kumo-open]):not(:focus-within) input{pointer-events:auto!important;clip-path:inset(0 0 0 calc(100% - 52px))}
 [data-kumo-hdr=search]:is([data-kumo-open],:focus-within){padding-left:calc(50vw + 122px)!important;padding-right:40px!important}
 [data-kumo-hdr=search]:is([data-kumo-open],:focus-within)>div{left:calc(50vw + 100px)!important;right:0!important;width:auto!important;top:3px!important;bottom:auto!important;height:34px!important;border-radius:999px!important;transform:none!important;opacity:1!important;
   background:rgba(255,255,255,.96)!important;box-shadow:0 6px 16px rgba(40,20,120,.28),inset 0 0 0 2px #C9B8FF!important;animation:kp-search-in .18s ease-out both}
