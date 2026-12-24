@@ -314,19 +314,26 @@ const PCOLL = [
   { bg: "#3FD07A", ink: "#14301F" }, { bg: "#E8407F", ink: "#fff" }, { bg: "#FF9A4A", ink: "#3D1A00" },
 ];
 const PER_PAGE = 6;
-// Trois jaquettes de jeux de la collection, tirées au hasard.
+// Trois jaquettes de jeux de la collection, tirées au hasard, en évitant celles déjà montrées par les autres tuiles
+// (sauf si la collection n'a pas assez d'autres jeux).
+const coversPicked = new Map<string, number[]>();
 const collCovers = (id: string): string[] => {
   const apps: any[] = (window as any).collectionStore?.GetCollection?.(id)?.allApps ?? [];
+  const taken = new Set([...coversPicked].filter(([k]) => k !== id).flatMap(([, a]) => a));
   const out: string[] = [];
+  const ids: number[] = [];
   const seen = new Set<number>();
-  for (let k = 0; k < 40 && out.length < 3 && seen.size < apps.length; k++) {
-    const a = apps[Math.floor(Math.random() * apps.length)];
-    if (!a || seen.has(a.appid)) continue;
-    seen.add(a.appid);
-    const g = L.gameById(a.appid);
-    const u = g && L.verticalImage(g);
-    if (u) out.push(u);
+  for (const avoid of [true, false]) {
+    for (let k = 0; k < 40 && out.length < 3 && seen.size < apps.length; k++) {
+      const a = apps[Math.floor(Math.random() * apps.length)];
+      if (!a || seen.has(a.appid) || (avoid && taken.has(a.appid))) continue;
+      seen.add(a.appid);
+      const g = L.gameById(a.appid);
+      const u = g && L.verticalImage(g);
+      if (u) { out.push(u); ids.push(a.appid); }
+    }
   }
+  coversPicked.set(id, ids);
   return out;
 };
 const hideImg = (e: any) => { e.currentTarget.style.display = "none"; };

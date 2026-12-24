@@ -545,11 +545,19 @@ export const splitName = (name: string): { tag: string | null; label: string } =
 };
 
 // Icône d'un jeu de la collection, tiré au hasard (icône Steam, icône du raccourci ou jaquette).
+// Chaque collection retient son jeu tiré : les autres tuiles l'évitent, pour ne pas montrer deux fois la même icône
+// (un jeu est souvent à la fois dans Favoris et Jeux installés). Seulement si la collection n'a pas d'autre choix.
+const artPicked = new Map<string, number>();
 const collArt = (id: string): string | null => {
   const apps: any[] = (window as any).collectionStore?.GetCollection?.(id)?.allApps ?? [];
-  for (let k = 0; k < 12 && apps.length; k++) {
-    const u = S.appIcon(apps[Math.floor(Math.random() * apps.length)]?.appid);
-    if (u) return u;
+  const taken = new Set([...artPicked].filter(([k]) => k !== id).map(([, a]) => a));
+  const free = apps.filter((a) => !taken.has(a?.appid));
+  for (const pool of [free, apps]) {
+    for (let k = 0; k < 12 && pool.length; k++) {
+      const a = pool[Math.floor(Math.random() * pool.length)];
+      const u = S.appIcon(a?.appid);
+      if (u) { artPicked.set(id, a.appid); return u; }
+    }
   }
   return null;
 };
