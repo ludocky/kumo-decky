@@ -644,19 +644,46 @@ export const MusicButton: FC<{ className: string; on: boolean; toggle: () => voi
   </Press>
 );
 
+// Image coupée en biais (vitrine de l'Accueil) : object-fit:cover centrait l'image dans tout son cadre, mais
+// la diagonale en cache la droite, et le centre de l'image tombait en partie dessous. On recale l'image pour
+// que son centre arrive au centre de la partie visible (cx : centre de la forme, en fraction de la largeur),
+// au chargement et à chaque changement de taille.
+export function useAimDiag(cx: number, src: string | null) {
+  const ref = useRef<HTMLImageElement>(null);
+  const aim = () => {
+    const img = ref.current;
+    if (!img) return;
+    const W = img.clientWidth, H = img.clientHeight, nw = img.naturalWidth, nh = img.naturalHeight;
+    if (!W || !H || !nw || !nh) return;
+    const extra = Math.max(W, (H * nw) / nh) - W;
+    img.style.objectPosition = extra < 1 ? "" : `${(Math.min(1, Math.max(0, 0.5 + ((0.5 - cx) * W) / extra)) * 100).toFixed(1)}% 50%`;
+  };
+  useEffect(() => {
+    const img = ref.current;
+    if (!img) return;
+    aim();
+    const win = img.ownerDocument.defaultView as any;
+    const ro = win?.ResizeObserver ? new win.ResizeObserver(aim) : null;
+    ro?.observe(img);
+    return () => ro?.disconnect();
+  }, [src]);
+  return { ref, onLoad: aim };
+}
+
 const ResumeTile: FC<{ g: L.Game }> = ({ g }) => {
   const music = useHomeMusic(g);
   const [heroBroken, setHeroBroken] = useState(false);
   const [logoBroken, setLogoBroken] = useState(false);
   useEffect(() => { setHeroBroken(false); setLogoBroken(false); }, [g.appid]);
   const hero = L.heroImage(g);
+  const aimed = useAimDiag(0.43, hero); // forme 100 % en haut, 70 % en bas
   const logo = L.logoImage(g);
   const tone = useLogoTone(logo && !logoBroken ? logo : null);
   const verified = g.raw?.app_type !== SHORTCUT_TYPE && ((Number(g.raw?.steam_hw_compat_category_packed) || 0) & 3) === 3;
   return (
     <div className="kp-card kp-hero">
       <div className="kp-hero-pic">
-        {!heroBroken && hero ? <img className="kp-hero-img" src={hero} alt="" onError={() => setHeroBroken(true)} />
+        {!heroBroken && hero ? <img className="kp-hero-img" src={hero} alt="" ref={aimed.ref} onLoad={aimed.onLoad} onError={() => setHeroBroken(true)} />
           : <div className="kp-hero-img" aria-hidden="true" />}
       </div>
       {verified && <span className="kp-hero-deck" role="img" aria-label={t("Vérifié Steam Deck")}><Bubble k="verifie" c="ink" /></span>}

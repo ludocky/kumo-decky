@@ -13,7 +13,7 @@ import { t, tn } from "../i18n";
 import * as I from "./icons";
 import { Glyph } from "./glyphs";
 import { openDice } from "./Dice";
-import { collIcon, openCollection, MusicButton, openGame, Page, Press, ROUTE_COLLECTIONS, splitName, useHomeMusic, wheelX } from "./Pages";
+import { collIcon, openCollection, MusicButton, openGame, Page, Press, ROUTE_COLLECTIONS, splitName, useAimDiag, useHomeMusic, wheelX } from "./Pages";
 import { gridFirst, gridRecall, gridRemember, refocusRecalled } from "./gridMemory";
 
 const SHORTCUT_TYPE = 1073741824;
@@ -82,13 +82,13 @@ export const PBand: FC<{ on: Sec; bumpers?: boolean }> = ({ on, bumpers = true }
 };
 
 // Jaquette Portable : A lance le jeu ; dans la grille, le jeu choisi montre son nom et sa compatibilité Deck.
-// info : jaquette de la Bibliothèque, où A ouvre la fiche (Y lance le jeu, géré par la page) ; ailleurs A lance le jeu.
+// A ouvre la fiche du jeu (Y le lance, géré par la page), comme en TV. info : marques de la Bibliothèque.
 const PCoverInner: FC<{ g: L.Game; info?: boolean; autoFocus?: boolean; onFocus?: () => void }> = ({ g, info, autoFocus, onFocus }) => {
   const [broken, setBroken] = useState(false);
   const src = L.verticalImage(g);
   const emu = info ? emuInfo(g.raw) : null;
   return (
-    <Press className="kp-pcover" label={g.name} onPress={() => (info ? openGame(g.appid) : L.playGame(g))} okLabel={info ? t("Fiche du jeu") : undefined} onFocus={onFocus} autoFocus={autoFocus}
+    <Press className="kp-pcover" label={g.name} onPress={() => openGame(g.appid)} okLabel={t("Fiche du jeu")} onFocus={onFocus} autoFocus={autoFocus}
       onMenu={(e) => S.openKumoGameMenu(g.appid, e?.currentTarget)}>
       {src && !broken ? <img src={src} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} /> : <span className="kp-pcover-name">{g.name}</span>}
       {info && verified(g) && <span className="kp-pdeck" role="img" aria-label={t("Vérifié Steam Deck")}><Check size={13} color="#fff" /></span>}
@@ -119,6 +119,7 @@ const Vitrine: FC<{ g: L.Game }> = ({ g }) => {
   const est = usePowerEstimate(bat.present && !bat.charging ? g.appid : undefined);
   const gameMin = bat.present && !bat.charging && est?.minutes ? est.minutes : 0;
   const hero = L.heroImage(g);
+  const aimed = useAimDiag(0.434, hero); // forme 100 % en haut, 72 % en bas
   const logo = L.logoImage(g);
   const tone = useLogoTone(logo && !logoBroken ? logo : null);
   const menuRef = useRef<HTMLSpanElement>(null);
@@ -126,7 +127,7 @@ const Vitrine: FC<{ g: L.Game }> = ({ g }) => {
   return (
     <div className="kp-pvit">
       <div className="kp-pvit-pic">
-        {hero && !heroBroken ? <img src={hero} alt="" onError={() => setHeroBroken(true)} /> : <div aria-hidden="true" />}
+        {hero && !heroBroken ? <img src={hero} alt="" ref={aimed.ref} onLoad={aimed.onLoad} onError={() => setHeroBroken(true)} /> : <div aria-hidden="true" />}
       </div>
       {verified(g) && <span className="kp-pvit-deck" role="img" aria-label={t("Vérifié Steam Deck")}><Check size={16} color="currentColor" /></span>}
       {gameMin > 0 && (
@@ -154,11 +155,14 @@ export const PortableHome: FC = () => {
   const last = recent[0];
   const rest = recent.slice(1);
   const sel = useRef<number | null>(null);
-  const fiche = () => { const id = sel.current ?? last?.appid; if (id) openGame(id); };
+  // Y lance le jeu sélectionné dans la rangée (ou celui de la vitrine) ; pas installé, sa fiche s'ouvre.
+  const jouer = () => { const id = sel.current ?? last?.appid; const x = id ? L.gameById(id) : null; if (x?.installed) L.playGame(x); else if (id) openGame(id); };
   return (
-    <Page section="accueil" fixed className="kp-portable kp-phome" top={last ? { label: t("Fiche du jeu"), run: fiche } : undefined}>
+    <Page section="accueil" fixed className="kp-portable kp-phome" top={last ? { label: t("Jouer"), run: jouer } : undefined}>
       <PBand on="accueil" />
-      {last ? <Vitrine g={last} /> : <div className="kp-card kp-empty">{t("Aucun jeu lancé récemment")}</div>}
+      {/* Retour sur la vitrine : Y vise de nouveau son jeu, pas la dernière jaquette survolée. */}
+      {last ? <div style={{ display: "contents" }} onFocus={() => { sel.current = null; }}><Vitrine g={last} /></div>
+        : <div className="kp-card kp-empty">{t("Aucun jeu lancé récemment")}</div>}
       {rest.length > 0 && <div className="kp-psep" role="separator" />}
       {rest.length > 0 && (
         <Focusable className="kp-row kp-prow" flow-children="row" noFocusRing onFocusCapture={() => undefined} onWheel={wheelX}>

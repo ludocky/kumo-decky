@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-24 (Claude, beta.8)
+> Dernière mise à jour : 2026-12-24 (Claude, beta.9)
 
 ---
 
@@ -10,7 +10,7 @@
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
 | **`main`** (`1f79df1`) | `0.3.44` | [`v0.3.44`](https://github.com/ludocky/kumo-decky/releases/tag/v0.3.44) (**Latest**) | Publiée (avec `Kumo.zip`) | Fenêtre centrée de mise à jour (Oui/Non, FR+EN), **Canal bêta-test** dans le volet Decky, correctif overlay en jeu (onglet Profil). |
-| **`ui-ux-polish`** | `0.4.0-beta.8` | [`v0.4.0-beta.8`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.0-beta.8) (**Pre-release**) | Publiée (avec `Kumo.zip`) | Base `0.3.44` + refonte UI/UX complète (**Lots 1 à 5**, 21/22 tâches terminées) + en-tête TV aligné (beta.2) + onglets cliquables et molette sur l'Accueil (beta.3) + musique sur l'Accueil et onglets espacés (beta.4) + volume jusqu'à 150 % (beta.5) + icônes de collection sans doublon (beta.6) + fiches sur un écran et Durée de vie lisible (beta.7) + A = fiche / Y = jouer, logos de source (beta.8). |
+| **`ui-ux-polish`** | `0.4.0-beta.9` | [`v0.4.0-beta.9`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.0-beta.9) (**Pre-release**) | Publiée (avec `Kumo.zip`) | Base `0.3.44` + refonte UI/UX complète (**Lots 1 à 5**, 21/22 tâches terminées) + en-tête TV aligné (beta.2) + onglets cliquables et molette sur l'Accueil (beta.3) + musique sur l'Accueil et onglets espacés (beta.4) + volume jusqu'à 150 % (beta.5) + icônes de collection sans doublon (beta.6) + fiches sur un écran et Durée de vie lisible (beta.7) + A = fiche / Y = jouer, logos de source (beta.8) + Accueil Portable harmonisé, vitrine recadrée (beta.9). |
 
 > **Règle importante :** ne jamais fusionner `ui-ux-polish` dans `main` ni publier `v0.4.0` stable sans feu vert explicite de l'utilisateur après ses tests sur Steam Deck.
 
@@ -31,7 +31,7 @@
    - Fichiers : `src/steam.ts` (`overlayDocs`, `hideOverlay`), `src/ui/Panel.tsx` (`Panel`, `GameCard`, `SteamTab`), `src/ui/icons.tsx` (`IcPad`), `src/styles.ts`.
    - Masque la 1re ligne doublon du jeu en cours dans `SteamTab` (qui déclenchait le sous-menu en jeu de Steam), ajoute **Reprendre / Manette / Quitter** sur `GameCard`, maintient `hideOverlay(true)` en continu tant que le panneau est ouvert en jeu, et confine `.kumo-steam` (`contain: layout paint`).
 
-### B. Dans `ui-ux-polish` (`v0.4.0-beta.8` — en attente de retours Deck)
+### B. Dans `ui-ux-polish` (`v0.4.0-beta.9` — en attente de retours Deck)
 Détail complet dans [`docs/plan_ameliorations_ui_ux.md`](./plan_ameliorations_ui_ux.md) (**21/22 tâches `[x]`**) :
 - **Lot 1** : contrastes tuiles rose/violet, horloge 7 segments TV, plancher typographique Cinéma Portable, pastilles Cinéma sans capture, compteurs `.kumo-count` dans *Amis*, `useLogoTone` sur `LaunchOverlay` & `SessionCard`.
 - **Lot 2** : anneau de focus manette unifié, repères `L1/R1` sur onglets TV & Portable, infobulles + tri visible sur rail Bibliothèque Portable, option *Légende des icônes* dans le menu Decky.
@@ -44,6 +44,7 @@ Détail complet dans [`docs/plan_ameliorations_ui_ux.md`](./plan_ameliorations_u
 - **beta.6** : icônes tirées au hasard des tuiles de collection sans doublon (`artPicked` dans `Pages.tsx` pour l'Accueil et la page Collections TV, `coversPicked` dans `Portable.tsx` pour les jaquettes en éventail) ; une collection ne reprend un jeu déjà montré que si elle n'a pas d'autre choix.
 - **beta.7** : Accueil TV, vitrine 18 px sous l'en-tête (`.kp-hero-row{margin-top:8px}`) ; fiche TV sur un seul écran comme en Portable : RetroAchievements via le bouton rond Succès (`openRetroModal`), mise à jour récente en pastille (Y lit les notes) ; `RetroCard` et `PatchCard` retirés. Tuile Durée de vie : quand HowLongToBeat trouve plusieurs jeux, le nom du jeu retenu et sa place (« Crazy Taxi · 1 / 6 ») remplacent « moyennes des joueurs ».
 - **beta.8** : Bibliothèque et pages de collection (TV et Portable) : A ouvre la fiche, Y lance le jeu (seulement s'il est installé ; barre du jeu et pied de page à jour). Tuiles du bas de la fiche TV en rangée manette (`Focusable flow-children="row"`) : droite passe de Durée de vie à À propos. Pastille « HLTB » (Fredoka, rond lavande) à la place du sablier (maquette K, option B). Tuile À propos : logo Steam ou Wikipédia (Simple Icons, en violet) selon la source, livre sinon.
+- **beta.9** : Accueil Portable : A sur une jaquette ouvre la fiche, Y lance le jeu (celui de la vitrine quand on y revient). Image de la vitrine (TV et Portable) recadrée pour que son centre tombe au milieu de la partie visible du biais (`useAimDiag` dans `Pages.tsx`, au chargement et à chaque changement de taille).
 - **Lot 5** : sous-filtres Consoles en Bibliothèque TV, parité Portable (batterie + bouton *Au hasard* sur Vitrine, *Vue Steam* / `X` en Bibliothèque, `RetroModal` sur fiche Portable), fusion `TopBar` + `KumoBand` TV.
 
 ---
@@ -52,8 +53,8 @@ Détail complet dans [`docs/plan_ameliorations_ui_ux.md`](./plan_ameliorations_u
 
 1. **Tests sur Steam Deck réel par l'utilisateur** :
    - Valider le correctif overlay en jeu sur **`0.3.44`** (jeu ou app hors Steam comme Chrome → bouton Steam → onglet Profil → retour rail gauche).
-   - Tester **`0.4.0-beta.8`** via le **Canal bêta-test** (thèmes Clair & Sombre, modes Portable & TV, manette).
-2. **Corrections éventuelles post-test** : à faire sur `ui-ux-polish` en publiant `0.4.0-beta.9`, etc.
+   - Tester **`0.4.0-beta.9`** via le **Canal bêta-test** (thèmes Clair & Sombre, modes Portable & TV, manette).
+2. **Corrections éventuelles post-test** : à faire sur `ui-ux-polish` en publiant `0.4.0-beta.10`, etc.
 3. **Tâche `5.4` (seule case encore `[ ]` dans le plan)** : mettre à jour les captures d'écran du `README.md` depuis le vrai Steam Deck.
 4. **Passage en stable `v0.4.0`** (uniquement sur demande de l'utilisateur) : fusionner `ui-ux-polish` → `main`, passer `package.json` à `0.4.0`, publier en release stable (`Latest`).
 
