@@ -4,7 +4,7 @@ import { Focusable, footerClasses, ModalRoot, QuickAccessTab, showModal } from "
 import { createPortal } from "react-dom";
 import { FC, FocusEvent, memo, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import * as L from "../library";
-import { homeMusicMuted, homeMusicOn, isPlaying, playFor, refreshMusic, setHomeMusicMuted, stopMusic, trackIds, trackOf } from "../music";
+import { homeMusicMuted, homeMusicOn, isPlaying, onHomeMusic, playFor, refreshMusic, setHomeMusicMuted, stopMusic, trackIds, trackOf } from "../music";
 import { usePowerEstimate } from "../power";
 import { useLogoTone } from "../logotone";
 import { logScreen } from "../diag";
@@ -607,6 +607,12 @@ export function useHomeMusic(g: L.Game) {
     });
     return () => { live = false; stopMusic(); };
   }, [g.appid]);
+  // Réglage changé depuis le volet Decky pendant que l'Accueil est affiché.
+  useEffect(() => onHomeMusic((enabled) => {
+    if (!src) return;
+    if (!enabled) { stopMusic(); setOn(false); return; }
+    playFor(src, true).then(() => check(src, () => true));
+  }), [src]);
   const toggle = () => {
     if (!src) return;
     if (isPlaying(src)) { setHomeMusicMuted(true); stopMusic(); setOn(false); return; }

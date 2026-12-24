@@ -138,10 +138,15 @@ export const trackIds = () => Object.keys(state?.tracks ?? {}).map(Number);
 const HOME_KEY = "kumo:home-music";
 let homeOn = (() => { try { return localStorage.getItem(HOME_KEY) !== "0"; } catch { return true; } })();
 export const homeMusicOn = () => homeOn;
+// L'Accueil écoute ce réglage : coupé depuis le volet Decky, la musique s'arrête et le bouton passe en « coupé » ;
+// remis, elle repart et le bouton redevient vert.
+const homeListeners = new Set<(on: boolean) => void>();
+export const onHomeMusic = (l: (on: boolean) => void) => { homeListeners.add(l); return () => { homeListeners.delete(l); }; };
 export function setHomeMusicOn(on: boolean) {
   homeOn = on;
   homeMuted = false;
   try { localStorage.setItem(HOME_KEY, on ? "1" : "0"); } catch { /* stockage indisponible */ }
+  homeListeners.forEach((l) => l(on));
 }
 // Coupée avec le bouton de la vitrine : elle le reste jusqu'au redémarrage de Kumo.
 let homeMuted = false;
@@ -154,3 +159,5 @@ export function forgetMusic(appid: number) {
 export function setLiveVolume(v: number) {
   if (audio && !audio.paused) { if (fadeTimer) { window.clearInterval(fadeTimer); fadeTimer = undefined; } audio.volume = Math.max(0, Math.min(1, v)); }
 }
+// Accès de test (comme __kumoTheme) : bascule le réglage comme l'interrupteur du volet Decky.
+(window as any).__kumoHomeMusic = (on: boolean) => setHomeMusicOn(!!on);

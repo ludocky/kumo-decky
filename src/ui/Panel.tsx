@@ -284,7 +284,7 @@ const ReglagesTab: FC<{ open: boolean }> = ({ open }) => {
             <span className="kumo-ts">{t("Réglable avec la TV")}</span>
           </div>
         )}
-        <SliderTile color="cyan" icon={<I.IcVolume />} title={t("Volume")} value={dev ? vol : null}
+        <SliderTile color="cyan" icon={<I.IcVolume />} title={t("Volume")} value={dev ? vol : null} max={1.5}
           onChange={(v) => { if (dev) { setVolLocal(v); S.setOutputVolume(dev.id, v); } }} />
         <SwitchTile color="violet" light icon={<I.IcWifi />} title="Wi-Fi" on={wifiOn}
           sub={wifiOn ? (S.wifi.name() ?? t("Activé")) : t("Désactivé")} onToggle={() => { S.wifi.set(!wifiOn); setTimeout(refresh, 400); }} />

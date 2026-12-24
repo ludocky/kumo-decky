@@ -16,7 +16,7 @@ import { startPower, stopPower } from "./power";
 import { patchesOn, setPatchesOn } from "./patches";
 import { GLYPH_STYLES, GlyphStyle, setGlyphStyle, useGlyphStyle } from "./ui/glyphs";
 import { legendOn, setLegendOn } from "./ui/theme";
-import { homeMusicOn, setHomeMusicOn, stopMusic } from "./music";
+import { homeMusicOn, setHomeMusicOn } from "./music";
 
 // Chaque partie de Kumo peut être coupée séparément depuis le menu Decky.
 const PARTS = {
@@ -96,7 +96,7 @@ function Content() {
       </PanelSectionRow>
       <PanelSectionRow>
         <ToggleField label={t("Musique sur l'Accueil")} description={t("La musique du dernier jeu joué démarre à l'arrivée sur l'Accueil, s'il en a une. Le bouton ♪ de la vitrine la coupe ou la remet.")}
-          checked={homeMusic} onChange={(v) => { setHomeMusic(v); setHomeMusicOn(v); if (!v) stopMusic(); }} />
+          checked={homeMusic} onChange={(v) => { setHomeMusic(v); setHomeMusicOn(v); }} />
       </PanelSectionRow>
       <PanelSectionRow>
         <ToggleField label={t("Illustrations automatiques")} description={t("Jeux hors Steam sans jaquette, fond ou logo : Kumo prend la première image de SteamGridDB. Tes images choisies ne sont jamais remplacées.")}

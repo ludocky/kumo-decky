@@ -67,9 +67,13 @@ html,body{background:transparent!important}
 .kumo-green{background-color:#3FD07A}.kumo-pink{background-color:#E8407F}.kumo-orange{background-color:#FF9A4D}
 
 /* Curseur */
-.kumo-track{height:14px;border-radius:999px;background:rgba(255,255,255,.8);position:relative;margin:6px 0}
+/* Marge de la moitié du rond : à 0 % comme au maximum, le rond reste dans la tuile, à égale distance des bords */
+.kumo-track{height:14px;border-radius:999px;background:rgba(255,255,255,.8);position:relative;margin:6px 13px}
 .kumo-fill{position:absolute;inset:0 auto 0 0;border-radius:999px;background:var(--ink)}
 .kumo-knob{position:absolute;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:#fff;border:4px solid var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.2)}
+/* Volume au-delà de 100 % (jusqu'à 150 %) : la part en trop en rouge, et un repère à 100 % */
+.kumo-over{position:absolute;top:0;bottom:0;border-radius:0 999px 999px 0;background:#FF4D5E;transition:width .18s ease}
+.kumo-mark{position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-1.5px;border-radius:2px;background:rgba(42,31,61,.4)}
 
 /* Interrupteur */
 .kumo-sw{width:58px;height:32px;flex:none;border-radius:999px;border:3px solid #fff;background:rgba(42,31,61,.28);position:relative}

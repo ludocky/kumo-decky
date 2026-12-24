@@ -56,17 +56,19 @@ export const LinkTile: FC<{ color: string; light?: boolean; icon: ReactNode; tit
 
 // Curseur : à la manette, A active le réglage (gauche / droite changent la valeur),
 // A ou B le valide. Sans réglage actif, gauche / droite passent à la tuile voisine.
+// max > 1 (volume poussé jusqu'à 150 %) : la barre couvre 0 → max, avec un repère à 100 %
+// et la part au-delà de 100 % en rouge.
 export const SliderTile: FC<{
-  color: string; light?: boolean; icon: ReactNode; title: string; value: number | null; step?: number; onChange: (v: number) => void;
-}> = ({ color, light, icon, title, value, step = 0.05, onChange }) => {
+  color: string; light?: boolean; icon: ReactNode; title: string; value: number | null; step?: number; max?: number; onChange: (v: number) => void;
+}> = ({ color, light, icon, title, value, step = 0.05, max = 1, onChange }) => {
   const v = value ?? 0;
   const [editing, setEditingState] = useState(false);
   const editRef = useRef(false);
   const setEditing = (on: boolean) => { editRef.current = on; setEditingState(on); };
-  const set = (x: number) => onChange(Math.round(Math.min(1, Math.max(0, x)) * 100) / 100);
+  const set = (x: number) => onChange(Math.round(Math.min(max, Math.max(0, x)) * 100) / 100);
   const fromPointer = (e: any) => {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    set((e.clientX - r.left) / r.width);
+    set(((e.clientX - r.left) / r.width) * max);
   };
   const toggle = useOnce(() => setEditing(!editRef.current));
   const props: any = {
@@ -81,11 +83,13 @@ export const SliderTile: FC<{
   };
   return (
     <Focusable className={`kumo-tile kumo-${color} ${light ? "kumo-light" : ""} ${editing ? "kumo-editing" : ""}`} noFocusRing role="slider"
-      aria-label={title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(v * 100)} {...props}>
+      aria-label={title} aria-valuemin={0} aria-valuemax={Math.round(max * 100)} aria-valuenow={Math.round(v * 100)} {...props}>
       <div className="kumo-th">{icon}{title}<span className="kumo-right kumo-ts">{value === null ? "—" : pct(v)}</span></div>
       <div className="kumo-track" onClick={fromPointer}>
-        <div className="kumo-fill" style={{ width: `${v * 100}%` }} />
-        <div className="kumo-knob" style={{ left: `${v * 100}%` }} />
+        <div className="kumo-fill" style={{ width: `${(Math.min(v, max) / max) * 100}%` }} />
+        {max > 1 && v > 1 && <div className="kumo-over" style={{ left: `${100 / max}%`, width: `${((Math.min(v, max) - 1) / max) * 100}%` }} />}
+        {max > 1 && <div className="kumo-mark" style={{ left: `${100 / max}%` }} aria-hidden="true" />}
+        <div className="kumo-knob" style={{ left: `${(Math.min(v, max) / max) * 100}%` }} />
       </div>
       <div className="kumo-hint">{editing ? <>{t("◀ ▶ régler ·")}<Glyph b="confirm" cls="kumo-gl" />{t("valider")}</> : <><Glyph b="confirm" cls="kumo-gl" />{t("pour régler")}</>}</div>
     </Focusable>
