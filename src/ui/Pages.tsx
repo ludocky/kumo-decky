@@ -1036,57 +1036,6 @@ const raGame = callable<[appid: number, name: string, account: string, other: nu
 const raAccount = (): string => {
   try { return String(BigInt((window as any).App?.m_CurrentUser?.strSteamID ?? "0") - 76561197960265728n); } catch { return ""; }
 };
-const RetroCard: FC<{ g: L.Game; onShow: (on: boolean) => void }> = ({ g, onShow }) => {
-  const [r, setR] = useState<RaInfo | null>(null);
-  const cur = useRef(g.appid); cur.current = g.appid;
-  const load = (other = 0) => {
-    const id = g.appid;
-    raGame(id, g.name, raAccount(), other).then((x) => cur.current === id && setR(x)).catch(() => cur.current === id && setR({ error: "net" }));
-  };
-  useEffect(() => { setR(null); if (g.raw?.app_type === SHORTCUT_TYPE) load(); }, [g.appid]);
-  // Jeu d'émulation sans succès sur le site : la carte le dit, plutôt que de rester vide.
-  const show = !!r && !r.unsupported && !r.error;
-  useEffect(() => onShow(show), [show]);
-  if (!r || !show) return null;
-  const head = (
-    <div className="kp-hltb-head">
-      <span className="kp-hltb-title"><span className="kp-ra-logo"><I.IcTrophy size={16} /></span>RetroAchievements</span>
-      <span className="kp-muted">{r.console}{r.title ? ` · ${r.title}` : ""}</span>
-      <Focusable className="kp-hltb-other" flow-children="row" noFocusRing>
-        {(r.choices ?? 0) > 1 && <Press className="kp-tab" onPress={() => load(1)} label={t("Autre jeu trouvé")}>{t("Pas le bon jeu ?")}</Press>}
-        {r.gameId ? <Press className="kp-tab" onPress={() => S.openExternal(`https://retroachievements.org/game/${r.gameId}`)}>{t("Voir sur le site")}</Press>
-          : r.notfound ? <Press className="kp-tab" onPress={() => S.openExternal(`https://retroachievements.org/system/${r.consoleId}/games`)}>{t("Voir les jeux {c}", { c: r.console ?? "" })}</Press>
-          : <Press className="kp-tab" onPress={() => S.navigate("/kumo/retroachievements")}>{t("Relier mon compte")}</Press>}
-      </Focusable>
-    </div>
-  );
-  if (r.notfound) return (
-    <div className="kp-card kp-hltb kp-about kp-ra">{head}
-      <p className="kp-about-text">{t("Pas de succès RetroAchievements pour ce jeu {c} : le site n'en propose pas encore.", { c: r.console ?? "" })}</p>
-    </div>
-  );
-  if (r.nokey) return (
-    <div className="kp-card kp-hltb kp-about kp-ra">{head}
-      <p className="kp-about-text">{t("Relie ton compte RetroAchievements pour voir tes succès sur ce jeu {c}.", { c: r.console ?? "" })}</p>
-    </div>
-  );
-  const total = r.total ?? 0, earned = r.earned ?? 0;
-  const rest = Math.max(0, total - (r.badges?.length ?? 0));
-  return (
-    <div className="kp-card kp-hltb kp-about kp-ra">{head}
-      {total > 0 ? (<>
-        <div className="kp-ra-badges">
-          {r.badges?.map((b, i) => <img key={i} className={b.on ? "" : "kp-ra-lock"} src={b.url} alt="" title={b.title} />)}
-          {rest > 0 && <span className="kp-ra-more">+ {rest}</span>}
-        </div>
-        <div className="kp-caps">
-          <Capsule k="trophee" c="yellow" value={`${earned} / ${total}`} label={`${t("Succès")} · ${pctText(earned / total)}`} />
-          <Capsule k="extras" c="purple" value={String(r.points ?? 0)} label={t("points sur {n}", { n: r.pointsTotal ?? 0 })} />
-        </div>
-      </>) : <p className="kp-about-text">{t("Ce jeu n'a pas encore de succès sur RetroAchievements.")}</p>}
-    </div>
-  );
-};
 
 // Tuile batterie de l'accueil : sa couleur suit la charge (vert, jaune, orange, rose qui pulse sous 15 %),
 // rayures qui défilent en charge, et autonomie estimée pour le jeu à reprendre quand Kumo l'a mesurée.
@@ -1127,22 +1076,6 @@ const daysAgo = (sec: number) => {
   const d = Math.floor((Date.now() / 1000 - sec) / 86400);
   return d <= 0 ? t("aujourd'hui") : d === 1 ? t("hier") : t("il y a {n} jours", { n: d });
 };
-// Encadré « Nouveautés » de la fiche : titre de la note, ses premières lignes (dans la langue de l'éditeur),
-// et deux boutons, aussi accessibles par Y et X où que soit la manette.
-const PatchCard: FC<{ appid: number; patch: import("../patches").Patch }> = ({ appid, patch }) => (
-  <div className="kp-card kp-news">
-    <span className="kp-news-ic"><I.IcSparkle size={26} /></span>
-    <div className="kp-news-body">
-      <div className="kp-news-t"><b className="kp-f">{t("Nouveautés")}</b>
-        <span className="kp-muted">{patch.title} · {new Date(patch.date * 1000).toLocaleDateString(locale, { day: "numeric", month: "long" })}</span></div>
-      {patch.lines.length > 0 && <ul>{patch.lines.map((l, i) => <li key={i}>{l}</li>)}</ul>}
-    </div>
-    <Focusable className="kp-news-act" flow-children="row" noFocusRing>
-      <Press className="kp-tab kp-news-read" onPress={() => S.openSteamWeb(patch.url)}><Glyph b="top" />{t("Lire les notes")}</Press>
-      <Press className="kp-tab" onPress={() => hidePatch(appid)}><Glyph b="left" />{t("Masquer")}</Press>
-    </Focusable>
-  </div>
-);
 
 // Infos d'un jeu que Steam remplit peu à peu (succès, place sur le disque, studio, Proton, images…) :
 // relues régulièrement, mais la fiche ne se redessine que si l'une d'elles a changé. Toutes les 1,5 s
@@ -1311,7 +1244,8 @@ function useHltb(g: L.Game) {
   // Une réponse arrivée après un changement de jeu est ignorée.
   const load = (other = 0) => { const id = g.appid; hltbGet(id, g.name, other).then((x) => cur.current === id && setR(x)).catch(() => cur.current === id && setR({ error: "net" })); };
   useEffect(() => { setR(null); load(); }, [g.appid]);
-  return { done: !!r, it: r?.items?.[r.pick ?? 0] ?? null, many: (r?.items?.length ?? 0) > 1, other: () => load(1) };
+  const n = r?.items?.length ?? 0;
+  return { done: !!r, it: r?.items?.[r.pick ?? 0] ?? null, many: n > 1, pos: (r?.pick ?? 0) + 1, n, other: () => load(1) };
 }
 // À propos : description de la boutique Steam (jeu Steam, ou jeu hors Steam retrouvé sur Steam) ou résumé Wikipédia.
 interface AboutInfo { text: string | null; src: string; meta: number; score: number; pct: number; open: (() => void) | null; act: string }
@@ -1479,7 +1413,10 @@ const CineTiles: FC<{ g: L.Game; sc: GameAbout | null; compact?: boolean; missin
   const lifeTile = (!life.done || it) && (
     <CineTile cls="kp-cine-card kp-cine-life" onPress={life.many ? life.other : null} act={t("Pas le bon jeu ?")}>
       <span className="kp-cine-tl"><span className="kp-cine-ti kp-cine-ti-lav"><Ci n="hour" size={compact ? 16 : 19} /></span>
-        <span className="kp-cine-tl2"><b className="kp-f">{t("Durée de vie")}</b><span>{compact ? t("moyennes") : t("moyennes des joueurs")}</span></span></span>
+        <span className="kp-cine-tl2"><b className="kp-f">{t("Durée de vie")}</b>
+          {/* Plusieurs jeux trouvés sur HowLongToBeat : le nom de celui retenu et sa place, pour savoir sur quoi on tombe. */}
+          {life.many && it ? <span className="kp-cine-hltb">{it.name} · {life.pos} / {life.n}</span>
+            : <span>{compact ? t("moyennes") : t("moyennes des joueurs")}</span>}</span></span>
       {!it ? <span className="kp-cine-wait">{t("Recherche sur HowLongToBeat…")}</span>
         : compact ? (
           <span className="kp-cine-hls">
@@ -1571,13 +1508,13 @@ const CineGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null
       <div className={`kp-cine-zone${shots.length > 0 ? " kp-cine-has-shots" : ""}`}>
         {shots.length > 0 && <CineShots g={g} shots={shots} mi={16} />}
         <CineLogo g={g} />
-        <CineChips g={g} d={d} emu={emu} />
-        <CineDock g={g} d={d} missing={missing} onSteam={onSteam} ic={27} />
+        {/* Comme en Portable, la fiche tient sur un écran : mise à jour récente en pastille (Y lit les notes),
+            RetroAchievements dans une fenêtre ouverte par le bouton Succès. */}
+        <CineChips g={g} d={d} emu={emu} patch={patch} />
+        <CineDock g={g} d={d} missing={missing} onSteam={onSteam} onRetro={emu ? () => openRetroModal(g) : null} ic={27} />
       </div>
       {missing && <MissingCard m={missing} />}
       <CineTiles g={g} sc={sc} />
-      {patch && <PatchCard appid={g.appid} patch={patch} />}
-      <RetroCard g={g} onShow={() => {}} />
     </Page>
   );
 };

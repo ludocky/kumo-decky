@@ -658,6 +658,8 @@ html[data-kumo-theme=dark] .kp-aboutm{--ka-bg:#231D3D;--ka-bd:#2D2650;--ka-panel
 .kp-clock-date span{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:14px;color:#fff;margin-top:2px}
 /* ---------- Bandeau du haut ---------- */
 .kp-page,.kp-under-header,.kp-page.kp-home{padding-top:70px}
+/* Accueil TV : la vitrine respire sous l'en-tête autant que les collections au-dessus du pied de page */
+.kp-page.kp-home:not(.kp-portable) .kp-hero-row{margin-top:8px}
 .kp-page>.kp-band{position:sticky;top:-70px;margin:-70px -32px 0;flex:none;height:54px;z-index:2;display:flex;align-items:center;gap:14px;padding:0 32px;
   background:linear-gradient(90deg,#4F7BFF,#8A5CFF);border-radius:0 0 26px 26px;box-shadow:0 8px 22px rgba(90,80,255,.28);animation:kp-band-in .45s cubic-bezier(.2,.8,.2,1) both}
 .kp-band::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;

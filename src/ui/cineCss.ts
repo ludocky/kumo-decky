@@ -106,6 +106,7 @@ html[data-kumo-theme=dark] .kp-hl-a{background:#3E3320;color:#FFD15A}
 html[data-kumo-theme=dark] .kp-hl-b{background:#1E3346;color:#7FDBFF}
 html[data-kumo-theme=dark] .kp-hl-c{background:#30264F;color:#C9B8FF}
 .kp-cine-wait{font-size:13px;opacity:.7}
+.kp-cine-hltb{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kp-cine-go{position:absolute;right:14px;top:14px;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;
   background:rgba(108,76,241,.14);color:#4B2FD6;opacity:.78;transition:opacity .15s}
 html[data-kumo-theme=dark] .kp-cine-go{background:rgba(185,166,255,.18);color:#D9CCFF}
