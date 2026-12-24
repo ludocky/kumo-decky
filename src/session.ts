@@ -1,7 +1,7 @@
 // Résumé après la partie : Kumo note le début et la fin de chaque partie (signal de Steam), puis, au retour
 // sur ses pages, montre ce qui s'est passé : durée, succès débloqués pendant la partie, captures prises.
 // Rien pour une partie de moins d'une minute, ni si le retour arrive plus de 3 minutes après la fin.
-import { gameById, Game } from "./library";
+import { gameById, Game, watchGhost } from "./library";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const w = window as any;
@@ -29,6 +29,8 @@ export function startSessions() {
         running.set(appid, { start: Date.now(), minutesBefore: gameById(appid)?.minutes ?? 0 });
         return;
       }
+      // Fin du jeu : si Big Picture garde une fenêtre fantôme, on la retire dès que Steam note le jeu fini.
+      watchGhost(appid);
       const s = running.get(appid);
       running.delete(appid);
       if (!s || Date.now() - s.start < MIN_MS) return;

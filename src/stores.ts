@@ -265,6 +265,22 @@ function classify(appid: number): Source {
 
 // Boutique du jeu (overview Steam) ; null si inconnue (jeu local, application…).
 // Boutiques « émulateur » : le jeu est une ROM (pas de note ProtonDB, pas de fiche Steam).
+// Fabricant et année de sortie d'une console, sous son nom sur la fiche (« Microsoft · 2005 »).
+const ORIGIN: Partial<Record<StoreId, string>> = {
+  nes: "Nintendo · 1983", snes: "Nintendo · 1990", n64: "Nintendo · 1996", virtualboy: "Nintendo · 1995", gb: "Nintendo · 1989",
+  gbc: "Nintendo · 1998", gba: "Nintendo · 2001", gc: "Nintendo · 2001", wii: "Nintendo · 2006", wiiu: "Nintendo · 2012",
+  switch: "Nintendo · 2017", nds: "Nintendo · 2004", n3ds: "Nintendo · 2011", nintendo: "Nintendo",
+  psx: "Sony · 1994", ps2: "Sony · 2000", ps3: "Sony · 2006", ps4: "Sony · 2013", psp: "Sony · 2004", psvita: "Sony · 2011",
+  xboxog: "Microsoft · 2001", xbox360: "Microsoft · 2005",
+  megadrive: "Sega · 1988", mastersystem: "Sega · 1985", gamegear: "Sega · 1990", megacd: "Sega · 1991", sega32x: "Sega · 1994",
+  saturn: "Sega · 1994", dreamcast: "Sega · 1998", neogeo: "SNK · 1990", ngp: "SNK · 1998", wonderswan: "Bandai · 1999",
+  pcengine: "NEC · 1987", threedo: "Panasonic · 1993", colecovision: "Coleco · 1982", intellivision: "Mattel · 1979", vectrex: "GCE · 1982",
+  atari: "Atari · 1977", lynx: "Atari · 1989", jaguar: "Atari · 1993", atarist: "Atari · 1985", commodore: "Commodore · 1982",
+  amstradcpc: "Amstrad · 1984", msx: "ASCII · 1983", zxspectrum: "Sinclair · 1982", amiga: "Commodore · 1985",
+  capcom: "Capcom", segaarcade: "Sega",
+};
+export const consoleOrigin = (id: StoreId): string => ORIGIN[id] ?? "";
+
 export const EMU_STORES = new Set<StoreId>(["emu", "nes", "snes", "n64", "virtualboy", "gb", "gbc", "gba", "gc", "wii", "wiiu", "switch", "nds",
   "n3ds", "nintendo", "psx", "ps2", "ps3", "ps4", "psp", "psvita", "xboxog", "xbox360", "megadrive", "mastersystem", "gamegear", "megacd",
   "sega32x", "saturn", "dreamcast", "neogeo", "ngp", "wonderswan", "pcengine", "threedo", "colecovision", "intellivision", "vectrex", "atari",

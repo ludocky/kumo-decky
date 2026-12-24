@@ -157,7 +157,8 @@ function watchRunning(g: Game) {
   runWatch = id;
 }
 export function playGame(g: Game) {
-  // Jeu déjà ouvert : Steam y retourne directement, pas d'écran de lancement.
+  // Jeu déjà ouvert : Steam y retourne directement, pas d'écran de lancement (sauf jeu fantôme, retiré d'abord).
+  clearGhost(g.appid);
   if (isRunning(g)) { stopMusic(300); safe(() => w.SteamClient.Apps.RunGame(g.gameid, "", -1, 100), undefined); return; }
   watchLaunch();
   // La musique de la fiche baisse et continue jusqu'à ce que le jeu s'affiche.
@@ -181,6 +182,30 @@ w.__kumoLaunchTest = (appid?: number, music = false) => {
 };
 export const isRunning = (g: Game): boolean =>
   safe(() => (w.SteamUIStore.RunningApps as any[]).some((a) => String(a.appid) === String(g.appid)), false);
+// Jeu fantôme : hors du mode Jeu, Big Picture garde parfois la fenêtre d'un raccourci (Dolphin en flatpak…)
+// dans sa liste après la fin du jeu. Il le croit alors encore ouvert : son écran de fermeture (logo qui
+// tourne, « forcer la fermeture ») reste affiché, et le lancement suivant ne fait que montrer cet écran.
+// Steam, lui, sait que le jeu est fini (état ni « en cours » ni « en lancement ») : on retire cette fenêtre.
+const LIVE_STATUS = new Set([1, 4]); // états que Steam compte comme « en cours » (ScopeRunningApps)
+// « none » : Big Picture ne le croit pas ouvert ; « live » : Steam le dit encore en cours ; « cleared » : retiré.
+export function clearGhost(appid: number): "none" | "live" | "cleared" {
+  return safe(() => {
+    const ui = w.SteamUIStore;
+    if (!(ui.RunningApps as any[]).some((a) => (Number(a.appid) >>> 0) === (appid >>> 0))) return "none";
+    const st = w.appStore.GetAppOverviewByAppID(appid)?.local_per_client_data?.display_status;
+    if (st == null || LIVE_STATUS.has(st)) return "live";
+    ui.WindowStore.RemoveRunningAppWindowIDs(appid);
+    ui.ScopeRunningApps();
+    note(`fantôme retiré ${appid}`);
+    return "cleared";
+  }, "none" as const);
+}
+// À la fin d'un jeu : Steam met quelques secondes à le noter fini ; on regarde chaque seconde, 20 s au plus.
+export function watchGhost(appid: number) {
+  let n = 0;
+  const tick = () => { if (clearGhost(appid) === "live" && ++n < 20) setTimeout(tick, 1000); };
+  setTimeout(tick, 1000);
+}
 export function stopLaunchWatch() {
   safe(() => launchSub?.unregister?.(), undefined); launchSub = null;
   safe(() => focusSub?.unregister?.(), undefined); focusSub = null;

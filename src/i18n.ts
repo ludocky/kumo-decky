@@ -480,5 +480,7 @@ const EN: Record<string, string> = {
   "Tout est débloqué. Bravo !": "Everything unlocked. Well done!",
   "Lire": "Read",
   "Lire sur Wikipédia": "Read on Wikipedia",
+  "Boutique PC": "PC store",
+  "moyennes": "averages",
   // FIN
 };

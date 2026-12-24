@@ -57,3 +57,5 @@ export function useTheme(): Theme {
   useEffect(() => { listeners.add(set); set(current); return () => { listeners.delete(set); }; }, []);
   return t;
 }
+// Réglage de test : changer d'apparence sans passer par le menu (window.__kumoTheme("light" | "dark")).
+(window as any).__kumoTheme = (t: Theme) => setTheme(t === "dark" ? "dark" : "light");
