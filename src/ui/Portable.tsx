@@ -212,7 +212,7 @@ export const PortableLibrary: FC<{ games: L.Game[]; shelf: L.Shelf; setShelf: (s
     if (shelf !== "consoles") return [];
     const m = new Map<StoreId, number>();
     for (const g of all) { const e = emuInfo(g.raw); if (e) m.set(e.id, (m.get(e.id) ?? 0) + 1); }
-    return [...m.entries()].sort((x, y) => y[1] - x[1]);
+    return [...m.entries()].sort((x, y) => STORES[x[0]].label.localeCompare(STORES[y[0]].label, "fr", { sensitivity: "base" }));
   }, [all, shelf]);
   const [cons, setConsState] = useState<StoreId | null>(lastConsole);
   const setCons = (c: StoreId) => { lastConsole = c; setConsState(c); };

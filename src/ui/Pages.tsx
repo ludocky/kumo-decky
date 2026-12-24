@@ -952,7 +952,7 @@ export const LibraryPage: FC<{ original: ReactNode }> = ({ original }) => {
   const groups = shelf === "consoles" ? (() => {
     const m = new Map<StoreId, number>();
     for (const g of allGames) { const e = emuInfo(g.raw); if (e) m.set(e.id, (m.get(e.id) ?? 0) + 1); }
-    return [...m.entries()].sort((x, y) => y[1] - x[1]);
+    return [...m.entries()].sort((x, y) => STORES[x[0]].label.localeCompare(STORES[y[0]].label, "fr", { sensitivity: "base" }));
   })() : [];
   const pick = shelf === "consoles" && cons && groups.some(([id]) => id === cons) ? cons : null;
   const games = pick ? allGames.filter((g) => emuInfo(g.raw)?.id === pick) : allGames;

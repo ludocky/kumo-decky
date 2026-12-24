@@ -65,7 +65,7 @@ export const STORES: Record<StoreId, StoreInfo> = {
   gb: logo("Game Boy", "gb"),
   gbc: logo("Game Boy Color", "gbc"),
   gba: logo("Game Boy Advance", "gba"),
-  gc: logo("Nintendo GameCube", "gc"),
+  gc: logo("GameCube", "gc"),
   wii: logo("Wii", "wii"),
   wiiu: logo("Wii U", "wiiu"),
   switch: logo("Nintendo Switch", "switch"),
