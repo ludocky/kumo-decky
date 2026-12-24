@@ -1,0 +1,61 @@
+# Suivi d'avancement & passation IA — Kumo
+
+> Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
+> Dernière mise à jour : 2026-12-24 (Antigravity)
+
+---
+
+## 1. État des branches et releases GitHub
+
+| Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
+| :--- | :---: | :---: | :--- | :--- |
+| **`main`** (`1f79df1`) | `0.3.44` | [`v0.3.44`](https://github.com/ludocky/kumo-decky/releases/tag/v0.3.44) (**Latest**) | Publiée (avec `Kumo.zip`) | Fenêtre centrée de mise à jour (Oui/Non, FR+EN), **Canal bêta-test** dans le volet Decky, correctif overlay en jeu (onglet Profil). |
+| **`ui-ux-polish`** (`b038fb1`) | `0.4.0-beta.1` | [`v0.4.0-beta.1`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.0-beta.1) (**Pre-release**) | Publiée (avec `Kumo.zip`) | Base `0.3.44` + refonte UI/UX complète (**Lots 1 à 5**, 21/22 tâches terminées). |
+
+> **Règle importante :** ne jamais fusionner `ui-ux-polish` dans `main` ni publier `v0.4.0` stable sans feu vert explicite de l'utilisateur après ses tests sur Steam Deck.
+
+---
+
+## 2. Ce qui a été livré récemment
+
+### A. Dans `main` (`v0.3.44` — déjà en production)
+1. **Fenêtre centrée de mise à jour (FR + EN)**
+   - Fichiers : `src/ui/Notes.tsx` (`showUpdatePrompt`), `src/update.ts` (`notifyUpdate`), `src/i18n.ts`.
+   - Ouvre une `ConfirmModal` centrée 15 s après démarrage (une seule fois par version via `localStorage["kumo:update-notified"]`). Si un jeu tourne (`runningGame()`), repli automatique sur un toast discret.
+2. **Canal bêta-test dans le volet Decky**
+   - Fichiers : `main.py` (`_version_key`, `_is_prerelease`, `update_check(force, beta)`), `src/update.ts` (`betaChannelOn` / `setBetaChannelOn`, clé `kumo:beta`), `src/index.tsx`.
+   - S'appuie sur les **Pre-releases GitHub** (`prerelease: true`) avec asset `Kumo.zip`.
+   - Comparateur SemVer gérant les pré-versions (`0.3.44 < 0.4.0-beta.1 < 0.4.0-beta.2 < 0.4.0`).
+   - Bouton **Revenir à la version stable ({v})** affiché automatiquement tant que la version installée est une bêta (`currentBeta: true`).
+3. **Correctif du calque Steam superposé en jeu (retour Reddit `Ace0fSpadesX12`)**
+   - Fichiers : `src/steam.ts` (`overlayDocs`, `hideOverlay`), `src/ui/Panel.tsx` (`Panel`, `GameCard`, `SteamTab`), `src/ui/icons.tsx` (`IcPad`), `src/styles.ts`.
+   - Masque la 1re ligne doublon du jeu en cours dans `SteamTab` (qui déclenchait le sous-menu en jeu de Steam), ajoute **Reprendre / Manette / Quitter** sur `GameCard`, maintient `hideOverlay(true)` en continu tant que le panneau est ouvert en jeu, et confine `.kumo-steam` (`contain: layout paint`).
+
+### B. Dans `ui-ux-polish` (`v0.4.0-beta.1` — en attente de retours Deck)
+Détail complet dans [`docs/plan_ameliorations_ui_ux.md`](./plan_ameliorations_ui_ux.md) (**21/22 tâches `[x]`**) :
+- **Lot 1** : contrastes tuiles rose/violet, horloge 7 segments TV, plancher typographique Cinéma Portable, pastilles Cinéma sans capture, compteurs `.kumo-count` dans *Amis*, `useLogoTone` sur `LaunchOverlay` & `SessionCard`.
+- **Lot 2** : anneau de focus manette unifié, repères `L1/R1` sur onglets TV & Portable, infobulles + tri visible sur rail Bibliothèque Portable, option *Légende des icônes* dans le menu Decky.
+- **Lot 3** : Panneau Kumo assaini (statut compact, rubrique *Système*, délai 130 ms `focusTab`, *Stockage* dans Performance), widgets Accueil TV interactifs, pause du timer `SessionOverlay`, chevrons sur tuiles cliquables Cinéma.
+- **Lot 4** : `Dice` (thème clair, filtre portée, anti-rebond 450 ms, jeux non installés), `Hunt` (lignes interactives + détail + `X` succès cachés), modale `À propos` in-app, aperçu actuel dans `Artwork`, barre de volume + raccourci `Y` dans `Music`.
+- **Lot 5** : sous-filtres Consoles en Bibliothèque TV, parité Portable (batterie + bouton *Au hasard* sur Vitrine, *Vue Steam* / `X` en Bibliothèque, `RetroModal` sur fiche Portable), fusion `TopBar` + `KumoBand` TV.
+
+---
+
+## 3. Ce qu'il reste à faire
+
+1. **Tests sur Steam Deck réel par l'utilisateur** :
+   - Valider le correctif overlay en jeu sur **`0.3.44`** (jeu ou app hors Steam comme Chrome → bouton Steam → onglet Profil → retour rail gauche).
+   - Tester **`0.4.0-beta.1`** via le **Canal bêta-test** (thèmes Clair & Sombre, modes Portable & TV, manette).
+2. **Corrections éventuelles post-test** : à faire sur `ui-ux-polish` en publiant `0.4.0-beta.2`, etc.
+3. **Tâche `5.4` (seule case encore `[ ]` dans le plan)** : mettre à jour les captures d'écran du `README.md` depuis le vrai Steam Deck.
+4. **Passage en stable `v0.4.0`** (uniquement sur demande de l'utilisateur) : fusionner `ui-ux-polish` → `main`, passer `package.json` à `0.4.0`, publier en release stable (`Latest`).
+
+---
+
+## 4. Conventions & points de vigilance techniques
+
+- **Build & vérif obligatoires** : `npm run build && npx tsc --noEmit && bash tools/package.sh` → génère `out/Kumo.zip`.
+- **Nom de l'asset GitHub Release** : doit impérativement s'appeler **`Kumo.zip`** (`main.py` filtre sur `name.lower() == "kumo.zip"`).
+- **Pre-releases** : toujours utiliser le format SemVer `X.Y.Z-beta.N` et cocher *Set as a pre-release* sur GitHub (ne pas cocher *latest*).
+- **Traductions** : chaque nouveau texte FR doit avoir sa traduction EN dans `src/i18n.ts` avant `// FIN`.
+- **Style du projet** : TypeScript/React concis, commentaires en français, CSS centralisé dans `src/styles.ts` et `src/ui/cineCss.ts`, aucune dépendance npm ajoutée.
