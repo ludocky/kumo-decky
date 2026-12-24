@@ -4,7 +4,7 @@ import { Focusable, footerClasses, ModalRoot, QuickAccessTab, showModal } from "
 import { createPortal } from "react-dom";
 import { FC, FocusEvent, memo, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import * as L from "../library";
-import { playFor, stopMusic } from "../music";
+import { homeMusicMuted, homeMusicOn, isPlaying, playFor, refreshMusic, setHomeMusicMuted, stopMusic, trackIds, trackOf } from "../music";
 import { usePowerEstimate } from "../power";
 import { useLogoTone } from "../logotone";
 import { logScreen } from "../diag";
@@ -582,7 +582,54 @@ const CollTile: FC<{ c: L.Collection; i: number; autoFocus?: boolean; art?: bool
 // Tuile « Reprendre » de l'accueil : image coupée en diagonale, pastille Vérifié Deck en haut à gauche,
 // logo du jeu (ou son nom) et boutons centrés à droite. Un logo trop clair (thème Clair) ou trop sombre (thème Sombre)
 // reçoit un fin contour pour rester lisible.
+
+// Musique du dernier jeu joué sur l'Accueil : elle démarre seule (réglage du volet Decky) sauf si on l'a coupée,
+// et s'arrête au départ de l'Accueil. Un jeu sans musique prend celle d'un jeu du même nom (la version émulée
+// d'un jeu Steam, par exemple) ; sinon, pas de bouton.
+const sameName = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "");
+function musicSource(g: L.Game): number {
+  if (trackOf(g.appid)) return g.appid;
+  const name = sameName(g.name);
+  return (name && trackIds().find((id) => { const o = L.gameById(id); return !!o && sameName(o.name) === name; })) || 0;
+}
+export function useHomeMusic(g: L.Game) {
+  const [src, setSrc] = useState(0);
+  const [on, setOn] = useState(false);
+  const check = (id: number, live: () => boolean) => window.setTimeout(() => { if (live()) setOn(isPlaying(id)); }, 500);
+  useEffect(() => {
+    let live = true;
+    setSrc(0); setOn(false);
+    refreshMusic().then(() => {
+      if (!live) return;
+      const id = musicSource(g);
+      setSrc(id);
+      if (id && homeMusicOn() && !homeMusicMuted()) playFor(id).then(() => check(id, () => live));
+    });
+    return () => { live = false; stopMusic(); };
+  }, [g.appid]);
+  const toggle = () => {
+    if (!src) return;
+    if (isPlaying(src)) { setHomeMusicMuted(true); stopMusic(); setOn(false); return; }
+    setHomeMusicMuted(false);
+    playFor(src, true).then(() => check(src, () => true));
+  };
+  const track = src ? trackOf(src) : null;
+  return { track, on, toggle };
+}
+const IcMusicOff: FC<{ size?: number }> = ({ size = 20 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M9 17.5V6l10-2v11.5" /><circle cx="6.5" cy="17.5" r="2.5" /><circle cx="16.5" cy="15.5" r="2.5" /><path d="M4 4l16 16" strokeWidth={2.2} />
+  </svg>
+);
+// Bouton rond de la vitrine : vert avec un égaliseur quand la musique joue, note barrée quand elle est coupée.
+export const MusicButton: FC<{ className: string; on: boolean; toggle: () => void }> = ({ className, on, toggle }) => (
+  <Press className={`${className} kp-music-btn${on ? " kp-on-music" : ""}`} label={on ? t("Couper la musique") : t("Remettre la musique")} onPress={toggle}>
+    {on ? <span className="kp-music-eq" aria-hidden="true"><i /><i /><i /><i /></span> : <IcMusicOff />}
+  </Press>
+);
+
 const ResumeTile: FC<{ g: L.Game }> = ({ g }) => {
+  const music = useHomeMusic(g);
   const [heroBroken, setHeroBroken] = useState(false);
   const [logoBroken, setLogoBroken] = useState(false);
   useEffect(() => { setHeroBroken(false); setLogoBroken(false); }, [g.appid]);
@@ -600,10 +647,12 @@ const ResumeTile: FC<{ g: L.Game }> = ({ g }) => {
       <Focusable className="kp-hero-info" flow-children="column" noFocusRing>
         {logo && !logoBroken ? <img className={`kp-hero-logo${tone ? ` kp-logo-${tone}` : ""}`} src={logo} alt={g.name} onError={() => setLogoBroken(true)} />
           : <h1 className="kp-h1 kp-hero-title">{g.name}</h1>}
+        {music.track && <span className={`kp-hero-now${music.on ? "" : " kp-off"}`} aria-hidden={!music.on}><Ci n="music" size={13} />{music.track.title}</span>}
         <Focusable className="kp-hero-act" flow-children="row" noFocusRing>
           <Press className="kp-tab kp-green" onPress={() => L.playGame(g)} onMenu={(e) => S.openKumoGameMenu(g.appid, e?.currentTarget)} autoFocus><Glyph b="confirm" />{t("Jouer")}</Press>
           <Press className="kp-tab kp-hero-round" label={t("Fiche du jeu")} onPress={() => openGame(g.appid)}><I.IcSheet size={20} /></Press>
           <PressMenu appid={g.appid} />
+          {music.track && <MusicButton className="kp-tab kp-hero-round" on={music.on} toggle={music.toggle} />}
         </Focusable>
       </Focusable>
     </div>

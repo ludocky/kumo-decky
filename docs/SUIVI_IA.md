@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-24 (Claude, beta.3)
+> Dernière mise à jour : 2026-12-24 (Claude, beta.4)
 
 ---
 
@@ -10,7 +10,7 @@
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
 | **`main`** (`1f79df1`) | `0.3.44` | [`v0.3.44`](https://github.com/ludocky/kumo-decky/releases/tag/v0.3.44) (**Latest**) | Publiée (avec `Kumo.zip`) | Fenêtre centrée de mise à jour (Oui/Non, FR+EN), **Canal bêta-test** dans le volet Decky, correctif overlay en jeu (onglet Profil). |
-| **`ui-ux-polish`** | `0.4.0-beta.3` | [`v0.4.0-beta.3`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.0-beta.3) (**Pre-release**) | Publiée (avec `Kumo.zip`) | Base `0.3.44` + refonte UI/UX complète (**Lots 1 à 5**, 21/22 tâches terminées) + en-tête TV aligné (beta.2) + onglets cliquables et molette sur l'Accueil (beta.3). |
+| **`ui-ux-polish`** | `0.4.0-beta.4` | [`v0.4.0-beta.4`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.0-beta.4) (**Pre-release**) | Publiée (avec `Kumo.zip`) | Base `0.3.44` + refonte UI/UX complète (**Lots 1 à 5**, 21/22 tâches terminées) + en-tête TV aligné (beta.2) + onglets cliquables et molette sur l'Accueil (beta.3) + musique sur l'Accueil et onglets espacés (beta.4). |
 
 > **Règle importante :** ne jamais fusionner `ui-ux-polish` dans `main` ni publier `v0.4.0` stable sans feu vert explicite de l'utilisateur après ses tests sur Steam Deck.
 
@@ -31,7 +31,7 @@
    - Fichiers : `src/steam.ts` (`overlayDocs`, `hideOverlay`), `src/ui/Panel.tsx` (`Panel`, `GameCard`, `SteamTab`), `src/ui/icons.tsx` (`IcPad`), `src/styles.ts`.
    - Masque la 1re ligne doublon du jeu en cours dans `SteamTab` (qui déclenchait le sous-menu en jeu de Steam), ajoute **Reprendre / Manette / Quitter** sur `GameCard`, maintient `hideOverlay(true)` en continu tant que le panneau est ouvert en jeu, et confine `.kumo-steam` (`contain: layout paint`).
 
-### B. Dans `ui-ux-polish` (`v0.4.0-beta.3` — en attente de retours Deck)
+### B. Dans `ui-ux-polish` (`v0.4.0-beta.4` — en attente de retours Deck)
 Détail complet dans [`docs/plan_ameliorations_ui_ux.md`](./plan_ameliorations_ui_ux.md) (**21/22 tâches `[x]`**) :
 - **Lot 1** : contrastes tuiles rose/violet, horloge 7 segments TV, plancher typographique Cinéma Portable, pastilles Cinéma sans capture, compteurs `.kumo-count` dans *Amis*, `useLogoTone` sur `LaunchOverlay` & `SessionCard`.
 - **Lot 2** : anneau de focus manette unifié, repères `L1/R1` sur onglets TV & Portable, infobulles + tri visible sur rail Bibliothèque Portable, option *Légende des icônes* dans le menu Decky.
@@ -39,6 +39,7 @@ Détail complet dans [`docs/plan_ameliorations_ui_ux.md`](./plan_ameliorations_u
 - **Lot 4** : `Dice` (thème clair, filtre portée, anti-rebond 450 ms, jeux non installés), `Hunt` (lignes interactives + détail + `X` succès cachés), modale `À propos` in-app, aperçu actuel dans `Artwork`, barre de volume + raccourci `Y` dans `Music`.
 - **beta.2** : logo et onglets de l'en-tête TV à 32 px du bord sur toutes les pages (la règle `.kp-under-header>.kp-band{padding-left:58px}` héritée de 0.1.0 est retirée) ; contrôle sur le Deck : Accueil, Bibliothèque, fiches Cinéma et dé OK en TV/Portable, Clair/Sombre.
 - **beta.3** : onglets de l'en-tête cliquables à la souris ou au doigt (le champ de recherche Steam fermé, invisible et étalé sur la gauche de l'en-tête, ne prend plus le clic ; seul son bout sous la loupe reste cliquable via `clip-path`) ; molette = défilement horizontal des rangées de l'Accueil TV (jeux récents, collections) et Portable (`wheelX` dans `Pages.tsx`).
+- **beta.4** : musique sur l'Accueil (maquette J du canevas) : la musique choisie pour le dernier jeu joué démarre à l'arrivée sur l'Accueil (`useHomeMusic` et `MusicButton` dans `Pages.tsx`, aussi sur la vitrine Portable) ; un jeu sans musique prend celle d'un jeu du même nom, sinon pas de bouton ; bouton rond vert à égaliseur / note barrée (coupure gardée jusqu'au redémarrage) ; réglage « Musique sur l'Accueil » dans le volet Decky (clé `kumo:home-music`, activé par défaut). Onglets de l'en-tête TV espacés (12 px, LB/RB +3 px) pour que l'anneau de focus ne touche plus rien.
 - **Lot 5** : sous-filtres Consoles en Bibliothèque TV, parité Portable (batterie + bouton *Au hasard* sur Vitrine, *Vue Steam* / `X` en Bibliothèque, `RetroModal` sur fiche Portable), fusion `TopBar` + `KumoBand` TV.
 
 ---
@@ -47,8 +48,8 @@ Détail complet dans [`docs/plan_ameliorations_ui_ux.md`](./plan_ameliorations_u
 
 1. **Tests sur Steam Deck réel par l'utilisateur** :
    - Valider le correctif overlay en jeu sur **`0.3.44`** (jeu ou app hors Steam comme Chrome → bouton Steam → onglet Profil → retour rail gauche).
-   - Tester **`0.4.0-beta.3`** via le **Canal bêta-test** (thèmes Clair & Sombre, modes Portable & TV, manette).
-2. **Corrections éventuelles post-test** : à faire sur `ui-ux-polish` en publiant `0.4.0-beta.4`, etc.
+   - Tester **`0.4.0-beta.4`** via le **Canal bêta-test** (thèmes Clair & Sombre, modes Portable & TV, manette).
+2. **Corrections éventuelles post-test** : à faire sur `ui-ux-polish` en publiant `0.4.0-beta.5`, etc.
 3. **Tâche `5.4` (seule case encore `[ ]` dans le plan)** : mettre à jour les captures d'écran du `README.md` depuis le vrai Steam Deck.
 4. **Passage en stable `v0.4.0`** (uniquement sur demande de l'utilisateur) : fusionner `ui-ux-polish` → `main`, passer `package.json` à `0.4.0`, publier en release stable (`Latest`).
 

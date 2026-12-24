@@ -13,7 +13,7 @@ import { t, tn } from "../i18n";
 import * as I from "./icons";
 import { Glyph } from "./glyphs";
 import { openDice } from "./Dice";
-import { collIcon, openCollection, openGame, Page, Press, ROUTE_COLLECTIONS, splitName, wheelX } from "./Pages";
+import { collIcon, openCollection, MusicButton, openGame, Page, Press, ROUTE_COLLECTIONS, splitName, useHomeMusic, wheelX } from "./Pages";
 import { gridFirst, gridRecall, gridRemember, refocusRecalled } from "./gridMemory";
 
 const SHORTCUT_TYPE = 1073741824;
@@ -109,6 +109,7 @@ const hm = (min: number) => {
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`;
 };
 const Vitrine: FC<{ g: L.Game }> = ({ g }) => {
+  const music = useHomeMusic(g);
   useSigTick(30000, () => { const b = S.battery(); return `${Math.round(b.level * 100)}:${b.charging}`; });
   const [heroBroken, setHeroBroken] = useState(false);
   const [logoBroken, setLogoBroken] = useState(false);
@@ -138,6 +139,7 @@ const Vitrine: FC<{ g: L.Game }> = ({ g }) => {
           <Press className="kp-pplay" onPress={() => L.playGame(g)} onMenu={menu} autoFocus><Glyph b="confirm" />{t("Jouer")}</Press>
           <Press className="kp-pmini" label={t("Fiche du jeu")} onPress={() => openGame(g.appid)} onMenu={menu}><I.IcSheet size={20} /></Press>
           <Press className="kp-pmini" label={t("Options du jeu")} onPress={menu} onMenu={menu}><span ref={menuRef} style={{ display: "contents" }}><I.IcGear size={20} /></span></Press>
+          {music.track && <MusicButton className="kp-pmini" on={music.on} toggle={music.toggle} />}
           <Press className="kp-pmini kp-pmini-dice" label={t("Je joue à quoi ?")} onPress={openDice}><I.IcDice size={19} /></Press>
         </Focusable>
       </Focusable>
@@ -411,6 +413,7 @@ html[data-kumo-theme=dark] .kp-pvit-logo.kp-logo-dark{filter:drop-shadow(0 0 1px
 .kp-pvit-act{display:flex;align-items:center;gap:10px;padding:6px;margin:-6px}
 .kp-pplay{height:42px;box-sizing:border-box;padding:0 20px 0 8px;border-radius:999px;background:#17A352;color:#fff;display:flex;align-items:center;gap:9px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:17px;transition:transform .15s,box-shadow .15s}
 .kp-pmini{width:42px;height:42px;box-sizing:border-box;border-radius:50%;border:2px solid color-mix(in srgb,var(--ink) 25%,transparent);color:var(--ink);display:flex;align-items:center;justify-content:center;transition:transform .15s,box-shadow .15s}
+.kp-pmini.kp-on-music{background:#3FD07A;border-color:#fff}
 .kp-pmini-dice{background:linear-gradient(135deg,#4F7BFF,#8A5CFF);border-color:transparent;color:#fff}
 :is(.kp-pplay,.kp-pmini).gpfocus{box-shadow:0 0 0 4px #7B5CFF,0 8px 18px rgba(123,92,255,.45);transform:scale(1.05)}
 .kp-pmini.gpfocus{background:#7B5CFF;border-color:#7B5CFF;color:#fff}

@@ -234,6 +234,16 @@ export const PAGE_CSS = `${FONT_CSS}
 .kp-hero-act .kp-tab.kp-green{border:0;padding:0 20px 0 8px;font-size:17px}
 .kp-tab.kp-hero-round,html[data-kumo-theme=dark] .kp-tab.kp-hero-round{width:42px;padding:0;justify-content:center;background:transparent;border:2px solid color-mix(in srgb,var(--ink) 22%,transparent);box-shadow:none}
 .kp-tab.kp-hero-round.gpfocus{border-color:var(--violet)}
+/* Musique sur l'Accueil : bouton vert avec égaliseur quand elle joue, titre du morceau sous le logo */
+.kp-tab.kp-hero-round.kp-on-music,html[data-kumo-theme=dark] .kp-tab.kp-hero-round.kp-on-music{background:#3FD07A;border-color:#fff}
+html[data-kumo-theme=dark] .kp-tab.kp-hero-round.kp-on-music.gpfocus{background:#3FD07A;border-color:#fff;box-shadow:0 0 0 3px #6C4CF1}
+.kp-tab.kp-hero-round.kp-on-music.gpfocus{box-shadow:0 0 0 3px #6C4CF1}
+.kp-music-eq{display:flex;align-items:flex-end;gap:2.5px;height:16px}
+.kp-music-eq i{width:3.5px;height:100%;border-radius:2px;background:#0F2E1C;transform-origin:bottom;animation:kp-launch-eq 1s ease-in-out infinite}
+.kp-music-eq i:nth-child(2){animation-duration:1.17s;animation-delay:.13s}.kp-music-eq i:nth-child(3){animation-duration:1.34s;animation-delay:.26s}.kp-music-eq i:nth-child(4){animation-duration:1.51s;animation-delay:.39s}
+.kp-hero-now{display:inline-flex;align-items:center;gap:7px;margin:-4px 0 -2px;font-size:12.5px;line-height:16px;color:color-mix(in srgb,var(--ink) 70%,transparent);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kp-hero-now svg{color:#3FD07A;flex:none}
+.kp-hero-now.kp-off{visibility:hidden} /* place gardée : les boutons ne bougent pas quand on coupe */
 html[data-kumo-theme=dark] .kp-tab.kp-hero-round.gpfocus{background:#6C4CF1;border-color:#6C4CF1;color:#fff}
 html:not([data-kumo-theme=dark]) .kp-hero-logo.kp-logo-light{filter:drop-shadow(0 0 1px rgba(42,31,61,.95)) drop-shadow(0 0 1px rgba(42,31,61,.95)) drop-shadow(0 3px 8px rgba(42,31,61,.35))}
 html[data-kumo-theme=dark] .kp-hero-logo.kp-logo-dark{filter:drop-shadow(0 0 1px rgba(238,234,251,.9)) drop-shadow(0 0 1px rgba(238,234,251,.9)) drop-shadow(0 3px 8px rgba(0,0,0,.4))}
@@ -651,12 +661,13 @@ html[data-kumo-theme=dark] .kp-aboutm{--ka-bg:#231D3D;--ka-bd:#2D2650;--ka-panel
 @keyframes kp-band-in{from{transform:translateY(-100%)}to{transform:none}}
 .kp-band-logo{display:flex;align-items:center;gap:7px;font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:22px;color:#fff;position:relative;z-index:1;flex:none}
 .kp-band-logo svg{filter:drop-shadow(0 2px 4px rgba(40,20,120,.3))}
-.kp-band-tabs{display:flex;align-items:center;gap:6px;position:relative;z-index:1}
+/* Écart assez large pour l'anneau de focus (jusqu'à 8 px autour de l'onglet actif) : il ne touche plus LB / RB ni l'onglet voisin. */
+.kp-band-tabs{display:flex;align-items:center;gap:12px;position:relative;z-index:1}
 .kp-btab{height:32px;padding:0 12px;border-radius:999px;color:#fff;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:14.5px;display:inline-flex;align-items:center;white-space:nowrap;cursor:pointer;transition:background .15s,color .15s,transform .15s,box-shadow .15s}
 .kp-btab.kp-on{background:#fff;color:#2A1F3D;padding:0 14px;box-shadow:0 3px 10px rgba(20,10,55,.2)}
 .kp-btab.gpfocus{background:rgba(255,255,255,.26);box-shadow:0 0 0 2px #fff;transform:scale(1.05)}
 .kp-btab.kp-on.gpfocus{background:#fff;color:#4B2FD6;box-shadow:0 0 0 3px #fff,0 0 0 6px rgba(20,14,45,.45)}
-.kp-band-bump.kg.kg-bump{min-width:28px;height:21px;padding:0 6px;font-size:10.5px;background:rgba(20,14,45,.52)!important;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.38)!important;flex:none}
+.kp-band-bump.kg.kg-bump{min-width:28px;height:21px;padding:0 6px;font-size:10.5px;background:rgba(20,14,45,.52)!important;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.38)!important;flex:none;margin:0 3px}
 @media (max-width:1460px){.kp-band-nav .kp-band-logo span{display:none}.kp-band-nav .kp-btab{font-size:13.5px;padding:0 10px}.kp-band-nav .kp-btab.kp-on{padding:0 12px}}
 .kp-band .kp-clock{z-index:1}
 .kp-top{min-height:48px}

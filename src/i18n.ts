@@ -518,5 +518,9 @@ const EN: Record<string, string> = {
   "Autonomie estimée": "Estimated battery life",
   "RetroAchievements ne répond pas. Réessaie dans un moment.": "RetroAchievements isn't responding. Try again in a moment.",
   "Cette console n'est pas encore prise en charge sur RetroAchievements.": "This console isn't supported on RetroAchievements yet.",
+  "Couper la musique": "Mute music",
+  "Remettre la musique": "Play music",
+  "Musique sur l'Accueil": "Music on Home",
+  "La musique du dernier jeu joué démarre à l'arrivée sur l'Accueil, s'il en a une. Le bouton ♪ de la vitrine la coupe ou la remet.": "The last played game's music starts when you open Home, if it has one. The ♪ button on the showcase mutes or plays it.",
   // FIN
 };

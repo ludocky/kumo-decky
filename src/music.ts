@@ -131,6 +131,22 @@ export function duckMusic(factor = 0.3, ms = 900): boolean {
 }
 
 export const isPlaying = (appid: number) => current === appid && !!audio && !audio.paused;
+export const trackOf = (appid: number) => state?.tracks?.[String(appid)] ?? null;
+export const trackIds = () => Object.keys(state?.tracks ?? {}).map(Number);
+
+// Musique sur l'Accueil (celle du dernier jeu joué) : réglage du volet Decky, activé par défaut.
+const HOME_KEY = "kumo:home-music";
+let homeOn = (() => { try { return localStorage.getItem(HOME_KEY) !== "0"; } catch { return true; } })();
+export const homeMusicOn = () => homeOn;
+export function setHomeMusicOn(on: boolean) {
+  homeOn = on;
+  homeMuted = false;
+  try { localStorage.setItem(HOME_KEY, on ? "1" : "0"); } catch { /* stockage indisponible */ }
+}
+// Coupée avec le bouton de la vitrine : elle le reste jusqu'au redémarrage de Kumo.
+let homeMuted = false;
+export const homeMusicMuted = () => homeMuted;
+export const setHomeMusicMuted = (m: boolean) => { homeMuted = m; };
 export function forgetMusic(appid: number) {
   const o = urls.get(appid);
   if (o) { try { o.win.URL.revokeObjectURL(o.url); } catch { /* rien */ } urls.delete(appid); }
