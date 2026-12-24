@@ -1,6 +1,6 @@
-import { t } from "./i18n";
-import { ButtonItem, DropdownItem, PanelSection, PanelSectionRow, staticClasses, ToggleField } from "@decky/ui";
-import { definePlugin } from "@decky/api";
+import { locale, t } from "./i18n";
+import { ButtonItem, DropdownItem, PanelSection, PanelSectionRow, staticClasses, TextField, ToggleField } from "@decky/ui";
+import { callable, definePlugin } from "@decky/api";
 import { useEffect, useMemo, useState } from "react";
 import { startPages, stopPages } from "./pages";
 import { startPatcher, stopPatcher } from "./patcher";
@@ -17,6 +17,67 @@ import { patchesOn, setPatchesOn } from "./patches";
 import { GLYPH_STYLES, GlyphStyle, setGlyphStyle, useGlyphStyle } from "./ui/glyphs";
 import { legendOn, setLegendOn } from "./ui/theme";
 import { homeMusicOn, setHomeMusicOn } from "./music";
+import { ABOUT_LANGS, setAboutLang, useAboutLang } from "./aboutLang";
+
+// ScreenScraper : le compte de l'utilisateur (quota par jour et par compte) ; les identifiants développeur
+// sont fournis avec Kumo. Le mot de passe n'est jamais réaffiché.
+const ssState = callable<[], { dev: boolean; user: string; quota: { today?: number; max?: number } }>("ss_state");
+const ssLogin = callable<[user: string, password: string], string>("ss_login");
+const NOTE = { fontSize: 12.5, lineHeight: 1.4, color: "#b8bcbf", padding: "2px 0" } as const;
+
+function ScreenScraperSection() {
+  const lang = useAboutLang();
+  const [st, setSt] = useState<{ dev: boolean; user: string; quota: { today?: number; max?: number } } | null>(null);
+  const [user, setUser] = useState("");
+  const [pw, setPw] = useState("");
+  const [msg, setMsg] = useState("");
+  const load = () => ssState().then((r) => { setSt(r); setUser(r?.user ?? ""); }).catch(() => setSt({ dev: false, user: "", quota: {} }));
+  useEffect(() => { load(); }, []);
+  const save = async () => {
+    setMsg(t("Vérification…"));
+    const err = await ssLogin(user.trim(), pw).catch(() => "ScreenScraper injoignable : vérifie la connexion");
+    setMsg(err ? t(err) : "");
+    setPw("");
+    load();
+  };
+  const q = st?.quota;
+  const nf = (n: number) => n.toLocaleString(locale);
+  const status = msg || (!st?.user ? t("Non connecté : crée ton compte gratuit sur screenscraper.fr, puis entre-le ici.")
+    : q?.max ? t("Connecté · {n} / {m} demandes aujourd'hui", { n: nf(q.today ?? 0), m: nf(q.max) }) : t("Connecté · {u}", { u: st.user }));
+  return (
+    <>
+      <PanelSection title="ScreenScraper">
+        <PanelSectionRow>
+          <div style={NOTE}>{t("Images et résumés des jeux émulés. Connecte ton compte gratuit de screenscraper.fr pour les activer (chaque compte a son quota par jour).")}</div>
+        </PanelSectionRow>
+        {st && !st.dev ? (
+          <PanelSectionRow><div style={NOTE}>{t("ScreenScraper n'est pas disponible dans cette version de Kumo.")}</div></PanelSectionRow>
+        ) : (
+          <>
+            <PanelSectionRow><TextField label={t("Identifiant")} value={user} onChange={(e) => setUser(e.target.value)} /></PanelSectionRow>
+            <PanelSectionRow><TextField label={t("Mot de passe")} bIsPassword value={pw} onChange={(e) => setPw(e.target.value)} /></PanelSectionRow>
+            <PanelSectionRow><ButtonItem layout="below" onClick={save}>{t("Enregistrer")}</ButtonItem></PanelSectionRow>
+            <PanelSectionRow>
+              <div style={{ ...NOTE, display: "flex", alignItems: "center", gap: 10, color: "#fff", fontSize: 13 }}>
+                <span style={{ width: 10, height: 10, borderRadius: "50%", flex: "none", background: st?.user && !msg ? "#3FD07A" : "#8b929a" }} />
+                <span>{status}</span>
+              </div>
+            </PanelSectionRow>
+          </>
+        )}
+      </PanelSection>
+      <PanelSection title={t("À propos des jeux")}>
+        <PanelSectionRow>
+          <DropdownItem label={t("Langue des résumés")} description={t("Boutique Steam, ScreenScraper et Wikipédia")}
+            rgOptions={ABOUT_LANGS.map(([v, l]) => ({ data: v, label: l }))} selectedOption={lang} onChange={(o) => setAboutLang(o.data as string)} />
+        </PanelSectionRow>
+        <PanelSectionRow>
+          <div style={NOTE}>{t("Si un résumé n'existe pas dans cette langue, Kumo prend l'anglais, puis la langue de Steam.")}</div>
+        </PanelSectionRow>
+      </PanelSection>
+    </>
+  );
+}
 
 // Chaque partie de Kumo peut être coupée séparément depuis le menu Decky.
 const PARTS = {
@@ -79,6 +140,7 @@ function Content() {
   const betaRel = beta ? upd?.beta : null;
   const showRollback = !!(upd?.currentBeta && stableRel?.url && stableRel.latest && !stableRel.newer);
   return (
+    <>
     <PanelSection title="Kumo">
       {(Object.keys(PARTS) as Part[]).map((p) => (
         <PanelSectionRow key={p}>
@@ -170,6 +232,8 @@ function Content() {
         </PanelSectionRow>
       )}
     </PanelSection>
+    <ScreenScraperSection />
+    </>
   );
 }
 

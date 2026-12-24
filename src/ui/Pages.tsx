@@ -15,9 +15,10 @@ import { ConsoleMark, PBand, PortableCollections, PortableHome, PortableLibrary,
 import { hidePatch, loadPatch, markSeen, patchOf, showBadge, showCard, usePatches } from "../patches";
 import * as S from "../steam";
 import { cachedTier, loadTier, TIERS } from "../protondb";
-import { EMU_STORES, STORES, StoreId, consoleOrigin, emuInfo, installedOverride, onSourcesChange, storeOf } from "../stores";
+import { EMU_STORES, STORES, StoreId, consoleOrigin, emuInfo, installedOverride, onSourcesChange, romFile, storeOf } from "../stores";
+import { LANG_NAME, STEAM_L, langChain, useAboutLang } from "../aboutLang";
 import * as I from "./icons";
-import { dec, isFr, locale, pct as pctText, t, tn } from "../i18n";
+import { dec, locale, pct as pctText, t, tn } from "../i18n";
 import { useOnce } from "./controls";
 import { Glyph } from "./glyphs";
 import { Bubble, Capsule } from "./bubbles";
@@ -1056,18 +1057,20 @@ const REVIEW_WORDS: Record<number, string> = {
   4: t("Plutôt négatives"), 3: t("Négatives"), 2: t("Très négatives"), 1: t("Extrêmement négatives"),
 };
 // « À propos » d'un jeu hors Steam : sa fiche Steam retrouvée par son nom, ou le résumé Wikipédia.
-interface GameAbout { src?: "steam" | "wiki" | ""; sid?: number; text?: string; meta?: number; url?: string; title?: string; error?: string }
-const gameAbout = callable<[appid: number, name: string, lang: string, emulated: boolean], GameAbout>("game_about");
+// Jeu émulé : le résumé de ScreenScraper passe avant Wikipédia, dans la langue choisie dans le menu Decky.
+interface GameAbout { src?: "steam" | "wiki" | "ss" | ""; sid?: number; text?: string; meta?: number; url?: string; title?: string; lang?: string; error?: string }
+const gameAbout = callable<[appid: number, name: string, lang: string, emulated: boolean, console: string, rom: string], GameAbout>("game_about");
 function useGameAbout(g: L.Game | null): GameAbout | null {
   const [r, setR] = useState<GameAbout | null>(null);
+  const lang = useAboutLang();
   useEffect(() => {
     setR(null);
     if (!g || g.raw?.app_type !== SHORTCUT_TYPE) return;
     let on = true;
     const emu = EMU_STORES.has(storeOf(g.raw) as any);
-    gameAbout(g.appid, g.name, isFr ? "french" : "english", emu).then((x) => on && setR(x)).catch(() => on && setR({ error: "net" }));
+    gameAbout(g.appid, g.name, langChain(lang), emu, emuInfo(g.raw)?.id ?? "", romFile(g.appid)).then((x) => on && setR(x)).catch(() => on && setR({ error: "net" }));
     return () => { on = false; };
-  }, [g?.appid]);
+  }, [g?.appid, lang]);
   return r;
 }
 // Boutique d'un jeu hors Steam (Epic, GOG, Amazon…), pour la fiche ; null pour un jeu Steam ou émulé.
@@ -1302,19 +1305,21 @@ function useHltb(g: L.Game) {
   return { done: !!r, it: r?.items?.[r.pick ?? 0] ?? null, many: n > 1, pos: (r?.pick ?? 0) + 1, n, other: () => load(1) };
 }
 // À propos : description de la boutique Steam (jeu Steam, ou jeu hors Steam retrouvé sur Steam) ou résumé Wikipédia.
-interface AboutInfo { text: string | null; src: string; meta: number; score: number; pct: number; open: (() => void) | null; act: string }
+interface AboutInfo { text: string | null; src: string; meta: number; score: number; pct: number; open: (() => void) | null; act: string; ss?: boolean }
 function useAbout(g: L.Game, sc: GameAbout | null): AboutInfo | null {
   const [text, setText] = useState<string | null>(null);
   const cur = useRef(g.appid); cur.current = g.appid;
   const a0 = aboutData(g);
+  const lang = useAboutLang();
   useEffect(() => {
     setText(null);
     if (!a0.steam) return;
     const id = g.appid;
-    steamAbout(id, isFr ? "french" : "english").then((r) => cur.current === id && setText(r?.text ?? "")).catch(() => cur.current === id && setText(""));
-  }, [g.appid]);
+    steamAbout(id, STEAM_L[lang] ?? "english").then((r) => cur.current === id && setText(r?.text ?? "")).catch(() => cur.current === id && setText(""));
+  }, [g.appid, lang]);
   if (a0.steam) return { text, src: t("Boutique Steam"), meta: a0.meta, score: a0.score, pct: a0.pct, open: () => S.openStorePage(g.appid), act: t("Voir sur la boutique") };
   if (sc?.src === "steam" && sc.sid) return { text: sc.text ?? "", src: t("Boutique Steam"), meta: sc.meta ?? 0, score: 0, pct: 0, open: () => S.openStorePage(sc.sid!), act: t("Voir sur la boutique") };
+  if (sc?.src === "ss" && sc.text) return { text: sc.text, src: `ScreenScraper · ${LANG_NAME[sc.lang ?? ""] ?? sc.lang ?? ""}`, meta: 0, score: 0, pct: 0, open: null, act: t("Lire en entier"), ss: true };
   if (sc?.src === "wiki" && sc.text) return { text: sc.text, src: "Wikipédia", meta: 0, score: 0, pct: 0, open: sc.url ? () => S.openExternal(sc.url!) : null, act: t("Lire sur Wikipédia") };
   return null;
 }
@@ -1495,7 +1500,8 @@ const CineTiles: FC<{ g: L.Game; sc: GameAbout | null; compact?: boolean; missin
     <CineTile cls="kp-cine-vio kp-cine-about" onPress={ab.text || ab.open ? () => openAboutModal(g, ab) : null} act={t("Lire en entier")}>
       <span className="kp-cine-tl"><span className="kp-cine-ti kp-cine-ti-w" title={ab.src}>
           {/* Logo de la source (Simple Icons), en violet dans le rond blanc ; livre pour une autre source. */}
-          {ab.src === "Wikipédia" ? <SrcLogo path={siWikipedia.path} size={compact ? 18 : 23} />
+          {ab.ss ? <b className="kp-cine-ss-ic">SS</b>
+            : ab.src === "Wikipédia" ? <SrcLogo path={siWikipedia.path} size={compact ? 18 : 23} />
             : ab.src === t("Boutique Steam") ? <SrcLogo path={siSteam.path} size={compact ? 16 : 21} />
             : <Ci n="book" size={compact ? 15 : 19} />}</span>
         <span className="kp-cine-tl2"><b className="kp-f">{t("À propos")}</b><span>{ab.src}</span></span></span>

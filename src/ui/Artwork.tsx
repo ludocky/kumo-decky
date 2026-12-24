@@ -5,10 +5,10 @@ import { callable, openFilePicker } from "@decky/api";
 import { Focusable, TextField } from "@decky/ui";
 import { FC, useEffect, useRef, useState } from "react";
 import { siRetroarch } from "simple-icons";
-import { t, tn } from "../i18n";
+import { isFr, t, tn } from "../i18n";
 import * as L from "../library";
 import * as S from "../steam";
-import { emuInfo, romStem } from "../stores";
+import { emuInfo, romFile, romStem } from "../stores";
 import { Glyph } from "./glyphs";
 import * as I from "./icons";
 import { Page, Press, TopBar } from "./Pages";
@@ -51,7 +51,24 @@ const RETRO_CONSOLES = new Set(["nes", "snes", "n64", "virtualboy", "gb", "gbc",
   "psp", "psvita", "xboxog", "xbox360", "megadrive", "mastersystem", "gamegear", "megacd", "sega32x", "saturn", "dreamcast", "neogeo", "ngp",
   "wonderswan", "pcengine", "threedo", "colecovision", "intellivision", "vectrex", "atari", "lynx", "jaguar", "atarist", "commodore", "amstradcpc",
   "msx", "zxspectrum", "amiga", "arcade", "capcom", "segaarcade", "dos", "scummvm"]);
-type Src = "sgdb" | "retro";
+// ScreenScraper (jeux émulés) : identifiants développeur fournis avec Kumo, compte de l'utilisateur dans le menu Decky.
+interface SItem { id: string; url: string; thumb: string; type: string; region: string }
+interface SQuota { today?: number; max?: number }
+const ssAssets = callable<[console: string, rom: string, name: string, kind: string], { items?: SItem[]; title?: string; error?: string; quota?: SQuota }>("ss_assets");
+const ssState = callable<[], { dev: boolean; user: string; quota: SQuota }>("ss_state");
+const SS_CONSOLES = new Set([...RETRO_CONSOLES, "switch"]);
+const SS_TYPE: Record<string, string> = { "box-2D": t("Jaquette"), fanart: t("Fond HD"), ss: t("Capture en jeu"), sstitle: t("Écran titre"),
+  wheel: t("Logo"), "wheel-hd": t("Logo HD"), screenmarquee: t("Bannière") };
+const SS_REGIONS: Record<string, string> = { fr: t("France"), eu: t("Europe"), wor: t("Monde"), us: t("États-Unis"), jp: t("Japon"), de: t("Allemagne"),
+  es: t("Espagne"), it: t("Italie"), uk: t("Royaume-Uni"), kr: t("Corée"), au: t("Australie"), br: t("Brésil"), cn: t("Chine"), nl: t("Pays-Bas"), se: t("Suède"), asi: t("Asie") };
+const SS_ERR: Record<string, string> = {
+  login: t("Ton compte ScreenScraper est refusé : vérifie-le dans le menu Decky de Kumo."),
+  nouser: t("Connecte ton compte ScreenScraper dans le menu Decky de Kumo pour voir ses images."),
+  quota: t("Quota du jour atteint sur ScreenScraper. Réessaie demain."), quotako: t("Quota du jour atteint sur ScreenScraper. Réessaie demain."),
+  closed: t("ScreenScraper est fermé pour le moment, réessaie plus tard."), threads: t("ScreenScraper est occupé, réessaie dans un instant."),
+};
+const nf = (n: number) => n.toLocaleString(isFr ? "fr-FR" : "en-US");
+type Src = "sgdb" | "retro" | "ss";
 const RETRO_TYPE: Record<string, string> = { Named_Boxarts: t("Jaquette"), Named_Titles: t("Écran titre"), Named_Snaps: t("Capture en jeu"), Named_Logos: t("Logo") };
 const REGIONS: Record<string, string> = {
   Europe: t("Europe"), USA: t("États-Unis"), Japan: t("Japon"), France: t("France"), Germany: t("Allemagne"), Spain: t("Espagne"), Italy: t("Italie"),
@@ -161,6 +178,10 @@ export const ArtworkPage: FC = () => {
   const [rsearch, setRsearch] = useState<string | null>(null);
   const [picked, setPicked] = useState<Src | null>(null); // source choisie à la main (sinon : choix automatique)
   const [retroSize, setRetroSize] = useState("");
+  const [ssDev, setSsDev] = useState(false);
+  const ssOk = !!emu && ssDev && SS_CONSOLES.has(emu.id);
+  const [ss, setSs] = useState<{ items: SItem[]; title: string; error?: string; quota?: SQuota } | null>(null);
+  const [ssSize, setSsSize] = useState<Record<string, string>>({});
   const [status, setStatus] = useState<{ t: string; ok?: boolean; wait?: boolean } | null>(null);
   const [applied, setApplied] = useState<Record<string, number | string>>({});
   const [preview, setPreview] = useState<Partial<Record<Kind, string>>>({});
@@ -207,6 +228,17 @@ export const ArtworkPage: FC = () => {
 
   // Autre jeu : source et recherche RetroArch repartent de zéro.
   useEffect(() => { setPicked(null); setRsearch(null); }, [g?.appid]);
+  useEffect(() => { ssState().then((r) => setSsDev(!!r?.dev)).catch(() => setSsDev(false)); }, []);
+  // Images ScreenScraper : une seule requête par jeu (gardée 90 jours par Kumo), puis le tri par emplacement.
+  useEffect(() => {
+    setSs(null); setSsSize({});
+    if (!g || !emu || !ssOk) return;
+    let live = true;
+    ssAssets(emu.id, romFile(g.appid), g.name, kind)
+      .then((r) => { if (live) setSs({ items: r?.items ?? [], title: r?.title ?? "", error: r?.error, quota: r?.quota }); })
+      .catch(() => live && setSs({ items: [], title: "", error: "net" }));
+    return () => { live = false; };
+  }, [g?.appid, kind, ssOk]);
   // Vignettes RetroArch du jeu émulé, pour l'onglet affiché (par nom de fichier, puis par titre).
   useEffect(() => {
     setRetro(null); setRetroSize("");
@@ -222,7 +254,10 @@ export const ArtworkPage: FC = () => {
 
   // Source affichée : celle choisie à la main, sinon RetroArch quand SteamGridDB n'a rien pour cet onglet.
   const sgdbEmpty = key === false || (key === true && found && !game) || (!!game && assets !== null && assets.length === 0);
-  const src: Src = !retroOk ? "sgdb" : picked ?? (sgdbEmpty && (retro?.items.length ?? 0) > 0 ? "retro" : "sgdb");
+  // SteamGridDB vide : ScreenScraper (meilleures images) s'il en a, sinon RetroArch.
+  const auto: Src = !sgdbEmpty ? "sgdb" : (ss?.items.length ?? 0) > 0 ? "ss" : (retro?.items.length ?? 0) > 0 ? "retro" : "sgdb";
+  const src: Src = !retroOk && !ssOk ? "sgdb" : (picked === "retro" && !retroOk) || (picked === "ss" && !ssOk) ? auto : picked ?? auto;
+  const ssLabel = (a: SItem) => [SS_TYPE[a.type] ?? a.type, a.type === "box-2D" ? SS_REGIONS[a.region] : ssSize[a.id]].filter(Boolean).join(" · ");
   const wide = kind === "hero" || kind === "header";
 
   // Voir plus : la suite s'ajoute à la grille et la manette se pose sur la première nouvelle image
@@ -294,16 +329,24 @@ export const ArtworkPage: FC = () => {
         <span className="kp-art-cur-hint"><Glyph b="lb" /><Glyph b="rb" />{t("Changer d'onglet")}</span>
       </div>
 
-      {retroOk && (
+      {(retroOk || ssOk) && (
         <Focusable className="kp-art-match" flow-children="row" noFocusRing onButtonDown={onButtonDown}>
           <Press className={`kp-tab kp-art-src ${src === "sgdb" ? "kp-on" : ""}`} onPress={() => setPicked("sgdb")} label={t("Images de SteamGridDB")}>
             <span className="kp-art-src-ic kp-art-src-sg"><IcGrid s={13} /></span>SteamGridDB
             {key && assets ? <i>{assets.length}{more ? "+" : ""}</i> : null}
           </Press>
-          <Press className={`kp-tab kp-art-src ${src === "retro" ? "kp-on" : ""}`} onPress={() => setPicked("retro")} label={t("Vignettes de RetroArch")}>
-            <span className="kp-art-src-ic kp-art-src-ra"><IcRetro s={16} /></span>RetroArch
-            {retro ? <i>{retro.items.length}</i> : null}
-          </Press>
+          {retroOk && (
+            <Press className={`kp-tab kp-art-src ${src === "retro" ? "kp-on" : ""}`} onPress={() => setPicked("retro")} label={t("Vignettes de RetroArch")}>
+              <span className="kp-art-src-ic kp-art-src-ra"><IcRetro s={16} /></span>RetroArch
+              {retro ? <i>{retro.items.length}</i> : null}
+            </Press>
+          )}
+          {ssOk && (
+            <Press className={`kp-tab kp-art-src ${src === "ss" ? "kp-on" : ""}`} onPress={() => setPicked("ss")} label={t("Images de ScreenScraper")}>
+              <span className="kp-art-src-ic kp-art-src-ss"><b>SS</b></span>ScreenScraper
+              {ss && !ss.error ? <i>{ss.items.length}</i> : null}
+            </Press>
+          )}
           <span className="kp-art-sep" />
           {src === "sgdb" && key && games.slice(0, 4).map((x) => (
             <Press key={x.id} className={`kp-tab ${game?.id === x.id ? "kp-on" : ""}`} onPress={() => setGame(x)}>{x.name}{x.year ? ` (${x.year})` : ""}</Press>
@@ -312,7 +355,11 @@ export const ArtworkPage: FC = () => {
             <span className="kp-art-found">{retro.title} · {tn(retro.versions, "{n} version", "{n} versions")}</span>
           )}
           {src === "retro" && wide && retroSize && <span className="kp-art-warn">{t("{s} : un peu flou en grand fond", { s: retroSize })}</span>}
-          {(src === "retro" || key) && (
+          {src === "ss" && ss?.title && <span className="kp-art-found">{ss.title}</span>}
+          {src === "ss" && !!ss?.quota?.max && (
+            <span className="kp-art-quota">{t("Quota du jour : {n} / {m}", { n: nf(ss.quota.today ?? 0), m: nf(ss.quota.max) })}</span>
+          )}
+          {(src === "retro" || (src === "sgdb" && key)) && (
             <div className="kp-art-field kp-art-search">
               <TextField placeholder={t("Chercher un autre jeu…")} onBlur={(e) => { const v = e.currentTarget.value.trim(); if (v) (src === "retro" ? setRsearch : setSearch)(v); }}
                 onKeyDown={(e) => { if (e.key === "Enter") { const v = (e.currentTarget as HTMLInputElement).value.trim(); if (v) (src === "retro" ? setRsearch : setSearch)(v); } }} />
@@ -336,9 +383,24 @@ export const ArtworkPage: FC = () => {
         </Focusable>
       )}
 
+      {src === "ss" && (
+        <Focusable className={`kp-art-grid kp-art-${kind} ${wide ? "kp-art-r169" : ""}`} flow-children="grid" noFocusRing onButtonDown={onButtonDown}>
+          {ss === null && <div className="kp-empty">{t("Recherche des images…")}</div>}
+          {ss?.error && <div className="kp-empty">{SS_ERR[ss.error] ?? t("ScreenScraper ne répond pas. Vérifie la connexion.")}</div>}
+          {ss && !ss.error && ss.items.length === 0 && <div className="kp-empty">{t("Aucune image de ce type pour ce jeu sur ScreenScraper.")}</div>}
+          {ss?.items.map((a) => (
+            <Press key={a.id} className={`kp-art-item ${applied[kind] === a.id ? "kp-art-on" : ""}`} onPress={() => choose(a.url, a.id, a.thumb)} label={ssLabel(a)}>
+              <span className="kp-art-img"><img src={a.thumb} alt="" loading="lazy"
+                onLoad={wide ? (e) => { const im = e.currentTarget; setSsSize((m) => ({ ...m, [a.id]: `${im.naturalWidth} × ${im.naturalHeight}` })); } : undefined} /></span>
+              <span className="kp-art-by">{ssLabel(a)}</span>
+            </Press>
+          ))}
+        </Focusable>
+      )}
+
       {src === "sgdb" && key === false && <KeyCard onDone={() => setKeyState(true)} />}
 
-      {src === "sgdb" && key && !retroOk && (
+      {src === "sgdb" && key && !retroOk && !ssOk && (
         <Focusable className="kp-art-match" flow-children="row" noFocusRing>
           <span className="kp-muted">{t("SteamGridDB :")}</span>
           {games.slice(0, 4).map((x) => (

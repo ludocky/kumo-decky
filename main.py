@@ -7,6 +7,7 @@ import re
 import shutil
 import ssl
 import struct
+import threading
 import time
 import unicodedata
 import urllib.error
@@ -290,6 +291,199 @@ def _sgdb(path, key, params=None):
 async def _bg(fn, *args, **kwargs):
     import functools
     return await asyncio.get_running_loop().run_in_executor(None, functools.partial(fn, *args, **kwargs))
+
+# ---------- ScreenScraper (images et résumés des jeux émulés) ----------
+# Identifiants développeur de Kumo : ajoutés, brouillés, dans Kumo.zip par tools/package.sh (jamais dans le dépôt).
+# Chaque utilisateur se connecte avec son propre compte screenscraper.fr (quota par jour et par compte).
+SS_API = "https://api.screenscraper.fr/api2/"
+SS_SYSTEMS = {
+    "megadrive": 1, "mastersystem": 2, "nes": 3, "snes": 4, "gb": 9, "gbc": 10, "virtualboy": 11, "gba": 12, "gc": 13, "n64": 14,
+    "nds": 15, "wii": 16, "n3ds": 17, "wiiu": 18, "sega32x": 19, "megacd": 20, "gamegear": 21, "saturn": 22, "dreamcast": 23,
+    "ngp": 82, "atari": 26, "jaguar": 27, "lynx": 28, "threedo": 29, "pcengine": 31, "xboxog": 32, "xbox360": 33, "atarist": 42,
+    "wonderswan": 46, "colecovision": 48, "psx": 57, "ps2": 58, "ps3": 59, "ps4": 60, "psp": 61, "psvita": 62, "amiga": 64, "amstradcpc": 65,
+    "commodore": 66, "arcade": 75, "zxspectrum": 76, "vectrex": 102, "msx": 113, "intellivision": 115, "scummvm": 123, "dos": 135,
+    "neogeo": 142, "switch": 225, "segaarcade": 56, "capcom": 75,
+}
+# Médias ScreenScraper proposés pour chaque emplacement de Steam (dans cet ordre).
+SS_KINDS = {"capsule": ["box-2D"], "hero": ["fanart", "ss", "sstitle"], "header": ["screenmarquee", "fanart", "ss"],
+            "logo": ["wheel-hd", "wheel"], "icon": ["wheel", "wheel-hd"]}
+SS_LANGS = ("fr", "en", "de", "es", "it", "pt", "nl", "ja")
+ABOUT_TTL = 90 * 24 * 3600  # résumés et fiches ScreenScraper : ils ne changent presque jamais
+SS_TTL = ABOUT_TTL
+_ss_lock = threading.Lock()  # un seul fil autorisé pour un compte de base
+_ss_quota = {}
+_ss_dev_cache = []
+# Clé de déchiffrement des identifiants développeur : tirée au hasard à chaque construction de Kumo.zip et
+# écrite à cette ligne par tools/package.sh (vide dans le dépôt public : ScreenScraper y est alors indisponible).
+_SS_K = ""
+
+
+class SSError(Exception):
+    pass
+
+
+def _ss_open(blob, key):
+    """ssdev.dat = nonce (16) + données chiffrées + contrôle (16) ; flux SHA-256 et HMAC (bibliothèque standard)."""
+    import hashlib
+    import hmac
+    nonce, body, tag = blob[:16], blob[16:-16], blob[-16:]
+    if not hmac.compare_digest(hmac.new(key, nonce + body, hashlib.sha256).digest()[:16], tag):
+        raise ValueError("contrôle")
+    stream = b"".join(hashlib.sha256(key + nonce + i.to_bytes(4, "big")).digest() for i in range(len(body) // 32 + 1))
+    return json.loads(bytes(a ^ b for a, b in zip(body, stream)).decode())
+
+
+def _ss_dev():
+    if not _ss_dev_cache:
+        val = None
+        if _SS_K:
+            for d in (getattr(decky, "DECKY_PLUGIN_DIR", None), os.path.dirname(os.path.abspath(__file__))):
+                try:
+                    with open(os.path.join(d or "", "ssdev.dat")) as f:
+                        val = _ss_open(base64.b64decode(f.read()), bytes.fromhex(_SS_K))
+                    break
+                except Exception:
+                    continue
+        _ss_dev_cache.append(val)
+    return _ss_dev_cache[0]
+
+
+def _ss_soft():
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "package.json"), encoding="utf-8") as f:
+            return "Kumo-" + json.load(f).get("version", "0")
+    except Exception:
+        return "Kumo"
+
+
+def _ss_auth(user=True):
+    dev = _ss_dev()
+    if not dev:
+        raise SSError("nodev")
+    q = {"devid": dev["devid"], "devpassword": dev["devpassword"], "softname": _ss_soft()}
+    d = _load()
+    if user and d.get("ss_user"):
+        q["ssid"] = d["ss_user"]
+        q["sspassword"] = d.get("ss_pass", "")
+    return q
+
+
+SS_HTTP = {400: "url", 401: "closed", 403: "login", 404: "notfound", 423: "closed", 426: "soft", 429: "threads", 430: "quota", 431: "quotako"}
+
+
+def _ss_call(endpoint, params):
+    q = _ss_auth()
+    # Jamais de demande sans le compte de l'utilisateur : chaque demande compte sur son propre quota,
+    # et des identifiants développeur extraits de Kumo ne servent à rien seuls.
+    if not q.get("ssid"):
+        raise SSError("nouser")
+    q.update({"output": "json", **params})
+    if _ss_quota.get("max") and _ss_quota.get("today", 0) >= _ss_quota["max"] and _ss_quota.get("day") == time.strftime("%Y-%m-%d"):
+        raise SSError("quota")
+    with _ss_lock:
+        try:
+            data, _ = _http(SS_API + endpoint + "?" + urllib.parse.urlencode(q), None, 8 * 1024 * 1024)
+        except urllib.error.HTTPError as e:
+            raise SSError(SS_HTTP.get(e.code, "net"))
+    txt = data.decode("utf-8", "replace").strip()
+    if not txt.startswith("{"):
+        low = txt.lower()
+        raise SSError("login" if "login" in low or "identifiant" in low else "notfound" if "trouv" in low else "net")
+    resp = json.loads(txt).get("response") or {}
+    _ss_note_user(resp.get("ssuser"))
+    return resp
+
+
+def _ss_note_user(u):
+    if not u:
+        return
+    def num(k):
+        try:
+            return int(u.get(k) or 0)
+        except Exception:
+            return 0
+    _ss_quota.update({"user": str(u.get("id") or ""), "today": num("requeststoday"), "max": num("maxrequestsperday"),
+                      "ko": num("requestskotoday"), "maxko": num("maxrequestskoperday"), "threads": num("maxthreads"),
+                      "day": time.strftime("%Y-%m-%d")})
+
+
+def _ss_media_query(url):
+    """Adresse d'un média sans les identifiants (remis à chaque usage : le compte peut changer)."""
+    parts = urllib.parse.urlsplit(url)
+    keep = [(k, v) for k, v in urllib.parse.parse_qsl(parts.query) if k not in ("devid", "devpassword", "softname", "ssid", "sspassword")]
+    return parts.path.rsplit("/", 1)[-1], keep
+
+
+def _ss_media_url(ep, keep, extra=None):
+    q = _ss_auth()
+    return SS_API + ep + "?" + urllib.parse.urlencode(list(q.items()) + list(keep) + list((extra or {}).items()))
+
+
+def _ss_pack(jeu, sysid):
+    names = jeu.get("noms") or []
+    name = next((n.get("text") for n in names if n.get("region") in ("wor", "eu", "fr", "us")), None) or (names[0].get("text") if names else "")
+    syn = {}
+    for x in jeu.get("synopsis") or []:
+        if x.get("langue") and x.get("text"):
+            syn[x["langue"]] = _clean_text(x["text"], 1200)
+    medias = []
+    for m in jeu.get("medias") or []:
+        if m.get("parent") not in (None, "jeu") or not m.get("url"):
+            continue
+        ep, keep = _ss_media_query(m["url"])
+        medias.append({"type": m.get("type", ""), "region": m.get("region") or "", "ep": ep, "q": keep, "format": m.get("format", "")})
+    return {"id": str(jeu.get("id") or ""), "name": name, "syn": syn, "medias": medias, "sys": sysid}
+
+
+def _ss_queries(name):
+    """Noms essayés dans la recherche ScreenScraper : tel quel, sans ponctuation, sans sous-titre ni « édition »."""
+    out = []
+    def add(x):
+        x = re.sub(r"\s+", " ", x).strip(" -:")
+        if len(x) >= 3 and x.lower() not in (o.lower() for o in out):
+            out.append(x)
+    base = re.sub(r"\s*[\(\[][^)\]]*[\)\]]", "", name or "")
+    add(base)
+    add(re.sub(r"[^\w\s']", " ", base))
+    extra = r"\b(the game|complete edition|definitive edition|game of the year( edition)?|goty|remastered|hd|deluxe edition)\b"
+    add(re.sub(r"[^\w\s']", " ", re.sub(extra, " ", base, flags=re.I)))
+    # En dernier : sans le sous-titre (« Scott Pilgrim vs. The World: The Game » → « Scott Pilgrim vs The World »).
+    add(re.sub(r"[^\w\s']", " ", re.split(r"\s*(?::| - | – )\s*", base)[0]))
+    return out[:4]
+
+
+def _ss_game(console, rom, name):
+    """Fiche ScreenScraper du jeu : par nom de fichier, puis par recherche du titre. Gardée 90 jours (3 si introuvable)."""
+    sysid = SS_SYSTEMS.get(console)
+    if not sysid:
+        raise SSError("console")
+    key = f"v2|{sysid}|{rom}|{name}"
+    cache = _json_file("screenscraper.json")
+    c = cache.get(key)
+    if c and time.time() - c.get("at", 0) < (SS_TTL if c.get("game") else 3 * 24 * 3600):
+        return c.get("game")
+    game = None
+    if rom:
+        try:
+            resp = _ss_call("jeuInfos.php", {"systemeid": sysid, "romtype": "rom", "romnom": rom})
+            if resp.get("jeu"):
+                game = _ss_pack(resp["jeu"], sysid)
+        except SSError as e:
+            if str(e) != "notfound":
+                raise
+    for q in (_ss_queries(name) if not game else []):
+        try:
+            resp = _ss_call("jeuRecherche.php", {"systemeid": sysid, "recherche": q[:80]})
+            jeux = [j for j in (resp.get("jeux") or []) if j and str(j.get("id") or "0") != "0"]
+            if jeux:
+                game = _ss_pack(jeux[0], sysid)
+                break
+        except SSError as e:
+            if str(e) != "notfound":
+                raise
+    _json_store("screenscraper.json", key, {"at": time.time(), "game": game}, 3000)
+    return game
+
 
 # ---------- Illustrations : vignettes libres de RetroArch (libretro-thumbnails, sur GitHub, sans clé) ----------
 # Un dépôt par machine ; chaque dépôt a un dossier par type d'image, nommé d'après les listes No-Intro / Redump.
@@ -714,25 +908,44 @@ def _about_names(name):
     return out
 
 
-def _game_about(name, lang, emulated):
+STEAM_L = {"fr": "french", "en": "english", "de": "german", "es": "spanish", "it": "italian", "pt": "portuguese", "nl": "dutch", "ja": "japanese"}
+WIKI_HINT = {"fr": " jeu vidéo", "en": " video game", "de": " Computerspiel", "es": " videojuego", "it": " videogioco", "pt": " jogo eletrônico",
+             "nl": " computerspel", "ja": " ゲーム"}
+WIKI_WORDS = {"fr": ("jeu vidéo",), "en": ("video game",), "de": ("computerspiel", "videospiel"), "es": ("videojuego",), "it": ("videogioco",),
+              "pt": ("jogo eletrônico", "jogo de vídeo", "videojogo"), "nl": ("computerspel",), "ja": ("ゲーム",)}
+
+
+def _game_about(name, lang, emulated, console="", rom=""):
+    # « de|fr » : la langue choisie, puis l'anglais, puis celle de Steam.
+    order = list(dict.fromkeys([lang.split("|")[0], "en"] + lang.split("|")[1:]))
+    lang = order[0]
     # 1. Jeu PC : la même fiche sur Steam (nom exact).
     if not emulated:
         sid = _steam_id_by_name(name)
         if sid:
-            url = f"https://store.steampowered.com/api/appdetails?appids={sid}&l={lang}&filters=basic,metacritic"
+            url = f"https://store.steampowered.com/api/appdetails?appids={sid}&l={STEAM_L.get(lang, 'english')}&filters=basic,metacritic"
             data, _ = _http(url, None, 4 * 1024 * 1024)
             d = (json.loads(data).get(sid) or {}).get("data") or {}
             text = _clean_text(d.get("short_description"))
             if text:
                 return {"src": "steam", "sid": int(sid), "text": text, "meta": int((d.get("metacritic") or {}).get("score") or 0)}
-    # 2. Wikipédia, dans la langue de Steam (anglais si l'article manque en français). Le titre de l'article,
+    # 1 bis. Jeu émulé : le résumé de ScreenScraper dans la langue choisie (sinon en anglais).
+    if emulated and console in SS_SYSTEMS and _ss_dev():
+        try:
+            game = _ss_game(console, rom, name)
+            for l in order:
+                if game and game["syn"].get(l):
+                    return {"src": "ss", "text": _clean_text(game["syn"][l], 600), "lang": l}
+        except SSError as e:
+            decky.logger.info(f"résumé ScreenScraper « {name} » : {e}")
+    # 2. Wikipédia, dans la langue choisie (anglais si l'article manque). Le titre de l'article,
     # ou celui d'une redirection vers lui, doit être le nom du jeu (au chiffre romain et à l'édition près).
     names = _about_names(name)
     wants = {_title_key(n) for n in names} - {""}
     if not wants:
         return {"src": ""}
-    for wl in (["fr", "en"] if lang == "french" else ["en"]):
-        hint = " jeu vidéo" if wl == "fr" else " video game"
+    for wl in order:
+        hint = WIKI_HINT.get(wl, " video game")
         title = None
         for n in names:
             q = urllib.parse.urlencode({"action": "query", "list": "search", "srsearch": n + hint, "srlimit": 8,
@@ -751,7 +964,7 @@ def _game_about(name, lang, emulated):
         page = next(iter(((json.loads(data).get("query") or {}).get("pages") or {}).values()), {})
         text = _clean_text(page.get("extract"), 420)
         # Un article qui ne parle pas d'un jeu vidéo (homonyme) est écarté.
-        if text and ("jeu vidéo" in text.lower() or "video game" in text.lower()):
+        if text and any(w in text.lower() for w in WIKI_WORDS.get(wl, ()) + ("video game",)):
             return {"src": "wiki", "text": text, "title": page.get("title", title), "lang": wl,
                     "url": f"https://{wl}.wikipedia.org/wiki/" + urllib.parse.quote(page.get("title", title).replace(" ", "_"))}
     return {"src": ""}
@@ -1199,6 +1412,81 @@ class Plugin:
                         "author": (it.get("author") or {}).get("name", "")})
         return {"items": out}
 
+    # --- ScreenScraper ---
+    async def ss_state(self):
+        d = _load()
+        # Compte connecté mais quota pas encore lu depuis le démarrage : une demande d'infos du compte.
+        if _ss_dev() and d.get("ss_user") and not _ss_quota:
+            try:
+                await _bg(_ss_call, "ssuserInfos.php", {})
+            except Exception as e:
+                decky.logger.info(f"ScreenScraper compte : {e}")
+        return {"dev": bool(_ss_dev()), "user": d.get("ss_user", ""), "quota": dict(_ss_quota)}
+
+    # Compte de l'utilisateur : essayé avant d'être gardé. Renvoie un message (traduit par l'interface) ou "".
+    async def ss_login(self, user: str = "", password: str = ""):
+        user = str(user).strip()[:60]
+        if not user:
+            _update(lambda d: (d.pop("ss_user", None), d.pop("ss_pass", None)))
+            _ss_quota.clear()
+            return ""
+        if not _ss_dev():
+            return "ScreenScraper n'est pas disponible dans cette version de Kumo"
+        old = _load()
+        _update(lambda d: d.update({"ss_user": user, "ss_pass": str(password)}))
+        try:
+            resp = await _bg(_ss_call, "ssuserInfos.php", {})
+            if not resp.get("ssuser"):
+                raise SSError("login")
+            return ""
+        except SSError as e:
+            _update(lambda d: (d.pop("ss_user", None), d.pop("ss_pass", None),
+                               d.update({k: old[k] for k in ("ss_user", "ss_pass") if k in old})))
+            return {"login": "Identifiant ou mot de passe refusé par ScreenScraper", "closed": "ScreenScraper est fermé pour le moment, réessaie plus tard",
+                    "quota": "Quota du jour atteint sur ScreenScraper"}.get(str(e), "ScreenScraper injoignable : vérifie la connexion")
+        except Exception as e:
+            decky.logger.warning(f"ScreenScraper connexion : {e}")
+            return "ScreenScraper injoignable : vérifie la connexion"
+
+    # Images ScreenScraper d'un jeu émulé pour l'emplacement demandé (une seule requête par jeu, gardée 90 jours).
+    async def ss_assets(self, console: str = "", rom: str = "", name: str = "", kind: str = "capsule"):
+        if kind not in SS_KINDS:
+            return {"error": "kind"}
+        try:
+            game = await _bg(_ss_game, console, rom.strip()[:200], name.strip()[:120])
+        except SSError as e:
+            return {"error": str(e), "quota": dict(_ss_quota)}
+        except Exception as e:
+            decky.logger.warning(f"ScreenScraper images : {e}")
+            return {"error": "net", "quota": dict(_ss_quota)}
+        if not game:
+            return {"items": [], "title": "", "quota": dict(_ss_quota)}
+        items = []
+        try:
+            order = ["fr", "eu", "wor", "", "us", "jp"]
+            medias = sorted(game["medias"], key=lambda m: order.index(m["region"]) if m["region"] in order else len(order))
+            for t in SS_KINDS[kind]:
+                for m in medias:
+                    if m["type"] != t:
+                        continue
+                    url = _ss_media_url(m["ep"], m["q"])
+                    wide = kind in ("hero", "header")
+                    items.append({"id": f"{t}:{m['region']}:{len(items)}", "url": url,
+                                  "thumb": url if wide else _ss_media_url(m["ep"], m["q"], {"maxwidth": 400}),
+                                  "type": t, "region": m["region"]})
+        except SSError as e:
+            return {"error": str(e), "quota": dict(_ss_quota)}
+        return {"items": items[:30], "title": game.get("name", ""), "quota": dict(_ss_quota)}
+
+    # Langue des résumés (boutique Steam, ScreenScraper, Wikipédia) : "" = celle de Steam.
+    async def about_lang_get(self):
+        return _load().get("about_lang", "")
+
+    async def about_lang_set(self, lang: str = ""):
+        lang = lang if lang in SS_LANGS else ""
+        _update(lambda d: d.update({"about_lang": lang}))
+        return lang
+
     # Vignettes de RetroArch pour un jeu émulé : le titre retrouvé, ses versions (régions, disques) et les images
     # de l'emplacement demandé. Sans clé ; les listes de noms sont gardées 14 jours sur le Deck.
     async def retro_assets(self, console: str = "", rom: str = "", name: str = "", kind: str = "capsule"):
@@ -1599,8 +1887,8 @@ class Plugin:
         out.update({k: v for k, v in c.items() if k != "at"})
         return out
 
-    # Description courte d'un jeu Steam (API publique de la boutique, dans la langue de Steam).
-    # Gardée 7 jours ; le texte est seulement affiché sur la fiche, avec un lien vers la boutique.
+    # Description courte d'un jeu Steam (API publique de la boutique, dans la langue choisie).
+    # Gardée 90 jours (1 jour si vide) ; le texte est seulement affiché sur la fiche, avec un lien vers la boutique.
     async def steam_about(self, appid: int = 0, lang: str = "english"):
         import html
         import re
@@ -1609,7 +1897,7 @@ class Plugin:
         lang = "".join(c for c in str(lang) if c.isalpha())[:20] or "english"
         key = f"{appid}:{lang}"
         c = _json_file("about.json").get(key)
-        if c and time.time() - c.get("at", 0) < 7 * 24 * 3600:
+        if c and time.time() - c.get("at", 0) < (ABOUT_TTL if c.get("text") else 24 * 3600):
             return c
         url = f"https://store.steampowered.com/api/appdetails?appids={appid}&l={lang}&filters=basic"
         try:
@@ -1627,22 +1915,24 @@ class Plugin:
     # « À propos » d'un jeu hors Steam. Un jeu PC (Epic, GOG…) est d'abord retrouvé dans le magasin
     # Steam par son nom exact : description et Metacritic de la boutique. Sinon (jeu émulé, ou absent
     # de Steam) : résumé Wikipédia, seulement si le titre de l'article correspond au nom du jeu.
-    # Gardé 7 jours (1 jour si rien n'est trouvé).
-    async def game_about(self, appid: int = 0, name: str = "", lang: str = "english", emulated: bool = False):
+    # Gardé 90 jours (1 jour si rien n'est trouvé).
+    async def game_about(self, appid: int = 0, name: str = "", lang: str = "en", emulated: bool = False, console: str = "", rom: str = ""):
         import time
-        lang = "french" if str(lang).startswith("fr") else "english"
+        langs = [x for x in str(lang).split("|") if x in SS_LANGS] or ["fr" if str(lang).startswith("fr") else "en"]
+        lang = "|".join(dict.fromkeys(langs))
         key = f"sc:{int(appid)}:{lang}"
         c = _json_file("about.json").get(key)
         # « Rien trouvé » d'avant la recherche souple (v2) : on recherche à nouveau.
-        if c and time.time() - c.get("at", 0) < (7 if c.get("src") else 1) * 24 * 3600 and (c.get("src") or c.get("v") == 2):
+        # v3 : ScreenScraper passe avant Wikipédia pour les jeux émulés ; les anciens résultats sont recherchés à nouveau.
+        if c and c.get("v") == 4 and time.time() - c.get("at", 0) < (ABOUT_TTL if c.get("src") else 24 * 3600):
             return c
         try:
-            out = await _bg(_game_about, str(name), lang, bool(emulated))
+            out = await _bg(_game_about, str(name), lang, bool(emulated), str(console), str(rom)[:200])
         except Exception as e:
             decky.logger.warning(f"À propos « {name} » : {e}")
             return c or {"error": "net"}
         out["at"] = time.time()
-        out["v"] = 2
+        out["v"] = 4
         _json_store("about.json", key, out, 1500)
         return out
 

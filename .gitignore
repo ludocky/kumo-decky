@@ -18,6 +18,8 @@ coverage
 
 # API keys and secrets
 .env
+ssdev.dat
+screenscraper.json
 
 # Dependency directory
 node_modules

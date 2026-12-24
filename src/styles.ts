@@ -900,6 +900,12 @@ html[data-kumo-theme=dark] .kp-art-sep{background:#2D2650}
 .kp-art-found{font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:17px;color:var(--muted);padding:0 6px;white-space:nowrap}
 .kp-art-warn{display:inline-flex;align-items:center;height:26px;padding:0 12px;border-radius:999px;background:#FFF1C4;color:#9A6500;font-size:12.5px;font-weight:700;white-space:nowrap}
 html[data-kumo-theme=dark] .kp-art-warn{background:#3E3320;color:#FFD15A}
+.kp-art-src-ss{background:#E2552D}
+.kp-art-src-ss b{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:13px;color:#fff;letter-spacing:-.02em;line-height:1}
+.kp-art-quota{display:inline-flex;align-items:center;height:26px;padding:0 12px;border-radius:999px;background:#DDF4FC;color:#0B6E8E;font-size:12.5px;font-weight:700;white-space:nowrap}
+html[data-kumo-theme=dark] .kp-art-quota{background:#1E3346;color:#7FDBFF}
+.kp-art-grid.kp-art-r169{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
+.kp-art-r169 .kp-art-img{aspect-ratio:16/9}
 .kp-art-grid.kp-art-r43{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
 .kp-art-r43 .kp-art-img{aspect-ratio:4/3}
 .kp-art-by{font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px}
