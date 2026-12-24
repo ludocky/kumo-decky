@@ -311,9 +311,11 @@ export function romFile(appid: number): string {
   const sc = shortcuts[String(appid)];
   if (!sc) return "";
   const all = `${sc[0]} ${sc[1]}`;
-  if (!/\/roms\/|\/games\//i.test(all)) return "";
+  // Seulement ce qui suit le dossier des jeux : le lanceur (xenia.sh…) n'est pas le fichier du jeu.
+  const at = all.search(/\/roms\/|\/games\//i);
+  if (at < 0) return "";
   let hit = "";
-  for (const m of all.matchAll(/\/([^/"]+\.[a-z0-9]{2,4})(?=["'\s]|$)/gi)) hit = m[1];
+  for (const m of all.slice(at).matchAll(/\/([^/"]+\.[a-z0-9]{2,4})(?=["'\s]|$)/gi)) hit = m[1];
   return hit;
 }
 export const romStem = (appid: number): string => romFile(appid).replace(/\.[a-z0-9]{2,4}$/i, "");

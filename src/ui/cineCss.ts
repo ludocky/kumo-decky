@@ -95,6 +95,17 @@ html[data-kumo-theme=dark] .kp-cine-card{background-color:#231D3D}
 /* Durée de vie (maquette K, option B) : le sigle HowLongToBeat en Fredoka dans le rond lavande */
 .kp-cine-hltb-ic{${FR};font-weight:700;font-size:10px;letter-spacing:.02em;line-height:1;color:#2A1F5C}
 .kp-pcine .kp-cine-hltb-ic{font-size:8.5px}
+.kp-ci-green{display:flex;color:#1FA85A}
+.kp-pads{display:inline-flex;gap:3px;margin-left:3px}
+.kp-pcine .kp-pads{gap:2px}
+.kp-pcine .kp-pads svg{width:13px;height:13px}
+.kp-flag{flex:none;margin-left:6px;border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.4)}
+.kp-flag-wor{box-shadow:none;border-radius:50%}
+.kp-cine-ti-game{position:relative;padding:3px;box-sizing:border-box;background:#fff}
+.kp-cine-ti-game img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+.kp-cine-ti-badge{position:absolute;right:-5px;bottom:-4px;width:19px;height:19px;border-radius:50%;background:#6C4CF1;color:#fff;box-shadow:0 0 0 2.5px #fff;display:flex;align-items:center;justify-content:center}
+.kp-cine-ti-badge .kp-cine-ss-ic{color:#fff}
+.kp-pcine .kp-cine-ti-badge{width:15px;height:15px;right:-4px;bottom:-3px;box-shadow:0 0 0 2px #fff}
 .kp-cine-ss-ic{${FR};font-weight:700;font-size:15px;letter-spacing:-.02em;line-height:1;color:#6C4CF1}
 .kp-pcine .kp-cine-ss-ic{font-size:11.5px}
 .kp-cine-tl2{display:flex;flex-direction:column;line-height:1.15;min-width:0}

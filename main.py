@@ -432,7 +432,22 @@ def _ss_pack(jeu, sysid):
             continue
         ep, keep = _ss_media_query(m["url"])
         medias.append({"type": m.get("type", ""), "region": m.get("region") or "", "ep": ep, "q": keep, "format": m.get("format", "")})
-    return {"id": str(jeu.get("id") or ""), "name": name, "syn": syn, "medias": medias, "sys": sysid}
+    # Année (la plus ancienne date de sortie), genres (par langue) et nombre de joueurs, pour la fenêtre À propos.
+    years = sorted(str(x.get("text", ""))[:4] for x in (jeu.get("dates") or []) if str(x.get("text", ""))[:4].isdigit())
+    dates = {}
+    for x in jeu.get("dates") or []:
+        y = str(x.get("text", ""))[:4]
+        if y.isdigit() and x.get("region"):
+            dates[x["region"]] = min(y, dates.get(x["region"], y))
+    genres = []
+    for gn in (jeu.get("genres") or [])[:3]:
+        names = {n.get("langue"): n.get("text") for n in (gn.get("noms") or []) if n.get("langue") and n.get("text")}
+        # Genres fourre-tout (« Divers ») : rien n'est affiché plutôt qu'un mot vide de sens.
+        if names and str(names.get("en", "")).lower() not in ("various", "misc", "miscellaneous", "other"):
+            genres.append(names)
+    players = str((jeu.get("joueurs") or {}).get("text") or "")
+    return {"id": str(jeu.get("id") or ""), "name": name, "syn": syn, "medias": medias, "sys": sysid,
+            "year": years[0] if years else "", "dates": dates, "genres": genres, "players": players}
 
 
 def _ss_queries(name):
@@ -457,7 +472,7 @@ def _ss_game(console, rom, name):
     sysid = SS_SYSTEMS.get(console)
     if not sysid:
         raise SSError("console")
-    key = f"v2|{sysid}|{rom}|{name}"
+    key = f"v5|{sysid}|{rom}|{name}"
     cache = _json_file("screenscraper.json")
     c = cache.get(key)
     if c and time.time() - c.get("at", 0) < (SS_TTL if c.get("game") else 3 * 24 * 3600):
@@ -908,6 +923,9 @@ def _about_names(name):
     return out
 
 
+# Régions ScreenScraper à préférer pour la date de sortie, selon la langue choisie.
+SS_REGION_ORDER = {"fr": ["fr", "eu"], "de": ["de", "eu"], "es": ["sp", "es", "eu"], "it": ["it", "eu"], "pt": ["pt", "eu", "br"],
+                   "nl": ["nl", "eu"], "ja": ["jp"], "en": ["us", "uk", "eu"]}
 STEAM_L = {"fr": "french", "en": "english", "de": "german", "es": "spanish", "it": "italian", "pt": "portuguese", "nl": "dutch", "ja": "japanese"}
 WIKI_HINT = {"fr": " jeu vidéo", "en": " video game", "de": " Computerspiel", "es": " videojuego", "it": " videogioco", "pt": " jogo eletrônico",
              "nl": " computerspel", "ja": " ゲーム"}
@@ -929,13 +947,21 @@ def _game_about(name, lang, emulated, console="", rom=""):
             text = _clean_text(d.get("short_description"))
             if text:
                 return {"src": "steam", "sid": int(sid), "text": text, "meta": int((d.get("metacritic") or {}).get("score") or 0)}
-    # 1 bis. Jeu émulé : le résumé de ScreenScraper dans la langue choisie (sinon en anglais).
+    # 1 bis. Jeu émulé : le résumé de ScreenScraper dans la langue choisie (sinon en anglais). Année (celle de la
+    # région de l'utilisateur), genre et joueurs sont gardés même si le résumé vient ensuite de Wikipédia.
+    meta = {}
     if emulated and console in SS_SYSTEMS and _ss_dev():
         try:
             game = _ss_game(console, rom, name)
+            if game:
+                dates = game.get("dates") or {}
+                region = next((r for r in SS_REGION_ORDER.get(lang, []) + ["wor", "eu", "us", "jp"] if dates.get(r)), "")
+                year = dates.get(region, "") or game.get("year", "")
+                genre = next((gn.get(x) for gn in game.get("genres", [])[:1] for x in order + ["en"] if gn.get(x)), "")
+                meta = {"year": year, "year_region": region, "genre": genre or "", "players": game.get("players", "")}
             for l in order:
                 if game and game["syn"].get(l):
-                    return {"src": "ss", "text": _clean_text(game["syn"][l], 600), "lang": l}
+                    return {"src": "ss", "text": _clean_text(game["syn"][l], 1200), "lang": l, **meta}
         except SSError as e:
             decky.logger.info(f"résumé ScreenScraper « {name} » : {e}")
     # 2. Wikipédia, dans la langue choisie (anglais si l'article manque). Le titre de l'article,
@@ -943,7 +969,7 @@ def _game_about(name, lang, emulated, console="", rom=""):
     names = _about_names(name)
     wants = {_title_key(n) for n in names} - {""}
     if not wants:
-        return {"src": ""}
+        return {"src": "", **meta}
     for wl in order:
         hint = WIKI_HINT.get(wl, " video game")
         title = None
@@ -965,9 +991,9 @@ def _game_about(name, lang, emulated, console="", rom=""):
         text = _clean_text(page.get("extract"), 420)
         # Un article qui ne parle pas d'un jeu vidéo (homonyme) est écarté.
         if text and any(w in text.lower() for w in WIKI_WORDS.get(wl, ()) + ("video game",)):
-            return {"src": "wiki", "text": text, "title": page.get("title", title), "lang": wl,
+            return {**meta, "src": "wiki", "text": text, "title": page.get("title", title), "lang": wl,
                     "url": f"https://{wl}.wikipedia.org/wiki/" + urllib.parse.quote(page.get("title", title).replace(" ", "_"))}
-    return {"src": ""}
+    return {"src": "", **meta}
 
 
 def _hltb_cache_path():
@@ -1924,7 +1950,7 @@ class Plugin:
         c = _json_file("about.json").get(key)
         # « Rien trouvé » d'avant la recherche souple (v2) : on recherche à nouveau.
         # v3 : ScreenScraper passe avant Wikipédia pour les jeux émulés ; les anciens résultats sont recherchés à nouveau.
-        if c and c.get("v") == 4 and time.time() - c.get("at", 0) < (ABOUT_TTL if c.get("src") else 24 * 3600):
+        if c and c.get("v") == 7 and time.time() - c.get("at", 0) < (ABOUT_TTL if c.get("src") else 24 * 3600):
             return c
         try:
             out = await _bg(_game_about, str(name), lang, bool(emulated), str(console), str(rom)[:200])
@@ -1932,7 +1958,7 @@ class Plugin:
             decky.logger.warning(f"À propos « {name} » : {e}")
             return c or {"error": "net"}
         out["at"] = time.time()
-        out["v"] = 4
+        out["v"] = 7
         _json_store("about.json", key, out, 1500)
         return out
 
