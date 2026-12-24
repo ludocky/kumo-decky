@@ -431,7 +431,6 @@ html[data-kumo-glyph=nintendo] [data-kumo-sr=rb]:is(:has(svg,img),[data-kumo-pad
 @keyframes kp-sr-in{from{opacity:0}}
 @keyframes kp-search-in{from{opacity:0;transform:scale(.96)}}
 @keyframes kp-search-fade{from{opacity:0}}
-.kp-under-header>.kp-band{padding-left:58px!important}
 .kp-home .kp-hero-row{min-height:176px!important}
 .kp-home .kp-sec{font-size:18px;line-height:22px;margin-top:2px}
 .kp-home .kp-hero-row{flex:1.05 1 0;min-height:150px;max-height:300px}
