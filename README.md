@@ -105,7 +105,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.4**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.5**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -117,6 +117,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.5** — **Onglet Steam du panneau Kumo** : après une mise à jour de Kumo, une version précédente restée accrochée au menu de Steam pouvait s'afficher, écrasée, dans « Le menu de Steam » ; Kumo l'écarte maintenant. Pendant une partie, Haut depuis la première ligne du menu de Steam remonte vers la carte du jeu (Reprendre, Manette, Quitter) au lieu de boucler sur Marche/arrêt.
 - **0.4.4** — **Illustrations SteamGridDB** : après « Voir plus », la manette se pose sur la première nouvelle image au lieu de rester perdue sur le bouton (il fallait remonter pour retrouver les images).
 - **0.4.3** — **Sélection plus claire dans le panneau Kumo** : la rubrique ouverte (Amis, Réglages…) n'a plus d'anneau violet, qu'on prenait pour la sélection ; en thème Sombre, le petit bouton sélectionné (chat d'un ami, etc.) redevient violet avec un contour blanc.
 - **0.4.2** — **Finitions des menus** : la légende des icônes se masque quand le panneau Kumo est ouvert ; dans le menu Decky, Magasin et Paramètres montrent enfin quand ils sont sélectionnés, et la ligne d'un plugin n'a plus de cadre gris en trop ; Alimentation et « Basculer vers le bureau » (ou « Quitter le mode Big Picture ») passent en rouge quand on les sélectionne ; les fenêtres de confirmation de Steam prennent le style Kumo, en rouge pour le passage au bureau.
