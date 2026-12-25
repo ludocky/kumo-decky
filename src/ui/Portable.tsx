@@ -111,13 +111,13 @@ const hm = (min: number) => {
 };
 const Vitrine: FC<{ g: L.Game }> = ({ g }) => {
   const music = useHomeMusic(g);
-  useSigTick(30000, () => { const b = S.battery(); return `${Math.round(b.level * 100)}:${b.charging}`; });
+  useSigTick(30000, () => { const b = S.battery(); return `${Math.round(b.level * 100)}:${b.charging}:${b.plugged}`; });
   const [heroBroken, setHeroBroken] = useState(false);
   const [logoBroken, setLogoBroken] = useState(false);
   useEffect(() => { setHeroBroken(false); setLogoBroken(false); }, [g.appid]);
   const bat = S.battery();
-  const est = usePowerEstimate(bat.present && !bat.charging ? g.appid : undefined);
-  const gameMin = bat.present && !bat.charging && est?.minutes ? est.minutes : 0;
+  const est = usePowerEstimate(bat.present && !bat.plugged ? g.appid : undefined);
+  const gameMin = bat.present && !bat.plugged && est?.minutes ? est.minutes : 0;
   const hero = L.heroImage(g);
   const aimed = useAimDiag(0.434, hero); // forme 100 % en haut, 72 % en bas
   const logo = L.logoImage(g);
@@ -542,6 +542,9 @@ html[data-kumo-theme=dark] .kp-pvit-logo.kp-logo-dark{filter:drop-shadow(0 0 1px
 .kp-pchip i{font-style:normal;font-size:11.5px;opacity:.65}
 .kp-pchip .kp-pcmark{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--ink) 15%,transparent)}
 .kp-pchip.kp-on{background:#fff;border-color:#fff;color:#2A1F3D}
+/* Clair : la puce choisie était aussi blanche que les autres ; elle est remplie à l'encre, comme les pastilles de la TV. */
+html:not([data-kumo-theme=dark]) .kp-pchip.kp-on{background:#2A1F3D;border-color:#2A1F3D;color:#fff}
+html:not([data-kumo-theme=dark]) .kp-pchip.kp-on .kp-pcmark{box-shadow:0 0 0 1.5px rgba(255,255,255,.35)}
 .kp-pchip.gpfocus{box-shadow:0 0 0 3px #7B5CFF,0 6px 14px rgba(123,92,255,.4);transform:scale(1.05)}
 .kp-pgconsole{position:absolute;z-index:2;left:12px;top:12px;width:32px;height:32px;box-shadow:0 0 0 3px var(--pv-card)}
 .kp-pgstat-light{color:#fff}

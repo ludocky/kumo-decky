@@ -5,25 +5,31 @@ import { Focusable, ModalRoot, showModal } from "@decky/ui";
 import { FC, FocusEvent, useEffect, useState } from "react";
 import { locale, t } from "../i18n";
 import * as L from "../library";
+import { achPct, achRarity } from "../rarity";
 import * as S from "../steam";
 import { Glyph } from "./glyphs";
 import * as I from "./icons";
 import { Press } from "./Pages";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-interface Ach { id: string; name: string; desc: string; done: boolean; when: number; img: string; hidden: boolean; pct: number }
+// pct : pourcentage mondial des joueurs qui l'ont, null s'il est inconnu (rareté masquée).
+interface Ach { id: string; name: string; desc: string; done: boolean; when: number; img: string; hidden: boolean; pct: number | null }
 
 async function load(appid: number): Promise<Ach[]> {
-  const r: any = await (window as any).SteamClient?.Apps?.GetMyAchievementsForApp?.(String(appid));
+  const [r, rar]: [any, Record<string, number>] = await Promise.all([
+    (window as any).SteamClient?.Apps?.GetMyAchievementsForApp?.(String(appid)), achRarity(appid)]);
   const j = typeof r === "string" ? JSON.parse(r) : r;
   return (j?.data?.rgAchievements ?? []).map((x: any) => ({
     id: x.strID, name: x.strName ?? "", desc: x.strDescription ?? "", done: !!x.bAchieved, when: x.rtUnlocked ?? 0,
-    img: x.strImage ?? "", hidden: !!x.bHidden, pct: Number(x.flAchieved) || 0,
+    img: x.strImage ?? "", hidden: !!x.bHidden, pct: achPct(rar, x),
   }));
 }
 
 const ULTRA = 5, RARE = 20;
 const tierClass = (p: number) => (p < ULTRA ? "kp-h-gold" : p < RARE ? "kp-h-vio" : "kp-h-com");
+// Tri par rareté : les succès à rareté inconnue passent après les autres.
+const rareKey = (a: Ach) => a.pct ?? 1000;
+const Pill: FC<{ p: number | null }> = ({ p }) => (p === null ? null : <span className={`kp-h-pill ${tierClass(p)}`}>{pctText(p)}</span>);
 // Toujours une décimale (« 6,0 % » et pas « 6 % ») pour que les pastilles aient la même largeur.
 const pctText = (p: number) => `${p.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
 const day = (s: number) => new Date(s * 1000).toLocaleDateString(locale, { day: "2-digit", month: "2-digit", year: "numeric" });
@@ -45,7 +51,7 @@ const Row: FC<{ a: Ach; selected: boolean; revealed: boolean; onFocus: () => voi
         <span className="kp-h-name">{a.name}</span>
         <span className="kp-h-sub">{sub}</span>
       </span>
-      <span className={`kp-h-pill ${tierClass(a.pct)}`}>{pctText(a.pct)}</span>
+      <Pill p={a.pct} />
     </Press>
   );
 };
@@ -74,13 +80,14 @@ const Hunt: FC<{ g: L.Game; onClose: () => void; closeModal?: () => void }> = ({
   const close = () => { onClose(); closeModal?.(); };
   const done = (list ?? []).filter((a) => a.done);
   const todo = (list ?? []).filter((a) => !a.done);
-  const rare = [...done].sort((a, b) => a.pct - b.pct).slice(0, MAX_ROWS);
-  const near = [...todo].sort((a, b) => b.pct - a.pct).slice(0, MAX_ROWS);
+  const rare = [...done].sort((a, b) => rareKey(a) - rareKey(b)).slice(0, MAX_ROWS);
+  const near = [...todo].sort((a, b) => (b.pct ?? -1) - (a.pct ?? -1)).slice(0, MAX_ROWS);
+  const known = (list ?? []).some((a) => a.pct !== null);
   useEffect(() => {
     if (list && !sel) setSel(rare[0] ?? near[0] ?? null);
   }, [list]);
-  const n = (lo: number, hi: number) => done.filter((a) => a.pct >= lo && a.pct < hi).length;
-  const best = rare[0];
+  const n = (lo: number, hi: number) => done.filter((a) => a.pct !== null && a.pct >= lo && a.pct < hi).length;
+  const best = rare[0]?.pct != null ? rare[0] : undefined;
   const toggleReveal = (id: string) => setRevealed((r) => ({ ...r, [id]: !r[id] }));
   const canReveal = !!(sel && !sel.done && sel.hidden);
   const selRevealed = !!(sel && revealed[sel.id]);
@@ -107,11 +114,13 @@ const Hunt: FC<{ g: L.Game; onClose: () => void; closeModal?: () => void }> = ({
             <div className="kp-h-body">
               <div className="kp-h-side">
                 <Ring done={done.length} total={list.length} />
-                <span className="kp-h-lab">{t("Tes succès par rareté")}</span>
-                <span className="kp-h-tier"><i className="kp-h-gold" />{t("Ultra-rares · moins de 5 %")}<b>{n(0, ULTRA)}</b></span>
-                <span className="kp-h-tier"><i className="kp-h-vio" />{t("Rares · moins de 20 %")}<b>{n(ULTRA, RARE)}</b></span>
-                <span className="kp-h-tier"><i className="kp-h-com" />{t("Communs")}<b>{n(RARE, 101)}</b></span>
-                {best && <span className="kp-h-brag">{t("Mieux que {p} des joueurs sur « {n} »", { p: "\u0001", n: best.name }).split("\u0001").map((part, i) => i ? <>{<b key="p">{pctText(100 - best.pct)}</b>}{part}</> : part)}</span>}
+                {known ? (<>
+                  <span className="kp-h-lab">{t("Tes succès par rareté")}</span>
+                  <span className="kp-h-tier"><i className="kp-h-gold" />{t("Ultra-rares · moins de 5 %")}<b>{n(0, ULTRA)}</b></span>
+                  <span className="kp-h-tier"><i className="kp-h-vio" />{t("Rares · moins de 20 %")}<b>{n(ULTRA, RARE)}</b></span>
+                  <span className="kp-h-tier"><i className="kp-h-com" />{t("Communs")}<b>{n(RARE, 101)}</b></span>
+                </>) : <span className="kp-h-lab">{t("Rareté indisponible pour ce jeu.")}</span>}
+                {best && <span className="kp-h-brag">{t("Mieux que {p} des joueurs sur « {n} »", { p: "\u0001", n: best.name }).split("\u0001").map((part, i) => i ? <>{<b key="p">{pctText(100 - (best.pct ?? 0))}</b>}{part}</> : part)}</span>}
               </div>
               <div className="kp-h-col">
                 <span className="kp-h-lab">{t("Tes plus rares")}{done.length > 0 ? ` · ${done.length}` : ""}</span>
@@ -137,7 +146,7 @@ const Hunt: FC<{ g: L.Game; onClose: () => void; closeModal?: () => void }> = ({
                 <div className="kp-h-detail-txt">
                   <div className="kp-h-detail-top">
                     <span className="kp-h-detail-name">{sel.name}</span>
-                    <span className={`kp-h-pill ${tierClass(sel.pct)}`}>{pctText(sel.pct)}</span>
+                    <Pill p={sel.pct} />
                     {sel.done && <span className="kp-h-detail-date">{t("Débloqué le {d}", { d: day(sel.when) })}</span>}
                   </div>
                   <p className="kp-h-detail-desc">{detailDesc}</p>

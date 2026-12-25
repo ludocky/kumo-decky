@@ -90,7 +90,7 @@ const SessionCard: FC<{ e: Ended }> = ({ e }) => {
                 <span className="kp-session-sub">{tn(ach.list.length, "Nouveau succès", "Nouveaux succès")}</span>
                 {ach.list.slice(0, 3).map((a) => (
                   <span key={a.name} className="kp-session-ach"><img src={a.img} alt="" />{a.name}
-                    <i>{`${a.pct.toLocaleString(locale, { maximumFractionDigits: 1 })} %`}</i></span>
+                    {a.pct !== null && <i>{`${a.pct.toLocaleString(locale, { maximumFractionDigits: 1 })} %`}</i>}</span>
                 ))}
                 {ach.list.length > 3 && <span className="kp-session-plus">{tn(ach.list.length - 3, "et {n} autre", "et {n} autres")}</span>}
               </div>

@@ -114,14 +114,19 @@ export const doNotDisturb = {
 };
 
 // ---------- Batterie ----------
-export interface Battery { level: number; charging: boolean; secondsLeft: number; present: boolean }
+// plugged : secteur branché ; charging : la batterie charge vraiment ; full : Steam la dit pleine
+// (eBatteryState 1 = sur batterie, 2 = en charge, 3 = pleine, y compris à la limite de charge choisie).
+export interface Battery { level: number; charging: boolean; plugged: boolean; full: boolean; secondsLeft: number; present: boolean }
 export const battery = (): Battery =>
   safe(
     () => {
       const b = w.SystemPowerStore.batteryState;
-      return { level: b.flLevel, charging: b.eACState === 2, secondsLeft: b.nSecondsRemaining, present: b.bHasBattery };
+      const plugged = b.eACState === 2;
+      const st = Number(b.eBatteryState) || 0;
+      return { level: b.flLevel, plugged, charging: plugged && (st === 2 || st === 0), full: plugged && st === 3,
+        secondsLeft: b.nSecondsRemaining, present: b.bHasBattery };
     },
-    { level: 0, charging: false, secondsLeft: 0, present: false }
+    { level: 0, charging: false, plugged: false, full: false, secondsLeft: 0, present: false }
   );
 
 // ---------- Profil ----------

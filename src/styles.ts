@@ -133,6 +133,8 @@ html,body{background:transparent!important}
 /* Boutons sélectionnés : ils changent de couleur au lieu d'être entourés. */
 .kumo-btn.gpfocus,.kumo-btn.kumo-dark.gpfocus,.kumo-btn.kumo-soft.gpfocus{background:var(--violet);color:#fff;outline-color:transparent;box-shadow:0 8px 18px rgba(75,47,214,.35)}
 .kumo-btn.kumo-red.gpfocus{background:#B8235E;color:#fff}
+.kumo-t2.kumo-warn{color:#E8407F}
+.kumo-btn.kumo-red.kumo-armed{box-shadow:0 0 0 3px #fff,0 0 0 6px #E8407F}
 .kumo-btn.kumo-green.gpfocus{background:#1F9D55;color:#fff}
 .kumo-nav.gpfocus,.kumo-nav.kumo-on.gpfocus{background:var(--violet);color:#fff}
 .kumo-btn:active,.kumo-tile:active{transform:scale(.97)}
@@ -176,6 +178,8 @@ html[data-kumo-theme=dark] .kumo-rail{background:#1C1735;border-right-color:#2D2
 html[data-kumo-theme=dark] .kumo-logo{color:#B9A6FF}
 html[data-kumo-theme=dark] .kumo-nav{color:#A9A1C6}
 html[data-kumo-theme=dark] .kumo-nav.kumo-on{background:#2D2650;color:#C9B8FF}
+/* Sombre : la règle de la rubrique ouverte passait devant celle du focus (rubrique sous la manette invisible). */
+html[data-kumo-theme=dark] .kumo-nav.gpfocus,html[data-kumo-theme=dark] .kumo-nav.kumo-on.gpfocus{background:#6C4CF1;color:#fff}
 html[data-kumo-theme=dark] .kumo-avatar,html[data-kumo-theme=dark] .kumo-av{border-color:#2D2650}
 html[data-kumo-theme=dark] .kumo-status,html[data-kumo-theme=dark] .kumo-card,html[data-kumo-theme=dark] .kumo-btn:not(.kumo-red):not(.kumo-green){background:#231D3D;color:var(--ink);box-shadow:0 4px 12px rgba(0,0,0,.35)}
 html[data-kumo-theme=dark] .kumo-btn{border-color:#2D2650}
@@ -958,6 +962,7 @@ html[data-kumo-theme=dark] [data-kumo-hdr=search]:is([data-kumo-open],:focus-wit
 .kp-art-img{position:relative;display:block;border:4px solid #fff;border-radius:18px;overflow:hidden;background:#E6DEFF;box-shadow:0 8px 18px rgba(60,40,120,.16);
   transition:transform .24s cubic-bezier(.2,.8,.2,1),box-shadow .24s,border-color .2s}
 .kp-art-img img{display:block;width:100%;height:100%;object-fit:cover}
+.kp-art-wait{display:block;width:100%;height:100%;animation:kp-yt-pulse 1.2s ease-in-out infinite}
 .kp-art-capsule .kp-art-img{aspect-ratio:2/3}
 .kp-art-hero .kp-art-img{aspect-ratio:96/31}
 .kp-art-header .kp-art-img{aspect-ratio:460/215}

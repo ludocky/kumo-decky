@@ -733,7 +733,7 @@ export const HomePage: FC = () => (useCompact() ? <PortableHome /> : <DockHome /
 const homeSig = () => {
   const b = S.battery();
   return JSON.stringify([L.recentGames(14).map((g) => [g.appid, g.minutes, g.installed]), L.collections().map((c) => c.count),
-    S.friends().map((f) => [f.accountid, !!f.game]), Math.round(b.level * 100), b.charging, b.present, Math.round(b.secondsLeft / 60)]);
+    S.friends().map((f) => [f.accountid, !!f.game]), Math.round(b.level * 100), b.charging, b.plugged, b.present, Math.round(b.secondsLeft / 60)]);
 };
 const DockHome: FC = () => {
   useSigTick(5000, homeSig);
@@ -1135,18 +1135,19 @@ const hm = (min: number) => {
   const m = Math.round(min);
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`;
 };
-const batLevel = (b: S.Battery) => (b.charging || b.level >= 0.5 ? "ok" : b.level >= 0.3 ? "mid" : b.level >= 0.15 ? "low" : "crit");
+const batLevel = (b: S.Battery) => (b.plugged || b.level >= 0.5 ? "ok" : b.level >= 0.3 ? "mid" : b.level >= 0.15 ? "low" : "crit");
 const BatteryWidget: FC<{ bat: S.Battery; game: L.Game }> = ({ bat, game }) => {
   const est = usePowerEstimate(bat.present ? game.appid : undefined);
   const lvl = batLevel(bat);
-  const full = bat.charging && bat.level >= 0.995;
-  const crit = bat.present && !bat.charging && lvl === "crit";
+  const full = bat.plugged && bat.level >= 0.995;
+  const crit = bat.present && !bat.plugged && lvl === "crit";
   // Une seule durée : celle du jeu à reprendre quand Kumo l'a mesurée, sinon l'estimation de Steam.
-  const gameMin = bat.present && !bat.charging && est?.minutes ? est.minutes : 0;
+  const gameMin = bat.present && !bat.plugged && est?.minutes ? est.minutes : 0;
   const gameTxt = gameMin > 0 && (
     <span className="kp-bat-gtxt">≈ <b>{hm(gameMin)}</b> {t("de jeu")}<span className="kp-bat-gname">{game.name}</span></span>
   );
-  const sub = !bat.present ? "" : full ? t("Chargée") : bat.charging ? t("En charge")
+  // Branché sans charger (limite de charge atteinte) : « Branché », et non plus « En charge ».
+  const sub = !bat.present ? "" : full ? t("Chargée") : bat.charging ? t("En charge") : bat.plugged ? t("Branché")
     : crit ? t("Branche ton Deck !") : bat.secondsLeft > 0 ? t("Encore {d} environ", { d: hm(bat.secondsLeft / 60) }) : "";
   return (
     <Press className={`kp-card kp-widget kp-widget-btn kp-bat kp-bat-${lvl} ${crit && gameMin > 0 ? "kp-bat-has-game" : ""}`}

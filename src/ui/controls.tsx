@@ -16,10 +16,10 @@ export function useOnce(fn?: () => void) {
   };
 }
 
-export const Btn: FC<{ children: ReactNode; onPress?: () => void; className?: string; label?: string }> = ({ children, onPress, className = "", label }) => {
+export const Btn: FC<{ children: ReactNode; onPress?: () => void; className?: string; label?: string; onBlur?: () => void }> = ({ children, onPress, className = "", label, onBlur }) => {
   const run = useOnce(onPress);
   return (
-    <Focusable className={`kumo-btn ${className}`} aria-label={label} onActivate={run} onClick={run} noFocusRing>
+    <Focusable className={`kumo-btn ${className}`} aria-label={label} onActivate={run} onClick={run} onBlur={onBlur} noFocusRing>
       {children}
     </Focusable>
   );

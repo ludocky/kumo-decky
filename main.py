@@ -248,11 +248,26 @@ def _update(fn):
     return out
 
 
+# Écriture d'un fichier JSON : fichier temporaire unique (deux écritures en même temps ne se mélangent pas),
+# lisible par ce compte seul (mots de passe, clés), puis remplacement d'un coup.
+def _write_json(p, data, **kw):
+    import tempfile
+    fd, tmp = tempfile.mkstemp(prefix=os.path.basename(p) + ".", suffix=".tmp", dir=os.path.dirname(p))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, **kw)
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, p)
+    except BaseException:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise
+
+
 def _save(data):
-    p = _settings_path()
-    with open(p + ".tmp", "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
-    os.replace(p + ".tmp", p)
+    _write_json(_settings_path(), data, indent=2)
 
 
 # Le Python de Decky n'embarque pas de certificats : on prend ceux du système (SteamOS, Arch, Fedora…).
@@ -417,6 +432,75 @@ def _ss_media_query(url):
 def _ss_media_url(ep, keep, extra=None):
     q = _ss_auth()
     return SS_API + ep + "?" + urllib.parse.urlencode(list(q.items()) + list(keep) + list((extra or {}).items()))
+
+
+def _ss_ref(ep, keep):
+    return "ss:" + base64.urlsafe_b64encode(json.dumps([ep, keep], separators=(",", ":")).encode()).decode("ascii")
+
+
+SS_MEDIA_TTL = 30 * 24 * 3600
+
+
+def _ss_media_dir():
+    base = getattr(decky, "DECKY_PLUGIN_RUNTIME_DIR", None) or os.path.expanduser("~/homebrew/data/Kumo")
+    d = os.path.join(base, "ssmedia")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def _img_size(raw):
+    """Largeur et hauteur d'une image PNG ou JPEG, lues dans l'en-tête (0, 0 sinon)."""
+    try:
+        if raw[:8] == b"\x89PNG\r\n\x1a\n":
+            return struct.unpack(">II", raw[16:24])
+        if raw[:3] == b"\xff\xd8\xff":
+            i = 2
+            while i + 9 < len(raw):
+                if raw[i] != 0xFF:
+                    i += 1
+                    continue
+                mk = raw[i + 1]
+                if mk in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF):
+                    h, w = struct.unpack(">HH", raw[i + 5:i + 9])
+                    return w, h
+                if mk in (0xD8, 0x01) or 0xD0 <= mk <= 0xD7:
+                    i += 2
+                    continue
+                i += 2 + struct.unpack(">H", raw[i + 2:i + 4])[0]
+    except Exception:
+        pass
+    return 0, 0
+
+
+def _ss_media_get(ref, full):
+    import hashlib
+    if not ref.startswith("ss:"):
+        raise ValueError("référence")
+    ep, keep = json.loads(base64.urlsafe_b64decode(ref[3:].encode("ascii")))
+    # Seuls les médias de ScreenScraper : la référence vient de l'interface, elle ne choisit pas l'adresse.
+    if not isinstance(ep, str) or not re.fullmatch(r"media[A-Za-z]*\.php", ep) or not isinstance(keep, list):
+        raise ValueError("référence")
+    keep = [(str(k), str(v)) for k, v in keep if str(k) not in ("devid", "devpassword", "softname", "ssid", "sspassword")]
+    # Vignette : 400 px de large. Les fonds et bannières sont demandés en entier par l'interface (leur taille est
+    # affichée), et ce même fichier sert ensuite à poser l'image, sans second téléchargement.
+    extra = None if full else {"maxwidth": 400}
+    tag = hashlib.sha1((ref + ("|full" if extra is None else "|400")).encode()).hexdigest()[:20]
+    p = os.path.join(_ss_media_dir(), tag)
+    if not (os.path.isfile(p) and time.time() - os.path.getmtime(p) < SS_MEDIA_TTL):
+        with _ss_lock:
+            data, _ = _http(_ss_media_url(ep, keep, extra))
+        if not (data[:4] == b"\x89PNG" or data[:3] == b"\xff\xd8\xff"):
+            low = data[:200].decode("utf-8", "replace").lower()
+            raise SSError("quota" if "quota" in low or "maximum" in low else "notfound")
+        with open(p + ".tmp", "wb") as f:
+            f.write(data)
+        os.replace(p + ".tmp", p)
+    with open(p, "rb") as f:
+        raw = f.read()
+    png = raw[:4] == b"\x89PNG"
+    w, h = _img_size(raw)
+    b64 = base64.b64encode(raw).decode("ascii")
+    return {"data": b64, "ext": "png" if png else "jpg", "uri": f"data:image/{'png' if png else 'jpeg'};base64,{b64}", "w": w, "h": h}
 
 
 def _ss_pack(jeu, sysid):
@@ -833,10 +917,7 @@ def _json_store(name, key, value, cap):
     cache[key] = value
     if len(cache) > cap:
         cache = dict(sorted(cache.items(), key=lambda kv: kv[1].get("at", 0))[-cap:])
-    p = os.path.join(os.path.dirname(_settings_path()), name)
-    with open(p + ".tmp", "w", encoding="utf-8") as f:
-        json.dump(cache, f, ensure_ascii=False)
-    os.replace(p + ".tmp", p)
+    _write_json(os.path.join(os.path.dirname(_settings_path()), name), cache)
 
 
 _PDB_GATE = None
@@ -1369,6 +1450,23 @@ def _patch_fetch(appid):
     return None
 
 
+ACH_API = "https://api.steampowered.com/ISteamUserStats/GetGlobalAchievementPercentagesForApp/v2/"
+ACH_TTL = 7 * 24 * 3600
+
+
+def _ach_fetch(appid):
+    data, _ = _http(ACH_API + "?" + urllib.parse.urlencode({"gameid": appid}), None, 4 * 1024 * 1024)
+    lst = (json.loads(data).get("achievementpercentages") or {}).get("achievements") or []
+    out = {}
+    for a in lst:
+        try:
+            if a.get("name"):
+                out[str(a["name"])] = round(float(a.get("percent") or 0), 2)
+        except (TypeError, ValueError):
+            pass
+    return out
+
+
 class Plugin:
     # --- Mises à jour ---
     # Dernière release publiée sur GitHub, comparée à la version installée. Interrogé au plus
@@ -1422,8 +1520,9 @@ class Plugin:
                         "hasBeta": False,
                         "beta": c.get("beta"),
                     }
-                st["update"] = c
-                _save(st)
+                # Seul le champ « update » est réécrit, relu après le réseau : un réglage changé pendant
+                # la vérification (musique, comptes, clés) n'est pas écrasé par l'ancienne copie.
+                _update(lambda d, c=c: d.__setitem__("update", c))
             except Exception as e:
                 decky.logger.warning(f"vérification des mises à jour : {e}")
                 if not c.get("latest") and not (beta and c.get("beta")):
@@ -1471,6 +1570,20 @@ class Plugin:
 
     async def _main(self):
         decky.logger.info("Kumo démarré")
+        # Réglages (mots de passe, clés) et caches : lisibles par ce compte seul.
+        try:
+            for f in glob.glob(os.path.join(os.path.dirname(_settings_path()), "*.json")):
+                if os.stat(f).st_mode & 0o077:
+                    os.chmod(f, 0o600)
+        except Exception:
+            pass
+        # Images ScreenScraper de plus de 30 jours : supprimées.
+        try:
+            for f in os.scandir(_ss_media_dir()):
+                if f.is_file() and time.time() - f.stat().st_mtime > SS_MEDIA_TTL:
+                    os.remove(f.path)
+        except Exception:
+            pass
         # Ancienne place du cache HowLongToBeat (dans kumo.json) : on la libère.
         try:
             if "hltb" in _load():
@@ -1656,14 +1769,25 @@ class Plugin:
                 for m in medias:
                     if m["type"] != t:
                         continue
-                    url = _ss_media_url(m["ep"], m["q"])
-                    wide = kind in ("hero", "header")
-                    items.append({"id": f"{t}:{m['region']}:{len(items)}", "url": url,
-                                  "thumb": url if wide else _ss_media_url(m["ep"], m["q"], {"maxwidth": 400}),
+                    # Une référence sans identifiants : l'image passe par ss_media (backend, file d'attente, cache).
+                    items.append({"id": f"{t}:{m['region']}:{len(items)}", "ref": _ss_ref(m["ep"], m["q"]),
                                   "type": t, "region": m["region"]})
         except SSError as e:
             return {"error": str(e), "quota": dict(_ss_quota)}
         return {"items": items[:30], "title": game.get("name", ""), "quota": dict(_ss_quota)}
+
+    # Une image ScreenScraper (vignette ou pleine taille) téléchargée par le backend, sous le verrou du compte,
+    # gardée 30 jours sur le Deck : l'interface ne voit jamais d'adresse avec les identifiants.
+    async def ss_media(self, ref: str = "", full: bool = False):
+        if not _ss_dev() or not _load().get("ss_user"):
+            return {"error": "nouser"}
+        try:
+            return await _bg(_ss_media_get, str(ref)[:2000], bool(full))
+        except SSError as e:
+            return {"error": str(e)}
+        except Exception as e:
+            decky.logger.warning(f"image ScreenScraper : {type(e).__name__}")  # jamais l'adresse (identifiants)
+            return {"error": "net"}
 
     # Boîte d'un jeu émulé pour la fenêtre À propos (maquette R3) : la face avant et la vraie tranche de ScreenScraper,
     # dans la région de la langue des résumés. Téléchargées une fois, gardées 90 jours sur le Deck ; rien sans compte.
@@ -1738,6 +1862,9 @@ class Plugin:
 
     # Image (adresse SteamGridDB ou fichier local) en base64, prête pour Steam.
     async def image_b64(self, src: str = ""):
+        if src.startswith("ss:"):  # image ScreenScraper : par le backend, en entier (identifiants jamais exposés)
+            r = await self.ss_media(src, True)
+            return {"data": r["data"], "ext": r["ext"]} if r.get("data") else {"error": r.get("error", "net")}
         try:
             if src.startswith("https://"):
                 data, ctype = await _bg(_http, src)
@@ -2273,6 +2400,23 @@ class Plugin:
             return {"battery": True, "samples": n}
         avg = c["sum"] / n
         return {"battery": True, "samples": n, "watts": round(avg, 1), "minutes": int(b["wh"] / avg * 60)}
+
+    # --- Rareté des succès ---
+    # Pourcentage mondial de joueurs ayant chaque succès (API publique de Steam, sans clé), gardé 7 jours.
+    # Steam, lui, renvoie 0 % tant que sa propre page de succès n'a pas été ouverte.
+    async def ach_rarity(self, appid: int = 0):
+        appid = int(appid) & 0xFFFFFFFF
+        key = str(appid)
+        c = _json_file("rarity.json").get(key)
+        if c and time.time() - c.get("at", 0) < (ACH_TTL if c.get("p") else 24 * 3600):
+            return c.get("p") or {}
+        try:
+            p = await _bg(_ach_fetch, appid)
+        except Exception as e:
+            decky.logger.warning(f"rareté des succès {appid} : {type(e).__name__}")
+            return (c or {}).get("p") or {}
+        _json_store("rarity.json", key, {"at": time.time(), "p": p}, 400)
+        return p
 
     # --- Notes de mise à jour ---
     # Dernière note de patch publiée sur Steam depuis moins de 7 jours (sinon null), gardée 6 heures.

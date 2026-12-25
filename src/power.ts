@@ -13,7 +13,7 @@ export function startPower() {
   if (timer) return;
   timer = setInterval(() => {
     const b = S.battery();
-    if (!b.present || b.charging) return;
+    if (!b.present || b.plugged) return;
     const g = S.runningGame();
     if (g) sample(g.appid).catch(() => { /* backend occupé : la minute suivante comptera */ });
   }, 60_000);

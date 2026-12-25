@@ -27,6 +27,8 @@ let fadeTimer: number | undefined;
 let state: MusicState | null = null;
 const urls = new Map<number, { url: string; volume: number; offset: number; win: any }>(); // derniers morceaux décodés
 let token = 0;
+let owner = 0; // jeton de la dernière lecture lancée sur l'élément audio
+let ducked = false; // en sourdine pendant l'écran de lancement de Kumo
 
 // Tant que ThemeDeck est installé, il joue déjà sa musique : Kumo attend qu'on l'active.
 const enabled = () => {
@@ -103,7 +105,9 @@ export async function playFor(appid: number, force = false, claim?: MusicClaim) 
     a.currentTime = t.offset || 0;
     a.volume = 0;
     current = appid;
-    a.play().then(() => fadeTo(target, 900)).catch(() => { /* lecture refusée */ });
+    owner = my; ducked = false;
+    // Lecture démarrée après un arrêt (retour rapide avec B) : pas de fondu d'arrivée, la musique reste coupée.
+    a.play().then(() => { if (my === token) fadeTo(target, 900); else if (owner === my) a.pause(); }).catch(() => { /* lecture refusée */ });
   };
   if (!a.paused) fadeTo(0, 300, go); else go();
 }
@@ -118,7 +122,8 @@ export async function previewUrl(url: string) {
   const go = () => {
     if (my !== token) return;
     a.src = url; a.currentTime = 0; a.volume = 0; current = -1;
-    a.play().then(() => fadeTo(target, 600)).catch(() => { /* lecture refusée */ });
+    owner = my; ducked = false;
+    a.play().then(() => { if (my === token) fadeTo(target, 600); else if (owner === my) a.pause(); }).catch(() => { /* lecture refusée */ });
   };
   if (!a.paused) fadeTo(0, 200, go); else go();
   return () => my === token;
@@ -128,6 +133,7 @@ export async function previewUrl(url: string) {
 export function stopMusic(ms = 600) {
   token++;
   current = null;
+  ducked = false;
   if (!audio || audio.paused) return;
   const a = audio;
   fadeTo(0, ms, () => { a.pause(); });
@@ -137,7 +143,17 @@ export function stopMusic(ms = 600) {
 export function duckMusic(factor = 0.3, ms = 900): boolean {
   if (!audio || audio.paused) return false;
   fadeTo(audio.volume * factor, ms);
+  ducked = true;
   return true;
+}
+
+// Un jeu démarre (signal de Steam), quel que soit le bouton utilisé (Kumo, Steam, un autre plugin) : la musique
+// s'arrête. Lancé par Kumo, elle reste en sourdine jusqu'à la fin de l'écran de lancement, 20 s au plus.
+export function stopForGame() {
+  if (!audio || audio.paused) return;
+  if (!ducked) { stopMusic(800); return; }
+  const my = token;
+  window.setTimeout(() => { if (my === token && ducked && audio && !audio.paused) stopMusic(800); }, 20000);
 }
 
 export const isPlaying = (appid: number) => current === appid && !!audio && !audio.paused;

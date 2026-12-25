@@ -52,10 +52,39 @@ const RETRO_CONSOLES = new Set(["nes", "snes", "n64", "virtualboy", "gb", "gbc",
   "wonderswan", "pcengine", "threedo", "colecovision", "intellivision", "vectrex", "atari", "lynx", "jaguar", "atarist", "commodore", "amstradcpc",
   "msx", "zxspectrum", "amiga", "arcade", "capcom", "segaarcade", "dos", "scummvm"]);
 // ScreenScraper (jeux émulés) : identifiants développeur fournis avec Kumo, compte de l'utilisateur dans le menu Decky.
-interface SItem { id: string; url: string; thumb: string; type: string; region: string }
+interface SItem { id: string; ref: string; type: string; region: string }
 interface SQuota { today?: number; max?: number }
 const ssAssets = callable<[console: string, rom: string, name: string, kind: string], { items?: SItem[]; title?: string; error?: string; quota?: SQuota }>("ss_assets");
 const ssState = callable<[], { dev: boolean; user: string; quota: SQuota }>("ss_state");
+// Vignettes ScreenScraper : demandées au backend une par une (le compte n'a souvent qu'un fil), gardées en mémoire.
+// L'interface ne reçoit que l'image : jamais l'adresse, qui contient les identifiants.
+const ssMedia = callable<[ref: string, full: boolean], { uri?: string; w?: number; h?: number; error?: string }>("ss_media");
+const ssThumbs = new Map<string, { uri: string; w: number; h: number }>();
+let ssQueue: Promise<unknown> = Promise.resolve();
+// wanted : la vignette est encore affichée (sinon elle n'est pas demandée, en changeant d'onglet par exemple).
+function ssThumb(ref: string, full: boolean, wanted: () => boolean): Promise<{ uri: string; w: number; h: number } | null> {
+  const k = (full ? "f|" : "t|") + ref;
+  const hit = ssThumbs.get(k);
+  if (hit) return Promise.resolve(hit);
+  const job = ssQueue.then(() => (wanted() ? ssMedia(ref, full) : null)).then((r) => {
+    if (!r?.uri) return null;
+    const v = { uri: r.uri, w: r.w ?? 0, h: r.h ?? 0 };
+    if (ssThumbs.size > 120) ssThumbs.delete(ssThumbs.keys().next().value as string);
+    ssThumbs.set(k, v);
+    return v;
+  }).catch(() => null);
+  ssQueue = job;
+  return job;
+}
+const SsImg: FC<{ a: SItem; full: boolean; onReady: (v: { uri: string; w: number; h: number }) => void }> = ({ a, full, onReady }) => {
+  const [v, setV] = useState(() => ssThumbs.get((full ? "f|" : "t|") + a.ref) ?? null);
+  useEffect(() => {
+    let live = true;
+    ssThumb(a.ref, full, () => live).then((x) => { if (live && x) { setV(x); onReady(x); } });
+    return () => { live = false; };
+  }, [a.ref, full]);
+  return v ? <img src={v.uri} alt="" /> : <span className="kp-art-wait" />;
+};
 const SS_CONSOLES = new Set([...RETRO_CONSOLES, "switch"]);
 const SS_TYPE: Record<string, string> = { "box-2D": t("Jaquette"), fanart: t("Fond HD"), ss: t("Capture en jeu"), sstitle: t("Écran titre"),
   wheel: t("Logo"), "wheel-hd": t("Logo HD"), screenmarquee: t("Bannière") };
@@ -394,9 +423,9 @@ export const ArtworkPage: FC = () => {
           {ss?.error && <div className="kp-empty">{SS_ERR[ss.error] ?? t("ScreenScraper ne répond pas. Vérifie la connexion.")}</div>}
           {ss && !ss.error && ss.items.length === 0 && <div className="kp-empty">{t("Aucune image de ce type pour ce jeu sur ScreenScraper.")}</div>}
           {ss?.items.map((a) => (
-            <Press key={a.id} className={`kp-art-item ${applied[kind] === a.id ? "kp-art-on" : ""}`} onPress={() => choose(a.url, a.id, a.thumb)} label={ssLabel(a)}>
-              <span className="kp-art-img"><img src={a.thumb} alt="" loading="lazy"
-                onLoad={wide ? (e) => { const im = e.currentTarget; setSsSize((m) => ({ ...m, [a.id]: `${im.naturalWidth} × ${im.naturalHeight}` })); } : undefined} /></span>
+            <Press key={a.id} className={`kp-art-item ${applied[kind] === a.id ? "kp-art-on" : ""}`} onPress={() => choose(a.ref, a.id, ssThumbs.get((wide ? "f|" : "t|") + a.ref)?.uri)} label={ssLabel(a)}>
+              <span className="kp-art-img"><SsImg a={a} full={wide}
+                onReady={wide ? (x) => { if (x.w && x.h) setSsSize((m) => ({ ...m, [a.id]: `${x.w} × ${x.h}` })); } : () => undefined} /></span>
               <span className="kp-art-by">{ssLabel(a)}</span>
             </Press>
           ))}

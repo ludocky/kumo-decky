@@ -4,6 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 npm run build >/dev/null
 STAGE="$(mktemp -d)"
+# Le dossier de préparation contient la clé et les identifiants chiffrés : supprimé à la fin, même en cas d'erreur.
+trap 'rm -rf "$STAGE"' EXIT
 mkdir -p "$STAGE/Kumo/dist" out
 cp plugin.json package.json main.py LICENSE "$STAGE/Kumo/"
 cp dist/index.js "$STAGE/Kumo/dist/"

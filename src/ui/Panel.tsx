@@ -172,21 +172,32 @@ const Btnish: FC<{ label: string; onPress: () => void; onFocus?: () => void; cla
 };
 
 // ---------------------------------------------------------------------------------------------
+// « Quitter » en deux temps : le 1er appui demande de confirmer (4 s), le 2e ferme le jeu. Un A de trop
+// ne fait plus perdre la partie ; quitter le bouton annule.
 const GameCard: FC = () => {
   const g = S.runningGame();
+  const [arm, setArm] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
   if (!g) return null;
+  const disarm = () => { window.clearTimeout(timer.current); setArm(false); };
+  const quit = () => {
+    if (!arm) { setArm(true); window.clearTimeout(timer.current); timer.current = window.setTimeout(() => setArm(false), 4000); return; }
+    disarm(); S.quitGame(g.appid); S.closeMenus();
+  };
   const icon = S.appIcon(g.appid);
   return (
     <Focusable className="kumo-card kumo-game" flow-children="row" noFocusRing>
       {icon ? <img className="kumo-cover" src={icon} alt="" /> : <div className="kumo-cover" aria-hidden="true" />}
       <div className="kumo-col">
         <span className="kumo-t1">{g.name}</span>
-        <span className="kumo-t2">{t("En cours depuis {d}", { d: duration((Date.now() - g.startedAt) / 1000) })}</span>
+        {arm ? <span className="kumo-t2 kumo-warn">{t("Appuie encore pour fermer le jeu")}</span>
+          : <span className="kumo-t2">{t("En cours depuis {d}", { d: duration((Date.now() - g.startedAt) / 1000) })}</span>}
       </div>
       <div className="kumo-game-act">
         <Btn className="kumo-icon kumo-green" label={t("Reprendre")} onPress={S.closeMenus}><I.IcPlay size={16} /></Btn>
         <Btn className="kumo-icon kumo-soft" label={t("Manette")} onPress={() => S.navigate(`/app/${g.appid}/controllerconfigurator`)}><I.IcPad size={20} /></Btn>
-        <Btn className="kumo-red" onPress={() => { S.quitGame(g.appid); S.closeMenus(); }}><I.IcClose size={18} />{t("Quitter")}</Btn>
+        <Btn className={`kumo-red${arm ? " kumo-armed" : ""}`} onPress={quit} onBlur={disarm}><I.IcClose size={18} />{arm ? t("Confirmer") : t("Quitter")}</Btn>
       </div>
     </Focusable>
   );
@@ -352,11 +363,11 @@ const PerfTab: FC = () => {
           <span className="kumo-ts" style={{ color: "var(--muted)" }}>{t("batterie")}</span>
         </div>
         <div className="kumo-card kumo-stat" style={{ borderBottomColor: "#34C3EE" }}>
-          <span className="kumo-num" style={{ color: "#0F6F8F", fontSize: 24 }}>{b.charging ? t("Secteur") : b.secondsLeft > 0 ? duration(b.secondsLeft) : "—"}</span>
+          <span className="kumo-num" style={{ color: "#0F6F8F", fontSize: 24 }}>{b.plugged ? t("Secteur") : b.secondsLeft > 0 ? duration(b.secondsLeft) : "—"}</span>
           <span className="kumo-ts" style={{ color: "var(--muted)" }}>{t("autonomie")}</span>
         </div>
         <div className="kumo-card kumo-stat" style={{ borderBottomColor: "#FF9A4D" }}>
-          <span className="kumo-num" style={{ color: "#A84A0A", fontSize: 24 }}>{b.charging ? t("Charge") : t("Batterie")}</span>
+          <span className="kumo-num" style={{ color: "#A84A0A", fontSize: 24 }}>{b.charging ? t("Charge") : b.plugged ? t("Secteur") : t("Batterie")}</span>
           <span className="kumo-ts" style={{ color: "var(--muted)" }}>{t("alimentation")}</span>
         </div>
       </div>

@@ -2,6 +2,8 @@
 // sur ses pages, montre ce qui s'est passé : durée, succès débloqués pendant la partie, captures prises.
 // Rien pour une partie de moins d'une minute, ni si le retour arrive plus de 3 minutes après la fin.
 import { gameById, Game, watchGhost } from "./library";
+import { achPct, achRarity } from "./rarity";
+import { stopForGame } from "./music";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const w = window as any;
@@ -26,6 +28,7 @@ export function startSessions() {
       const appid = Number(n?.unAppID) >>> 0;
       if (!appid) return;
       if (n.bRunning) {
+        try { stopForGame(); } catch { /* musique indisponible */ }
         running.set(appid, { start: Date.now(), minutesBefore: gameById(appid)?.minutes ?? 0 });
         return;
       }
@@ -51,18 +54,19 @@ export function stopSessions() {
 }
 
 // Succès débloqués entre le début et la fin de la partie (jeux Steam), du plus rare au plus courant.
-export interface NewAch { name: string; img: string; pct: number }
+export interface NewAch { name: string; img: string; pct: number | null }
 export async function sessionAchievements(e: Ended): Promise<{ list: NewAch[]; done: number; total: number } | null> {
   try {
-    const r: any = await w.SteamClient?.Apps?.GetMyAchievementsForApp?.(String(e.appid));
+    const [r, rar]: [any, Record<string, number>] = await Promise.all([
+      w.SteamClient?.Apps?.GetMyAchievementsForApp?.(String(e.appid)), achRarity(e.appid)]);
     const j = typeof r === "string" ? JSON.parse(r) : r;
     const all: any[] = j?.data?.rgAchievements ?? [];
     if (!all.length) return null;
     const from = Math.floor(e.start / 1000) - 5;
     const to = Math.ceil(e.end / 1000) + 60;
     const list = all.filter((x) => x.bAchieved && x.rtUnlocked >= from && x.rtUnlocked <= to)
-      .map((x) => ({ name: String(x.strName ?? ""), img: String(x.strImage ?? ""), pct: Number(x.flAchieved) || 0 }))
-      .sort((a, b) => a.pct - b.pct);
+      .map((x) => ({ name: String(x.strName ?? ""), img: String(x.strImage ?? ""), pct: achPct(rar, x) }))
+      .sort((a, b) => (a.pct ?? 1000) - (b.pct ?? 1000));
     return { list, done: all.filter((x) => x.bAchieved).length, total: all.length };
   } catch { return null; }
 }
