@@ -105,7 +105,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.21**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.22**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -117,6 +117,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.22** — **Anglais complet** : « Défiler » et « Détails » (Dé) étaient restés en français dans l'interface anglaise.
 - **0.4.21** — **Finitions** : dans la fenêtre À propos, Metacritic et les avis Steam ont leur note dans une bulle de couleur (vert, jaune, orange, rouge) et les aides se lisent « Défiler LT RT │ Fermer B » ; « Fermer B » partout en haut des fenêtres ; page Illustrations : la croix et L1 / R1 déplacent le même onglet.
 - **0.4.20** — **Favori et notes** : un cœur sur la fiche (juste après Jouer) ajoute ou retire le jeu des Favoris de Steam ; les jeux émulés et hors Steam ont une pastille de notes (joueurs d'IGDB et ScreenScraper, « ★ 74 % · 14/20 »). **Plus d'À propos** pour les raccourcis au nom approximatif (« Darwin Paradox », « Cotton Rock 'n' Roll », « OutRun 2006 », nom d'un contenu additionnel en fin de nom). En Sombre, l'option choisie du panneau Kumo (thème, boutons) se voit de nouveau.
 - **0.4.19** — **Boîte 3D plus propre** : plus de filet blanc autour de la jaquette, un bord sombre très fin à la place.
