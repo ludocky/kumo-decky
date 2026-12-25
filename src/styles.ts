@@ -690,7 +690,7 @@ html[data-kumo-theme=dark] .kp-aboutc-pi{box-shadow:none}
 .kp-aboutc-pi-mark{background:none;box-shadow:none!important}
 .kp-aboutc-pill .kp-flag{margin-left:2px}
 .kp-aboutc-pill i{width:9px;height:9px;border-radius:50%;flex:none}
-.kp-aboutc-pills{flex:1;min-width:0;display:flex;flex-wrap:nowrap;align-items:center;gap:8px;overflow:hidden}
+.kp-aboutc-pills{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .kp-aboutc-btn{flex:none}
 .kp-aboutc-btn{height:48px;font-size:17px}
 .kp-aboutc-close{gap:10px;padding:0 22px 0 12px}

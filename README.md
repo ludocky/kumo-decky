@@ -105,7 +105,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.14**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.15**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -117,6 +117,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.15** — **Icônes de genres** : dans la fenêtre À propos, la pastille de genre a maintenant son icône (29 icônes dessinées pour Kumo, d'après les genres de ScreenScraper et de Steam) ; nouvelle pastille de genre pour les jeux Steam (« Course automobile · Simulation »…). Les pastilles passent sur une deuxième ligne au lieu de glisser sous le bouton, et l'aide devient « Fermer B ».
 - **0.4.14** — **Musique fiable** : en naviguant vite entre l'Accueil et les fiches, la musique du jeu ne se coupe plus juste après s'être lancée.
 - **0.4.13** — **Modes de jeu des jeux Steam** : sur la fiche et dans la fenêtre À propos, une pastille dit comment on joue à plusieurs (« Écran partagé · Coop · Versus », « Coop · En ligne »…), d'après les catégories de la boutique Steam. Les jeux émulés gardent « jusqu'à N » joueurs.
 - **0.4.12** — **Toutes les notifications façon Kumo** : messages d'amis (avatar, pseudo, début du message), amis en ligne ou en jeu, succès, téléchargements terminés et autres notifications deviennent des bulles animées aux couleurs de Kumo, comme les manettes. Un interrupteur par type dans le menu Decky (« Bulles de notifications »).

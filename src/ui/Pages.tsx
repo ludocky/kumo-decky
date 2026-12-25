@@ -13,6 +13,7 @@ import { gridFirst, gridRecall, gridRemember, refocusRecalled } from "./gridMemo
 import { SessionOverlay } from "./Session";
 import { ConsoleMark, PBand, PortableCollections, PortableHome, PortableLibrary, useSources } from "./Portable";
 import { Flag } from "./flags";
+import { GenreIcon, STEAM_GENRE, genreKeyFromEn } from "./genres";
 import { hidePatch, loadPatch, markSeen, patchOf, showBadge, showCard, usePatches } from "../patches";
 import * as S from "../steam";
 import { cachedTier, loadTier, TIERS } from "../protondb";
@@ -1052,7 +1053,15 @@ const hrs = (h: number) => (h <= 0 ? "—" : h < 1 ? `${Math.round(h * 60)} min`
 // À propos : description courte de la boutique Steam, avis des joueurs et note Metacritic.
 // Les avis et Metacritic viennent des données que Steam a déjà ; seule la description est
 // demandée à l'API publique de la boutique (gardée 7 jours). Rien pour un jeu hors Steam.
-const steamAbout = callable<[appid: number, lang: string], { text?: string; cats?: number[]; error?: string }>("steam_about");
+type SteamGenre = { id: number; name: string };
+const steamAbout = callable<[appid: number, lang: string], { text?: string; cats?: number[]; genres?: SteamGenre[]; error?: string }>("steam_about");
+// Genres de la boutique Steam : au plus deux (« Action · RPG »), l'icône du premier.
+// Les genres précis passent avant « Action », « Occasionnel » ou « Massivement multijoueur », trop vagues.
+const GENRE_RANK = [9, 18, 3, 2, 28, 25, 29, 1, 4];
+const steamGenre = (list?: SteamGenre[]): { genre: string; genreKey: string } => {
+  const kept = (list ?? []).filter((x) => STEAM_GENRE[x.id]).sort((a, b) => GENRE_RANK.indexOf(a.id) - GENRE_RANK.indexOf(b.id));
+  return { genre: kept.slice(0, 2).map((x) => x.name).join(" · "), genreKey: kept[0] ? STEAM_GENRE[kept[0].id] : "" };
+};
 // Modes de jeu d'après les catégories de la boutique Steam (maquette N5 A) : au plus trois, dans cet ordre.
 const MODE_DEF: [string, number[]][] = [[t("Écran partagé"), [24, 37, 39]], [t("Coop"), [9, 38, 39, 48]], [t("Versus"), [49, 36, 37, 47]], [t("En ligne"), [36, 38, 27]]];
 const modesLabel = (cats?: number[]): string => {
@@ -1070,7 +1079,7 @@ const REVIEW_WORDS: Record<number, string> = {
 // « À propos » d'un jeu hors Steam : sa fiche Steam retrouvée par son nom, ou le résumé Wikipédia.
 // Jeu émulé : le résumé de ScreenScraper passe avant Wikipédia, dans la langue choisie dans le menu Decky.
 interface GameAbout { src?: "steam" | "wiki" | "ss" | ""; sid?: number; text?: string; meta?: number; url?: string; title?: string; lang?: string;
-  year?: string; year_region?: string; genre?: string; players?: string; cats?: number[]; error?: string }
+  year?: string; year_region?: string; genre?: string; genre_en?: string; players?: string; cats?: number[]; genres?: SteamGenre[]; error?: string }
 const gameAbout = callable<[appid: number, name: string, lang: string, emulated: boolean, console: string, rom: string], GameAbout>("game_about");
 function useGameAbout(g: L.Game | null): GameAbout | null {
   const [r, setR] = useState<GameAbout | null>(null);
@@ -1319,10 +1328,11 @@ function useHltb(g: L.Game) {
 }
 // À propos : description de la boutique Steam (jeu Steam, ou jeu hors Steam retrouvé sur Steam) ou résumé Wikipédia.
 interface AboutInfo { text: string | null; src: string; meta: number; score: number; pct: number; open: (() => void) | null; act: string; ss?: boolean;
-  kind: "steam" | "wiki" | "ss"; year?: string; region?: string; genre?: string; players?: string; modes?: string }
+  kind: "steam" | "wiki" | "ss"; year?: string; region?: string; genre?: string; genreKey?: string; players?: string; modes?: string }
 function useAbout(g: L.Game, sc: GameAbout | null): AboutInfo | null {
   const [text, setText] = useState<string | null>(null);
   const [cats, setCats] = useState<number[] | undefined>(undefined);
+  const [sgen, setSgen] = useState<SteamGenre[] | undefined>(undefined);
   const cur = useRef(g.appid); cur.current = g.appid;
   const a0 = aboutData(g);
   const lang = useAboutLang();
@@ -1330,16 +1340,16 @@ function useAbout(g: L.Game, sc: GameAbout | null): AboutInfo | null {
     setText(null);
     if (!a0.steam) return;
     const id = g.appid;
-    steamAbout(id, STEAM_L[lang] ?? "english").then((r) => { if (cur.current === id) { setText(r?.text ?? ""); setCats(r?.cats); } }).catch(() => cur.current === id && setText(""));
+    steamAbout(id, STEAM_L[lang] ?? "english").then((r) => { if (cur.current === id) { setText(r?.text ?? ""); setCats(r?.cats); setSgen(r?.genres); } }).catch(() => cur.current === id && setText(""));
   }, [g.appid, lang]);
   const rel = Number(g.raw?.rt_original_release_date || g.raw?.rt_steam_release_date || 0);
   const year = rel > 0 ? String(new Date(rel * 1000).getFullYear()) : "";
-  if (a0.steam) return { text, src: t("Boutique Steam"), meta: a0.meta, score: a0.score, pct: a0.pct, open: () => S.openStorePage(g.appid), act: t("Voir sur la boutique"), kind: "steam", year, modes: modesLabel(cats) };
-  if (sc?.src === "steam" && sc.sid) return { text: sc.text ?? "", src: t("Boutique Steam"), meta: sc.meta ?? 0, score: 0, pct: 0, open: () => S.openStorePage(sc.sid!), act: t("Voir sur la boutique"), kind: "steam", modes: modesLabel(sc.cats) };
+  if (a0.steam) return { text, src: t("Boutique Steam"), meta: a0.meta, score: a0.score, pct: a0.pct, open: () => S.openStorePage(g.appid), act: t("Voir sur la boutique"), kind: "steam", year, modes: modesLabel(cats), ...steamGenre(sgen) };
+  if (sc?.src === "steam" && sc.sid) return { text: sc.text ?? "", src: t("Boutique Steam"), meta: sc.meta ?? 0, score: 0, pct: 0, open: () => S.openStorePage(sc.sid!), act: t("Voir sur la boutique"), kind: "steam", modes: modesLabel(sc.cats), ...steamGenre(sc.genres) };
   if (sc?.src === "ss" && sc.text) return { text: sc.text, src: `ScreenScraper · ${LANG_NAME[sc.lang ?? ""] ?? sc.lang ?? ""}`, meta: 0, score: 0, pct: 0, open: null, act: t("Lire en entier"), ss: true,
-    kind: "ss", year: sc.year, region: sc.year_region, genre: sc.genre, players: sc.players };
+    kind: "ss", year: sc.year, region: sc.year_region, genre: sc.genre, genreKey: genreKeyFromEn(sc.genre_en), players: sc.players };
   if (sc?.src === "wiki" && sc.text) return { text: sc.text, src: "Wikipédia", meta: 0, score: 0, pct: 0, open: sc.url ? () => S.openExternal(sc.url!) : null, act: t("Lire sur Wikipédia"), kind: "wiki",
-    year: sc.year, region: sc.year_region, genre: sc.genre, players: sc.players };
+    year: sc.year, region: sc.year_region, genre: sc.genre, genreKey: genreKeyFromEn(sc.genre_en), players: sc.players };
   return null;
 }
 
@@ -1647,7 +1657,7 @@ const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onClose: () => void; closeModal?
           {/* Aides discrètes en haut à droite : défiler (texte long) et fermer (B, ou toucher). */}
           <span className="kp-aboutc-hints">
             {over && <span><Glyph b="lt" /><Glyph b="rt" />{t("Défiler")}</span>}
-            <span className="kp-aboutc-x" onClick={close}><Glyph b="cancel" />{t("Fermer")}</span>
+            <span className="kp-aboutc-x" onClick={close}>{t("Fermer")}<Glyph b="cancel" /></span>
           </span>
           <Focusable ref={closeRef} className="kp-aboutc-foot" flow-children="row" noFocusRing>
             <div className="kp-aboutc-pills">
@@ -1655,7 +1665,9 @@ const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onClose: () => void; closeModal?
               <span className="kp-aboutc-pill">{store && <span className="kp-aboutc-pi kp-aboutc-pi-mark"><ConsoleMark id={store} size={30} glyph={store === "steam" ? 18 : 20} /></span>}
                 {first}{ab.year && <Flag r={ab.region} size={16} />}</span>
             )}
-            {ab.genre && <span className="kp-aboutc-pill"><span className="kp-aboutc-pi" style={{ color: "#E8407F" }}><IcTag /></span>{ab.genre}</span>}
+            {ab.genre && (
+              <span className="kp-aboutc-pill"><span className="kp-aboutc-pi" style={{ color: "#E8407F" }}>{ab.genreKey ? <GenreIcon k={ab.genreKey} /> : <IcTag />}</span>{ab.genre}</span>
+            )}
             {!pm && ab.modes && <span className="kp-aboutc-pill"><span className="kp-aboutc-pi" style={{ color: "#1FA85A" }}><IcPeople /></span>{ab.modes}</span>}
             {pm > 0 && (
               <span className="kp-aboutc-pill"><span className="kp-aboutc-pi" style={{ color: "#1FA85A" }}><IcPeople /></span>
