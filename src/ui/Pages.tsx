@@ -158,7 +158,7 @@ const LaunchOverlay: FC = () => {
     let on = true;
     setShots([]); setHltb(0); setLogoBad(false);
     shotsFor(g).then((x) => on && setShots(x.slice(0, 12))).catch(() => {});
-    hltbGet(g.appid, g.name, 0).then((r) => { const it = r?.items?.[r.pick ?? 0]; if (on && it?.main) setHltb(it.main); }).catch(() => {});
+    lifeGet(g.appid, g.name, 0, emuInfo(g.raw)?.id ?? "").then((r) => { const it = r?.items?.[r.pick ?? 0]; if (on && it?.main) setHltb(it.main); }).catch(() => {});
     // Une seconde : compteur ; fond et infos changent toutes les 6 s.
     const id = window.setInterval(() => tick((n) => n + 1), 1000);
     return () => { on = false; window.clearInterval(id); };
@@ -1046,9 +1046,10 @@ const PdbTag: FC<{ g: L.Game }> = ({ g }) => {
   return <span ref={ref} className={v?.tier ? `kp-pdbtag kp-pdb-${v.tier}` : "kp-pdbtag kp-pdb-none"}>{v?.tier && <><i />{TIERS[v.tier]}</>}</span>;
 };
 
-// Durée de vie (HowLongToBeat) : temps pour finir le jeu, comparé au temps déjà joué.
-interface HltbItem { id: number; name: string; year: number | null; main: number; plus: number; full: number }
-const hltbGet = callable<[appid: number, name: string, other: number], { items?: HltbItem[]; pick?: number; error?: string }>("hltb_get");
+// Durée de vie (IGDB, à la place de HowLongToBeat depuis la 0.4.18) : temps pour finir le jeu, moyennes des joueurs.
+// main = en ligne droite (« Histoire »), plus = avec une partie des à-côtés (« + extras »), full = à 100 %.
+interface LifeItem { id: number; name: string; year: number | null; main: number; plus: number; full: number }
+const lifeGet = callable<[appid: number, name: string, other: number, console: string], { items?: LifeItem[]; pick?: number; error?: string }>("life_get");
 const hrs = (h: number) => (h <= 0 ? "—" : h < 1 ? `${Math.round(h * 60)} min` : h >= 100 ? `${Math.round(h)} h` : `${dec(Math.round(h * 2) / 2)} h`);
 
 // À propos : description courte de la boutique Steam, avis des joueurs et note Metacritic.
@@ -1318,12 +1319,14 @@ const Ci: FC<{ n: keyof typeof CI; size: number; w?: number }> = ({ n, size, w =
     dangerouslySetInnerHTML={{ __html: CI[n] }} />
 );
 
-// Durée de vie (HowLongToBeat) : la recherche du jeu, et « Pas le bon jeu ? » quand il y a plusieurs résultats.
-function useHltb(g: L.Game) {
-  const [r, setR] = useState<{ items?: HltbItem[]; pick?: number; error?: string } | null>(null);
+// Durée de vie (IGDB) : la recherche du jeu, et « Pas le bon jeu ? » quand il y a plusieurs résultats.
+const gameKey = (s: string) => cleanTitle(s).normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\+/g, "plus").replace(/\b(the|edition)\b|[^a-z0-9]+/g, "");
+const sameGame = (a: string, b: string) => gameKey(a) === gameKey(b);
+function useLife(g: L.Game) {
+  const [r, setR] = useState<{ items?: LifeItem[]; pick?: number; error?: string } | null>(null);
   const cur = useRef(g.appid); cur.current = g.appid;
   // Une réponse arrivée après un changement de jeu est ignorée.
-  const load = (other = 0) => { const id = g.appid; hltbGet(id, g.name, other).then((x) => cur.current === id && setR(x)).catch(() => cur.current === id && setR({ error: "net" })); };
+  const load = (other = 0) => { const id = g.appid; lifeGet(id, g.name, other, emuInfo(g.raw)?.id ?? "").then((x) => cur.current === id && setR(x)).catch(() => cur.current === id && setR({ error: "net" })); };
   useEffect(() => { setR(null); load(); }, [g.appid]);
   const n = r?.items?.length ?? 0;
   return { done: !!r, it: r?.items?.[r.pick ?? 0] ?? null, many: n > 1, pos: (r?.pick ?? 0) + 1, n, other: () => load(1) };
@@ -1709,19 +1712,20 @@ const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onClose: () => void; closeModal?
 };
 
 const CineTiles: FC<{ g: L.Game; sc: GameAbout | null; compact?: boolean; missing?: Missing | null }> = ({ g, sc, compact, missing }) => {
-  const life = useHltb(g);
+  const life = useLife(g);
   const ab = useAbout(g, sc);
   const ti = compact ? 17 : 22;
   const when = g.lastPlayed ? new Date(g.lastPlayed * 1000).toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" }) : "";
   const it = life.it;
   const lifeTile = (!life.done || it) && (
     <CineTile cls="kp-cine-card kp-cine-life" onPress={life.many ? life.other : null} act={t("Pas le bon jeu ?")}>
-      <span className="kp-cine-tl"><span className="kp-cine-ti kp-cine-ti-lav" title="HowLongToBeat"><b className="kp-cine-hltb-ic">HLTB</b></span>
+      <span className="kp-cine-tl"><span className="kp-cine-ti kp-cine-ti-lav" title="IGDB"><b className="kp-cine-hltb-ic">IGDB</b></span>
         <span className="kp-cine-tl2"><b className="kp-f">{t("Durée de vie")}</b>
-          {/* Plusieurs jeux trouvés sur HowLongToBeat : le nom de celui retenu et sa place, pour savoir sur quoi on tombe. */}
-          {life.many && it ? <span className="kp-cine-hltb">{it.name} · {life.pos} / {life.n}</span>
+          {/* Plusieurs jeux trouvés sur IGDB : le nom de celui retenu et sa place, pour savoir sur quoi on tombe. */}
+          {/* Jeu retenu d'un autre nom (version voisine) : son nom aussi, pour ne pas faire croire que c'est celui-ci. */}
+          {it && (life.many || !sameGame(it.name, g.name)) ? <span className="kp-cine-hltb">{it.name}{life.many ? ` · ${life.pos} / ${life.n}` : ""}</span>
             : <span>{compact ? t("moyennes") : t("moyennes des joueurs")}</span>}</span></span>
-      {!it ? <span className="kp-cine-wait">{t("Recherche sur HowLongToBeat…")}</span>
+      {!it ? <span className="kp-cine-wait">{t("Recherche sur IGDB…")}</span>
         : compact ? (
           <span className="kp-cine-hls">
             {it.main > 0 && <span className="kp-hl-a"><b>{hrs(it.main)}</b>{t("Histoire")}</span>}

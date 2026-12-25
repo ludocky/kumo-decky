@@ -1091,7 +1091,7 @@ html:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=bar] > [data-kumo-
 html[data-kumo-theme=dark] .kp-yt-item{background:#2D2650}
 html[data-kumo-theme=dark] .kp-yt-item:has(.gpfocus){background:#33295F}
 
-/* ---------- Durée de vie (HowLongToBeat) ---------- */
+/* ---------- Durée de vie (IGDB) ---------- */
 .kp-hltb{padding:18px 22px;display:flex;flex-direction:column;gap:14px}
 .kp-hltb-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .kp-hltb-title{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:22px}

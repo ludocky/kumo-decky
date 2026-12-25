@@ -1,6 +1,6 @@
 // « Je joue à quoi ce soir ? » : tirage au sort d'un jeu dans la bibliothèque, dans une fenêtre
 // façon machine à sous. Les filtres rapides (temps, jeux pas encore lancés, Deck) sont des pastilles ;
-// les autres apparaissent avec « + filtres ». La durée HowLongToBeat et la note ProtonDB ne sont
+// les autres apparaissent avec « + filtres ». La durée de vie (IGDB) et la note ProtonDB ne sont
 // demandées qu'aux jeux tirés, pendant que les jaquettes défilent.
 import { callable } from "@decky/api";
 import { Focusable, ModalRoot, showModal } from "@decky/ui";
@@ -32,10 +32,10 @@ const DEFAULTS: Filters = { time: "mid", played: "never", deck: true, installed:
 const load = (): Filters => { try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch { return DEFAULTS; } };
 const save = (f: Filters) => { try { localStorage.setItem(KEY, JSON.stringify(f)); } catch { /* stockage indisponible */ } };
 
-interface HltbItem { main: number }
-const hltbGet = callable<[appid: number, name: string, other: number], { items?: HltbItem[]; pick?: number; error?: string }>("hltb_get");
+interface LifeItem { main: number }
+const lifeGet = callable<[appid: number, name: string, other: number, console: string], { items?: LifeItem[]; pick?: number; error?: string }>("life_get");
 const hours = async (g: L.Game): Promise<number | null> => {
-  try { const r = await hltbGet(g.appid, g.name, 0); const it = r?.items?.[r.pick ?? 0]; return it && it.main > 0 ? it.main : null; } catch { return null; }
+  try { const r = await lifeGet(g.appid, g.name, 0, emuInfo(g.raw)?.id ?? ""); const it = r?.items?.[r.pick ?? 0]; return it && it.main > 0 ? it.main : null; } catch { return null; }
 };
 const deckOf = (g: L.Game) => (g.raw?.app_type === SHORTCUT_TYPE ? 0 : (Number(g.raw?.steam_hw_compat_category_packed) || 0) & 3);
 const GOOD: Tier[] = ["platinum", "gold"];

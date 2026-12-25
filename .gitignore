@@ -61,3 +61,5 @@ cli/decky
 .direnv/
 src/fonts.generated.ts
 out/
+igdb.json
+igdbdev.dat

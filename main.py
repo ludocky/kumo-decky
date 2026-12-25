@@ -794,12 +794,26 @@ def _yt_base():
     return cmd + ["--ignore-config", "--no-warnings", "--no-playlist"] + (["--js-runtimes", js] if js else []), env
 
 
-# ---------- HowLongToBeat ----------
-# Pas d'API publique : on fait comme le site (jeton obtenu par /init, puis recherche en POST).
-HLTB = "https://howlongtobeat.com"
-HLTB_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
-HLTB_TTL = 7 * 24 * 3600
-HLTB_MAX = 400  # jeux gardés en cache au plus
+# ---------- Durée de vie : IGDB (base de jeux de Twitch) ----------
+# HowLongToBeat répond depuis le 25/12/2026 par une vérification anti-robots : remplacé par les durées d'IGDB
+# (« game_time_to_beats » : en ligne droite, normal, à 100 %, moyennes des joueurs). Clés d'une application
+# Twitch de Kumo, chiffrées dans le zip comme celles de ScreenScraper (tools/igdb-dev.sh).
+IGDB_API = "https://api.igdb.com/v4/"
+LIFE_TTL = 30 * 24 * 3600
+LIFE_MAX = 600  # jeux gardés en cache au plus
+# Machines (noms des dossiers EmuDeck, comme SS_SYSTEMS) → plateformes IGDB.
+IGDB_PLATFORMS = {
+    "nes": [18, 99], "snes": [19, 58], "n64": [4], "gc": [21], "wii": [5], "wiiu": [41], "switch": [130], "gb": [33], "gbc": [22],
+    "gba": [24], "nds": [20], "n3ds": [37], "virtualboy": [87], "megadrive": [29], "mastersystem": [64], "gamegear": [35],
+    "megacd": [78], "sega32x": [30], "saturn": [32], "dreamcast": [23], "psx": [7], "ps2": [8], "ps3": [9], "ps4": [48],
+    "psp": [38], "psvita": [46], "xboxog": [11], "xbox360": [12], "pcengine": [86, 150], "neogeo": [80, 79], "ngp": [119, 120],
+    "atari": [59], "jaguar": [62], "lynx": [61], "threedo": [50], "wonderswan": [57, 123], "colecovision": [68],
+    "intellivision": [67], "vectrex": [70], "msx": [27, 53], "amiga": [16], "amstradcpc": [25], "commodore": [15],
+    "zxspectrum": [26], "atarist": [63], "dos": [13], "scummvm": [6, 13], "arcade": [52], "segaarcade": [52],
+}
+_igdb = {"token": None, "until": 0.0, "last": 0.0}
+_igdb_lock = threading.Lock()
+_igdb_dev_cache = []
 
 
 def _json_file(name):
@@ -1058,118 +1072,134 @@ def _game_about(name, lang, emulated, console="", rom=""):
     return {"src": "", **meta}
 
 
-def _hltb_cache_path():
-    return os.path.join(os.path.dirname(_settings_path()), "hltb.json")
+def _igdb_dev():
+    """Clés de l'application Twitch (igdbdev.dat, chiffré avec la même clé que ssdev.dat)."""
+    if not _igdb_dev_cache:
+        val = None
+        if _SS_K:
+            for d in (getattr(decky, "DECKY_PLUGIN_DIR", None), os.path.dirname(os.path.abspath(__file__))):
+                try:
+                    with open(os.path.join(d or "", "igdbdev.dat")) as f:
+                        val = _ss_open(base64.b64decode(f.read()), bytes.fromhex(_SS_K))
+                    break
+                except Exception:
+                    continue
+        _igdb_dev_cache.append(val)
+    return _igdb_dev_cache[0]
 
 
-def _hltb_load():
+class IGDBError(Exception):
+    pass
+
+
+def _igdb_token(refresh=False):
+    dev = _igdb_dev()
+    if not dev:
+        raise IGDBError("nodev")
+    if _igdb["token"] and not refresh and time.time() < _igdb["until"]:
+        return dev["client_id"], _igdb["token"]
+    # Le secret part dans le corps de la requête, jamais dans l'adresse (qui peut finir dans un journal).
+    body = urllib.parse.urlencode({"client_id": dev["client_id"], "client_secret": dev["client_secret"], "grant_type": "client_credentials"}).encode()
     try:
-        with open(_hltb_cache_path(), encoding="utf-8") as f:
-            return json.load(f)
-    except Exception:
-        return {}
+        req = urllib.request.Request("https://id.twitch.tv/oauth2/token", data=body, method="POST")
+        with urllib.request.urlopen(req, timeout=20, context=SSL_CTX) as r:
+            j = json.loads(r.read(64 * 1024))
+    except urllib.error.HTTPError as e:
+        raise IGDBError(f"token {e.code}")
+    if not j.get("access_token"):
+        raise IGDBError("token")
+    _igdb["token"] = j["access_token"]
+    _igdb["until"] = time.time() + max(600, int(j.get("expires_in") or 0) - 3600)
+    return dev["client_id"], _igdb["token"]
 
 
-def _hltb_store(key, value):
-    import time
-    cache = _hltb_load()
-    cache[key] = value
-    now = time.time()
-    cache = {k: v for k, v in cache.items() if now - v.get("at", 0) < 30 * 24 * 3600}
-    if len(cache) > HLTB_MAX:
-        cache = dict(sorted(cache.items(), key=lambda kv: kv[1].get("at", 0))[-HLTB_MAX:])
-    p = _hltb_cache_path()
-    with open(p + ".tmp", "w", encoding="utf-8") as f:
-        json.dump(cache, f, ensure_ascii=False)
-    os.replace(p + ".tmp", p)
-_hltb = {"url": "/api/search/site", "auth": None}
-
-
-def _hltb_headers(extra=None):
-    h = {"Content-Type": "application/json", "Origin": HLTB, "Referer": HLTB + "/", "User-Agent": HLTB_UA}
-    h.update(extra or {})
-    return h
-
-
-def _hltb_req(url, data=None, headers=None, limit=4 * 1024 * 1024):
-    req = urllib.request.Request(url, data=data, headers=headers or _hltb_headers(), method="POST" if data is not None else "GET")
-    with urllib.request.urlopen(req, timeout=20, context=SSL_CTX) as r:
-        return r.status, r.read(limit)
-
-
-def _hltb_discover():
-    import re
-    try:
-        _, html = _hltb_req(HLTB)
-        for src in re.findall(rb'<script[^>]+src="([^"]+\.js)"', html):
-            src = src.decode()
-            u = src if src.startswith("http") else HLTB + ("" if src.startswith("/") else "/") + src
-            if not u.startswith(HLTB):
-                continue
+def _igdb_q(endpoint, query):
+    """Requête Apicalypse sur IGDB : 4 par seconde au plus (une à la fois, 0,3 s d'écart)."""
+    for attempt in range(2):
+        cid, tok = _igdb_token(refresh=attempt > 0)
+        with _igdb_lock:
+            wait = _igdb["last"] + 0.3 - time.time()
+            if wait > 0:
+                time.sleep(wait)
+            _igdb["last"] = time.time()
+            req = urllib.request.Request(IGDB_API + endpoint, data=query.encode(), method="POST",
+                                         headers={"Client-ID": cid, "Authorization": f"Bearer {tok}", "Accept": "application/json"})
             try:
-                _, js = _hltb_req(u)
-            except Exception:
-                continue
-            js = js.decode("utf-8", "replace")
-            if "searchTerms" not in js:
-                continue
-            for m in re.finditer(r'fetch\s*\(\s*["\'`]/api/([a-zA-Z0-9_/]+)[^"\'`]*["\'`]\s*,\s*\{[^}]*method:\s*["\'`]POST', js):
-                return "/api/" + m.group(1).rstrip("/").removesuffix("/init")
-    except Exception as e:
-        decky.logger.warning(f"HLTB : adresse de recherche introuvable : {e}")
-    return "/api/search/site"
+                with urllib.request.urlopen(req, timeout=20, context=SSL_CTX) as r:
+                    return json.loads(r.read(2 * 1024 * 1024))
+            except urllib.error.HTTPError as e:
+                if e.code == 401 and attempt == 0:
+                    continue  # jeton expiré : on en redemande un
+                raise IGDBError(f"{endpoint} {e.code}")
+    raise IGDBError("auth")
 
 
-def _hltb_auth(refresh=False):
-    if _hltb["auth"] and not refresh:
-        return _hltb["auth"]
-    import time
-    for attempt in range(2):
+def _igdb_str(x):
+    return '"' + re.sub(r'["\\]', " ", str(x))[:120] + '"'
+
+
+def _igdb_steam(appid):
+    """Jeu IGDB d'un numéro Steam (lien « external_games » ; source 1 = Steam)."""
+    for cond in ("external_game_source = 1", "category = 1"):
         try:
-            _, body = _hltb_req(f"{HLTB}{_hltb['url']}/init?t={int(time.time() * 1000)}")
-            j = json.loads(body)
-            auth = {"token": j.get("token")}
-            for k, v in j.items():
-                if isinstance(v, str):
-                    if "key" in k.lower() and "hpKey" not in auth:
-                        auth["hpKey"] = v
-                    elif "val" in k.lower() and "hpVal" not in auth:
-                        auth["hpVal"] = v
-            if auth["token"]:
-                _hltb["auth"] = auth
-                return auth
-        except Exception as e:
-            decky.logger.warning(f"HLTB : jeton refusé ({_hltb['url']}) : {e}")
-        _hltb["url"] = _hltb_discover()
+            rows = _igdb_q("external_games", f"fields game; where uid = {_igdb_str(appid)} & {cond}; limit 3;")
+            ids = [r["game"] for r in rows if isinstance(r.get("game"), int)]
+            if ids:
+                return ids[0]
+        except IGDBError as e:
+            if "400" not in str(e):
+                raise
     return None
 
 
-def _hltb_search(name):
-    for attempt in range(2):
-        auth = _hltb_auth(refresh=attempt > 0)
-        if not auth:
-            return None
-        body = {"searchType": "games", "searchTerms": name.split(), "searchPage": 1, "size": 20,
-                "searchOptions": {"games": {"userId": 0, "platform": "", "sortCategory": "popular", "rangeCategory": "main",
-                                            "rangeTime": {"min": 0, "max": 0},
-                                            "gameplay": {"perspective": "", "flow": "", "genre": "", "difficulty": ""},
-                                            "rangeYear": {"min": "", "max": ""}, "modifier": "hide_dlc"},
-                                  "users": {"sortCategory": "postcount"}, "lists": {"sortCategory": "follows"},
-                                  "filter": "", "sort": 0, "randomizer": 0}, "useCache": True}
-        hdr = {"x-auth-token": auth["token"]}
-        if auth.get("hpKey") and auth.get("hpVal"):
-            body[auth["hpKey"]] = auth["hpVal"]
-            hdr.update({"x-hp-key": auth["hpKey"], "x-hp-val": auth["hpVal"]})
-        try:
-            _, raw = _hltb_req(HLTB + _hltb["url"], json.dumps(body).encode(), _hltb_headers(hdr))
-            return json.loads(raw).get("data") or []
-        except urllib.error.HTTPError as e:
-            decky.logger.warning(f"HLTB : recherche refusée ({e.code})")
-            _hltb["auth"] = None
-        except Exception as e:
-            decky.logger.warning(f"HLTB : recherche impossible : {e}")
-            return None
-    return None
+def _igdb_search(name, console=""):
+    """Jeux IGDB proches du nom (et de la machine pour un jeu émulé), dans l'ordre de la recherche."""
+    plats = IGDB_PLATFORMS.get(console) or []
+    out = []
+    for where in ([f"platforms = ({','.join(map(str, plats))})"] if plats else []) + [""]:
+        w = f" where {where};" if where else ""
+        rows = _igdb_q("games", f"search {_igdb_str(name)}; fields id,name,first_release_date;{w} limit 10;")
+        for r in rows:
+            if r.get("id") and r["id"] not in (o["id"] for o in out):
+                out.append(r)
+        if out:
+            break
+    return out
+
+
+def _igdb_times(ids):
+    if not ids:
+        return {}
+    rows = _igdb_q("game_time_to_beats", f"fields game_id,hastily,normally,completely,count; where game_id = ({','.join(map(str, ids))}); limit 50;")
+    return {r["game_id"]: r for r in rows if r.get("game_id")}
+
+
+def _life_find(appid, name, console):
+    """Durées d'un jeu : par son numéro Steam d'abord (jeu Steam), sinon par la recherche du nom."""
+    h = lambda v: round((v or 0) / 3600, 1)
+    games = []
+    if 0 < appid < 0x80000000:
+        gid = _igdb_steam(appid)
+        if gid:
+            games = _igdb_q("games", f"fields id,name,first_release_date; where id = {gid};")
+    times = _igdb_times([g["id"] for g in games])
+    # Jeu Steam sans durée (IGDB n'en a que pour 10 000 jeux environ) : on cherche aussi par le nom, ce qui trouve
+    # parfois la version voisine (« … DX » pour « … DX+ ») ; la tuile montre alors le nom du jeu retenu.
+    if not any(times.get(g["id"]) for g in games):
+        title = _title_from_rom(name)
+        found = _igdb_search(title, console)
+        if not found and title != name:
+            found = _igdb_search(name, console)
+        games += [g for g in found if g["id"] not in (x["id"] for x in games)]
+        times = _igdb_times([g["id"] for g in games])
+    items = []
+    for g in games:
+        t = times.get(g["id"]) or {}
+        it = {"id": g["id"], "name": g.get("name", ""), "year": int(time.gmtime(g["first_release_date"]).tm_year) if g.get("first_release_date") else None,
+              "main": h(t.get("hastily")), "plus": h(t.get("normally")), "full": h(t.get("completely"))}
+        if it["main"] or it["plus"] or it["full"]:
+            items.append(it)
+    return items
 
 
 def _norm(s):
@@ -1180,13 +1210,6 @@ def _norm(s):
     s = re.sub(r"[™®©:'’\-–—_.,!?()\[\]]", " ", s)
     s = re.sub(r"\b(the|edition|remastered|definitive|goty|game of the year|deluxe|complete)\b", " ", s)
     return " ".join(s.split())
-
-
-def _hltb_item(g):
-    h = lambda v: round((v or 0) / 3600, 1)
-    return {"id": g.get("game_id"), "name": g.get("game_name", ""), "year": g.get("release_world") or None,
-            "main": h(g.get("comp_main")), "plus": h(g.get("comp_plus")), "full": h(g.get("comp_100")),
-            "img": f"{HLTB}/games/{g['game_image']}" if g.get("game_image") else ""}
 
 
 # ---------- Batterie : consommation mesurée par jeu ----------
@@ -1380,6 +1403,10 @@ class Plugin:
         try:
             if "hltb" in _load():
                 _update(lambda d: d.pop("hltb", None))
+            # Ancien cache HowLongToBeat (remplacé par IGDB en 0.4.18).
+            old = os.path.join(os.path.dirname(_settings_path()), "hltb.json")
+            if os.path.exists(old):
+                os.remove(old)
         except Exception:
             pass
 
@@ -2082,31 +2109,37 @@ class Plugin:
 
     # --- HowLongToBeat ---
     # Durées du jeu (heures) : meilleur résultat pour ce nom, ou celui choisi à la main ; gardé 7 jours.
-    async def hltb_get(self, appid: int = 0, name: str = "", other: int = 0):
-        import time
-        key = str(int(appid))
-        c = _hltb_load().get(key)
-        if c and not other and time.time() - c.get("at", 0) < (HLTB_TTL if c.get("items") else 24 * 3600) and c.get("name") == name:
+    # Durée de vie d'un jeu (IGDB) ; « other » passe au résultat suivant (« Pas le bon jeu ? »). Gardée 30 jours, 1 si rien.
+    async def life_get(self, appid: int = 0, name: str = "", other: int = 0, console: str = ""):
+        appid = int(appid) & 0xFFFFFFFF
+        key = str(appid)
+        cache = _json_file("life.json")
+        c = cache.get(key)
+        if c and not other and time.time() - c.get("at", 0) < (LIFE_TTL if c.get("items") else 24 * 3600) and c.get("name") == name:
             return c
-        res = await _bg(_hltb_search, _norm(name) or name)
-        if res is None:
+        if not _igdb_dev():
+            return c or {"error": "nodev"}
+        try:
+            items = await _bg(_life_find, appid, str(name)[:200], str(console))
+        except IGDBError as e:
+            decky.logger.warning(f"IGDB « {name} » : {e}")
             return c or {"error": "net"}
-        items = [_hltb_item(g) for g in res if g.get("comp_main") or g.get("comp_plus") or g.get("comp_100")]
-        if not items:
-            out = {"name": name, "items": [], "pick": 0, "at": time.time()}
-        else:
-            n = _norm(name)
+        except Exception as e:
+            decky.logger.warning(f"IGDB « {name} » : {type(e).__name__}")
+            return c or {"error": "net"}
+        out = {"name": name, "items": [], "pick": 0, "at": time.time()}
+        if items:
+            n = _norm(_title_from_rom(name))
             exact = [i for i, it in enumerate(items) if _norm(it["name"]) == n]
             pick = exact[0] if exact else 0
             if c and c.get("name") == name and c.get("pickId"):
                 pick = next((i for i, it in enumerate(items) if it["id"] == c["pickId"]), pick)
             if other:
                 pick = (pick + other) % len(items)
-            out = {"name": name, "items": items[:8], "pick": min(pick, 7), "pickId": items[pick]["id"], "at": time.time()}
+            out.update({"items": items[:8], "pick": min(pick, 7), "pickId": items[pick]["id"]})
             if pick >= 8:
-                out["items"] = [items[pick]] + items[:7]
-                out["pick"] = 0
-        _hltb_store(key, out)
+                out.update({"items": [items[pick]] + items[:7], "pick": 0})
+        _json_store("life.json", key, out, LIFE_MAX)
         return out
 
 
