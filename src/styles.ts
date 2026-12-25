@@ -658,7 +658,7 @@ html[data-kumo-theme=dark] .kp-aboutc{--kc-bg:linear-gradient(160deg,#2A2350 0%,
 .kp-box{position:absolute;z-index:1;left:22.2%;top:12.2%;height:70%;perspective:1500px}
 .kp-box-3d{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateZ(-5deg) rotateY(34deg)}
 .kp-box-front{position:absolute;inset:0;border-radius:4px 9px 9px 4px;overflow:hidden;background:#120E28}
-.kp-box-front::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 2px rgba(255,255,255,.55),inset 0 0 0 4px rgba(0,0,0,.18);pointer-events:none}
+.kp-box-front::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(0,0,0,.35);pointer-events:none}
 .kp-box-front>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .kp-box-gloss{position:absolute;inset:0;background:linear-gradient(118deg,rgba(255,255,255,.34) 0%,rgba(255,255,255,0) 34%,rgba(255,255,255,0) 72%,rgba(255,255,255,.12) 100%);pointer-events:none}
 .kp-box-hinge{position:absolute;left:0;top:0;bottom:0;width:10px;background:linear-gradient(90deg,rgba(0,0,0,.35),rgba(0,0,0,0));pointer-events:none}

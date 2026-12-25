@@ -105,7 +105,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.18**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.19**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -117,6 +117,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.19** — **Boîte 3D plus propre** : plus de filet blanc autour de la jaquette, un bord sombre très fin à la place.
 - **0.4.18** — **Durée de vie avec IGDB** : HowLongToBeat bloque maintenant les applications par une vérification anti-robots ; la tuile Durée de vie (et l'écran de lancement, et le filtre de durée du Dé) prend ses durées dans IGDB, la base de jeux de Twitch : Histoire, + extras et 100 %, moyennes des joueurs. Jeux Steam retrouvés par leur numéro Steam, jeux émulés par leur nom et leur console ; gardé 30 jours. IGDB connaît environ 10 000 jeux : sans durée connue, la tuile ne s'affiche pas.
 - **0.4.17** — **Noms de fichiers des jeux émulés** : un raccourci nommé comme son fichier (« Ico & Shadow of the Colossus Collection, The (USA, Brazil) (En,Fr,Es) ») retrouve son résumé et sa boîte : Kumo retire les parenthèses et remet l'article devant, et prend le nom du dossier des jeux PS3. Le titre de la fenêtre À propos est nettoyé de la même façon, et les boîtes larges (PS3) restent entières.
 - **0.4.16** — **Jaquette en boîte 3D** : en mode TV, la fenêtre À propos montre la jaquette comme une vraie boîte, avec sa tranche. Jeux émulés : la face avant et la vraie tranche de ScreenScraper (dans la région de ta langue), gardées 90 jours ; jeux Steam et jeux sans boîte connue : une tranche dessinée par Kumo, aux couleurs de la jaquette, avec le nom du jeu et le logo de la source. Réglage « Jaquette en boîte 3D » dans le menu Decky pour garder l'ancienne carte.
