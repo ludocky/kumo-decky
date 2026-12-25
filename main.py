@@ -2271,6 +2271,12 @@ class Plugin:
 
     # Carte d'un jeu d'émulation : console, jeu retrouvé par son nom, progression de l'utilisateur.
     # other : passe au candidat suivant (« Pas le bon jeu ? »), retenu pour ce raccourci.
+    # La console du jeu est-elle prise en charge par RetroAchievements ? (la fiche cache sinon le bouton Succès)
+    async def ra_supported(self, appid: int = 0, account: str = ""):
+        vdf = _shortcuts_file("".join(c for c in str(account) if c.isdigit()))
+        launch = _shortcut_launch(vdf, int(appid) & 0xFFFFFFFF) if vdf else ""
+        return bool(_ra_console(launch)[0])
+
     async def ra_game(self, appid: int = 0, name: str = "", account: str = "", other: int = 0):
         import time
         appid = int(appid) & 0xFFFFFFFF
@@ -2336,7 +2342,8 @@ class Plugin:
         # Progression : gardée 15 minutes.
         ck = f"{gid}:{user}"
         c = _json_file("ra_progress.json").get(ck)
-        if not c or time.time() - c.get("at", 0) > 15 * 60:
+        # « list » (0.4.25) : la liste complète, pour la fenêtre façon chasse aux succès ; les anciennes entrées sont redemandées.
+        if not c or "list" not in c or time.time() - c.get("at", 0) > 15 * 60:
             try:
                 info = await _bg(_ra_call, "API_GetGameInfoAndUserProgress.php", key, g=gid, u=user)
             except Exception as e:
@@ -2352,9 +2359,25 @@ class Plugin:
                 locked = sorted([a for a in achs if not (a.get("DateEarned") or a.get("DateEarnedHardcore"))], key=lambda a: a.get("DisplayOrder", 0))
                 badges = [{"url": f"{RA_MEDIA}/Badge/{a.get('BadgeName')}.png", "on": True, "title": a.get("Title", "")} for a in earned[:8]]
                 badges += [{"url": f"{RA_MEDIA}/Badge/{a.get('BadgeName')}_lock.png", "on": False, "title": a.get("Title", "")} for a in locked[:max(0, 8 - len(badges))]]
+                players = int(info.get("NumDistinctPlayers") or 0)
+
+                def when(a):
+                    import calendar
+                    try:
+                        return calendar.timegm(time.strptime(str(a.get("DateEarnedHardcore") or a.get("DateEarned"))[:19], "%Y-%m-%d %H:%M:%S"))
+                    except Exception:
+                        return 0
+                # Chaque succès : rareté = part des joueurs du jeu qui l'ont (null si le site ne donne pas de joueurs).
+                full = []
+                for a in earned + locked:
+                    done = bool(a.get("DateEarned") or a.get("DateEarnedHardcore"))
+                    full.append({"id": str(a.get("ID") or ""), "name": str(a.get("Title") or ""), "desc": _clean_text(a.get("Description"), 300),
+                                 "done": done, "when": when(a) if done else 0, "pts": int(a.get("Points") or 0),
+                                 "img": f"{RA_MEDIA}/Badge/{a.get('BadgeName')}{'' if done else '_lock'}.png",
+                                 "pct": round(100 * int(a.get("NumAwarded") or 0) / players, 1) if players else None})
                 c = {"at": time.time(), "total": len(achs), "earned": len(earned),
                      "points": sum(int(a.get("Points") or 0) for a in earned),
-                     "pointsTotal": sum(int(a.get("Points") or 0) for a in achs), "badges": badges}
+                     "pointsTotal": sum(int(a.get("Points") or 0) for a in achs), "badges": badges, "list": full, "players": players}
                 _json_store("ra_progress.json", ck, c, 500)
         out.update({k: v for k, v in c.items() if k != "at"})
         return out

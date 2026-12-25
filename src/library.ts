@@ -45,12 +45,15 @@ export const collections = (): Collection[] =>
   );
 
 export type Sort = "recent" | "alpha" | "installed";
+// « installed » trie (jeux installés d'abord, puis de A à Z) : il filtrait, et doublait l'étagère « Installés ».
+const bySort = (sort: Sort) => (a: Game, b: Game) =>
+  sort === "recent" ? b.lastPlayed - a.lastPlayed
+    : (sort === "installed" ? Number(b.installed) - Number(a.installed) : 0) || a.name.localeCompare(b.name, locale);
 export function collectionGames(id: string, sort: Sort): { name: string; games: Game[] } {
   return safe(() => {
     const c = w.collectionStore.GetCollection(id);
     let games: Game[] = (c.visibleApps ?? c.allApps ?? []).map(toGame);
-    if (sort === "installed") games = games.filter((g) => g.installed);
-    games.sort((a, b) => (sort === "recent" ? b.lastPlayed - a.lastPlayed : a.name.localeCompare(b.name, locale)));
+    games.sort(bySort(sort));
     return { name: c.displayName, games };
   }, { name: "Collection", games: [] });
 }
@@ -255,8 +258,7 @@ export function shelfGames(shelf: Shelf, sort: Sort): Game[] {
     if (shelf === "installed") games = games.filter((g: Game) => g.installed);
     if (shelf === "nonsteam") games = games.filter((g: Game) => g.raw.app_type === SHORTCUT_TYPE);
     if (shelf === "consoles") games = games.filter((g: Game) => g.raw.app_type === SHORTCUT_TYPE && EMU_STORES.has(storeOf(g.raw) as any));
-    if (sort === "installed") games = games.filter((g: Game) => g.installed);
-    games.sort((a: Game, b: Game) => (sort === "recent" ? b.lastPlayed - a.lastPlayed : a.name.localeCompare(b.name, locale)));
+    games.sort(bySort(sort));
     return games;
   }, []);
 }

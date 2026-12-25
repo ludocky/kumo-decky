@@ -105,8 +105,8 @@ const Viewer: FC<{ g: L.Game; shots: Shot[]; start: number; onClose: () => void;
           ))}
         </Focusable>
         <div className="kp-shotv-hints">
-          <span><Glyph b="lb" /><Glyph b="rb" />{t("Précédente / suivante")}</span>
-          <span><Glyph b="top" />{t("Afficher dans le dossier")}</span>
+          <span>{t("Précédente / suivante")}<Glyph b="lb" /><Glyph b="rb" /></span>
+          <span>{t("Afficher dans le dossier")}<Glyph b="top" /></span>
         </div>
       </Focusable>
     </ModalRoot>

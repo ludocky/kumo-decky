@@ -93,7 +93,18 @@ export const Panel: FC<{ open: boolean; steamMenu: ReactNode }> = ({ open, steam
     const b = evt?.detail?.button;
     if (b === GamepadButton.BUMPER_LEFT || b === GamepadButton.BUMPER_RIGHT) {
       const i = TABS.indexOf(tab) + (b === GamepadButton.BUMPER_RIGHT ? 1 : -1);
-      pickTab(TABS[(i + TABS.length) % TABS.length]);
+      const next = TABS[(i + TABS.length) % TABS.length];
+      pickTab(next);
+      // La sélection suit la rubrique : sur sa ligne de la colonne si elle y était, sinon sur le 1er élément
+      // de la rubrique affichée (elle restait sur l'ancienne, ou se perdait si sa tuile disparaissait).
+      const rail = railRef.current, doc = rail?.ownerDocument;
+      const navs = Array.from(rail?.querySelectorAll<HTMLElement>(".kumo-nav:not(.kumo-power)") ?? []);
+      const target = navs[TABS.indexOf(next)];
+      if (rail && rail.contains(doc?.activeElement ?? null)) target?.focus();
+      else window.setTimeout(() => {
+        const first = doc?.querySelector<HTMLElement>(".kumo-main [tabindex]");
+        (first ?? target)?.focus();
+      }, 60);
     }
   };
 

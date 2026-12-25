@@ -138,7 +138,8 @@ const Vitrine: FC<{ g: L.Game }> = ({ g }) => {
           ? <img className={`kp-pvit-logo${tone ? ` kp-logo-${tone}` : ""}`} src={logo} alt={g.name} onError={() => setLogoBroken(true)} />
           : <h1 className="kp-pvit-title">{g.name}</h1>}
         <Focusable className="kp-pvit-act" flow-children="row" noFocusRing>
-          <Press className="kp-pplay" onPress={() => L.playGame(g)} onMenu={menu} autoFocus><Glyph b="confirm" />{t("Jouer")}</Press>
+          {/* Jeu récent désinstallé depuis : « Installer » ouvre sa fiche (comme la fiche et le Dé). */}
+          <Press className="kp-pplay" onPress={() => (g.installed ? L.playGame(g) : openGame(g.appid))} onMenu={menu} autoFocus><Glyph b="confirm" />{g.installed ? t("Jouer") : t("Installer")}</Press>
           <Press className="kp-pmini" label={t("Fiche du jeu")} onPress={() => openGame(g.appid)} onMenu={menu}><I.IcSheet size={20} /></Press>
           <Press className="kp-pmini" label={t("Options du jeu")} onPress={menu} onMenu={menu}><span ref={menuRef} style={{ display: "contents" }}><I.IcGear size={20} /></span></Press>
           {music.track && <MusicButton className="kp-pmini" on={music.on} toggle={music.toggle} />}
@@ -155,18 +156,21 @@ export const PortableHome: FC = () => {
   const last = recent[0];
   const rest = recent.slice(1);
   const sel = useRef<number | null>(null);
+  // Jeu visé par Y installé ou non : l'aide dit « Installer » quand Y ouvrira la fiche.
+  const [yInst, setYInst] = useState(true);
+  const aim = (id: number | null) => { sel.current = id; const x = L.gameById(id ?? last?.appid ?? 0); setYInst(!x || !!x.installed); };
   // Y lance le jeu sélectionné dans la rangée (ou celui de la vitrine) ; pas installé, sa fiche s'ouvre.
   const jouer = () => { const id = sel.current ?? last?.appid; const x = id ? L.gameById(id) : null; if (x?.installed) L.playGame(x); else if (id) openGame(id); };
   return (
-    <Page section="accueil" fixed className="kp-portable kp-phome" top={last ? { label: t("Jouer"), run: jouer } : undefined}>
+    <Page section="accueil" fixed className="kp-portable kp-phome" top={last ? { label: yInst ? t("Jouer") : t("Installer"), run: jouer } : undefined}>
       <PBand on="accueil" />
       {/* Retour sur la vitrine : Y vise de nouveau son jeu, pas la dernière jaquette survolée. */}
-      {last ? <div style={{ display: "contents" }} onFocus={() => { sel.current = null; }}><Vitrine g={last} /></div>
+      {last ? <div style={{ display: "contents" }} onFocus={() => aim(null)}><Vitrine g={last} /></div>
         : <div className="kp-card kp-empty">{t("Aucun jeu lancé récemment")}</div>}
       {rest.length > 0 && <div className="kp-psep" role="separator" />}
       {rest.length > 0 && (
         <Focusable className="kp-row kp-prow" flow-children="row" noFocusRing onFocusCapture={() => undefined} onWheel={wheelX}>
-          {rest.map((g) => <PCover key={g.appid} g={g} onFocus={() => { sel.current = g.appid; }} />)}
+          {rest.map((g) => <PCover key={g.appid} g={g} onFocus={() => aim(g.appid)} />)}
         </Focusable>
       )}
     </Page>
@@ -175,7 +179,7 @@ export const PortableHome: FC = () => {
 
 // Bibliothèque : filtres en boutons ronds de couleur (et le nombre de jeux dessous), grille de 4 grandes jaquettes.
 const SORT_NEXT: Record<L.Sort, L.Sort> = { alpha: "recent", recent: "installed", installed: "alpha" };
-const SORT_LABEL: Record<L.Sort, string> = { alpha: "A → Z", recent: t("Récents"), installed: t("Installés") };
+const SORT_LABEL: Record<L.Sort, string> = { alpha: "A → Z", recent: t("Récents"), installed: t("Installés d'abord") };
 const SORT_SHORT: Record<L.Sort, string> = { alpha: "A–Z", recent: t("Réc."), installed: t("Inst.") };
 const FILTERS: { k: L.Shelf; cls: string; label: string; icon: ReactNode }[] = [
   { k: "all", cls: "kp-pf-yellow", label: t("Tous les jeux"), icon: (
@@ -220,6 +224,10 @@ export const PortableLibrary: FC<{ games: L.Game[]; shelf: L.Shelf; setShelf: (s
   const games = shelf === "consoles" && pick ? all.filter((g) => emuInfo(g.raw)?.id === pick) : all;
   // Retour sur la page : le jeu quitté est retrouvé (voir gridMemory).
   const memKey = `plib:${shelf}:${pick ?? ""}:${sort}`;
+  // Les jaquettes gardent la fonction du premier dessin : la clé est lue dans une référence (après « A → Z » puis
+  // « Récents », le jeu quitté était noté sous l'ancienne clé et le retour ramenait en haut).
+  const memKeyRef = useRef(memKey);
+  memKeyRef.current = memKey;
   const [recalled] = useState(() => gridRecall(memKey));
   // À l'ouverture, un peu plus que l'écran (8 jaquettes visibles) ; 40 de plus quand la sélection approche de la fin.
   const [limit, setLimit] = useState(() => gridFirst(games, recalled, 24, 16));
@@ -228,10 +236,12 @@ export const PortableLibrary: FC<{ games: L.Game[]; shelf: L.Shelf; setShelf: (s
   const listSeen = useRef(`${sort}|${shelf}|${pick}`);
   useEffect(() => {
     const k = `${sort}|${shelf}|${pick}`;
-    if (listSeen.current !== k) { listSeen.current = k; setLimit(24); }
+    // Autre étagère, console ou tri : Y ne vise plus le jeu d'avant (il n'est peut-être plus affiché).
+    if (listSeen.current !== k) { listSeen.current = k; setLimit(24); sel.current = null; setYInst(true); }
   }, [sort, shelf, pick]);
   const shown = games.slice(0, limit);
   const sel = useRef<number | null>(recalled);
+  const [yInst, setYInst] = useState(true);
   const landed = useRef(false); // la manette est arrivée sur le jeu retrouvé
   // Place de la jaquette lue au moment du focus (les jaquettes gardent la fonction du premier dessin).
   const shownRef = useRef(shown);
@@ -240,8 +250,9 @@ export const PortableLibrary: FC<{ games: L.Game[]; shelf: L.Shelf; setShelf: (s
   total.current = games.length;
   const onCoverFocus = (appid: number) => {
     sel.current = appid;
+    setYInst(!!L.gameById(appid)?.installed);
     if (appid === recalled) landed.current = true;
-    gridRemember(memKey, appid);
+    gridRemember(memKeyRef.current, appid);
     const i = shownRef.current.findIndex((y) => y.appid === appid);
     const l = limitRef.current;
     if (i > l - 16 && l < total.current) setLimit(l + 40);
@@ -261,10 +272,13 @@ export const PortableLibrary: FC<{ games: L.Game[]; shelf: L.Shelf; setShelf: (s
   }, [shown.length === 0]);
   useEffect(() => (recalled != null ? refocusRecalled(scrollRef.current, () => landed.current && sel.current !== recalled) : undefined), []);
   // Y lance le jeu sélectionné ; pas encore installé, sa fiche s'ouvre (bouton Installer).
-  const jouer = () => { const id = sel.current ?? shown[0]?.appid; const x = id ? L.gameById(id) : null; if (x?.installed) L.playGame(x); else if (id) openGame(id); };
+  const jouer = () => {
+    const id = sel.current != null && games.some((x) => x.appid === sel.current) ? sel.current : shown[0]?.appid;
+    const x = id ? L.gameById(id) : null; if (x?.installed) L.playGame(x); else if (id) openGame(id);
+  };
   return (
     <Page underHeader fixed section="bibliotheque" className="kp-portable kp-plibpage"
-      top={shown.length ? { label: t("Jouer"), run: jouer } : undefined}
+      top={shown.length ? { label: yInst ? t("Jouer") : t("Installer"), run: jouer } : undefined}
       left={onSteam ? { label: t("Vue Steam"), run: onSteam } : undefined}>
       <PBand on="bibliotheque" />
       <Focusable className="kp-plib" flow-children="row" noFocusRing>

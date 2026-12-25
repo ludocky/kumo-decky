@@ -360,7 +360,7 @@ export const ArtworkPage: FC = () => {
             {applied[kind] || preview[kind] ? t("Modifiée dans cette session") : curSrc && !curBroken ? t("Image actuellement affichée par Steam") : t("Aucune image actuelle")}
           </span>
         </div>
-        <span className="kp-art-cur-hint"><Glyph b="lb" /><Glyph b="rb" />{t("Changer d'onglet")}</span>
+        <span className="kp-art-cur-hint">{t("Changer d'onglet")}<Glyph b="lb" /><Glyph b="rb" /></span>
       </div>
 
       {(retroOk || ssOk) && (

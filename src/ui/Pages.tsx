@@ -24,11 +24,12 @@ import * as I from "./icons";
 import { dec, locale, pct as pctText, t, tn } from "../i18n";
 import { useOnce } from "./controls";
 import { Glyph } from "./glyphs";
-import { Bubble, Capsule } from "./bubbles";
+import { Bubble } from "./bubbles";
 import { openDice } from "./Dice";
 import { openShots, Shot, shotsFor } from "./Shots";
-import { openHunt } from "./Hunt";
+import { Ach, HuntBody, HuntShell, openHunt } from "./Hunt";
 import { useLegendOn } from "./theme";
+import { useFocusReturn } from "./focus";
 import { siSteam, siWikipedia } from "simple-icons";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -153,6 +154,7 @@ const LaunchOverlay: FC = () => {
   const logo = g ? L.logoImage(g) : null;
   const logoTone = useLogoTone(logo && !logoBad ? logo : null);
   useEffect(() => { if (launch) setTimeout(() => boxRef.current?.focus(), 30); }, [!!launch]);
+  useFocusReturn(!!launch, boxRef); // B ou fin du lancement : la sélection revient où elle était (bouton Jouer)
   useEffect(() => {
     if (!g) return;
     let on = true;
@@ -212,7 +214,7 @@ const LaunchOverlay: FC = () => {
       <div className="kp-launch-foot">
         {launch.music && <><span className="kp-launch-eq"><i /><i /><i /><i /></span>{t("{g} · musique en sourdine", { g: g.name })}</>}
         <span style={{ flexGrow: 1 }} />
-        <Glyph b="cancel" />{t("masquer cet écran")}
+        {t("Masquer cet écran")}<Glyph b="cancel" />
       </div>
     </div>
   );
@@ -712,7 +714,8 @@ const ResumeTile: FC<{ g: L.Game }> = ({ g }) => {
           : <h1 className="kp-h1 kp-hero-title">{g.name}</h1>}
         {music.track && <span className={`kp-hero-now${music.on ? "" : " kp-off"}`} aria-hidden={!music.on}><Ci n="music" size={13} />{music.track.title}</span>}
         <Focusable className="kp-hero-act" flow-children="row" noFocusRing>
-          <Press className="kp-tab kp-green" onPress={() => L.playGame(g)} onMenu={(e) => S.openKumoGameMenu(g.appid, e?.currentTarget)} autoFocus><Glyph b="confirm" />{t("Jouer")}</Press>
+          {/* Jeu récent désinstallé depuis : « Installer » ouvre sa fiche (comme la fiche et le Dé). */}
+          <Press className="kp-tab kp-green" onPress={() => (g.installed ? L.playGame(g) : openGame(g.appid))} onMenu={(e) => S.openKumoGameMenu(g.appid, e?.currentTarget)} autoFocus><Glyph b="confirm" />{g.installed ? t("Jouer") : t("Installer")}</Press>
           <Press className="kp-tab kp-hero-round" label={t("Fiche du jeu")} onPress={() => openGame(g.appid)}><I.IcSheet size={20} /></Press>
           <PressMenu appid={g.appid} />
           {music.track && <MusicButton className="kp-tab kp-hero-round" on={music.on} toggle={music.toggle} />}
@@ -822,11 +825,14 @@ const DockCollections: FC = () => {
 };
 
 // Grille de jeux commune à une collection et à la bibliothèque.
-const SORTS: [L.Sort, string][] = [["recent", t("Récents")], ["alpha", "A → Z"], ["installed", t("Installés")]];
+const SORTS: [L.Sort, string][] = [["recent", t("Récents")], ["alpha", "A → Z"], ["installed", t("Installés d'abord")]];
 const GRID_FIRST = 48;
 const GameGrid: FC<{ games: L.Game[]; header: ReactNode; sub?: ReactNode; section: Section; sort: L.Sort; setSort: (s: L.Sort) => void; memKey: string }> = ({ games, header, sub, section, sort, setSort, memKey }) => {
   // Retour sur la page : le jeu quitté est retrouvé (voir gridMemory).
   const [recalled] = useState(() => gridRecall(memKey));
+  // Clé lue dans une référence : les jaquettes gardent la fonction du premier dessin (changement de tri).
+  const memKeyRef = useRef(memKey);
+  memKeyRef.current = memKey;
   // Jeu sélectionné : gardé hors de l'état de la grille. Avant, chaque déplacement redessinait toute la page
   // (bandeau, onglets, des centaines de jaquettes) pour changer la seule barre du jeu sélectionné (~85 ms).
   const sel = useRef<number | null>(recalled); // numéro du jeu : la liste peut être relue entre-temps
@@ -866,7 +872,7 @@ const GameGrid: FC<{ games: L.Game[]; header: ReactNode; sub?: ReactNode; sectio
     showSel.current?.(appid);
     lastFocus.current = appid;
     if (appid === recalled) landed.current = true;
-    gridRemember(memKey, appid);
+    gridRemember(memKeyRef.current, appid);
     const i = shownRef.current.findIndex((y) => y.appid === appid);
     const l = limitRef.current;
     if (i > l - 24 && l < total.current) setLimit(l + 60);
@@ -1123,8 +1129,24 @@ export const aboutData = (g: L.Game) => {
 
 // RetroAchievements : progression d'un jeu d'émulation (compte de l'utilisateur), à la place de « À propos ».
 interface RaInfo { unsupported?: boolean; nokey?: boolean; notfound?: boolean; error?: string; console?: string; consoleId?: number; gameId?: number; title?: string; choices?: number;
-  total?: number; earned?: number; points?: number; pointsTotal?: number; badges?: { url: string; on: boolean; title: string }[] }
+  total?: number; earned?: number; points?: number; pointsTotal?: number; badges?: { url: string; on: boolean; title: string }[];
+  list?: { id: string; name: string; desc: string; done: boolean; when: number; pts: number; img: string; pct: number | null }[]; players?: number }
 const raGame = callable<[appid: number, name: string, account: string, other: number], RaInfo>("ra_game");
+// Console prise en charge par RetroAchievements ? Sinon la fiche n'affiche pas le bouton Succès (gardé par jeu).
+const raSupportedCall = callable<[appid: number, account: string], boolean>("ra_supported");
+const raOkSeen = new Map<number, boolean>();
+function useRaSupported(appid: number, want: boolean): boolean {
+  const [ok, setOk] = useState(() => raOkSeen.get(appid) ?? false);
+  useEffect(() => {
+    if (!want) return;
+    const hit = raOkSeen.get(appid);
+    if (hit !== undefined) { setOk(hit); return; }
+    let on = true;
+    raSupportedCall(appid, raAccount()).then((v) => { raOkSeen.set(appid, !!v); if (on) setOk(!!v); }).catch(() => { if (on) setOk(true); });
+    return () => { on = false; };
+  }, [appid, want]);
+  return ok;
+}
 const raAccount = (): string => {
   try { return String(BigInt((window as any).App?.m_CurrentUser?.strSteamID ?? "0") - 76561197960265728n); } catch { return ""; }
 };
@@ -1532,6 +1554,7 @@ const CineDock: FC<{ g: L.Game; d: any; missing: Missing | null; onSteam: () => 
   const ref = useRef<HTMLSpanElement>(null);
   const menu = () => S.openKumoGameMenu(g.appid, ref.current?.querySelector<HTMLElement>(".kp-cine-rb") ?? undefined);
   const ach = useAchievements(g, d);
+  const raOk = useRaSupported(g.appid, !!onRetro);
   const pc = <span className="kp-cine-pc"><Ci n={g.installed ? "play" : "dl"} size={Math.round(ic * 0.9)} w={2.6} /></span>;
   return (
     <Focusable className="kp-cine-dock" flow-children="row" noFocusRing>
@@ -1540,7 +1563,7 @@ const CineDock: FC<{ g: L.Game; d: any; missing: Missing | null; onSteam: () => 
         : <Press className="kp-cine-play" onPress={() => L.playGame(g)} onMenu={menu} autoFocus>{pc}{t("Jouer")}</Press>}
       <CineFav g={g} ic={ic} />
       {ach && ach.nTotal > 0 ? <CineRb c="#FF9A4D" label={t("Succès")} onPress={() => openHunt(g)}><Ci n="trophy" size={ic} /></CineRb>
-        : onRetro && <CineRb c="#FFC531" label={t("Succès")} onPress={onRetro}><Ci n="trophy" size={ic} /></CineRb>}
+        : onRetro && raOk && <CineRb c="#FFC531" label={t("Succès")} onPress={onRetro}><Ci n="trophy" size={ic} /></CineRb>}
       <span ref={ref} style={{ display: "contents" }}><CineRb c="#FFC531" label="Options" onPress={menu}><Ci n="gear" size={ic} /></CineRb></span>
       <CineRb c="#34C3EE" label={t("Illustrations")} onPress={() => S.navigate(`/kumo/illustrations/${g.appid}`)}><Ci n="img" size={ic} /></CineRb>
       <CineRb c="#3FD07A" label={t("Musique")} onPress={() => S.navigate(`/kumo/musique/${g.appid}`)}><Ci n="music" size={ic} /></CineRb>
@@ -1572,18 +1595,56 @@ const CineTile: FC<{ cls: string; onPress?: (() => void) | null; act?: string; c
     </Press>
   ) : <div className={`kp-cine-tile ${cls}`}>{children}</div>;
 // Modale « À propos » : lit le résumé complet sans quitter Kumo, avec lien vers la boutique / Wikipédia.
+// Portable : le texte long se lit jusqu'au bout avec LT / RT (et Haut / Bas quand il a la sélection), comme en TV.
 const AboutModal: FC<{ g: L.Game; ab: AboutInfo; onClose: () => void; closeModal?: () => void }> = ({ g, ab, onClose, closeModal }) => {
   const close = () => { onClose(); closeModal?.(); };
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const actRef = useRef<HTMLDivElement>(null);
+  const [over, setOver] = useState(false);
+  useEffect(() => {
+    const el = bodyRef.current;
+    if (!el) return;
+    const win = el.ownerDocument.defaultView ?? window;
+    const f = win.setTimeout(() => {
+      const o = el.scrollHeight > el.clientHeight + 4;
+      setOver(o);
+      // Texte long (ou pas de bouton) : la sélection va sur le texte, qui défile ; sinon elle reste sur le bouton.
+      if (o || !ab.open) win.setTimeout(() => el.focus(), 30);
+    }, 60);
+    return () => win.clearTimeout(f);
+  }, []);
+  const scrollText = (dy: number) => {
+    const el = bodyRef.current;
+    if (!el) return false;
+    const max = el.scrollHeight - el.clientHeight;
+    if ((dy < 0 && el.scrollTop <= 1) || (dy > 0 && el.scrollTop >= max - 1)) return false;
+    el.scrollBy({ top: dy, behavior: "smooth" });
+    return true;
+  };
+  const onDir = (evt: any) => {
+    const b = evt?.detail?.button;
+    if (b !== 9 && b !== 10) return;
+    if (scrollText(b === 9 ? -90 : 90)) { evt.preventDefault?.(); evt.stopPropagation?.(); return; }
+    const btn = actRef.current?.querySelector<HTMLElement>(".kp-tab");
+    if (b === 10 && btn) { evt.preventDefault?.(); evt.stopPropagation?.(); btn.focus(); }
+  };
+  const onTrig = (evt: any) => {
+    const b = evt?.detail?.button;
+    if (b === 7 || b === 8) scrollText(b === 7 ? -200 : 200);
+  };
   return (
     <ModalRoot bAllowFullSize bHideCloseIcon onCancel={close} closeModal={close} modalClassName="kp-dice-modal">
-      <Focusable className="kp-aboutm" flow-children="column" noFocusRing>
+      <Focusable className="kp-aboutm" flow-children="column" noFocusRing onButtonDown={onTrig}>
         <div className="kp-aboutm-head">
           <span className="kp-aboutm-ic">{ab.src === "Wikipédia" ? "W" : <Ci n="book" size={20} />}</span>
           <div className="kp-aboutm-titles">
             <span className="kp-aboutm-title">{emuInfo(g.raw) ? cleanTitle(g.name) : g.name}</span>
             <span className="kp-aboutm-src">{t("À propos")} · {ab.src}</span>
           </div>
-          <span className="kp-h-close" onClick={close}>{t("Fermer")}<Glyph b="cancel" /></span>
+          <span className="kp-aboutm-hints">
+            {over && <><span>{t("Défiler")}<Glyph b="lt" /><Glyph b="rt" /></span><i className="kp-aboutc-sep" aria-hidden="true" /></>}
+            <span className="kp-h-close" onClick={close}>{t("Fermer")}<Glyph b="cancel" /></span>
+          </span>
         </div>
         {(ab.score > 0 || ab.meta > 0) && (
           <div className="kp-aboutm-tags">
@@ -1602,13 +1663,14 @@ const AboutModal: FC<{ g: L.Game; ab: AboutInfo; onClose: () => void; closeModal
             )}
           </div>
         )}
-        <div className="kp-aboutm-body">
+        <Focusable ref={bodyRef} className="kp-aboutm-body" {...({ focusable: over || !ab.open } as any)} noFocusRing onGamepadDirection={onDir}>
           <p>{ab.text || t("Pas de description sur la boutique.")}</p>
-        </div>
-        <Focusable className="kp-aboutm-act" flow-children="row" noFocusRing>
-          {ab.open && <Press className="kp-tab kp-on" autoFocus onPress={() => { close(); ab.open?.(); }}>{ab.act}</Press>}
-          <Press className="kp-tab kp-soft" autoFocus={!ab.open} onPress={close}>{t("Fermer")}</Press>
         </Focusable>
+        {ab.open && (
+          <Focusable ref={actRef} className="kp-aboutm-act" flow-children="row" noFocusRing>
+            <Press className="kp-tab kp-on" autoFocus onPress={() => { close(); ab.open?.(); }}>{ab.act}</Press>
+          </Focusable>
+        )}
       </Focusable>
     </ModalRoot>
   );
@@ -1925,58 +1987,50 @@ const CineGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null
   );
 };
 
-// Modale RetroAchievements (mode Portable) : même esprit que RetroCard, sans charger la fiche fixe.
+// Fenêtre RetroAchievements (maquette U) : la même mise en page que la chasse aux succès Steam, avec les succès,
+// points et raretés de RetroAchievements. « Pas le bon jeu ? » garde l'ancien contenu pendant le rechargement.
+const raKey = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "");
 const RetroModal: FC<{ g: L.Game; onClose: () => void; closeModal?: () => void }> = ({ g, onClose, closeModal }) => {
   const [r, setR] = useState<RaInfo | null>(null);
+  const [busy, setBusy] = useState(false);
   const cur = useRef(g.appid); cur.current = g.appid;
   const load = (other = 0) => {
     const id = g.appid;
-    setR(null);
-    raGame(id, g.name, raAccount(), other).then((x) => cur.current === id && setR(x)).catch(() => cur.current === id && setR({ error: "net" }));
+    setBusy(true);
+    raGame(id, g.name, raAccount(), other)
+      .then((x) => { if (cur.current === id) setR(x); })
+      .catch(() => { if (cur.current === id) setR((p) => p ?? { error: "net" }); })
+      .finally(() => { if (cur.current === id) setBusy(false); });
   };
-  useEffect(() => { load(); }, [g.appid]);
+  useEffect(() => { setR(null); load(); }, [g.appid]);
   const close = () => { onClose(); closeModal?.(); };
-  const total = r?.total ?? 0, earned = r?.earned ?? 0;
-  const rest = Math.max(0, total - (r?.badges?.length ?? 0));
+  const list: Ach[] | null = useMemo(() => (r?.list ? r.list.map((a) => ({ ...a, hidden: false })) : null), [r]);
+  const title = cleanTitle(g.name);
+  // Le titre trouvé sur RetroAchievements n'est affiché que s'il diffère du nom du jeu.
+  const game = [title, r?.title && raKey(r.title) !== raKey(title) ? r.title : "", r?.console ?? "",
+    r?.total ? `${r.earned ?? 0} / ${r.total}` : ""].filter(Boolean).join(" · ");
+  const site = r?.gameId ? { label: t("Voir sur le site"), run: () => S.openExternal(`https://retroachievements.org/game/${r.gameId}`) }
+    : r?.notfound ? { label: t("Voir les jeux {c}", { c: r.console ?? "" }), run: () => S.openExternal(`https://retroachievements.org/system/${r.consoleId}/games`) }
+    : r?.nokey ? { label: t("Relier mon compte"), run: () => S.navigate("/kumo/retroachievements") } : null;
+  const actions = (
+    <>
+      {(r?.choices ?? 0) > 1 && <Press className="kp-tab kp-soft kp-h-link" onPress={() => load(1)} label={t("Autre jeu trouvé")}>{busy ? t("Recherche…") : t("Pas le bon jeu ?")}</Press>}
+      {site && <Press className="kp-tab kp-h-link" autoFocus onPress={() => { close(); site.run(); }}>{site.label}</Press>}
+      {r?.error && !list && <Press className="kp-tab kp-h-link" autoFocus onPress={() => load()}>{t("Réessayer")}</Press>}
+      {r?.unsupported && <Press className="kp-tab kp-soft kp-h-link" autoFocus onPress={close}>{t("Fermer")}</Press>}
+    </>
+  );
+  const msg = (x: string) => <p className="kp-h-wait">{x}</p>;
   return (
-    <ModalRoot bAllowFullSize bHideCloseIcon onCancel={close} closeModal={close} modalClassName="kp-dice-modal">
-      <Focusable className="kp-aboutm" flow-children="column" noFocusRing>
-        <div className="kp-aboutm-head">
-          <span className="kp-aboutm-ic kp-ra-ic"><I.IcTrophy size={20} /></span>
-          <div className="kp-aboutm-titles">
-            <span className="kp-aboutm-title">RetroAchievements</span>
-            <span className="kp-aboutm-src">{g.name}{r?.console ? ` · ${r.console}` : ""}{r?.title ? ` · ${r.title}` : ""}</span>
-          </div>
-          <span className="kp-h-close" onClick={close}>{t("Fermer")}<Glyph b="cancel" /></span>
-        </div>
-        <div className="kp-aboutm-body">
-          {!r ? <p>{t("Chargement des succès…")}</p>
-            : r.error ? <p>{t("RetroAchievements ne répond pas. Réessaie dans un moment.")}</p>
-            : r.unsupported ? <p>{t("Cette console n'est pas encore prise en charge sur RetroAchievements.")}</p>
-            : r.notfound ? <p>{t("Pas de succès RetroAchievements pour ce jeu {c} : le site n'en propose pas encore.", { c: r.console ?? "" })}</p>
-            : r.nokey ? <p>{t("Relie ton compte RetroAchievements pour voir tes succès sur ce jeu {c}.", { c: r.console ?? "" })}</p>
-            : total > 0 ? (
-              <div className="kp-ram-wrap">
-                <div className="kp-caps">
-                  <Capsule k="trophee" c="yellow" value={`${earned} / ${total}`} label={`${t("Succès")} · ${pctText(earned / total)}`} />
-                  <Capsule k="extras" c="purple" value={String(r.points ?? 0)} label={t("points sur {n}", { n: r.pointsTotal ?? 0 })} />
-                </div>
-                <div className="kp-ra-badges kp-ram-badges">
-                  {r.badges?.map((b, i) => <img key={i} className={b.on ? "" : "kp-ra-lock"} src={b.url} alt="" title={b.title} />)}
-                  {rest > 0 && <span className="kp-ra-more">+ {rest}</span>}
-                </div>
-              </div>
-            ) : <p>{t("Ce jeu n'a pas encore de succès sur RetroAchievements.")}</p>}
-        </div>
-        <Focusable className="kp-aboutm-act" flow-children="row" noFocusRing>
-          {r?.gameId ? <Press className="kp-tab kp-on" autoFocus onPress={() => { close(); S.openExternal(`https://retroachievements.org/game/${r.gameId}`); }}>{t("Voir sur le site")}</Press>
-            : r?.notfound ? <Press className="kp-tab kp-on" autoFocus onPress={() => { close(); S.openExternal(`https://retroachievements.org/system/${r.consoleId}/games`); }}>{t("Voir les jeux {c}", { c: r.console ?? "" })}</Press>
-            : r?.nokey ? <Press className="kp-tab kp-on" autoFocus onPress={() => { close(); S.navigate("/kumo/retroachievements"); }}>{t("Relier mon compte")}</Press> : null}
-          {(r?.choices ?? 0) > 1 && <Press className="kp-tab" onPress={() => load(1)} label={t("Autre jeu trouvé")}>{t("Pas le bon jeu ?")}</Press>}
-          <Press className="kp-tab kp-soft" autoFocus={!r?.gameId && !r?.notfound && !r?.nokey} onPress={close}>{t("Fermer")}</Press>
-        </Focusable>
-      </Focusable>
-    </ModalRoot>
+    <HuntShell chip="RetroAchievements" game={game} close={close} actions={actions}>
+      {!r ? msg(t("Chargement des succès…"))
+        : list && list.length ? <HuntBody list={list} points={[r.points ?? 0, r.pointsTotal ?? 0]} />
+        : r.error ? msg(t("RetroAchievements ne répond pas. Réessaie dans un moment."))
+        : r.unsupported ? msg(t("Cette console n'est pas encore prise en charge sur RetroAchievements."))
+        : r.notfound ? msg(t("Pas de succès RetroAchievements pour ce jeu {c} : le site n'en propose pas encore.", { c: r.console ?? "" }))
+        : r.nokey ? msg(t("Relie ton compte RetroAchievements pour voir tes succès sur ce jeu {c}.", { c: r.console ?? "" }))
+        : msg(t("Ce jeu n'a pas encore de succès sur RetroAchievements."))}
+    </HuntShell>
   );
 };
 function openRetroModal(g: L.Game) {

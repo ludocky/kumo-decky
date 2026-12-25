@@ -598,6 +598,11 @@ html[data-kumo-theme=dark] .kp-hunt{--kh-card:#231D3D;--kh-side:#1C1733;--kh-row
 .kp-hunt .kp-h-link{height:36px;font-size:14px;padding:0 14px}
 .kp-h-close{display:flex;align-items:center;gap:6px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13px;color:var(--kh-muted);white-space:nowrap;cursor:pointer}
 .kp-h-close .kg{width:19px!important;height:19px!important;min-width:0!important;font-size:9px!important}
+.kp-h-main{flex:1;min-height:0;display:flex;flex-direction:column}
+.kp-h-main>.kp-h-body{flex:1}
+.kp-h-chip,.kp-h-ptspill{flex:none;padding:3px 9px;border-radius:999px;background:var(--lav);color:var(--violet);font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:12px;line-height:15px;white-space:nowrap}
+html[data-kumo-theme=dark] :is(.kp-h-chip,.kp-h-ptspill){background:#33295F;color:#D9CCFF}
+.kp-h-tier i.kp-h-pts{background:#8F6BFF}
 .kp-h-wait{margin:auto;color:var(--kh-muted);font-weight:700}
 .kp-h-body{flex:1;min-height:0;margin-top:16px;display:grid;grid-template-columns:260px minmax(0,1fr) minmax(0,1fr);column-gap:18px}
 .kp-h-side{display:flex;flex-direction:column;gap:8px;padding:15px 18px;border-radius:19px;background:var(--kh-side);border:2px solid var(--kh-line);box-sizing:border-box;min-height:0}
@@ -648,6 +653,10 @@ html[data-kumo-theme=dark] .kp-aboutm{--ka-bg:#231D3D;--ka-bd:#2D2650;--ka-panel
 .kp-aboutm-tag i{width:9px;height:9px;border-radius:50%;flex:none}
 .kp-aboutm-body{flex:1;min-height:0;overflow-y:auto;padding:14px 18px;border-radius:18px;background:var(--ka-panel);border:1.5px solid var(--ka-line)}
 .kp-aboutm-body p{margin:0;font-size:15.5px;line-height:24px;font-weight:700;color:var(--ka-ink);white-space:pre-line}
+.kp-aboutm-hints{margin-left:auto;display:flex;align-items:center;gap:14px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:12.5px;color:var(--ka-muted)}
+.kp-aboutm-hints>span{display:inline-flex;align-items:center;gap:6px}
+.kp-aboutm-hints .kp-aboutc-sep{background:var(--ka-line)}
+.kp-aboutm-body.gpfocus{border-color:#8E6BFF}
 .kp-aboutm-act{flex:none;display:flex;align-items:center;gap:10px;padding:4px;margin:-4px}
 .kp-aboutm-act .kp-tab{height:40px;font-size:15px}
 .kp-aboutc{--kc-bg:linear-gradient(160deg,#FFFFFF 0%,#F4F0FF 75%);--kc-bd:#FFFFFF;--kc-ink:#2A1F3D;--kc-muted:#7A6F9C;--kc-box:#FFFFFF;--kc-boxbd:#E6DEFF;

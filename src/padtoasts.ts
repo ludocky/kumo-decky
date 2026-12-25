@@ -104,7 +104,11 @@ export const BUBBLE_KINDS: { k: Kind; label: string }[] = [
   { k: "ach", label: t("Succès") }, { k: "dl", label: t("Téléchargements terminés") }, { k: "other", label: t("Autres notifications") },
 ];
 const bkey = (k: Kind) => (k === "pad" ? KEY : `kumo:bubble:${k}`);
-export const bubbleOn = (k: Kind): boolean => { try { return localStorage.getItem(bkey(k)) !== "0"; } catch { return true; } };
+// « Autres » : désactivé tant qu'on ne l'active pas (la bulle résumait mal des notifications importantes de Steam :
+// batterie faible, synchronisation cloud, invitations) ; les autres bulles sont activées par défaut.
+export const bubbleOn = (k: Kind): boolean => {
+  try { const v = localStorage.getItem(bkey(k)); return k === "other" ? v === "1" : v !== "0"; } catch { return k !== "other"; }
+};
 const anyOn = () => BUBBLE_KINDS.some((x) => bubbleOn(x.k));
 export function setBubbleOn(k: Kind, on: boolean) {
   try { localStorage.setItem(bkey(k), on ? "1" : "0"); } catch { /* stockage indisponible */ }

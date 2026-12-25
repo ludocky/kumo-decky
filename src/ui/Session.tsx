@@ -12,6 +12,7 @@ import { Glyph } from "./glyphs";
 import * as I from "./icons";
 import { Press } from "./Pages";
 import { openShots, Shot, shotsBetween } from "./Shots";
+import { useFocusReturn } from "./focus";
 
 const SHOW_MS = 15000;
 const dur = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}`);
@@ -37,6 +38,7 @@ const SessionCard: FC<{ e: Ended }> = ({ e }) => {
   const logo = g ? L.logoImage(g) : null;
   const logoTone = useLogoTone(logo && !logoBad ? logo : null);
   const pause = () => { if (!paused && Date.now() - mountedAt.current > 400) setPaused(true); };
+  useFocusReturn(true, btnRef); // fermée (B, bouton ou au bout de 15 s) : la sélection revient sur la page
   useEffect(() => {
     if (!g) return;
     let on = true;
