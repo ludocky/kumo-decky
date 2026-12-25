@@ -186,6 +186,10 @@ html[data-kumo-theme=dark] .kumo-count-on{background:rgba(63,208,122,.16);color:
 html[data-kumo-theme=dark] .kumo-btn.kumo-dark{background:#0E0B1E;color:#fff}
 html[data-kumo-theme=dark] .kumo-btn.kumo-soft{background:#33295F;color:#D9CCFF}
 html[data-kumo-theme=dark] .kumo-btn.kumo-picked{box-shadow:inset 0 0 0 3px #8E6BFF,0 4px 12px rgba(0,0,0,.35)}
+/* Sombre : le fond sombre des boutons (:not(.kumo-red):not(.kumo-green)) passait aussi devant l'option choisie (Clair / Sombre,
+   boutons affichés) ; même poids ici, sauf sous la manette où le violet plein de la sélection doit gagner. */
+html[data-kumo-theme=dark] .kumo-btn.kumo-soft:not(.kumo-red):not(.kumo-green):not(.gpfocus){background:#33295F;color:#D9CCFF}
+html[data-kumo-theme=dark] .kumo-btn.kumo-picked:not(.kumo-red):not(.kumo-green):not(.gpfocus){box-shadow:inset 0 0 0 3px #8E6BFF,0 4px 12px rgba(0,0,0,.35)}
 html[data-kumo-theme=dark] .kumo-btn.gpfocus{background:#6C4CF1;color:#fff}
 html[data-kumo-theme=dark] .kumo-btn.kumo-red.gpfocus{background:#B8235E;color:#fff}
 html[data-kumo-theme=dark] .kumo-btn.kumo-green.gpfocus{background:#1F9D55;color:#fff}

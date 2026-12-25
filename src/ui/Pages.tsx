@@ -1,4 +1,4 @@
-import { callable } from "@decky/api";
+import { callable, toaster } from "@decky/api";
 import { every, useSigTick } from "../playing";
 import { Focusable, footerClasses, ModalRoot, QuickAccessTab, showModal } from "@decky/ui";
 import { createPortal } from "react-dom";
@@ -1420,8 +1420,28 @@ function useModes(g: L.Game, sc: GameAbout | null): string {
   }, [g.appid, lang]);
   return modesLabel(steam ? cats : sc?.src === "steam" ? sc.cats : undefined);
 }
+// Notes d'un jeu hors Steam ou émulé (maquette T-B) : joueurs d'IGDB (sur 100, dès 10 votes) et ScreenScraper (sur 20).
+// Les jeux Steam gardent leurs avis Steam et Metacritic (tuile À propos).
+interface Rating { ss?: number; igdb?: number; votes?: number }
+const ratingGet = callable<[appid: number, name: string, console: string, rom: string], Rating>("rating_get");
+function useRating(g: L.Game, emu: ReturnType<typeof emuInfo>): Rating | null {
+  const [r, setR] = useState<Rating | null>(null);
+  useEffect(() => {
+    setR(null);
+    if (g.raw?.app_type !== SHORTCUT_TYPE) return;
+    let on = true;
+    ratingGet(g.appid, g.name, emu?.id ?? "", emu ? romFile(g.appid) : "").then((x) => on && setR(x)).catch(() => {});
+    return () => { on = false; };
+  }, [g.appid]);
+  return r;
+}
+const IcStar: FC<{ size: number }> = ({ size }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.1 1.1 5.9L12 16.6l-5.3 2.9 1.1-5.9L3.4 9.5l6-.8z" /></svg>
+);
 const CineChips: FC<{ g: L.Game; d: any; emu: ReturnType<typeof emuInfo>; patch?: import("../patches").Patch | null; players?: string; modes?: string }> = ({ g, d, emu, patch, players, modes }) => {
   const pm = playersMax(players);
+  const rt = useRating(g, emu);
+  const notes = [rt?.igdb ? `${rt.igdb} %` : "", rt?.ss ? `${rt.ss}/20` : ""].filter(Boolean).join(" · ");
   const tier = useTier(g, true);
   const dev: string = d?.strDeveloperName ?? "";
   const tool: string = emu?.emulator || d?.strCompatToolDisplayName || "";
@@ -1436,8 +1456,35 @@ const CineChips: FC<{ g: L.Game; d: any; emu: ReturnType<typeof emuInfo>; patch?
       {pm > 0 && <CineChip cls="kp-cine-chip-pl" ic={<span className="kp-ci-green"><IcPeople size={16} /></span>}>
         {pm === 1 ? t("1 joueur") : t("jusqu'à {n}", { n: pm })}<Pads n={pm} /></CineChip>}
       {!pm && modes && <CineChip cls="kp-cine-chip-pl" ic={<span className="kp-ci-green"><IcPeople size={16} /></span>}>{modes}</CineChip>}
+      {notes && <CineChip cls="kp-cine-chip-rt" ic={<span className="kp-ci-star"><IcStar size={16} /></span>}>
+        <span title={[rt?.igdb ? t("IGDB : {n} % ({v} votes)", { n: rt.igdb, v: rt.votes ?? 0 }) : "", rt?.ss ? `ScreenScraper : ${rt.ss}/20` : ""].filter(Boolean).join(" · ")}>{notes}</span></CineChip>}
       {disk > 0 && <CineChip ic={<span className="kp-ci-mint"><Ci n="disk" size={15} /></span>}>{L.sizeText(disk)}</CineChip>}
     </div>
+  );
+};
+
+// Favori (maquette T) : la collection « Favoris » de Steam, la même que l'étagère Favoris de Kumo.
+const HEART = "M12 20.3s-7.6-4.5-9.4-9.1C1.4 7.9 3.6 4.6 7.1 4.6c2 0 3.7 1.1 4.9 2.8 1.2-1.7 2.9-2.8 4.9-2.8 3.5 0 5.7 3.3 4.5 6.6-1.8 4.6-9.4 9.1-9.4 9.1z";
+const favStore = () => (window as any).collectionStore;
+const isFav = (appid: number): boolean => { try { return !!favStore()?.BIsFavorite?.(appid); } catch { return false; } };
+const CineFav: FC<{ g: L.Game; ic: number }> = ({ g, ic }) => {
+  const [on, setOn] = useState(() => isFav(g.appid));
+  useEffect(() => setOn(isFav(g.appid)), [g.appid]);
+  const toggle = () => {
+    const next = !on;
+    try { favStore()?.SetAppsAsFavorite?.([g.appid], next); } catch { return; }
+    setOn(next);
+    // Steam enregistre la collection à son rythme : on relit l'état juste après pour rester d'accord avec lui.
+    setTimeout(() => setOn(isFav(g.appid)), 800);
+    toaster.toast({ title: g.name, body: next ? t("Ajouté aux favoris") : t("Retiré des favoris"), duration: 2500 });
+  };
+  return (
+    <Press className={`kp-cine-rb kp-cine-fav${on ? " kp-on" : ""}`} label={t("Favori")} onPress={toggle}>
+      <span className="kp-cine-rb-c" style={{ color: on ? "#FF5FA2" : "#8C83AE" }}>
+        <svg width={ic} height={ic} viewBox="0 0 24 24" fill={on ? "currentColor" : "none"} stroke="currentColor" strokeWidth={2.3} strokeLinejoin="round" aria-hidden="true"><path d={HEART} /></svg>
+      </span>
+      <span className="kp-cine-rb-l">{t("Favori")}</span>
+    </Press>
   );
 };
 
@@ -1479,6 +1526,7 @@ const CineDock: FC<{ g: L.Game; d: any; missing: Missing | null; onSteam: () => 
       {!g.installed ? <Press className="kp-cine-play" onPress={onSteam} onMenu={menu} autoFocus>{pc}{t("Installer")}</Press>
         : missing ? <Press className="kp-cine-play kp-off" onPress={() => toMissingCard()} onMenu={menu} label={t("Fichier du jeu introuvable")}>{pc}{t("Jouer")}</Press>
         : <Press className="kp-cine-play" onPress={() => L.playGame(g)} onMenu={menu} autoFocus>{pc}{t("Jouer")}</Press>}
+      <CineFav g={g} ic={ic} />
       {ach && ach.nTotal > 0 ? <CineRb c="#FF9A4D" label={t("Succès")} onPress={() => openHunt(g)}><Ci n="trophy" size={ic} /></CineRb>
         : onRetro && <CineRb c="#FFC531" label={t("Succès")} onPress={onRetro}><Ci n="trophy" size={ic} /></CineRb>}
       <span ref={ref} style={{ display: "contents" }}><CineRb c="#FFC531" label="Options" onPress={menu}><Ci n="gear" size={ic} /></CineRb></span>

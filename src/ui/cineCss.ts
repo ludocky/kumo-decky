@@ -65,6 +65,11 @@ html[data-kumo-theme=dark] .kp-cine-bg{border-radius:0}
 .kp-cine-rb.gpfocus .kp-cine-rb-c{outline:none;border-color:#fff;box-shadow:0 0 0 4px #7B5CFF,0 10px 22px rgba(123,92,255,.45);background:#2D2650;transform:scale(1.05)}
 .kp-cine-rb.gpfocus .kp-cine-rb-l{color:#fff}
 .kp-cine-rb-soft .kp-cine-rb-c{background:rgba(20,14,45,.6);border-style:dashed}
+/* Favori (maquette T) : cœur gris, rose plein quand le jeu est dans les Favoris de Steam */
+.kp-cine-fav.kp-on .kp-cine-rb-c{border-color:#FF5FA2;box-shadow:0 0 16px rgba(255,95,162,.55)}
+.kp-cine-fav.kp-on .kp-cine-rb-l{color:#FF9CC8}
+.kp-cine-fav.kp-on.gpfocus .kp-cine-rb-c{border-color:#fff;box-shadow:0 0 0 4px #7B5CFF,0 10px 22px rgba(123,92,255,.45)}
+.kp-ci-star{color:#FFC531;display:flex}
 .kp-cine-rb-soft .kp-cine-rb-l{color:#A99FC9}
 
 /* Captures en éventail, sous la console */

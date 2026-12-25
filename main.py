@@ -446,8 +446,11 @@ def _ss_pack(jeu, sysid):
         if names and str(names.get("en", "")).lower() not in ("various", "misc", "miscellaneous", "other"):
             genres.append(names)
     players = str((jeu.get("joueurs") or {}).get("text") or "")
+    # Note des membres de ScreenScraper, sur 20 (propre à chaque machine).
+    note = str((jeu.get("note") or {}).get("text") or "")
     return {"id": str(jeu.get("id") or ""), "name": name, "syn": syn, "medias": medias, "sys": sysid,
-            "year": years[0] if years else "", "dates": dates, "genres": genres, "players": players}
+            "year": years[0] if years else "", "dates": dates, "genres": genres, "players": players,
+            "note": int(note) if note.isdigit() and 0 < int(note) <= 20 else 0}
 
 
 _ARTICLES = r"The|A|An|Les|Le|La|L'|Die|Der|Das|El|Los|Las|Il|Lo"
@@ -486,7 +489,7 @@ def _ss_game(console, rom, name):
     sysid = SS_SYSTEMS.get(console)
     if not sysid:
         raise SSError("console")
-    key = f"v5|{sysid}|{rom}|{name}"
+    key = f"v6|{sysid}|{rom}|{name}"  # v6 : avec la note sur 20
     cache = _json_file("screenscraper.json")
     c = cache.get(key)
     if c and time.time() - c.get("at", 0) < (SS_TTL if c.get("game") else 3 * 24 * 3600):
@@ -850,19 +853,41 @@ def _pdb_gate():
 def _plain(s):
     import unicodedata, re
     s = unicodedata.normalize("NFKD", re.sub(r"[™®©]", "", s or "")).encode("ascii", "ignore").decode()
+    # L'apostrophe disparaît sans couper le mot : « Shredder's » = « Shredders » (noms de raccourcis sans ponctuation).
+    s = re.sub(r"['’`]", "", s)
     return re.sub(r"[^a-z0-9]+", " ", s.lower()).strip()
 
 
-# Numéro Steam d'un jeu à partir de son nom (seulement si le nom correspond exactement).
+def _name_tails(name):
+    """Le nom, puis le même sans 1 à 3 mots à la fin (nom d'un contenu additionnel ou d'une édition ajouté au
+    raccourci : « … Shredders Revenge Radical Reptiles »). Il reste au moins 3 mots, et on ne coupe jamais un
+    numéro (« Hades II » n'est pas « Hades »)."""
+    words = _title_from_rom(name).split()
+    out = [" ".join(words)]
+    for k in range(1, 4):
+        head, cut = words[:-k], words[-k:]
+        if len(head) < 3 or re.fullmatch(r"\d+|[ivx]+", _plain(cut[0]) or "x"):
+            break
+        out.append(" ".join(head).rstrip(" :-–"))
+    return out
+
+
+# Numéro Steam d'un jeu à partir de son nom : le nom du jeu Steam doit être exactement l'un des noms essayés
+# (le nom du raccourci, puis le même sans les mots d'un contenu additionnel ajoutés à la fin).
 def _steam_id_by_name(name):
-    want = _plain(name)
-    if not want:
-        return None
-    url = "https://store.steampowered.com/api/storesearch/?" + urllib.parse.urlencode({"term": name, "cc": "FR", "l": "french"})
-    data, _ = _http(url, None, 512 * 1024)
-    for it in json.loads(data.decode("utf-8")).get("items") or []:
-        if _plain(it.get("name", "")) == want:
-            return str(int(it["id"]))
+    for n in _name_tails(name):
+        want = _plain(n)
+        if not want:
+            continue
+        url = "https://store.steampowered.com/api/storesearch/?" + urllib.parse.urlencode({"term": n, "cc": "FR", "l": "french"})
+        data, _ = _http(url, None, 512 * 1024)
+        items = json.loads(data.decode("utf-8")).get("items") or []
+        # Le nom exact d'abord, puis à un « s » près et sans espaces (Darwin / Darwin's, Rock 'n' Roll / Rock'n'Roll),
+        # puis le titre sans son sous-titre (« COTTOn Rock'n'Roll -SUPERLATIVE NIGHT DREAMS- »).
+        for test in (lambda x: _plain(x) == want, lambda x: _loose_key(x) == _loose_key(n), lambda x: _sub_match(x, n)):
+            hit = next((it for it in items if test(it.get("name", ""))), None)
+            if hit:
+                return str(int(hit["id"]))
     return None
 
 
@@ -939,12 +964,26 @@ def _title_key(name):
     return " ".join(_ROMAN.get(w, w) for w in _game_title(name).split())
 
 
+def _loose_key(name):
+    """Titre comparé à un « s » près par mot et sans espaces : « Darwin Paradox » = « Darwin's Paradox! »,
+    « Rock 'n' Roll » = « Rock'n'Roll », « Shredders » = « Shredder's »."""
+    return "".join(w[:-1] if len(w) > 3 and w.endswith("s") else w for w in _title_key(name).split())
+
+
+def _sub_match(found, want):
+    """Le titre trouvé, sans son sous-titre, est le nom cherché (« OutRun 2006: Coast 2 Coast » pour « OutRun 2006 ») ;
+    seulement pour un nom d'au moins deux mots (« Batman » ne doit pas prendre « Batman: Arkham Asylum »)."""
+    main = re.split(r"\s*(?::|\s[-–—]\s?)\s*", found or "", maxsplit=1)[0]
+    return len(_title_key(want).split()) >= 2 and main != found and _loose_key(main) == _loose_key(want)
+
+
 # Noms à chercher : le nom du raccourci, puis le même sans mention d'édition (Remastered, HD…),
 # car Wikipédia décrit souvent la version d'origine dans le même article.
 def _about_names(name):
     import re
     clean = _title_from_rom(name)
     out = [clean] + ([name] if _title_key(name) != _title_key(clean) else [])
+    out += [t for t in _name_tails(clean)[1:] if _title_key(t) not in {_title_key(o) for o in out}]
     name = clean
     base = re.sub(r"\b(remastered|remaster|hd|definitive edition|deluxe edition|complete edition|enhanced edition|"
                   r"anniversary edition|game of the year edition|goty|recomp)\b", " ", name or "", flags=re.I).strip(" -:")
@@ -1017,6 +1056,13 @@ def _game_about(name, lang, emulated, console="", rom=""):
             url = f"https://store.steampowered.com/api/appdetails?appids={sid}&l={STEAM_L.get(lang, 'english')}&filters=basic,metacritic,categories,genres"
             data, _ = _http(url, None, 4 * 1024 * 1024)
             d = (json.loads(data).get(sid) or {}).get("data") or {}
+            # Raccourci nommé comme un contenu additionnel (« … Radical Reptiles ») : la fiche du jeu de base.
+            full = str((d.get("fullgame") or {}).get("appid") or "")
+            if d.get("type") == "dlc" and full.isdigit():
+                sid = full
+                url = f"https://store.steampowered.com/api/appdetails?appids={sid}&l={STEAM_L.get(lang, 'english')}&filters=basic,metacritic,categories,genres"
+                data, _ = _http(url, None, 4 * 1024 * 1024)
+                d = (json.loads(data).get(sid) or {}).get("data") or {}
             text = _clean_text(d.get("short_description"))
             if text:
                 return {"src": "steam", "sid": int(sid), "text": text, "meta": int((d.get("metacritic") or {}).get("score") or 0),
@@ -1054,8 +1100,9 @@ def _game_about(name, lang, emulated, console="", rom=""):
                                         "srprop": "redirecttitle", "format": "json"})
             data, _ = _http(f"https://{wl}.wikipedia.org/w/api.php?{q}", None, 512 * 1024)
             hits = (json.loads(data).get("query") or {}).get("search") or []
-            title = next((h["title"] for h in hits
-                          if _title_key(h.get("title", "")) in wants or _title_key(h.get("redirecttitle", "")) in wants), None)
+            loose = {_loose_key(w) for w in names}
+            tests = (lambda x: _title_key(x) in wants, lambda x: _loose_key(x) in loose, lambda x: any(_sub_match(x, w) for w in names))
+            title = next((h["title"] for test in tests for h in hits if test(h.get("title", "")) or test(h.get("redirecttitle", ""))), None)
             if title:
                 break
         if not title:
@@ -1152,13 +1199,13 @@ def _igdb_steam(appid):
     return None
 
 
-def _igdb_search(name, console=""):
+def _igdb_search(name, console="", fields="id,name,first_release_date"):
     """Jeux IGDB proches du nom (et de la machine pour un jeu émulé), dans l'ordre de la recherche."""
     plats = IGDB_PLATFORMS.get(console) or []
     out = []
     for where in ([f"platforms = ({','.join(map(str, plats))})"] if plats else []) + [""]:
         w = f" where {where};" if where else ""
-        rows = _igdb_q("games", f"search {_igdb_str(name)}; fields id,name,first_release_date;{w} limit 10;")
+        rows = _igdb_q("games", f"search {_igdb_str(name)}; fields {fields};{w} limit 10;")
         for r in rows:
             if r.get("id") and r["id"] not in (o["id"] for o in out):
                 out.append(r)
@@ -1185,13 +1232,15 @@ def _life_find(appid, name, console):
     times = _igdb_times([g["id"] for g in games])
     # Jeu Steam sans durée (IGDB n'en a que pour 10 000 jeux environ) : on cherche aussi par le nom, ce qui trouve
     # parfois la version voisine (« … DX » pour « … DX+ ») ; la tuile montre alors le nom du jeu retenu.
-    if not any(times.get(g["id"]) for g in games):
-        title = _title_from_rom(name)
-        found = _igdb_search(title, console)
-        if not found and title != name:
-            found = _igdb_search(name, console)
-        games += [g for g in found if g["id"] not in (x["id"] for x in games)]
-        times = _igdb_times([g["id"] for g in games])
+    # Puis sans les mots d'un contenu additionnel à la fin : on continue tant qu'aucun résultat n'a de durée
+    # (le nom complet trouve parfois la fiche du DLC, sans durée, avant celle du jeu).
+    for title in _name_tails(name):
+        if any(times.get(g["id"]) for g in games):
+            break
+        found = [g for g in _igdb_search(title, console) if g["id"] not in (x["id"] for x in games)]
+        if found:
+            games += found
+            times.update(_igdb_times([g["id"] for g in found]))
     items = []
     for g in games:
         t = times.get(g["id"]) or {}
@@ -1200,6 +1249,29 @@ def _life_find(appid, name, console):
         if it["main"] or it["plus"] or it["full"]:
             items.append(it)
     return items
+
+
+def _igdb_rating(appid, name, console):
+    """Note des joueurs d'IGDB (sur 100) et nombre de votes : par le numéro Steam, sinon seulement pour un jeu
+    du même nom (une note d'un autre jeu tromperait plus qu'elle n'aide)."""
+    f = "id,name,rating,rating_count"
+    game = None
+    if 0 < appid < 0x80000000:
+        gid = _igdb_steam(appid)
+        if gid:
+            rows = _igdb_q("games", f"fields {f}; where id = {gid};")
+            game = rows[0] if rows else None
+    if not game:
+        for title in _name_tails(name):
+            want = _title_key(title)  # apostrophes et chiffres romains comme pour Wikipédia
+            # Fiche du même nom ET notée (le nom complet tombe parfois sur la fiche d'un DLC, sans note).
+            game = next((r for r in _igdb_search(title, console, f)
+                         if _title_key(r.get("name", "")) == want and r.get("rating") and int(r.get("rating_count") or 0) >= 10), None)
+            if game:
+                break
+    if not game or not game.get("rating") or int(game.get("rating_count") or 0) < 10:
+        return None, 0
+    return int(round(game["rating"])), int(game["rating_count"])
 
 
 def _norm(s):
@@ -2055,8 +2127,10 @@ class Plugin:
         c = _json_file("about.json").get(key)
         # « Rien trouvé » d'avant la recherche souple (v2) : on recherche à nouveau.
         # v3 : ScreenScraper passe avant Wikipédia pour les jeux émulés ; les anciens résultats sont recherchés à nouveau.
-        # v9 : noms de fichiers nettoyés (« …, The (USA) ») ; les résultats vides d'avant sont recherchés à nouveau.
-        if c and (c.get("v") == 9 or (c.get("v") == 8 and c.get("src"))) and time.time() - c.get("at", 0) < (ABOUT_TTL if c.get("src") else 24 * 3600):
+        # v9 : noms de fichiers nettoyés (« …, The (USA) ») ; v10 : apostrophes et mots de contenu additionnel en fin de nom.
+        # Les résultats vides d'avant sont recherchés à nouveau.
+        # v11 : titres comparés à un « s » près et sans sous-titre.
+        if c and (c.get("v") == 11 or (c.get("v") in (8, 9, 10) and c.get("src"))) and time.time() - c.get("at", 0) < (ABOUT_TTL if c.get("src") else 24 * 3600):
             return c
         try:
             out = await _bg(_game_about, str(name), lang, bool(emulated), str(console), str(rom)[:200])
@@ -2064,7 +2138,7 @@ class Plugin:
             decky.logger.warning(f"À propos « {name} » : {e}")
             return c or {"error": "net"}
         out["at"] = time.time()
-        out["v"] = 9
+        out["v"] = 11
         _json_store("about.json", key, out, 1500)
         return out
 
@@ -2115,7 +2189,8 @@ class Plugin:
         key = str(appid)
         cache = _json_file("life.json")
         c = cache.get(key)
-        if c and not other and time.time() - c.get("at", 0) < (LIFE_TTL if c.get("items") else 24 * 3600) and c.get("name") == name:
+        # v2 : recherche sans les mots d'un contenu additionnel ; les « rien trouvé » d'avant sont recherchés à nouveau.
+        if c and not other and (c.get("items") or c.get("v") == 2) and time.time() - c.get("at", 0) < (LIFE_TTL if c.get("items") else 24 * 3600) and c.get("name") == name:
             return c
         if not _igdb_dev():
             return c or {"error": "nodev"}
@@ -2127,7 +2202,7 @@ class Plugin:
         except Exception as e:
             decky.logger.warning(f"IGDB « {name} » : {type(e).__name__}")
             return c or {"error": "net"}
-        out = {"name": name, "items": [], "pick": 0, "at": time.time()}
+        out = {"name": name, "items": [], "pick": 0, "at": time.time(), "v": 2}
         if items:
             n = _norm(_title_from_rom(name))
             exact = [i for i, it in enumerate(items) if _norm(it["name"]) == n]
@@ -2142,6 +2217,34 @@ class Plugin:
         _json_store("life.json", key, out, LIFE_MAX)
         return out
 
+
+    # Notes d'un jeu hors Steam ou émulé (maquette T-B) : ScreenScraper (sur 20) et joueurs d'IGDB (sur 100, dès 10 votes).
+    # Gardées 30 jours (1 si rien) ; la note ScreenScraper vient de la fiche déjà gardée pour les résumés.
+    async def rating_get(self, appid: int = 0, name: str = "", console: str = "", rom: str = ""):
+        appid = int(appid) & 0xFFFFFFFF
+        key = str(appid)
+        c = _json_file("rating.json").get(key)
+        if c and c.get("name") == name and time.time() - c.get("at", 0) < (LIFE_TTL if (c.get("ss") or c.get("igdb")) else 24 * 3600):
+            return c
+        out = {"name": name, "ss": 0, "igdb": 0, "votes": 0, "at": time.time()}
+        if console in SS_SYSTEMS and _ss_dev() and _load().get("ss_user"):
+            try:
+                game = await _bg(_ss_game, console, rom.strip()[:200], name.strip()[:120])
+                out["ss"] = int((game or {}).get("note") or 0)
+            except SSError:
+                pass
+            except Exception as e:
+                decky.logger.warning(f"note ScreenScraper « {name} » : {type(e).__name__}")
+        if _igdb_dev():
+            try:
+                out["igdb"], out["votes"] = await _bg(_igdb_rating, appid, str(name)[:200], str(console))
+                out["igdb"] = out["igdb"] or 0
+            except IGDBError as e:
+                decky.logger.warning(f"note IGDB « {name} » : {e}")
+            except Exception as e:
+                decky.logger.warning(f"note IGDB « {name} » : {type(e).__name__}")
+        _json_store("rating.json", key, out, LIFE_MAX)
+        return out
 
     # --- Batterie : autonomie par jeu ---
     # Appelé chaque minute pendant une partie : on garde la puissance moyenne du jeu, sur batterie seulement.

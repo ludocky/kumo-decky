@@ -105,7 +105,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.19**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.20**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -117,6 +117,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.20** — **Favori et notes** : un cœur sur la fiche (juste après Jouer) ajoute ou retire le jeu des Favoris de Steam ; les jeux émulés et hors Steam ont une pastille de notes (joueurs d'IGDB et ScreenScraper, « ★ 74 % · 14/20 »). **Plus d'À propos** pour les raccourcis au nom approximatif (« Darwin Paradox », « Cotton Rock 'n' Roll », « OutRun 2006 », nom d'un contenu additionnel en fin de nom). En Sombre, l'option choisie du panneau Kumo (thème, boutons) se voit de nouveau.
 - **0.4.19** — **Boîte 3D plus propre** : plus de filet blanc autour de la jaquette, un bord sombre très fin à la place.
 - **0.4.18** — **Durée de vie avec IGDB** : HowLongToBeat bloque maintenant les applications par une vérification anti-robots ; la tuile Durée de vie (et l'écran de lancement, et le filtre de durée du Dé) prend ses durées dans IGDB, la base de jeux de Twitch : Histoire, + extras et 100 %, moyennes des joueurs. Jeux Steam retrouvés par leur numéro Steam, jeux émulés par leur nom et leur console ; gardé 30 jours. IGDB connaît environ 10 000 jeux : sans durée connue, la tuile ne s'affiche pas.
 - **0.4.17** — **Noms de fichiers des jeux émulés** : un raccourci nommé comme son fichier (« Ico & Shadow of the Colossus Collection, The (USA, Brazil) (En,Fr,Es) ») retrouve son résumé et sa boîte : Kumo retire les parenthèses et remet l'article devant, et prend le nom du dossier des jeux PS3. Le titre de la fenêtre À propos est nettoyé de la même façon, et les boîtes larges (PS3) restent entières.
