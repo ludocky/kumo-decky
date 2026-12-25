@@ -105,7 +105,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.28**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.29**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -117,6 +117,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.29** — **Chat du volet refait** : tout est aligné sur une grille, les messages du vocal deviennent une ligne discrète, les images masquées un rectangle en pointillés, ton avatar s'affiche à droite, l'aperçu de lien prend une carte propre, en-tête et saisie arrondis ; menus et confirmations aux couleurs de Kumo ; le bouton « Voir sur la boutique » n'est plus blanc sur blanc en Clair.
 - **0.4.28** — **Chat et téléchargements** : les images du chat s'affichent de nouveau, leur aperçu prend une carte Kumo et se ferme avec Échap ; la zone de saisie perd son cadre gris (flèche d'envoi en blanc) ; un jeu en cours de téléchargement affiche « Téléchargement · 64 % » au lieu de « Jouer ».
 - **0.4.27** — **Appel vocal dans le bandeau** : pendant une conversation vocale Steam, le bloc vert carré devient une pastille verte arrondie (avatar rond, halo quand on parle) ; ton pseudo reste à côté de ton avatar au lieu de se coller à celui de ton ami, et la bande noire à droite des avatars disparaît.
 - **0.4.26** — **Fond du code (lot 4 de l'audit)** : mises à jour de Kumo, yt-dlp et Deno vérifiées par leur empreinte, une seule façon d'écrire les durées, contrastes plus lisibles en Clair, « Réduire les animations » respecté partout, animations plus légères, moins de recherches coûteuses dans Steam, une ancienne copie de Kumo restée active s'efface, et environ 230 lignes de styles inutiles en moins.

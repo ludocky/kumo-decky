@@ -8,18 +8,19 @@ import { every } from "./playing";
 import { gamepadDialogClasses, getGamepadNavigationTrees, quickAccessControlsClasses, quickAccessMenuClasses } from "@decky/ui";
 import { FONT_CSS } from "./fonts.generated";
 import { NIGHT_CSS, nightOn, themeDoc, unthemeDoc } from "./ui/theme";
+import { decorateMenus, menuCss, undecorateMenus } from "./menus";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 // Couleurs en variables : elles suivent le thème Clair / Sombre de Kumo (attribut posé sur <html> du volet).
 const INK = "var(--kq-ink)", MUTED = "var(--kq-muted)", PEARL = "var(--kq-pearl)", WHITE = "var(--kq-card)", LAV = "var(--kq-lav)", VIOLET = "var(--kq-violet)", TRACK = "var(--kq-track)";
 const VARS = `:root{--kq-ink:#2A1F3D;--kq-muted:#625B78;--kq-pearl:#F6F4FB;--kq-card:#FFFFFF;--kq-lav:#EFEAFF;--kq-violet:#4B2FD6;--kq-head:#4B2FD6;--kq-track:#DDD7EC;
-  --kq-line:#F0ECF8;--kq-btn:#F3EFFC;--kq-tab:#5E5873;--kq-ring:#C9B8FF;--kq-shadow:rgba(60,40,120,.10);--kq-border:#fff;--kq-bubble:#EFEAFF;--kq-input:#F6F4FB}
+  --kq-line:#F0ECF8;--kq-btn:#F3EFFC;--kq-tab:#5E5873;--kq-ring:#C9B8FF;--kq-shadow:rgba(60,40,120,.10);--kq-border:#fff;--kq-bubble:#EFEAFF;--kq-input:#F6F4FB;--kq-accent:#6C4CF1;--kq-danger:#C42433}
 html[data-kumo-theme=dark]{--kq-ink:#EEEAFB;--kq-muted:#A9A1C6;--kq-pearl:#15112A;--kq-card:#231D3D;--kq-lav:#33295F;--kq-violet:#6C4CF1;--kq-head:#B9A6FF;--kq-track:#3A3160;
-  --kq-line:#2D2650;--kq-btn:#2D2650;--kq-tab:#C9C1E8;--kq-ring:#7B5CFF;--kq-shadow:rgba(0,0,0,.35);--kq-border:#2D2650;--kq-bubble:#2E2650;--kq-input:#1A1530}`;
+  --kq-line:#2D2650;--kq-btn:#2D2650;--kq-tab:#C9C1E8;--kq-ring:#7B5CFF;--kq-shadow:rgba(0,0,0,.35);--kq-border:#2D2650;--kq-bubble:#2E2650;--kq-input:#1A1530;--kq-accent:#8E6BFF;--kq-danger:#FF6B78}`;
 const STYLE_ID = "kumo-qam-style";
 
-interface Saved { bg: string; color: string; kind: "surface" | "focus" | "root" | "glass" | "none"; textKind: "ink" | "muted" | "none"; small: boolean; grad?: boolean }
+interface Saved { bg: string; color: string; kind: "surface" | "focus" | "root" | "glass" | "none"; textKind: "ink" | "muted" | "none"; small: boolean; thin?: boolean; grad?: boolean }
 let saved = new WeakMap<HTMLElement, Saved>(); // un nœud retiré par Steam est oublié tout seul
 let observer: MutationObserver | null = null;
 let doc: Document | null = null;
@@ -99,21 +100,104 @@ html[data-kumo-theme=dark] .friendlist .FriendsListTab:not(.Active),html[data-ku
 .chatWindow .chatHeader button,.chatWindow .chatHeader .Focusable:not(.friend){border-radius:999px!important}
 .chatWindow .speakerName{font-family:"Kumo Fredoka",sans-serif!important;font-weight:600!important;color:${INK}!important}
 .chatWindow .speakerTimeStamp,.chatWindow .FriendChatTimeStamp{color:${MUTED}!important}
-.chatWindow .ChatMessageBlock .msg{width:fit-content!important;max-width:82%;box-sizing:border-box;margin:3px 0!important;padding:7px 14px!important;border-radius:6px 18px 18px 18px!important;background:var(--kq-bubble)!important}
-.chatWindow .ChatMessageBlock .msg .msgText,.chatWindow .ChatMessageBlock .msg .msgText *{color:${INK}!important}
-/* Images et vidéos envoyées : Steam les dimensionne en pourcentage de la bulle, or la bulle prend la largeur de son
-   contenu (fit-content) : les deux valaient 0 et l'image restait invisible. La bulle a ici une vraie largeur. */
-.chatWindow .ChatMessageBlock .msg:has(.chatImageContainer,.BBCodeImageWrapper,video){width:min(82%,380px)!important;padding:5px!important}
-.chatWindow .ChatMessageBlock .msg:has(.chatImageContainer,.BBCodeImageWrapper,video) .msgText{width:100%!important}
-.chatWindow .ChatMessageBlock .msg .chatImageContainer{display:block!important;width:100%!important}
-.chatWindow .ChatMessageBlock .msg :is(img.chatImageFull,video){display:block;max-width:100%!important;border-radius:14px!important}
+/* ---------- Chat (maquette X-A) : une grille unique ----------
+   16 px de marge de chaque côté, avatars dans une colonne de 28 px, texte, bulles, images et pastilles 40 px plus loin.
+   Seul le .msg enfant direct d'un bloc est une bulle : Steam met aussi la classe « msg » sur des éléments intérieurs
+   (messages vocaux), qui formaient des bulles emboîtées et un petit pavé vide qui dépassait. */
+.chatWindow{--kc-g:16px;--kc-av:28px;--kc-ind:40px}
+.chatWindow .chatHistory{margin:0!important;padding:8px var(--kc-g) 16px!important;box-sizing:border-box}
+.chatWindow .chatHistoryScroll{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 24px);mask-image:linear-gradient(to bottom,transparent 0,#000 24px)}
+/* Ligne du nom : avatar 28 px, nom, heure ; plus de barre bleue de statut de Steam. */
+.chatWindow .ChatSpeaker{margin:16px 0 4px!important}
+.chatWindow .ChatSpeaker .speaker{display:flex!important;align-items:center;gap:8px;padding:0!important;margin:0!important}
+.chatWindow .speakerHoverArea{display:flex!important;align-items:center;gap:12px}
+.chatWindow .speakerHoverArea>div:first-child{width:auto!important;display:flex!important}
+.chatWindow .speakerHoverArea .avatarHolder,.chatWindow .speakerHoverArea .avatarHolder img{width:var(--kc-av)!important;height:var(--kc-av)!important;margin:0!important}
+.chatWindow .speakerHoverArea [class*=avatarFrame],.chatWindow .speakerStatus{display:none!important}
+.chatWindow .speakerName{font-size:14px!important;line-height:20px!important;margin:0!important}
+.chatWindow .speakerTimeStamp{font:600 12px/20px "Kumo Nunito",sans-serif!important;margin:0!important;font-variant-numeric:tabular-nums}
+/* Mes messages : nom et avatar en miroir à droite (heure · nom · avatar). */
 .chatWindow .ChatMessageBlock:has(>.isCurrentUser){display:flex!important;flex-direction:column;align-items:flex-end}
-.chatWindow .ChatMessageBlock:has(>.isCurrentUser)>.isCurrentUser .speakerAvatar{display:none!important}
-.chatWindow .ChatMessageBlock:has(>.isCurrentUser) .msg{border-radius:18px 6px 18px 18px!important;background:linear-gradient(135deg,#4F7BFF,#8A5CFF)!important}
-.chatWindow .ChatMessageBlock:has(>.isCurrentUser) .msg .msgText,.chatWindow .ChatMessageBlock:has(>.isCurrentUser) .msg .msgText *{color:#fff!important}
-.chatWindow .ChatMessageBlock .msg.gpfocus{box-shadow:0 0 0 3px #6C4CF1!important}
-.chatWindow .timeDivision *{color:${MUTED}!important;font-family:"Kumo Fredoka",sans-serif!important}
-.chatWindow .horizDivider,.chatWindow .preHorizDivider{background:var(--kq-line)!important;border-color:var(--kq-line)!important}
+.chatWindow .ChatSpeaker.isCurrentUser .speaker,.chatWindow .ChatSpeaker.isCurrentUser .speakerHoverArea{flex-direction:row-reverse}
+.chatWindow .ChatSpeaker.isCurrentUser .avatarHolder,.chatWindow .ChatSpeaker.isCurrentUser .speakerAvatar{display:flex!important}
+/* Bulles */
+.chatWindow .ChatMessageBlock>.msg{width:fit-content!important;max-width:calc(100% - 2 * var(--kc-ind))!important;box-sizing:border-box;margin:4px 0 0 var(--kc-ind)!important;padding:8px 14px!important;
+  border-radius:18px!important;background:var(--kq-bubble)!important}
+.chatWindow .ChatSpeaker+.msg{border-top-left-radius:6px!important}
+.chatWindow .ChatMessageBlock>.msg .msgText{font-size:15px!important;line-height:22px!important}
+.chatWindow .ChatMessageBlock>.msg .msgText,.chatWindow .ChatMessageBlock>.msg .msgText *{color:${INK}!important}
+.chatWindow .ChatMessageBlock:has(>.isCurrentUser)>.msg{margin:4px var(--kc-ind) 0 0!important;background:linear-gradient(135deg,#4361EE,#7B4CF1)!important}
+.chatWindow .ChatSpeaker.isCurrentUser+.msg{border-radius:18px 6px 18px 18px!important}
+.chatWindow .ChatMessageBlock:has(>.isCurrentUser)>.msg .msgText,.chatWindow .ChatMessageBlock:has(>.isCurrentUser)>.msg .msgText *{color:#fff!important}
+.chatWindow .ChatMessageBlock .msg .msg{float:none!important;width:auto!important;max-width:none!important;margin:0!important;padding:0!important;border-radius:0!important;background:none!important;box-shadow:none!important}
+.chatWindow .voiceChannelInviteClear{display:none!important}
+/* Images et vidéos : sans bulle autour, 320 px, coins arrondis (Steam les dimensionne en % : la bulle a une vraie largeur). */
+.chatWindow .ChatMessageBlock>.msg:has(.chatImageContainer,.BBCodeImageWrapper,video){width:min(100% - 2 * var(--kc-ind),320px)!important;padding:0!important;background:none!important}
+.chatWindow .ChatMessageBlock>.msg:has(.chatImageContainer,.BBCodeImageWrapper,video) .msgText{width:100%!important}
+.chatWindow .ChatMessageBlock .msg .chatImageContainer{display:block!important;width:100%!important}
+.chatWindow .msg :is(.chatImageContainer,.BBCodeImageWrapper){max-width:none!important;border-radius:16px!important;overflow:hidden}
+.chatWindow .msg .BBCodeImageWrapper{width:100%!important}
+.chatWindow .ChatMessageBlock .msg :is(img.chatImageFull,video){display:block;max-width:100%!important}
+/* Messages système (vocal) : ligne d'événement centrée, traits fins, petite icône micro, texte gris droit. */
+.chatWindow .ChatMessageBlock>.msg:has(>.voiceChannelInvite){align-self:stretch;display:flex!important;align-items:center;gap:12px;width:auto!important;max-width:none!important;margin:12px 0!important;padding:0!important;
+  background:none!important;border-radius:0!important;box-shadow:none!important}
+.chatWindow .ChatMessageBlock>.msg:has(>.voiceChannelInvite)::before,.chatWindow .ChatMessageBlock>.msg:has(>.voiceChannelInvite)::after{content:"";flex:1;height:1.5px;background:${TRACK}}
+.chatWindow .msg .msg.voiceChannelInvite{position:relative;max-width:75%!important;padding-left:22px!important;font:700 12.5px/16px "Kumo Nunito",sans-serif!important;font-style:normal!important;color:${MUTED}!important;text-align:center}
+.chatWindow .msg .msg.voiceChannelInvite *{font-style:normal!important;color:${MUTED}!important}
+.chatWindow .msg .msg.voiceChannelInvite::before{content:"";position:absolute;left:0;top:0;width:16px;height:16px;background:var(--kq-accent);
+  -webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11z'/></svg>") center/contain no-repeat;
+  mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11z'/></svg>") center/contain no-repeat}
+/* Image masquée : rectangle en pointillés « + Image masquée », sans majuscules, même style des deux côtés. */
+.chatWindow .ChatMessageBlock>.msg:has(.BBCodeAlreadyCollapsed){background:none!important;padding:0!important;box-shadow:none!important}
+.chatWindow .msg .BBCodeAlreadyCollapsed{display:inline-flex!important;align-items:center;gap:8px;height:36px;padding:0 14px 0 10px;box-sizing:border-box;border:1.5px dashed var(--kq-ring);border-radius:14px;background:none!important}
+.chatWindow .msg .BBCodeAlreadyCollapsed .BBCodeCollapseControl{order:-1;position:static!important;width:20px;height:20px;display:flex;align-items:center;justify-content:center;background:none!important}
+.chatWindow .msg .BBCodeAlreadyCollapsed .BBCodeCollapseControl svg{position:static!important;width:16px!important;height:16px!important;fill:var(--kq-accent)!important;color:var(--kq-accent)!important}
+.chatWindow .msg .BBCodeAlreadyCollapsed .BBCodeCollapseControl svg *{fill:var(--kq-accent)!important;stroke:var(--kq-accent)!important}
+.chatWindow .msg .BBCodeAlreadyCollapsed *:not(svg):not(path){margin:0!important;padding:0!important;background:none!important;text-transform:none!important;letter-spacing:0!important;font:700 13px/18px "Kumo Nunito",sans-serif!important;color:${MUTED}!important}
+/* Mes images masquées : même gris que celles de l'ami (la règle des bulles blanches passait devant). */
+.chatWindow .ChatMessageBlock:has(>.isCurrentUser)>.msg .msgText .BBCodeAlreadyCollapsed .BBCodeAlreadyCollapsedText{color:${MUTED}!important}
+.chatWindow .ChatMessageBlock.gpfocus .BBCodeAlreadyCollapsed{border-style:solid;border-color:#6C4CF1;background:${LAV}!important}
+/* Aperçu de lien : carte Kumo (vignette à gauche, titre, 3 lignes, adresse en minuscules), sans le fond jaune flou. */
+.chatWindow .ChatMessageBlock>.msg:has(.ChatMessageOpenGraph){padding:0!important;background:none!important;width:min(100% - 2 * var(--kc-ind),420px)!important}
+.chatWindow .ChatMessageOpenGraph,.chatWindow .ChatMessageOpenGraph *{font-family:"Kumo Nunito",sans-serif!important;text-shadow:none!important}
+.chatWindow .ChatMessageOpenGraph{margin:0!important;padding:0!important;border-radius:16px!important;overflow:hidden!important;background:${WHITE}!important;border:1.5px solid var(--kq-line)}
+.chatWindow .OpenGraphImgBackground{display:none!important}
+.chatWindow .OpenGraphContent{display:flex!important;gap:12px;padding:12px!important;align-items:flex-start;width:auto!important}
+.chatWindow .OpenGraphImgContainer{float:none!important;flex:0 0 112px!important;width:112px!important;height:auto!important;margin:0!important;border-radius:12px!important;overflow:hidden}
+.chatWindow .OpenGraphImgContainer img{width:100%!important;height:auto!important;display:block}
+.chatWindow .ChatMessageOpenGraph_Body{flex:1 1 auto;min-width:0;padding:0!important;float:none!important;width:auto!important}
+.chatWindow .ChatMessageOpenGraph_Title{display:block;font:600 15px/20px "Kumo Fredoka",sans-serif!important;color:${INK}!important;margin-bottom:4px}
+.chatWindow .ChatMessageOpenGraph_Description{font-size:13px!important;line-height:18px!important;color:${MUTED}!important;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.chatWindow .OpenGraphFooter{display:flex!important;align-items:center;gap:8px;padding:8px 12px!important;border-top:1.5px solid var(--kq-line);background:none!important}
+.chatWindow .OpenGraphMessageURL{flex:1;min-width:0;background:none!important;padding:0!important;text-transform:none!important;letter-spacing:0!important;font-size:12px!important;color:${MUTED}!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chatWindow .OpenGraphMessageURL *{text-transform:none!important;background:none!important;color:${MUTED}!important}
+.chatWindow .OpenGraphURLButton{flex:none;width:28px;height:28px;margin:0!important;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--kq-btn)}
+/* « X tape un message… » et l'aide « Maintenez … appuyé » : discrets, sans fond, sous le dernier message (place réservée). */
+.chatWindow .FriendChatTypingNotification{background:transparent!important;box-shadow:none!important;padding:0 var(--kc-g)!important;box-sizing:border-box;
+  font:600 12px/16px "Kumo Nunito",sans-serif!important;color:${MUTED}!important;display:flex;align-items:center;pointer-events:none}
+.chatWindow .FriendChatTypingNotification *{color:${MUTED}!important;font-size:12px!important;background-color:transparent!important}
+.chatWindow .chatHistory{padding-bottom:44px!important}
+/* En-tête : trois boutons ronds de 40 px. */
+.chatWindow .chatHeader .RightSideButtonContainer{display:flex!important;align-items:center;gap:8px;padding-right:var(--kc-g)!important}
+.chatWindow .chatHeader :is(.FriendActionsButton,.oneOnOneVoiceChatButton,.inviteAnotherFriendButton){width:40px!important;height:40px!important;min-width:40px!important;padding:0!important;margin:0!important;
+  display:flex!important;align-items:center;justify-content:center;border-radius:50%!important;background:var(--kq-btn)!important;color:${INK}!important}
+.chatWindow .chatHeader :is(.FriendActionsButton,.oneOnOneVoiceChatButton,.inviteAnotherFriendButton) svg{width:20px!important;height:20px!important;fill:currentColor!important}
+.chatWindow .chatHeader :is(.FriendActionsButton,.oneOnOneVoiceChatButton,.inviteAnotherFriendButton).gpfocus{background:#6C4CF1!important;color:#fff!important;box-shadow:0 0 0 3px var(--kq-ring)!important}
+/* Barre de réactions d'un message (émoji, « ⋮ »), au survol ou sous la manette : pastille Kumo au lieu du carré gris de Steam.
+   C'est le seul enfant de la bulle qui n'est ni son texte ni un message intérieur. */
+.chatWindow .ChatMessageBlock>.msg>div:not(.msgText):not(.msg){align-items:center;gap:2px;padding:3px!important;border-radius:999px!important;
+  background:${WHITE}!important;border:1.5px solid var(--kq-line)!important;box-shadow:0 6px 16px var(--kq-shadow)!important}
+.chatWindow .ChatMessageBlock>.msg>div:not(.msgText):not(.msg)>*{display:flex;align-items:center;justify-content:center;width:30px!important;height:30px!important;border-radius:50%!important;background:transparent!important;flex:none}
+.chatWindow .ChatMessageBlock>.msg>div:not(.msgText):not(.msg)>*:hover{background:${LAV}!important}
+.chatWindow .ChatMessageBlock>.msg>div:not(.msgText):not(.msg) svg{width:18px!important;height:18px!important;fill:${MUTED}!important;color:${MUTED}!important}
+.chatWindow .ChatMessageBlock>.msg>div:not(.msgText):not(.msg) svg *{fill:${MUTED}!important}
+/* Sélection à la manette : sur la bulle, pas sur toute la rangée. */
+.chatWindow .ChatMessageBlock.gpfocus{background:none!important;box-shadow:none!important;outline:none!important}
+.chatWindow .ChatMessageBlock.gpfocus>.msg:not(:has(>.voiceChannelInvite)),.chatWindow .ChatMessageBlock>.msg.gpfocus{box-shadow:0 0 0 3px #6C4CF1!important}
+/* Séparateur de date : centré, traits fins, libellé en Fredoka. */
+.chatWindow .timeDivision{display:flex!important;align-items:center;gap:12px;margin:20px 0 8px!important;padding:0!important;width:auto!important}
+.chatWindow .timeDivision :is(.preHorizDivider,.horizDivider){flex:1 1 0!important;width:auto!important;min-width:0;height:1.5px!important;margin:0!important;border:0!important;background:${TRACK}!important}
+.chatWindow .timeDivision *{color:${MUTED}!important;font-family:"Kumo Fredoka",sans-serif!important;font-weight:600!important;font-size:12px!important;letter-spacing:.04em;white-space:nowrap}
 /* Zone de saisie : sans le cadre gris de Steam (fond translucide, ombre, fond plus clair sous la manette) ni le contour
    rectangulaire autour du bloc ; seuls le champ arrondi et le bouton rond restent. */
 .GamepadMode .chatWindow .chatEntry>:not(.chatUploadContainer),.GamepadMode .chatWindow .chatEntry.ChatEntryFocusWithin>:not(.chatUploadContainer){background-color:transparent!important;box-shadow:none!important;animation:none!important;transform:none!important}
@@ -121,6 +205,9 @@ html[data-kumo-theme=dark] .friendlist .FriendsListTab:not(.Active),html[data-ku
 .chatWindow .chatEntry,.chatWindow .chatEntry>*{outline:none!important}
 .chatWindow .chatEntry form{display:flex;align-items:center;gap:10px}
 .chatWindow .chatEntry textarea{background:var(--kq-input)!important;border:1.5px solid var(--kq-line)!important;border-radius:22px!important;color:${INK}!important;padding:10px 18px!important;font-family:"Kumo Nunito",sans-serif!important;box-sizing:border-box}
+.chatWindow .chatEntry textarea{min-height:44px!important;line-height:22px!important;font-size:15px!important;resize:none}
+.chatWindow .chatEntry button{flex:0 0 44px!important;min-width:44px!important;max-width:44px!important}
+.chatWindow .chatEntry>:not(.chatUploadContainer){margin:0 var(--kc-g) 12px!important}
 .chatWindow .chatEntry textarea.gpfocus,.chatWindow .chatEntry textarea:focus{border-color:#6C4CF1!important;outline:none!important}
 .chatWindow .chatEntry button{width:44px!important;height:44px!important;min-width:44px;border-radius:50%!important;background:#6C4CF1!important;color:#fff!important;display:flex!important;align-items:center;justify-content:center;border:none!important}
 .chatWindow .chatEntry button svg,.chatWindow .chatEntry button svg *{fill:#fff!important;color:#fff!important}
@@ -195,6 +282,8 @@ function paint() {
 function paintInner() {
   pending = false;
   if (!doc) return;
+  // Menu ou confirmation ouvert dans le volet : icônes, ligne « Annuler » avec sa pastille, en-tête (comme ailleurs).
+  try { decorateMenus(doc); } catch { /* menu en cours de fermeture */ }
   // Le fond du volet : le premier élément opaque qui couvre presque toute la vue.
   const win0 = doc.defaultView!;
   let root = doc.querySelector<HTMLElement>("[data-kumo-qam-root]");
@@ -264,6 +353,8 @@ function paintInner() {
         // Rails de curseur, fonds d'interrupteur… : gris lavande plutôt que blanc, pour rester visibles.
         // (Sauf les fins séparateurs de la discussion, qui prennent la couleur du fond.)
         small: r.height > 0 && r.height < 40 && !(r.height < 12 && r.width > 200 && !!el.closest(".chatWindow")),
+        // Fins éléments de la discussion (ombre de défilement sous l'en-tête…) : transparents (ils faisaient une bande blanche).
+        thin: r.height > 0 && r.height < 12 && r.width > 200 && !!el.closest(".chatWindow"),
       };
     fresh.push([el, st, title]);
   }
@@ -281,7 +372,7 @@ function paintInner() {
     const set = (k: "backgroundColor" | "backgroundImage" | "color", v: string) => { if (el.style[k] !== v) el.style[k] = v; };
     if (s.grad) set("backgroundImage", "none");
     if (s.kind === "surface") {
-      set("backgroundColor", focused ? LAV : s.small ? TRACK : WHITE);
+      set("backgroundColor", focused ? LAV : s.thin ? "transparent" : s.small ? TRACK : WHITE);
       el.toggleAttribute("data-kumo-qam-surface", true);
       el.toggleAttribute("data-kumo-qam-focus", focused);
     } else if (s.kind === "glass") {
@@ -336,7 +427,8 @@ function attach() {
     // Classes de Steam connues de Decky (elles changent à chaque mise à jour).
     const C: any = quickAccessControlsClasses ?? {};
     const G: any = gamepadDialogClasses ?? {};
-    st.textContent = CSS + (C.BatteryPercentageLabel ? `.${C.BatteryPercentageLabel}{font-size:26px!important;line-height:30px!important;font-family:"Kumo Fredoka",sans-serif!important;font-weight:700!important}` : "")
+    // Menus et confirmations ouverts depuis le volet (chat, amis) : mêmes cartes que les menus Kumo de la fenêtre principale.
+    st.textContent = CSS + menuCss() + (C.BatteryPercentageLabel ? `.${C.BatteryPercentageLabel}{font-size:26px!important;line-height:30px!important;font-family:"Kumo Fredoka",sans-serif!important;font-weight:700!important}` : "")
       // Ligne d'un plugin (Kumo, Unifideck…) : Steam éclaircit toute la ligne autour du bouton sélectionné,
       // qui est déjà violet ; ce voile gris faisait un deuxième cadre.
       + (G.HighlightOnFocus ? `[data-kumo-qam-root] .${G.HighlightOnFocus}.gpfocuswithin:has(.DialogButton.gpfocus){background:transparent!important}
@@ -369,6 +461,7 @@ function detach() {
   saved = new WeakMap();
   if (doc) {
     clean(doc);
+    try { undecorateMenus(doc); } catch { /* menus déjà fermés */ }
     doc.getElementById(STYLE_ID)?.remove();
     unthemeDoc(doc);
   }

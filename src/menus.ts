@@ -43,8 +43,16 @@ ${head ? `${head}[data-kmn-hidden]{visibility:hidden}` : ""}
 .GenericConfirmDialog .DialogButton.Primary{background:linear-gradient(90deg,#4F7BFF,#8A5CFF)!important;color:#fff!important}
 .GenericConfirmDialog .DialogButton.Secondary{background:var(--kmn-line)!important;color:var(--kmn-ink)!important}
 .GenericConfirmDialog .DialogButton:is(.gpfocus,:hover){transform:scale(1.03);box-shadow:0 0 0 3px var(--kmn-card),0 0 0 6px #6C4CF1!important}
-.GenericConfirmDialog[data-kmn-dlg=desktop] .DialogButton.Primary{background:#E5484D!important}
-.GenericConfirmDialog[data-kmn-dlg=desktop] .DialogButton.Primary:is(.gpfocus,:hover){box-shadow:0 0 0 3px var(--kmn-card),0 0 0 6px #E5484D!important}
+.GenericConfirmDialog:is([data-kmn-dlg=desktop],[data-kmn-dlg=danger]) .DialogButton.Primary{background:#E5484D!important}
+.GenericConfirmDialog:is([data-kmn-dlg=desktop],[data-kmn-dlg=danger]) .DialogButton.Primary:is(.gpfocus,:hover){box-shadow:0 0 0 3px var(--kmn-card),0 0 0 6px #E5484D!important}
+/* Menus de l'interface des amis (chat du volet de droite) : mêmes cartes et lignes que les menus Kumo. */
+.contextMenuContents{background:var(--kmn-card)!important;border:3px solid var(--kmn-line)!important;border-radius:22px!important;padding:8px!important;box-shadow:0 18px 44px rgba(0,0,0,.45)!important;box-sizing:border-box}
+.contextMenuContents .contextMenuItem{display:flex!important;align-items:center;gap:12px;min-height:44px;margin:1px 0!important;padding:0 16px!important;border-radius:999px!important;border:none!important;
+  background:transparent!important;color:var(--kmn-ink)!important;font-family:"Kumo Fredoka",sans-serif!important;font-weight:600!important;font-size:16px!important;text-transform:none!important;letter-spacing:0!important;box-shadow:none!important}
+.contextMenuContents .contextMenuItem:is(.gpfocus,:hover){background:var(--kmn-fbg)!important;color:var(--kmn-fink)!important}
+.contextMenuContents .contextMenuItem.Destructive{color:#E5484D!important}
+.contextMenuContents .contextMenuItem.Destructive:is(.gpfocus,:hover){background:#E5484D!important;color:#fff!important}
+.contextMenuContents .contextMenuSeparator{height:1.5px!important;background:var(--kmn-line)!important;margin:6px 14px!important;border:none!important}
 .kmn-dlg-ic{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;color:#fff;background:linear-gradient(135deg,#4F7BFF,#8A5CFF)}
 .kmn-dlg-ic svg{width:22px;height:22px}
 .GenericConfirmDialog[data-kmn-dlg=desktop] .kmn-dlg-ic{background:#E5484D}
@@ -95,7 +103,9 @@ export function decorateMenus(doc: Document) {
     const h = d.querySelector<HTMLElement>(".DialogHeader");
     const title = (h?.textContent ?? "").trim();
     const desk = /bureau|desktop/i.test(title);
-    d.dataset.kmnDlg = desk ? "desktop" : "";
+    // Retirer un ami, bloquer, supprimer : bouton principal rouge, comme le passage au bureau.
+    const danger = !desk && /retirer|bloquer|supprimer|remove|block|delete/i.test(title);
+    d.dataset.kmnDlg = desk ? "desktop" : danger ? "danger" : "";
     if (!h || !title) continue;
     const i = doc.createElement("i");
     i.className = "kmn-dlg-ic";

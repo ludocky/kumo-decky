@@ -347,7 +347,7 @@ html[data-kumo-theme=dark] .kp-cchip.kp-on{background:#EEEAFB;border-color:#EEEA
 .kp-page [class*=gpfocus],.kp-page .Focusable{scroll-margin:28px}
 .kp-row{padding:14px 32px!important;margin:-14px -32px!important;scroll-behavior:auto}
 .kp-grid,.kp-collgrid{padding:8px;margin:-8px}
-.kp-tab.kp-soft{background:var(--lav);color:var(--violet)}
+.kp-tab.kp-soft{background:var(--lav,#EFEAFF);color:var(--violet,#4B2FD6)}
 .kp-back-kumo{position:fixed;left:24px;bottom:64px;z-index:50;display:flex;align-items:center;gap:8px;height:46px;padding:0 18px 0 12px;border:3px solid #fff;border-radius:999px;
   background:#F6F4FB;color:#4B2FD6;font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:17px;box-shadow:0 6px 18px rgba(20,10,50,.4)}
 .kp-back-kumo.gpfocus{background:#4B2FD6;color:#fff}
@@ -550,8 +550,10 @@ html[data-kumo-theme=dark] .kp-dice-btns .kp-tab.gpfocus .kg{background:#4B2FD6!
 .kp-shots-modal .DialogContent{background:transparent!important;box-shadow:none!important;padding:0!important;width:auto!important;max-width:none!important;min-width:0!important;border:0!important}
 .kp-shots-modal .DialogContent_InnerWidth{width:auto!important;max-width:none!important}
 /* Fenêtres (Succès, tirage, captures, fin de session, à propos) : mêmes couleurs que les pages, sinon les boutons sélectionnés n'ont pas de fond. */
-:is(.kp-hunt,.kp-dice,.kp-shotv,.kp-session-card,.kp-aboutm){--ink:#2A1F3D;--muted:#625B78;--violet:#4B2FD6;--lav:#EFEAFF}
-html[data-kumo-theme=dark] :is(.kp-hunt,.kp-dice,.kp-shotv,.kp-session-card,.kp-aboutm){--ink:#EEEAFB;--muted:#A9A1C6;--violet:#7B5CFF;--lav:#33295F}
+/* Fenêtres ouvertes hors de .kp-page (showModal) : leurs propres jetons de couleur. .kp-aboutc manquait (bouton
+   « Voir sur la boutique » blanc sur blanc au survol en Clair : var(--violet) indéfinie). */
+:is(.kp-hunt,.kp-dice,.kp-shotv,.kp-session-card,.kp-aboutm,.kp-aboutc){--ink:#2A1F3D;--muted:#625B78;--violet:#4B2FD6;--lav:#EFEAFF}
+html[data-kumo-theme=dark] :is(.kp-hunt,.kp-dice,.kp-shotv,.kp-session-card,.kp-aboutm,.kp-aboutc){--ink:#EEEAFB;--muted:#A9A1C6;--violet:#7B5CFF;--lav:#33295F}
 .kp-hunt{--kh-card:#FFFFFF;--kh-side:#F6F4FB;--kh-row:#F3EFFC;--kh-focus:#E7DFFC;--kh-line:#E4DDF5;--kh-ink:#2A1F3D;--kh-muted:#6E6488;--kh-lab:#6E6590;--kh-track:#E4DDF5;
   width:min(1080px,94vw);height:min(620px,calc(100vh - 120px));box-sizing:border-box;padding:20px 29px 20px;display:flex;flex-direction:column;
   background:var(--kh-card);border:4px solid #fff;border-radius:28px;box-shadow:0 20px 54px rgba(0,0,0,.45);color:var(--kh-ink);font-family:"Kumo Nunito",sans-serif}
@@ -748,7 +750,7 @@ html[data-kumo-theme=dark] .kp-aboutc-pi{box-shadow:none}
 .kp-tab,.kp-coll{outline:3px solid transparent;outline-offset:2px}
 .kp-tab.gpfocus{transform:scale(1.06)}
 /* Boutons sélectionnés : changement de couleur, sans contour. */
-.kp-tab.gpfocus,.kp-tab.kp-on.gpfocus,.kp-tab.kp-soft.gpfocus{background:var(--violet);color:#fff;outline-color:transparent;box-shadow:0 8px 18px rgba(75,47,214,.35)}
+.kp-tab.gpfocus,.kp-tab.kp-on.gpfocus,.kp-tab.kp-soft.gpfocus{background:var(--violet,#4B2FD6);color:#fff;outline-color:transparent;box-shadow:0 8px 18px rgba(75,47,214,.35)}
 .kp-tab.kp-green.gpfocus{background:#17A352;color:#fff;box-shadow:0 8px 18px rgba(23,163,82,.4)}
 .kp-tab.gpfocus .kp-gl{background:#fff;color:var(--violet)}
 .kp-coll.gpfocus,html[data-kumo-theme=dark] .kp-coll.gpfocus{transform:translateY(-3px) scale(1.04);border-color:#fff;box-shadow:0 0 0 4px #7B5CFF,0 16px 28px rgba(123,92,255,.42);outline:none;will-change:transform;
