@@ -316,7 +316,20 @@ export function romFile(appid: number): string {
   if (at < 0) return "";
   let hit = "";
   for (const m of all.slice(at).matchAll(/\/([^/"]+\.[a-z0-9]{2,4})(?=["'\s]|$)/gi)) hit = m[1];
+  // Jeu PS3 en dossier (…/roms/ps3/<Nom du jeu>/PS3_GAME/USRDIR/EBOOT.BIN) : le nom du dossier, pas « EBOOT.BIN ».
+  if (/^eboot\.bin$/i.test(hit)) {
+    const dir = all.slice(at).match(/^\/(?:roms|games)\/[^/]+\/([^/"]+)\//i);
+    return dir ? dir[1] : "";
+  }
   return hit;
+}
+// Titre lisible d'un nom de fichier No-Intro / Redump (même règle que _title_from_rom du backend) :
+// « Ico & Shadow of the Colossus Collection, The (USA, Brazil) (En,Fr,Es) » → « The Ico & Shadow of the Colossus Collection ».
+const ARTICLES = "The|A|An|Les|Le|La|L'|Die|Der|Das|El|Los|Las|Il|Lo";
+export function cleanTitle(name: string): string {
+  let t = (name || "").replace(/\s*[([][^)\]]*[)\]]/g, "").replace(/^[\s-]+|[\s-]+$/g, "");
+  t = t.replace(new RegExp(`^(.+?),\\s*(${ARTICLES})(\\s*(?:-|:|–).*)?$`, "i"), (_m, a, art, rest) => `${art} ${a}${rest ?? ""}`);
+  return t.replace(/\s+/g, " ").trim() || name;
 }
 export const romStem = (appid: number): string => romFile(appid).replace(/\.[a-z0-9]{2,4}$/i, "");
 

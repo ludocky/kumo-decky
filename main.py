@@ -450,6 +450,18 @@ def _ss_pack(jeu, sysid):
             "year": years[0] if years else "", "dates": dates, "genres": genres, "players": players}
 
 
+_ARTICLES = r"The|A|An|Les|Le|La|L'|Die|Der|Das|El|Los|Las|Il|Lo"
+
+
+def _title_from_rom(name):
+    """Titre lisible d'un nom de fichier No-Intro / Redump : sans « (USA, Brazil) (En,Fr,Es) » ni « [!] », et l'article
+    remis devant (« Ico & Shadow of the Colossus Collection, The » → « The Ico & Shadow of the Colossus Collection »)."""
+    t = re.sub(r"\s*[\(\[][^)\]]*[\)\]]", "", name or "").strip(" -")
+    # L'article peut aussi précéder un sous-titre : « Legend of Zelda, The - Twilight Princess ».
+    t = re.sub(rf"^(.+?),\s*({_ARTICLES})(\s*(?:-|:|–).*)?$", lambda m: f"{m.group(2)} {m.group(1)}{m.group(3) or ''}", t, flags=re.I)
+    return re.sub(r"\s+", " ", t).strip()
+
+
 def _ss_queries(name):
     """Noms essayés dans la recherche ScreenScraper : tel quel, sans ponctuation, sans sous-titre ni « édition »."""
     out = []
@@ -457,14 +469,16 @@ def _ss_queries(name):
         x = re.sub(r"\s+", " ", x).strip(" -:")
         if len(x) >= 3 and x.lower() not in (o.lower() for o in out):
             out.append(x)
-    base = re.sub(r"\s*[\(\[][^)\]]*[\)\]]", "", name or "")
+    base = _title_from_rom(name)
     add(base)
+    # Sans l'article remis devant (ScreenScraper range parfois « The … » sans lui).
+    add(re.sub(rf"^({_ARTICLES})\s+", "", base, flags=re.I))
     add(re.sub(r"[^\w\s']", " ", base))
     extra = r"\b(the game|complete edition|definitive edition|game of the year( edition)?|goty|remastered|hd|deluxe edition)\b"
     add(re.sub(r"[^\w\s']", " ", re.sub(extra, " ", base, flags=re.I)))
     # En dernier : sans le sous-titre (« Scott Pilgrim vs. The World: The Game » → « Scott Pilgrim vs The World »).
     add(re.sub(r"[^\w\s']", " ", re.split(r"\s*(?::| - | – )\s*", base)[0]))
-    return out[:4]
+    return out[:5]
 
 
 def _ss_game(console, rom, name):
@@ -915,7 +929,9 @@ def _title_key(name):
 # car Wikipédia décrit souvent la version d'origine dans le même article.
 def _about_names(name):
     import re
-    out = [name]
+    clean = _title_from_rom(name)
+    out = [clean] + ([name] if _title_key(name) != _title_key(clean) else [])
+    name = clean
     base = re.sub(r"\b(remastered|remaster|hd|definitive edition|deluxe edition|complete edition|enhanced edition|"
                   r"anniversary edition|game of the year edition|goty|recomp)\b", " ", name or "", flags=re.I).strip(" -:")
     if _title_key(base) and _title_key(base) != _title_key(name):
@@ -2012,7 +2028,8 @@ class Plugin:
         c = _json_file("about.json").get(key)
         # « Rien trouvé » d'avant la recherche souple (v2) : on recherche à nouveau.
         # v3 : ScreenScraper passe avant Wikipédia pour les jeux émulés ; les anciens résultats sont recherchés à nouveau.
-        if c and c.get("v") == 8 and time.time() - c.get("at", 0) < (ABOUT_TTL if c.get("src") else 24 * 3600):
+        # v9 : noms de fichiers nettoyés (« …, The (USA) ») ; les résultats vides d'avant sont recherchés à nouveau.
+        if c and (c.get("v") == 9 or (c.get("v") == 8 and c.get("src"))) and time.time() - c.get("at", 0) < (ABOUT_TTL if c.get("src") else 24 * 3600):
             return c
         try:
             out = await _bg(_game_about, str(name), lang, bool(emulated), str(console), str(rom)[:200])
@@ -2020,7 +2037,7 @@ class Plugin:
             decky.logger.warning(f"À propos « {name} » : {e}")
             return c or {"error": "net"}
         out["at"] = time.time()
-        out["v"] = 8
+        out["v"] = 9
         _json_store("about.json", key, out, 1500)
         return out
 

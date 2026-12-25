@@ -89,7 +89,8 @@ export const Box3D: FC<{ front: string; side?: string; title: string; store: Sto
   const [ar, setAr] = useState(2 / 3);
   const t = useTones(front, !side);
   const depth = ((side ? DEPTH_SS : DEPTH_GEN) / ar) * 100;
-  const style = { aspectRatio: String(ar), "--kd": `${depth.toFixed(2)}%` } as CSSProperties;
+  const h = Math.min(70, 50.8 / ar); // % de la hauteur de la fenêtre ; 70 % jusqu'à un rapport de 0,73
+  const style = { aspectRatio: String(ar), height: `${h.toFixed(1)}%`, top: `${(12.2 + (70 - h) / 2).toFixed(1)}%`, "--kd": `${depth.toFixed(2)}%` } as CSSProperties;
   return (
     <span className="kp-box" style={style}>
       <i className="kp-box-shadow" />

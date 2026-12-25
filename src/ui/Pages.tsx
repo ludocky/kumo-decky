@@ -18,7 +18,7 @@ import { GenreIcon, STEAM_GENRE, genreKeyFromEn } from "./genres";
 import { hidePatch, loadPatch, markSeen, patchOf, showBadge, showCard, usePatches } from "../patches";
 import * as S from "../steam";
 import { cachedTier, loadTier, TIERS } from "../protondb";
-import { EMU_STORES, STORES, StoreId, consoleOrigin, emuInfo, installedOverride, onSourcesChange, romFile, storeOf } from "../stores";
+import { EMU_STORES, STORES, StoreId, cleanTitle, consoleOrigin, emuInfo, installedOverride, onSourcesChange, romFile, storeOf } from "../stores";
 import { LANG_NAME, STEAM_L, langChain, useAboutLang } from "../aboutLang";
 import * as I from "./icons";
 import { dec, locale, pct as pctText, t, tn } from "../i18n";
@@ -1517,7 +1517,7 @@ const AboutModal: FC<{ g: L.Game; ab: AboutInfo; onClose: () => void; closeModal
         <div className="kp-aboutm-head">
           <span className="kp-aboutm-ic">{ab.src === "Wikipédia" ? "W" : <Ci n="book" size={20} />}</span>
           <div className="kp-aboutm-titles">
-            <span className="kp-aboutm-title">{g.name}</span>
+            <span className="kp-aboutm-title">{emuInfo(g.raw) ? cleanTitle(g.name) : g.name}</span>
             <span className="kp-aboutm-src">{t("À propos")} · {ab.src}</span>
           </div>
           <span className="kp-h-close" onClick={close}><Glyph b="cancel" />{t("Fermer")}</span>
@@ -1567,6 +1567,7 @@ const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onClose: () => void; closeModal?
   const emu = emuInfo(g.raw);
   const store = emu ? emu.id : storeOf(g.raw);
   const consoleName = emu ? emu.console : store ? STORES[store].label : "";
+  const title = emu ? cleanTitle(g.name) : g.name;
   const pm = playersMax(ab.players);
   const first = [consoleName, ab.year].filter(Boolean).join(" · ");
   // Boîte 3D (maquette R) : jeu émulé → face et tranche de ScreenScraper si elles existent (R3), sinon la jaquette
@@ -1647,8 +1648,8 @@ const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onClose: () => void; closeModal?
           <div className="kp-aboutc-art" aria-hidden="true">
             {hero && !bad.h && <img className="kp-aboutc-bg" src={hero} alt="" onError={() => setBad((b) => ({ ...b, h: true }))} />}
             {box3d ? (ssb && (ssFront
-              ? <Box3D key="ss" front={ssFront.front!} side={ssFront.side} title={g.name} store={store} onError={() => setBad((b) => ({ ...b, s: true }))} />
-              : <Box3D key="kumo" front={cover!} title={g.name} store={store} onError={() => setBad((b) => ({ ...b, c: true }))} />)) : (
+              ? <Box3D key="ss" front={ssFront.front!} side={ssFront.side} title={title} store={store} onError={() => setBad((b) => ({ ...b, s: true }))} />
+              : <Box3D key="kumo" front={cover!} title={title} store={store} onError={() => setBad((b) => ({ ...b, c: true }))} />)) : (
             <span className="kp-aboutc-card">
               <img src={cover ?? undefined} alt="" onError={() => setBad((b) => ({ ...b, c: true }))} />
               <i className="kp-aboutc-shine" />
@@ -1661,7 +1662,7 @@ const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onClose: () => void; closeModal?
             {icon && !bad.i ? <span className="kp-aboutc-ic"><img src={icon} alt="" onError={() => setBad((b) => ({ ...b, i: true }))} /></span>
               : <span className="kp-aboutc-ic kp-aboutc-ic-src"><SrcGlyph ab={ab} s={70} /></span>}
             <div className="kp-aboutc-titles">
-              <span className="kp-aboutc-title">{g.name}</span>
+              <span className="kp-aboutc-title">{title}</span>
               <span className="kp-aboutc-src"><span className="kp-aboutc-src-ic"><SrcGlyph ab={ab} s={22} /></span>{ab.src}</span>
             </div>
           </div>
