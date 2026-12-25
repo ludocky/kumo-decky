@@ -17,7 +17,7 @@ import { patchesOn, setPatchesOn } from "./patches";
 import { GLYPH_STYLES, GlyphStyle, setGlyphStyle, useGlyphStyle } from "./ui/glyphs";
 import { legendOn, setLegendOn } from "./ui/theme";
 import { homeMusicOn, setHomeMusicOn } from "./music";
-import { padToastOn, setPadToastOn, startPadToasts, stopPadToasts } from "./padtoasts";
+import { BUBBLE_KINDS, bubbleOn, setBubbleOn, startPadToasts, stopPadToasts } from "./padtoasts";
 import { ABOUT_LANGS, setAboutLang, useAboutLang } from "./aboutLang";
 
 // ScreenScraper : le compte de l'utilisateur (quota par jour et par compte) ; les identifiants développeur
@@ -113,7 +113,7 @@ function Content() {
   const [patches, setPatches] = useState(patchesOn());
   const [legend, setLegend] = useState(legendOn());
   const [homeMusic, setHomeMusic] = useState(homeMusicOn());
-  const [padToast, setPadToast] = useState(padToastOn());
+  const [bubbles, setBubbles] = useState(() => Object.fromEntries(BUBBLE_KINDS.map((x) => [x.k, bubbleOn(x.k)])) as Record<string, boolean>);
   const [autoArt, setAutoArt] = useState(autoArtOn());
   const [art, setArt] = useState(autoArtState());
   useEffect(() => onAutoArt(() => setArt(autoArtState())), []);
@@ -161,10 +161,6 @@ function Content() {
       <PanelSectionRow>
         <ToggleField label={t("Musique sur l'Accueil")} description={t("La musique du dernier jeu joué démarre à l'arrivée sur l'Accueil, s'il en a une. Le bouton ♪ de la vitrine la coupe ou la remet.")}
           checked={homeMusic} onChange={(v) => { setHomeMusic(v); setHomeMusicOn(v); }} />
-      </PanelSectionRow>
-      <PanelSectionRow>
-        <ToggleField label={t("Notifications de manette animées")} description={t("Quand une manette se connecte ou se déconnecte : une bulle façon succès, avec une phrase au hasard.")}
-          checked={padToast} onChange={(v) => { setPadToast(v); setPadToastOn(v); }} />
       </PanelSectionRow>
       <PanelSectionRow>
         <ToggleField label={t("Illustrations automatiques")} description={t("Jeux hors Steam sans jaquette, fond ou logo : Kumo prend la première image de SteamGridDB. Tes images choisies ne sont jamais remplacées.")}
@@ -237,6 +233,18 @@ function Content() {
           </ButtonItem>
         </PanelSectionRow>
       )}
+    </PanelSection>
+    <PanelSection title={t("Bulles de notifications")}>
+      <PanelSectionRow>
+        <div style={{ fontSize: 12.5, lineHeight: 1.4, color: "#b8bcbf", padding: "2px 0" }}>
+          {t("Les notifications de Steam deviennent des bulles animées aux couleurs de Kumo. Les manettes ont en plus une phrase au hasard.")}
+        </div>
+      </PanelSectionRow>
+      {BUBBLE_KINDS.map((x) => (
+        <PanelSectionRow key={x.k}>
+          <ToggleField label={x.label} checked={!!bubbles[x.k]} onChange={(v) => { setBubbles({ ...bubbles, [x.k]: v }); setBubbleOn(x.k as any, v); }} />
+        </PanelSectionRow>
+      ))}
     </PanelSection>
     <ScreenScraperSection />
     </>

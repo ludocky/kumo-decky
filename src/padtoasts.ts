@@ -66,6 +66,22 @@ html[data-kumo-theme=dark] .kumo-pad .kpd-pt{background-color:#33295F!important;
 .kumo-pad .kpd-off .kpd-pt{background-color:#FFE3EF!important;color:#E8407F!important}
 html[data-kumo-theme=dark] .kumo-pad .kpd-off .kpd-pt{background-color:#3E1E30!important;color:#FF7AB6!important}
 .kumo-pad .kpd-off .kpd-dot{background-color:#FF7AB6!important}
+.kumo-pad .kpd-r.kpd-img{background-color:#fff!important;background-image:none!important;padding:3px;box-sizing:border-box;overflow:hidden}
+.kumo-pad .kpd-r img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+.kumo-pad .kpd-r svg{flex:none}
+.kumo-pad .kpd-two .kpd-l{display:flex;align-items:center;gap:6px;min-width:0}
+.kumo-pad .kpd-two .kpd-l b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-line-clamp:1}
+.kumo-pad .kpd-m{font-weight:700;font-size:11.5px;line-height:1.2;color:#7A6F9C!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+html[data-kumo-theme=dark] .kumo-pad .kpd-m{color:#A99FC9!important}
+.kumo-pad .kpd-k-on .kpd-p{border-color:#1FA85A}.kumo-pad .kpd-k-on .kpd-r{background-image:linear-gradient(140deg,#3FD07A,#178A48)!important;box-shadow:0 0 0 3px rgba(255,255,255,.95),0 0 16px rgba(63,208,122,.6)}
+.kumo-pad .kpd-k-on .kpd-pt{background-color:#DDF7E8!important;color:#178A48!important}html[data-kumo-theme=dark] .kumo-pad .kpd-k-on .kpd-pt{background-color:#173D2A!important;color:#7FE3A8!important}
+.kumo-pad .kpd-k-ach .kpd-p{border-color:#E8A11A}.kumo-pad .kpd-k-ach .kpd-r{background-image:linear-gradient(140deg,#FFC531,#C98200)!important;box-shadow:0 0 0 3px rgba(255,255,255,.95),0 0 16px rgba(255,197,49,.6)}
+.kumo-pad .kpd-k-ach .kpd-pt{background-color:#FFF1C4!important;color:#9A6500!important}html[data-kumo-theme=dark] .kumo-pad .kpd-k-ach .kpd-pt{background-color:#3E3320!important;color:#FFD15A!important}
+.kumo-pad .kpd-k-ach .kpd-dot{background-color:#FFC531!important}
+.kumo-pad .kpd-k-dl .kpd-p{border-color:#0B6E8E}.kumo-pad .kpd-k-dl .kpd-r{background-image:linear-gradient(140deg,#3FC2E8,#0B6E8E)!important;box-shadow:0 0 0 3px rgba(255,255,255,.95),0 0 16px rgba(63,194,232,.6)}
+.kumo-pad .kpd-k-dl .kpd-pt{background-color:#DDF4FC!important;color:#0B6E8E!important}html[data-kumo-theme=dark] .kumo-pad .kpd-k-dl .kpd-pt{background-color:#1E3346!important;color:#7FDBFF!important}
+.kumo-pad .kpd-k-dl .kpd-dot{background-color:#3FC2E8!important}
+.kumo-pad .kpd-k-msg .kpd-dot,.kumo-pad .kpd-k-other .kpd-dot{background-color:#8F6BFF!important}
 @keyframes kpd-ring{0%{transform:scale(.2);opacity:0}6%{transform:scale(1.12);opacity:1}10%,100%{transform:scale(1);opacity:1}}
 @keyframes kpd-wave{0%{transform:scale(.8);opacity:.8}100%{transform:scale(1.6);opacity:0}}
 @keyframes kpd-pill{0%,8%{width:56px;border-radius:30px;border-right-width:3px}16%,88%{width:calc(100% + 4px);border-radius:30px 0 0 30px;border-right-width:0}
@@ -81,37 +97,96 @@ const token = (k: string, fb: string) => {
   try { return String((window as any).LocalizationManager?.m_mapTokens?.get(k) ?? fb); } catch { return fb; }
 };
 
+// Types de notifications reconnus d'après les textes traduits par Steam (maquette P) ; le reste est « autre ».
+type Kind = "pad" | "msg" | "on" | "ach" | "dl" | "other";
+export const BUBBLE_KINDS: { k: Kind; label: string }[] = [
+  { k: "pad", label: t("Manettes") }, { k: "msg", label: t("Messages") }, { k: "on", label: t("Amis en ligne ou en jeu") },
+  { k: "ach", label: t("Succès") }, { k: "dl", label: t("Téléchargements terminés") }, { k: "other", label: t("Autres notifications") },
+];
+const bkey = (k: Kind) => (k === "pad" ? KEY : `kumo:bubble:${k}`);
+export const bubbleOn = (k: Kind): boolean => { try { return localStorage.getItem(bkey(k)) !== "0"; } catch { return true; } };
+const anyOn = () => BUBBLE_KINDS.some((x) => bubbleOn(x.k));
+export function setBubbleOn(k: Kind, on: boolean) {
+  try { localStorage.setItem(bkey(k), on ? "1" : "0"); } catch { /* stockage indisponible */ }
+  if (anyOn()) startPadToasts(); else stopPadToasts();
+}
+// « %1$s est en ligne » → expression qui retrouve le pseudo ou le jeu.
+const pattern = (k: string): RegExp | null => {
+  const v = token(k, "");
+  if (!v) return null;
+  const parts = norm(v.replace(/<[^>]+>/g, "")).split(/%\d\$s/);
+  return new RegExp(`^${parts.map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("(.+)")}$`, "i");
+};
+const norm = (s: string) => s.replace(/[\u00a0\u202f\u2009]/g, " ").replace(/\s+/g, " ").trim();
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string));
+const ICONS: Record<string, string> = {
+  people: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.5" cy="9" r="2.6"/><path d="M15.5 14.2c2.6-.3 4.6 1.3 5.1 4.3"/></svg>`,
+  trophy: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4.5a2.5 2.5 0 0 0 2.5 4M17 6h2.5a2.5 2.5 0 0 1-2.5 4M12 13v4M8.5 20h7M9.5 17h5"/></svg>`,
+  dl: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>`,
+  chat: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>`,
+  bell: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>`,
+};
+
+// Steam pose la case en bas de sa petite fenêtre (81 px) : elle déborderait sur la barre du bas de Kumo.
+// La bulle remonte en haut de la fenêtre (la place libre au-dessus de la case).
+function lift(card: HTMLElement, box: HTMLElement) {
+  try {
+    const top = card.getBoundingClientRect().top;
+    if (top > 2) box.style.marginTop = `${-Math.round(top - 2)}px`;
+  } catch { /* mesure impossible : la bulle reste à sa place */ }
+}
+
 function decorate(root: HTMLElement) {
   const sel = TC.ShortTemplate ? `.${TC.ShortTemplate}` : null;
   const cards: HTMLElement[] = sel ? [...(root.matches?.(sel) ? [root] : []), ...Array.from(root.querySelectorAll<HTMLElement>(sel))] : [];
   if (!cards.length) return;
-  const on = token("Notification_ControllerConnected", "Controller connected").trim().toLowerCase();
-  const off = token("Notification_ControllerDisconnected", "Controller disconnected").trim().toLowerCase();
+  const padOn = norm(token("Notification_ControllerConnected", "Controller connected")).toLowerCase();
+  const padOff = norm(token("Notification_ControllerDisconnected", "Controller disconnected")).toLowerCase();
+  const dlTitle = norm(token("Notification_DownloadComplete_Title", "Download complete")).toLowerCase();
+  const achTitle = norm(token("Notification_Achievement_Title", "Achievement")).toLowerCase();
+  const onlinePats = ["Notification_FriendOnline_Body", "Notification_FriendOnline_Body_Short", "Notification_FriendOnline_Body_DesktopToast"].map(pattern);
+  const gamePats = ["Notification_FriendInGame_Body", "Notification_FriendInGame_Body_Short"].map(pattern);
+  const onlineWords = [token("Notification_FriendOnline_Online_Body_DesktopToast", ""), token("Notification_FriendInGame_Body_ShortToast", "")].map((x) => norm(x).toLowerCase()).filter(Boolean);
   for (const card of cards) {
     if (card.dataset.kumoPad) continue;
-    const lines = Array.from(card.querySelectorAll<HTMLElement>("div")).filter((d) => !d.children.length && d.textContent?.trim());
-    const title = lines[0]?.textContent?.trim().toLowerCase() ?? "";
-    const isOn = title === on, isOff = title === off;
-    if (!isOn && !isOff) continue;
+    const lines = Array.from(card.querySelectorAll<HTMLElement>("div")).filter((d) => !d.children.length && d.textContent?.trim()).map((d) => norm(d.textContent ?? ""));
+    const title = lines[0] ?? "", body = lines[1] ?? "";
+    const low = title.toLowerCase();
+    const img = card.querySelector<HTMLImageElement>("img")?.src || "";
+    const avatar = /avatars?\.|steamstatic\.com\/.*avatar|\/avatar/i.test(img);
+    let kind: Kind = "other", off = false, chip = "", head = title, text = body, two = false, ring = "";
+    if (low === padOn || low === padOff) {
+      kind = "pad"; off = low === padOff;
+      head = pick(!off ? (isFr ? FR_ON : EN_ON) : (isFr ? FR_OFF : EN_OFF));
+      text = off ? (body ? t("{n} déconnectée", { n: body }) : "") : body;
+      chip = `${off ? "−1" : "+1"} ${padSvg(11, off ? "#FF7AB6" : "#8F6BFF", "#fff")}`;
+      ring = padSvg(31, "#fff", off ? "#E8407F" : "#6C4CF1", off);
+    } else if (low === dlTitle) {
+      kind = "dl"; chip = t("Prêt"); head = t("Prêt à jouer !"); text = body;
+    } else if (low === achTitle || body.toLowerCase() === achTitle) {
+      kind = "ach"; chip = t("Succès"); head = low === achTitle ? body : title; text = low === achTitle ? "" : body;
+    } else if (gamePats.some((r) => r?.test(body)) || onlinePats.some((r) => r?.test(body)) || onlineWords.includes(body.toLowerCase())) {
+      kind = "on";
+      const g = gamePats.map((r) => r?.exec(body)?.[1]).find(Boolean);
+      chip = g || onlineWords.includes(body.toLowerCase()) && body.toLowerCase() === onlineWords[1] ? t("En jeu") : t("En ligne");
+      text = g ? t("joue à {g}", { g }) : t("vient de se connecter");
+    } else if (avatar) {
+      kind = "msg"; chip = t("Message"); two = true;
+    }
+    if (!bubbleOn(kind)) continue;
     card.dataset.kumoPad = "1";
-    const name = (lines[1]?.textContent ?? "").replace(/ /g, " ").trim();
-    const phrase = pick(isOn ? (isFr ? FR_ON : EN_ON) : (isFr ? FR_OFF : EN_OFF));
-    const sub = isOn ? name : name ? t("{n} déconnectée", { n: name }) : "";
+    if (!ring) ring = img ? `<img src="${esc(img)}" alt="">` : kind === "msg" ? ICONS.chat : kind === "on" ? ICONS.people : kind === "ach" ? ICONS.trophy : kind === "dl" ? ICONS.dl : ICONS.bell;
     const d = card.ownerDocument;
     const box = d.createElement("div");
-    box.className = `kpd${isOff ? " kpd-off" : ""}`;
-    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string));
-    box.innerHTML = `<div class="kpd-p"><span class="kpd-r">${padSvg(31, "#fff", isOff ? "#E8407F" : "#6C4CF1", isOff)}</span>` +
-      `<span class="kpd-t"><b>${esc(phrase)}</b><span class="kpd-s"><span class="kpd-pt">${isOff ? "−1" : "+1"} ${padSvg(11, isOff ? "#FF7AB6" : "#8F6BFF", "#fff")}</span>${esc(sub)}</span></span>` +
-      `<span class="kpd-dot"></span></div>`;
+    box.className = `kpd kpd-k-${kind}${off ? " kpd-off" : ""}${two ? " kpd-two" : ""}`;
+    const chipH = chip ? `<span class="kpd-pt">${kind === "pad" ? chip : esc(chip)}</span>` : "";
+    const inner = two
+      ? `<span class="kpd-l">${chipH}<b>${esc(head)}</b></span><span class="kpd-m">${esc(text)}</span>`
+      : `<b>${esc(head)}</b><span class="kpd-s">${chipH}${esc(text)}</span>`;
+    box.innerHTML = `<div class="kpd-p"><span class="kpd-r${img && kind !== "pad" ? " kpd-img" : ""}">${ring}</span><span class="kpd-t">${inner}</span><span class="kpd-dot"></span></div>`;
     card.classList.add("kumo-pad");
     card.appendChild(box);
-    // Steam pose la case en bas de sa petite fenêtre (81 px) : elle déborde sur la barre du bas de Kumo.
-    // La bulle remonte en haut de la fenêtre (la place libre au-dessus de la case).
-    try {
-      const top = card.getBoundingClientRect().top;
-      if (top > 2) box.style.marginTop = `${-Math.round(top - 2)}px`;
-    } catch { /* mesure impossible : la bulle reste à sa place */ }
+    lift(card, box);
   }
 }
 
@@ -135,13 +210,10 @@ function attach() {
 }
 
 export const padToastOn = (): boolean => { try { return localStorage.getItem(KEY) !== "0"; } catch { return true; } };
-export function setPadToastOn(on: boolean) {
-  try { localStorage.setItem(KEY, on ? "1" : "0"); } catch { /* stockage indisponible */ }
-  if (on) startPadToasts(); else stopPadToasts();
-}
+export function setPadToastOn(on: boolean) { setBubbleOn("pad", on); }
 export function startPadToasts() {
   stopPadToasts();
-  if (!padToastOn()) return;
+  if (!anyOn()) return;
   try { attach(); } catch (e) { console.error("[Kumo] manette", e); }
   timer = window.setInterval(() => { try { attach(); } catch { /* réessai */ } }, 5000);
 }
@@ -153,14 +225,13 @@ export function stopPadToasts() {
   try { obsDoc?.getElementById(STYLE_ID)?.remove(); } catch { /* fenêtre fermée */ }
   obsDoc = null;
 }
-// Accès de test : fait comme si Steam affichait la notification (connexion ou déconnexion).
-(window as any).__kumoPadTest = (off = false) => {
+// Accès de test : fait comme si Steam affichait une notification (titre, texte, image) et dit ce que Kumo en fait.
+(window as any).__kumoPadTest = (title?: string, body = "Manette Xbox One", img = "", html = false) => {
   const d = toastDoc();
   if (!d || !TC.ShortTemplate) return "pas de fenêtre";
   const card = d.createElement("div");
   card.className = TC.ShortTemplate;
-  const on = token(off ? "Notification_ControllerDisconnected" : "Notification_ControllerConnected", "Controller connected");
-  card.innerHTML = `<div><div><div>${on}</div></div><div>Manette Xbox One</div></div>`;
+  card.innerHTML = `<div>${img ? `<img src="${img}">` : ""}</div><div><div><div>${title ?? token("Notification_ControllerConnected", "Controller connected")}</div></div><div>${body}</div></div>`;
   decorate(card);
-  return card.classList.contains("kumo-pad") ? "ok" : "non reconnu";
+  return html ? card.querySelector(".kpd")?.outerHTML ?? "" : card.querySelector(".kpd")?.className ?? "non transformée";
 };
