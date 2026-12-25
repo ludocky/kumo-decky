@@ -354,7 +354,8 @@ async function loadUnifideck() {
 
 let lastSig = "";
 async function refresh() {
-  try { const id = accountId(); shortcuts = (await shortcutSources(id && id !== "0" && !id.startsWith("-") ? id : "")) ?? {}; } catch { shortcuts = {}; }
+  // Backend occupé ou en redémarrage : on garde les boutiques déjà connues (les icônes disparaissaient 2 minutes).
+  try { const id = accountId(); shortcuts = (await shortcutSources(id && id !== "0" && !id.startsWith("-") ? id : "")) ?? shortcuts; } catch { /* on garde l'ancienne liste */ }
   try { await loadUnifideck(); } catch { /* Unifideck absent ou d'une autre version */ }
   // Rien n'a changé : on ne fait pas redessiner les jaquettes.
   const sig = JSON.stringify(shortcuts) + JSON.stringify(Array.from(unifi.entries()));

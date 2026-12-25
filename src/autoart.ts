@@ -66,8 +66,12 @@ const nameKey = (s: string): string =>
 // Un jeu : la première image de chaque emplacement vide ; renvoie les emplacements remplis.
 async function fillOne(g: { appid: number; name: string; kinds: Kind[] }): Promise<Kind[]> {
   const got: Kind[] = [];
+  // « Essayé » seulement si SteamGridDB a vraiment répondu : sans réseau au démarrage, tous les jeux étaient mis
+  // de côté 7 jours.
+  let answered = false;
   try {
     const r = await findGames(g.appid, g.name, false);
+    answered = !!r && !r.error;
     // Même nom, ou même nom jusqu'au sous-titre (« Cotton Rock 'n' Roll: Superlative Night Dreams »).
     const want = nameKey(g.name);
     const base = (s: string) => nameKey(s.split(":")[0]);
@@ -80,8 +84,8 @@ async function fillOne(g: { appid: number; name: string; kinds: Kind[] }): Promi
         await pause(200);
       }
     }
-  } catch { /* SteamGridDB injoignable : retenté plus tard */ }
-  if (!got.length) markTried(g.appid);
+  } catch { answered = false; /* SteamGridDB injoignable : retenté plus tard */ }
+  if (!got.length && answered) markTried(g.appid);
   return got;
 }
 // Réglage de test : un seul jeu (window.__kumoAutoArtOne(appid)).

@@ -322,6 +322,8 @@ SS_SYSTEMS = {
 # Médias ScreenScraper proposés pour chaque emplacement de Steam (dans cet ordre).
 SS_KINDS = {"capsule": ["box-2D"], "hero": ["fanart", "ss", "sstitle"], "header": ["screenmarquee", "fanart", "ss"],
             "logo": ["wheel-hd", "wheel"], "icon": ["wheel", "wheel-hd"]}
+# Types de médias gardés dans le cache : ceux des illustrations, plus la tranche de la boîte 3D.
+SS_USED = {t for ts in SS_KINDS.values() for t in ts} | {"box-2D-side"}
 SS_LANGS = ("fr", "en", "de", "es", "it", "pt", "nl", "ja")
 ABOUT_TTL = 90 * 24 * 3600  # résumés et fiches ScreenScraper : ils ne changent presque jamais
 SS_TTL = ABOUT_TTL
@@ -393,13 +395,26 @@ def _ss_call(endpoint, params):
     if not q.get("ssid"):
         raise SSError("nouser")
     q.update({"output": "json", **params})
-    if _ss_quota.get("max") and _ss_quota.get("today", 0) >= _ss_quota["max"] and _ss_quota.get("day") == time.strftime("%Y-%m-%d"):
+    today = time.strftime("%Y-%m-%d")
+    if _ss_quota.get("max") and _ss_quota.get("today", 0) >= _ss_quota["max"] and _ss_quota.get("day") == today:
+        raise SSError("quota")
+    # Quota du jour épuisé (430 / 431) : plus aucune demande avant le lendemain (chaque refus compte aussi).
+    if _ss_quota.get("stop") == today:
         raise SSError("quota")
     with _ss_lock:
-        try:
-            data, _ = _http(SS_API + endpoint + "?" + urllib.parse.urlencode(q), None, 8 * 1024 * 1024)
-        except urllib.error.HTTPError as e:
-            raise SSError(SS_HTTP.get(e.code, "net"))
+        for attempt in (0, 1):
+            try:
+                data, _ = _http(SS_API + endpoint + "?" + urllib.parse.urlencode(q), None, 8 * 1024 * 1024)
+                break
+            except urllib.error.HTTPError as e:
+                code = SS_HTTP.get(e.code, "net")
+                if code in ("quota", "quotako"):
+                    _ss_quota["stop"] = today
+                # Trop de fils en même temps (429) : une seconde chance après une courte pause.
+                if code == "threads" and attempt == 0:
+                    time.sleep(1.5)
+                    continue
+                raise SSError(code)
     txt = data.decode("utf-8", "replace").strip()
     if not txt.startswith("{"):
         low = txt.lower()
@@ -512,7 +527,8 @@ def _ss_pack(jeu, sysid):
             syn[x["langue"]] = _clean_text(x["text"], 1200)
     medias = []
     for m in jeu.get("medias") or []:
-        if m.get("parent") not in (None, "jeu") or not m.get("url"):
+        # Vidéos, manuels, empreintes… ne servent pas à Kumo : ils alourdissaient screenscraper.json.
+        if m.get("parent") not in (None, "jeu") or not m.get("url") or m.get("type") not in SS_USED:
             continue
         ep, keep = _ss_media_query(m["url"])
         medias.append({"type": m.get("type", ""), "region": m.get("region") or "", "ep": ep, "q": keep, "format": m.get("format", "")})
@@ -568,16 +584,77 @@ def _ss_queries(name):
     return out[:5]
 
 
+def _ss_name_ok(jeu, name):
+    """Un résultat de recherche n'est gardé que si l'un de ses noms est le jeu cherché (mêmes règles que Wikipédia
+    et IGDB) : la recherche large (sans sous-titre) renvoyait parfois un autre jeu, gardé ensuite 90 jours."""
+    wants = [w for w in dict.fromkeys(_ss_queries(name) + [_title_from_rom(name)]) if _title_key(w)]
+    keys = {_title_key(w) for w in wants} | {_loose_key(w) for w in wants}
+    for n in (x.get("text", "") for x in (jeu.get("noms") or [])):
+        if not n:
+            continue
+        if _title_key(n) in keys or _loose_key(n) in keys:
+            return True
+        if any(_sub_match(n, w) or _sub_match(w, n) for w in wants):
+            return True
+    return False
+
+
+_ss_game_locks = {}
+_ss_game_guard = threading.Lock()
+
+
+def _ss_cached(key):
+    c = _json_file("screenscraper.json").get(key)
+    if c and time.time() - c.get("at", 0) < (SS_TTL if c.get("game") else 3 * 24 * 3600):
+        return c
+    return None
+
+
+def _ss_migrate():
+    """Cache v6 → v7 : fiches dont le nom correspond gardées (médias allégés), les autres oubliées (recherchées à nouveau)."""
+    c = _json_file("screenscraper.json")
+    if not any(not k.startswith("v7|") for k in c):
+        return
+    out = {}
+    for k, v in c.items():
+        if k.startswith("v7|"):
+            out[k] = v
+            continue
+        g = v.get("game") if k.startswith("v6|") else None
+        if not g or not _ss_name_ok({"noms": [{"text": g.get("name", "")}]}, k.split("|", 3)[3]):
+            continue
+        g["medias"] = [m for m in g.get("medias") or [] if m.get("type") in SS_USED]
+        out["v7|" + k[3:]] = v
+    with _json_lock("screenscraper.json"):
+        _write_json(os.path.join(os.path.dirname(_settings_path()), "screenscraper.json"), out)
+        _json_mem.pop("screenscraper.json", None)
+
+
 def _ss_game(console, rom, name):
-    """Fiche ScreenScraper du jeu : par nom de fichier, puis par recherche du titre. Gardée 90 jours (3 si introuvable)."""
+    """Fiche ScreenScraper du jeu : par nom de fichier, puis par recherche du titre. Gardée 90 jours (3 si introuvable).
+    Résumé, note et boîte la demandent en même temps à l'ouverture d'une fiche : une seule recherche à la fois par
+    jeu, les autres attendent puis lisent le cache."""
     sysid = SS_SYSTEMS.get(console)
     if not sysid:
         raise SSError("console")
-    key = f"v6|{sysid}|{rom}|{name}"  # v6 : avec la note sur 20
-    cache = _json_file("screenscraper.json")
-    c = cache.get(key)
-    if c and time.time() - c.get("at", 0) < (SS_TTL if c.get("game") else 3 * 24 * 3600):
+    key = f"v7|{sysid}|{rom}|{name}"  # v7 : médias allégés, titre des recherches vérifié
+    c = _ss_cached(key)
+    if c:
         return c.get("game")
+    with _ss_game_guard:
+        lock = _ss_game_locks.setdefault(key, threading.Lock())
+    with lock:
+        c = _ss_cached(key)
+        if c:
+            return c.get("game")
+        try:
+            return _ss_game_fetch(sysid, key, rom, name)
+        finally:
+            with _ss_game_guard:
+                _ss_game_locks.pop(key, None)
+
+
+def _ss_game_fetch(sysid, key, rom, name):
     game = None
     if rom:
         try:
@@ -591,8 +668,9 @@ def _ss_game(console, rom, name):
         try:
             resp = _ss_call("jeuRecherche.php", {"systemeid": sysid, "recherche": q[:80]})
             jeux = [j for j in (resp.get("jeux") or []) if j and str(j.get("id") or "0") != "0"]
-            if jeux:
-                game = _ss_pack(jeux[0], sysid)
+            hit = next((j for j in jeux if _ss_name_ok(j, name)), None)
+            if hit:
+                game = _ss_pack(hit, sysid)
                 break
         except SSError as e:
             if str(e) != "notfound":
@@ -769,18 +847,31 @@ def _store_audio(appid, src):
         raise ValueError("format")
     d = os.path.realpath(_music_dir(appid))
     dst = os.path.join(d, os.path.basename(src))
+    # La nouvelle musique est d'abord copiée à côté : si la copie échoue, l'ancienne reste en place.
+    tmp = os.path.join(d, ".kumo-new")
+    if src != dst:
+        try:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+            try:
+                os.link(src, tmp)
+            except OSError:
+                shutil.copy2(src, tmp)
+        except Exception:
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+            raise
     for f in os.listdir(d):
         p = os.path.join(d, f)
-        if p != src:  # le fichier choisi peut déjà être dans ce dossier : on le garde
+        if p != src and p != tmp:  # le fichier choisi peut déjà être dans ce dossier : on le garde
             try:
                 os.remove(p)
             except OSError:
                 pass
     if src != dst:
-        try:
-            os.link(src, dst)
-        except OSError:
-            shutil.copy2(src, dst)
+        os.replace(tmp, dst)
     return dst
 
 
@@ -903,21 +994,43 @@ _igdb_lock = threading.Lock()
 _igdb_dev_cache = []
 
 
+# Caches JSON : gardés en mémoire tant que le fichier ne change pas (ils étaient relus en entier plusieurs fois
+# par fiche), et un verrou par fichier pour que deux écritures en même temps ne perdent pas d'entrée.
+_json_mem = {}
+_json_locks = {}
+_json_guard = threading.Lock()
+
+
+def _json_lock(name):
+    with _json_guard:
+        return _json_locks.setdefault(name, threading.Lock())
+
+
 def _json_file(name):
+    p = os.path.join(os.path.dirname(_settings_path()), name)
     try:
-        with open(os.path.join(os.path.dirname(_settings_path()), name), encoding="utf-8") as f:
-            return json.load(f)
+        st = os.stat(p)
+        sig = (st.st_mtime_ns, st.st_size)
+        hit = _json_mem.get(name)
+        if hit and hit[0] == sig:
+            return hit[1]
+        with open(p, encoding="utf-8") as f:
+            data = json.load(f)
+        _json_mem[name] = (sig, data)
+        return data
     except Exception:
         return {}
 
 
 # Petit cache à part (une entrée par jeu), limité aux plus récentes.
 def _json_store(name, key, value, cap):
-    cache = _json_file(name)
-    cache[key] = value
-    if len(cache) > cap:
-        cache = dict(sorted(cache.items(), key=lambda kv: kv[1].get("at", 0))[-cap:])
-    _write_json(os.path.join(os.path.dirname(_settings_path()), name), cache)
+    with _json_lock(name):
+        cache = dict(_json_file(name))
+        cache[key] = value
+        if len(cache) > cap:
+            cache = dict(sorted(cache.items(), key=lambda kv: kv[1].get("at", 0))[-cap:])
+        _write_json(os.path.join(os.path.dirname(_settings_path()), name), cache)
+        _json_mem.pop(name, None)
 
 
 _PDB_GATE = None
@@ -1020,6 +1133,10 @@ def _rom_search(path):
         if seen > 30000:
             break
     return same_stem
+
+
+_FILE_POOL = None
+_file_pending = {}
 
 
 def _file_check(opts):
@@ -1167,6 +1284,9 @@ def _game_about(name, lang, emulated, console="", rom=""):
                     return {"src": "ss", "text": _clean_text(game["syn"][l], 1200), "lang": l, **meta}
         except SSError as e:
             decky.logger.info(f"résumé ScreenScraper « {name} » : {e}")
+            # Quota, réseau… : le résultat (Wikipédia ou rien) n'est gardé qu'un jour, ScreenScraper sera redemandé.
+            if str(e) not in ("notfound", "console"):
+                meta["retry"] = True
     # 2. Wikipédia, dans la langue choisie (anglais si l'article manque). Le titre de l'article,
     # ou celui d'une redirection vers lui, doit être le nom du jeu (au chiffre romain et à l'édition près).
     names = _about_names(name)
@@ -1577,13 +1697,26 @@ class Plugin:
                     os.chmod(f, 0o600)
         except Exception:
             pass
-        # Images ScreenScraper de plus de 30 jours : supprimées.
+        # Ménage : images ScreenScraper de plus de 30 jours, boîtes 3D de plus de 90 jours, téléchargements YouTube
+        # interrompus (dossiers dl-* de plus d'une heure).
+        for d, ttl in ((_ss_media_dir(), SS_MEDIA_TTL), (_box_dir(), SS_TTL)):
+            try:
+                for f in os.scandir(d):
+                    if f.is_file() and time.time() - f.stat().st_mtime > ttl:
+                        os.remove(f.path)
+            except Exception:
+                pass
         try:
-            for f in os.scandir(_ss_media_dir()):
-                if f.is_file() and time.time() - f.stat().st_mtime > SS_MEDIA_TTL:
-                    os.remove(f.path)
+            for f in os.scandir(_yt_dir()):
+                if f.is_dir() and f.name.startswith("dl-") and time.time() - f.stat().st_mtime > 3600:
+                    shutil.rmtree(f.path, ignore_errors=True)
         except Exception:
             pass
+        # Cache ScreenScraper : ancienne version allégée, fiches au nom douteux oubliées (0.4.24).
+        try:
+            await _bg(_ss_migrate)
+        except Exception as e:
+            decky.logger.warning(f"cache ScreenScraper : {type(e).__name__}")
         # Ancienne place du cache HowLongToBeat (dans kumo.json) : on la libère.
         try:
             if "hltb" in _load():
@@ -1608,8 +1741,20 @@ class Plugin:
     # account : numéro de compte Steam (32 bits) de l'utilisateur connecté, pour lire ses raccourcis à lui.
     # Fichier d'un jeu émulé introuvable ? (NAS lent ou endormi : on abandonne après 8 s, sans rien signaler.)
     async def file_check(self, opts: str = ""):
+        opts = str(opts)
         try:
-            return await asyncio.wait_for(_bg(_file_check, str(opts)), 8)
+            # Deux fils réservés aux fichiers : un disque réseau endormi ne bloque plus images, résumés et ProtonDB.
+            # La même vérification encore en cours est attendue au lieu d'être relancée.
+            fut = _file_pending.get(opts)
+            if fut is None or fut.done():
+                import concurrent.futures
+                global _FILE_POOL
+                if _FILE_POOL is None:
+                    _FILE_POOL = concurrent.futures.ThreadPoolExecutor(max_workers=2, thread_name_prefix="kumo-fichiers")
+                fut = _FILE_POOL.submit(_file_check, opts)
+                _file_pending[opts] = fut
+                fut.add_done_callback(lambda f, o=opts: _file_pending.pop(o, None) if _file_pending.get(o) is f else None)
+            return await asyncio.wait_for(asyncio.shield(asyncio.wrap_future(fut)), 8)
         except Exception as e:
             decky.logger.warning(f"vérification du fichier du jeu : {e}")
             return {"error": "timeout"}
@@ -2257,7 +2402,7 @@ class Plugin:
         # v9 : noms de fichiers nettoyés (« …, The (USA) ») ; v10 : apostrophes et mots de contenu additionnel en fin de nom.
         # Les résultats vides d'avant sont recherchés à nouveau.
         # v11 : titres comparés à un « s » près et sans sous-titre.
-        if c and (c.get("v") == 11 or (c.get("v") in (8, 9, 10) and c.get("src"))) and time.time() - c.get("at", 0) < (ABOUT_TTL if c.get("src") else 24 * 3600):
+        if c and (c.get("v") == 11 or (c.get("v") in (8, 9, 10) and c.get("src"))) and time.time() - c.get("at", 0) < (ABOUT_TTL if c.get("src") and not c.get("retry") else 24 * 3600):
             return c
         try:
             out = await _bg(_game_about, str(name), lang, bool(emulated), str(console), str(rom)[:200])
@@ -2345,31 +2490,48 @@ class Plugin:
         return out
 
 
+    # Durées déjà connues (cache IGDB), pour que le Dé tire d'abord parmi elles sans rien demander au réseau.
+    async def life_known(self):
+        out = {}
+        for k, c in _json_file("life.json").items():
+            items = c.get("items") or []
+            if items and k.isdigit():
+                it = items[min(int(c.get("pick") or 0), len(items) - 1)]
+                if (it.get("main") or 0) > 0:
+                    out[k] = it["main"]
+        return out
+
     # Notes d'un jeu hors Steam ou émulé (maquette T-B) : ScreenScraper (sur 20) et joueurs d'IGDB (sur 100, dès 10 votes).
     # Gardées 30 jours (1 si rien) ; la note ScreenScraper vient de la fiche déjà gardée pour les résumés.
     async def rating_get(self, appid: int = 0, name: str = "", console: str = "", rom: str = ""):
         appid = int(appid) & 0xFFFFFFFF
         key = str(appid)
         c = _json_file("rating.json").get(key)
-        if c and c.get("name") == name and time.time() - c.get("at", 0) < (LIFE_TTL if (c.get("ss") or c.get("igdb")) else 24 * 3600):
+        if c and c.get("name") == name and time.time() - c.get("at", 0) < (LIFE_TTL if (c.get("ss") or c.get("igdb")) and not c.get("retry") else 24 * 3600):
             return c
         out = {"name": name, "ss": 0, "igdb": 0, "votes": 0, "at": time.time()}
+        fail = False
         if console in SS_SYSTEMS and _ss_dev() and _load().get("ss_user"):
             try:
                 game = await _bg(_ss_game, console, rom.strip()[:200], name.strip()[:120])
                 out["ss"] = int((game or {}).get("note") or 0)
-            except SSError:
-                pass
+            except SSError as e:
+                fail = fail or str(e) not in ("notfound", "console")
             except Exception as e:
+                fail = True
                 decky.logger.warning(f"note ScreenScraper « {name} » : {type(e).__name__}")
         if _igdb_dev():
             try:
                 out["igdb"], out["votes"] = await _bg(_igdb_rating, appid, str(name)[:200], str(console))
                 out["igdb"] = out["igdb"] or 0
             except IGDBError as e:
+                fail = True
                 decky.logger.warning(f"note IGDB « {name} » : {e}")
             except Exception as e:
+                fail = True
                 decky.logger.warning(f"note IGDB « {name} » : {type(e).__name__}")
+        if fail:
+            out["retry"] = True  # une source n'a pas répondu : redemandée demain
         _json_store("rating.json", key, out, LIFE_MAX)
         return out
 
@@ -2381,7 +2543,7 @@ class Plugin:
         if not b or not appid or not b["discharging"] or b["w"] < 0.5:
             return {"ok": False}
         key = str(int(appid))
-        cur = _json_file("power.json").get(key) or {"sum": 0.0, "n": 0}
+        cur = dict(_json_file("power.json").get(key) or {"sum": 0.0, "n": 0})
         if cur["n"] >= POWER_MAX_SAMPLES:
             cur["sum"] *= 0.9
             cur["n"] = int(cur["n"] * 0.9)

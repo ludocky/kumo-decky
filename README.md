@@ -105,7 +105,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.23**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.24**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -117,6 +117,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.24** — **Données et quotas (lot 2 de l'audit)** : une seule demande à ScreenScraper par jeu, le bon jeu vérifié par son nom, plus aucune demande après un quota atteint, échecs passagers redemandés le lendemain, cache allégé, un disque réseau endormi ne bloque plus Kumo, et le Dé tire d'abord parmi les jeux à durée connue (durée « Tout » par défaut).
 - **0.4.23** — **Corrections de l'audit (lot 1)** : vraie rareté des succès (elle était à 0 %), « Quitter » le jeu demande un second appui, la musique s'arrête dès qu'un jeu démarre, « Branché » au lieu de « En charge » à la limite de charge, réglages préservés pendant la recherche de mise à jour, images ScreenScraper servies par Kumo (tes identifiants ne passent plus dans l'interface), rubrique du panneau visible sous la manette en Sombre, console choisie visible en Portable Clair.
 - **0.4.22** — **Anglais complet** : « Défiler » et « Détails » (Dé) étaient restés en français dans l'interface anglaise.
 - **0.4.21** — **Finitions** : dans la fenêtre À propos, Metacritic et les avis Steam ont leur note dans une bulle de couleur (vert, jaune, orange, rouge) et les aides se lisent « Défiler LT RT │ Fermer B » ; « Fermer B » partout en haut des fenêtres ; page Illustrations : la croix et L1 / R1 déplacent le même onglet.

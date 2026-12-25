@@ -27,13 +27,16 @@ interface Scope { id: string; label: string; count?: number; storeId?: StoreId }
 const TIMES: [Time, string][] = [["short", "< 3 h"], ["mid", "< 10 h"], ["long", t("Long")], ["any", t("Tout")]];
 const PLAYEDS: [Played, string][] = [["never", t("Jamais lancés")], ["little", t("Peu joués")], ["all", t("Tous")]];
 const KEY = "kumo:dice";
-const DEFAULTS: Filters = { time: "mid", played: "never", deck: true, installed: false, proton: false, nonsteam: true, scope: "all" };
+// Durée « Tout » par défaut : IGDB ne connaît la durée que d'environ 10 000 jeux, un filtre « < 10 h » d'office
+// rendait le premier tirage lent et souvent vide.
+const DEFAULTS: Filters = { time: "any", played: "never", deck: true, installed: false, proton: false, nonsteam: true, scope: "all" };
 
 const load = (): Filters => { try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch { return DEFAULTS; } };
 const save = (f: Filters) => { try { localStorage.setItem(KEY, JSON.stringify(f)); } catch { /* stockage indisponible */ } };
 
 interface LifeItem { main: number }
 const lifeGet = callable<[appid: number, name: string, other: number, console: string], { items?: LifeItem[]; pick?: number; error?: string }>("life_get");
+const lifeKnown = callable<[], Record<string, number>>("life_known");
 const hours = async (g: L.Game): Promise<number | null> => {
   try { const r = await lifeGet(g.appid, g.name, 0, emuInfo(g.raw)?.id ?? ""); const it = r?.items?.[r.pick ?? 0]; return it && it.main > 0 ? it.main : null; } catch { return null; }
 };
@@ -72,13 +75,32 @@ const fitsTime = (f: Filters, h: number | null) =>
 interface Pick { g: L.Game; h: number | null; tier: Tier | null }
 // Parcourt les jeux dans un ordre au hasard, 6 à la fois, jusqu'à en trouver un qui passe aussi
 // la durée et ProtonDB (au plus 120 essais ou 12 s). Sans filtre réseau, le premier suffit.
+// Avec un filtre de durée, les jeux dont la durée est déjà connue (cache IGDB) passent d'abord, sans réseau ;
+// les autres sont ensuite demandés à IGDB (au plus 60 essais ou 8 s).
 async function draw(f: Filters, games: L.Game[], avoid: Set<number>): Promise<{ pick: Pick | null; tried: number }> {
   const left = games.filter((g) => !avoid.has(g.appid));
-  const src = [...(left.length ? left : games)];
+  let src = [...(left.length ? left : games)];
   for (let i = src.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [src[i], src[j]] = [src[j], src[i]]; }
   const start = Date.now();
   let tried = 0;
-  while (tried < src.length && tried < 120 && Date.now() - start < 12000) {
+  let maxTries = 120, maxMs = 12000;
+  if (f.time !== "any") {
+    const known: Record<string, number> = await lifeKnown().catch(() => ({}));
+    for (const g of src.filter((x) => known[x.appid] > 0 && fitsTime(f, known[x.appid]))) {
+      tried++;
+      let tier = cachedTier(g.appid)?.tier ?? null;
+      if (f.proton) {
+        tier = (await loadTier(g.appid, g.name, g.raw?.app_type !== SHORTCUT_TYPE))?.tier ?? null;
+        if (!tier || !GOOD.includes(tier)) continue;
+      }
+      return { pick: { g, h: known[g.appid], tier }, tried };
+    }
+    // Durée connue mais hors filtre : inutile de la redemander.
+    src = src.filter((x) => !(known[x.appid] > 0));
+    maxTries = 60; maxMs = 8000;
+    tried = 0;
+  }
+  while (tried < src.length && tried < maxTries && Date.now() - start < maxMs) {
     const batch = src.slice(tried, tried + 6);
     tried += batch.length;
     const res = await Promise.all(batch.map(async (g) => {
