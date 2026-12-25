@@ -23,6 +23,14 @@ export function t(fr: string, vars?: Record<string, string | number>): string {
 // Pluriel simple : t1 pour 1 (et 0 en français), tn au-delà.
 export const tn = (n: number, one: string, many: string, vars?: Record<string, string | number>) =>
   t((isFr ? n <= 1 : n === 1) ? one : many, { n, ...vars });
+// Durée en minutes, écrite partout de la même façon : « 45 min », « 1 h 30 » (moins de 10 h), puis « 89 h ».
+// (Avant, 90 minutes donnaient « 2 h » à un endroit et « 1 h 30 » à un autre.)
+export const minutesText = (min: number): string => {
+  const m = Math.max(0, Math.round(min));
+  if (m < 60) return `${m} min`;
+  if (m < 600) return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`;
+  return `${Math.round(m / 60)} h`;
+};
 // Nombre à virgule (français) ou à point (anglais).
 export const dec = (x: number, digits = 1) => {
   const s = String(Math.round(x * 10 ** digits) / 10 ** digits);
@@ -72,8 +80,7 @@ const EN: Record<string, string> = {
   "Inconnue": "Unknown",
   "Il y a {n} h": "{n} h ago",
   "Il y a {n} jours": "{n} days ago",
-  "{n} min au total": "{n} min played",
-  "{n} h au total": "{n} h played",
+  "{d} au total": "{d} played",
   "{n} Go": "{n} GB",
   "{n} Mo": "{n} MB",
   "Joueur": "Player",
@@ -391,6 +398,7 @@ const EN: Record<string, string> = {
   "SteamGridDB a répondu une erreur, réessaie plus tard": "SteamGridDB returned an error, try again later",
   "SteamGridDB injoignable : vérifie la connexion": "Can't reach SteamGridDB: check your connection",
   "Téléchargement impossible : vérifie la connexion": "Download failed: check your connection",
+  "Téléchargement refusé : fichier différent de celui publié": "Download refused: the file differs from the published one",
   "Écoute impossible pour cette vidéo.": "Can't play this video.",
   "Recherche sur YouTube…": "Searching YouTube…",
   "YouTube ne répond pas. Réessaie dans un moment.": "YouTube isn't responding. Try again in a moment.",

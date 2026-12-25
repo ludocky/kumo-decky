@@ -17,6 +17,15 @@ export const playing = (): boolean => {
 // Vérification pendant un jeu : rien (0) ou un délai plus long. Le retour dans Steam est repéré
 // toutes les 2 secondes, et la tâche tourne aussitôt.
 const WATCH_MS = 2000;
+
+// Jeton « propriétaire » : après une mise à jour ou une réinstallation rapide, une ancienne instance de Kumo peut
+// rester accrochée. La dernière démarrée réclame le jeton ; les tâches régulières des autres s'arrêtent d'elles-mêmes
+// (elles se disputaient le menu toutes les 1,5 s : panneau remonté, sélection perdue).
+const ME = `${Date.now()}-${Math.random()}`;
+export const claimOwner = () => { (window as any).__kumoOwner = ME; };
+export const releaseOwner = () => { if ((window as any).__kumoOwner === ME) delete (window as any).__kumoOwner; };
+export const isOwner = (): boolean => { const o = (window as any).__kumoOwner; return !o || o === ME; };
+
 export function every(ms: number, fn: () => void, inGameMs = 0): () => void {
   let id: number | undefined;
   let stopped = false;
@@ -24,6 +33,7 @@ export function every(ms: number, fn: () => void, inGameMs = 0): () => void {
   const run = () => { last = Date.now(); try { fn(); } catch { /* réessai au prochain tour */ } };
   const tick = () => {
     if (stopped) return;
+    if (!isOwner()) { stopped = true; return; } // une instance plus récente de Kumo a pris la main
     const p = playing();
     if (!p) run();
     else if (inGameMs && Date.now() - last >= inGameMs) run();

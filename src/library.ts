@@ -1,4 +1,4 @@
-import { dec, locale, t } from "./i18n";
+import { dec, locale, minutesText, t } from "./i18n";
 import { duckMusic, stopMusic } from "./music";
 import { EMU_STORES, installedOverride, storeOf } from "./stores";
 // Jeux et collections de la bibliothèque Steam, pour l'accueil et les collections de Kumo.
@@ -242,7 +242,7 @@ export function lastPlayedText(g: Game): string {
   return d === 1 ? t("Hier") : t("Il y a {n} jours", { n: d });
 }
 export const playtimeText = (g: Game): string =>
-  g.minutes < 60 ? t("{n} min au total", { n: g.minutes }) : t("{n} h au total", { n: Math.round(g.minutes / 60) });
+  t("{d} au total", { d: minutesText(g.minutes) });
 
 // ---------- Bibliothèque ----------
 export type Shelf = "all" | "installed" | "nonsteam" | "favorite" | "consoles";

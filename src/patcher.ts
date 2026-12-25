@@ -90,11 +90,15 @@ function injectStyle(doc: Document) {
 
 // Le conteneur de la vue du menu dans la fenêtre principale : une div dont le composant parent
 // reçoit { browser, visible } et dont un ancêtre proche porte le nom « MainMenuBrowserView ».
+let widenRetryAt = 0;
 function widenMenuView(z: number) {
   const px = `${Math.round(PANEL_WIDTH * z)}px`;
   if (widened?.isConnected) { if (widened.style.width !== px) widened.style.width = px; return; }
   const doc: Document | undefined = mainWindow()?.BrowserWindow?.document;
   if (!doc) return;
+  // Conteneur introuvable (Steam a changé ses noms internes) : on ne reparcourt toutes les div que toutes les 30 s.
+  if (Date.now() < widenRetryAt) return;
+  widenRetryAt = Date.now() + 30000;
   for (const el of Array.from(doc.querySelectorAll("div"))) {
     const f = fiberOf(el);
     const p = f?.return;
@@ -106,6 +110,7 @@ function widenMenuView(z: number) {
     if (!isMain) continue;
     el.style.width = px;
     widened = el;
+    widenRetryAt = 0;
     return;
   }
 }

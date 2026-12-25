@@ -21,7 +21,7 @@ import { cachedTier, loadTier, TIERS } from "../protondb";
 import { EMU_STORES, STORES, StoreId, cleanTitle, consoleOrigin, emuInfo, installedOverride, onSourcesChange, romFile, storeOf } from "../stores";
 import { LANG_NAME, STEAM_L, langChain, useAboutLang } from "../aboutLang";
 import * as I from "./icons";
-import { dec, locale, pct as pctText, t, tn } from "../i18n";
+import { dec, locale, minutesText, pct as pctText, t, tn } from "../i18n";
 import { useOnce } from "./controls";
 import { Glyph } from "./glyphs";
 import { Bubble } from "./bubbles";
@@ -176,7 +176,7 @@ const LaunchOverlay: FC = () => {
   const disk = Number(d?.lDiskUsageBytes) || 0;
   const pdb = g.raw?.app_type !== 1073741824 ? cachedTier(g.appid) : null;
   const tiles: ReactNode[] = [
-    <LTile key="t" c="sun" icon={<I.IcClock size={18} />} label={t("Temps de jeu")} value={g.minutes < 60 ? `${g.minutes} min` : `${Math.round(g.minutes / 60)} h`} />,
+    <LTile key="t" c="sun" icon={<I.IcClock size={18} />} label={t("Temps de jeu")} value={minutesText(g.minutes)} />,
     <LTile key="l" c="sky" icon={<I.IcCalendar size={18} />} label={t("Dernière partie")} value={L.lastPlayedText(g)} />,
   ];
   if (ach && ach.nTotal > 0) tiles.push(<LTile key="a" c="mint" icon={<I.IcTrophy size={18} />} label={t("Succès")} value={`${ach.nAchieved} / ${ach.nTotal}`} />);
@@ -1153,10 +1153,7 @@ const raAccount = (): string => {
 
 // Tuile batterie de l'accueil : sa couleur suit la charge (vert, jaune, orange, rose qui pulse sous 15 %),
 // rayures qui défilent en charge, et autonomie estimée pour le jeu à reprendre quand Kumo l'a mesurée.
-const hm = (min: number) => {
-  const m = Math.round(min);
-  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`;
-};
+const hm = minutesText;
 const batLevel = (b: S.Battery) => (b.plugged || b.level >= 0.5 ? "ok" : b.level >= 0.3 ? "mid" : b.level >= 0.15 ? "low" : "crit");
 const BatteryWidget: FC<{ bat: S.Battery; game: L.Game }> = ({ bat, game }) => {
   const est = usePowerEstimate(bat.present ? game.appid : undefined);
@@ -1585,7 +1582,7 @@ const CineShots: FC<{ g: L.Game; shots: Shot[]; mi: number }> = ({ g, shots, mi 
 );
 
 // Tuiles du bas.
-const playTime = (g: L.Game) => (g.minutes < 60 ? `${g.minutes} min` : `${Math.round(g.minutes / 60)} h`);
+const playTime = (g: L.Game) => minutesText(g.minutes);
 const CineTile: FC<{ cls: string; onPress?: (() => void) | null; act?: string; children: ReactNode }> = ({ cls, onPress, act, children }) =>
   onPress ? (
     <Press className={`kp-cine-tile ${cls}`} onPress={onPress} label={act} okLabel={act}>

@@ -19,7 +19,6 @@ html,body{background:transparent!important}
 @keyframes kumo-in{from{transform:translateX(-24px);opacity:.4}}
 @media (prefers-reduced-motion: reduce){.kumo-root{animation:none}}
 .kumo-root *{box-sizing:border-box}
-
 /* Colonne des rubriques */
 .kumo-rail{width:132px;flex:none;padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;
   background:#fff;border-right:1px solid #ECE8F5}
@@ -32,7 +31,6 @@ html,body{background:transparent!important}
 .kumo-nav.kumo-on.gpfocus{box-shadow:none}
 .kumo-avatar{width:40px;height:40px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 6px rgba(60,40,120,.2);object-fit:cover;background:#FFD1DC}
 .kumo-rail-bottom{margin-top:auto}
-
 /* Contenu */
 .kumo-main{flex:1;min-width:0;padding:16px 22px 14px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
 .kumo-scroll{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:18px;padding:12px;margin:-12px;scrollbar-width:none}
@@ -53,7 +51,6 @@ html,body{background:transparent!important}
   box-shadow:0 6px 16px rgba(90,80,255,.32)}
 .kumo-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
 .kumo-grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
-
 /* Tuiles */
 .kumo-tile{border:4px solid #fff;border-radius:24px;box-shadow:0 8px 18px rgba(60,40,120,.16);padding:10px 14px;
   display:flex;flex-direction:column;gap:7px;position:relative;overflow:hidden;color:var(--ink);
@@ -66,7 +63,6 @@ html,body{background:transparent!important}
 .kumo-right{margin-left:auto}
 .kumo-yellow{background-color:#FFC531}.kumo-cyan{background-color:#34C3EE}.kumo-violet{background-color:#8E6BFF}
 .kumo-green{background-color:#3FD07A}.kumo-pink{background-color:#E8407F}.kumo-orange{background-color:#FF9A4D}
-
 /* Curseur */
 /* Marge de la moitié du rond : à 0 % comme au maximum, le rond reste dans la tuile, à égale distance des bords */
 .kumo-track{height:14px;border-radius:999px;background:rgba(255,255,255,.8);position:relative;margin:6px 13px}
@@ -75,28 +71,24 @@ html,body{background:transparent!important}
 /* Volume au-delà de 100 % (jusqu'à 150 %) : la part en trop en rouge, et un repère à 100 % */
 .kumo-over{position:absolute;top:0;bottom:0;border-radius:0 999px 999px 0;background:#FF4D5E;transition:width .18s ease}
 .kumo-mark{position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-1.5px;border-radius:2px;background:rgba(42,31,61,.4)}
-
 /* Interrupteur */
 .kumo-sw{width:58px;height:32px;flex:none;border-radius:999px;border:3px solid #fff;background:rgba(42,31,61,.28);position:relative}
 .kumo-sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .15s}
 .kumo-sw.kumo-on{background:var(--ink)}
 .kumo-sw.kumo-on::after{left:29px}
 .kumo-row{display:flex;align-items:center;gap:10px}
-
 /* Boutons ronds */
 .kumo-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;padding:0 16px;border:3px solid #fff;border-radius:999px;
   font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:15px;box-shadow:0 4px 10px rgba(60,40,120,.14);background:#fff;color:var(--ink);flex:none;white-space:nowrap}
 .kumo-count{display:inline-flex;align-items:center;height:34px;padding:0 13px;border-radius:999px;background:rgba(42,31,61,.08);color:var(--muted);
   font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:14px;flex:none;white-space:nowrap}
 .kumo-count-on{background:rgba(47,184,102,.15);color:#1E7A45}
-
 .kumo-btn.kumo-dark{background:var(--ink);color:#fff}
 .kumo-btn.kumo-green{background:#3FD07A;color:#14301F}
 .kumo-btn.kumo-red{background:#E8407F;color:#fff}
 .kumo-btn.kumo-soft{background:var(--lav);color:var(--violet)}
 .kumo-btn.kumo-icon{width:44px;height:44px;padding:0}
 .kumo-btn.kumo-big{height:48px;font-size:17px}
-
 /* Divers */
 .kumo-stat{height:78px;padding:10px 14px;display:flex;flex-direction:column;justify-content:center;gap:2px;border-bottom:5px solid #8E6BFF}
 .kumo-num{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:28px;line-height:32px}
@@ -112,7 +104,6 @@ html,body{background:transparent!important}
 .kumo-steam>*{width:100%!important;margin:0!important;background:transparent!important}
 .kumo-steam>*>*{width:100%!important}
 .kumo-steam [data-kumo-running-dup]{display:none!important}
-
 /* Aide manette */
 .kumo-help{display:flex;align-items:center;gap:18px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:14px;color:var(--muted)}
 .kumo-help span{display:flex;align-items:center;gap:6px}
@@ -158,9 +149,8 @@ html,body{background:transparent!important}
 .kumo-pill{animation:kumo-pop .4s cubic-bezier(.2,.8,.2,1) both}
 @keyframes kumo-pop{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion: reduce){.kumo-root *{animation:none!important;transition:none!important}}
-
 /* Tuile indisponible sur cet écran : grisée, sans action. */
-.kumo-tile.kumo-off{background-color:#E4E0EE;color:#8A82A6;box-shadow:none;justify-content:center}
+.kumo-tile.kumo-off{background-color:#E4E0EE;color:#5F5878;box-shadow:none;justify-content:center}
 html[data-kumo-theme=dark] .kumo-tile.kumo-off{background-color:#2D2650;color:#8F84BC}
 /* Choix (apparence, manette) : le choix en cours est lavande, cerné de violet. */
 .kumo-btn.kumo-picked{box-shadow:inset 0 0 0 3px #6C4CF1,0 4px 10px rgba(60,40,120,.14)}
@@ -171,7 +161,6 @@ html[data-kumo-theme=dark] .kumo-tile.kumo-off{background-color:#2D2650;color:#8
 .kumo-scroll{padding-bottom:16px}
 .kumo-pad-name{overflow:hidden;text-overflow:ellipsis}
 .kumo-btn.gpfocus .kg{box-shadow:0 0 0 2px rgba(255,255,255,.55)}
-
 /* ---------- Apparence sombre ---------- */
 html[data-kumo-theme=dark] .kumo-root{--ink:#EEEAFB;--muted:#A9A1C6;--violet:#7B5CFF;--lav:#33295F;background:#15112A}
 html[data-kumo-theme=dark] .kumo-rail{background:#1C1735;border-right-color:#2D2650}
@@ -208,7 +197,6 @@ html[data-kumo-theme=dark] .kg{box-shadow:0 0 0 1.5px #3A3160}
 html[data-kumo-theme=dark] .kumo-num[style*="rgb(75, 47, 214)"]{color:#B9A6FF!important}
 html[data-kumo-theme=dark] .kumo-num[style*="rgb(15, 111, 143)"]{color:#6FD3F2!important}
 html[data-kumo-theme=dark] .kumo-num[style*="rgb(168, 74, 10)"]{color:#FFB37A!important}
-
 ${nightOn(".kumo-root")}
 ${GLYPH_CSS}
 `;
@@ -230,7 +218,6 @@ export const PAGE_CSS = `${FONT_CSS}
 .kp-tab{height:44px;padding:0 20px;border:4px solid #fff;border-radius:999px;background:#fff;color:var(--ink);font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:17px;
   box-shadow:0 4px 10px rgba(60,40,120,.12);display:inline-flex;align-items:center;gap:8px;white-space:nowrap;flex:none}
 .kp-tab.kp-on{background:var(--ink);color:#fff}
-
 .kp-tab.kp-green{background:#3FD07A}
 .kp-tab.kp-big{height:48px;font-size:18px}
 /* Un seul cadre de 4 px pour tous les blocs (cartes, boutons, tuiles, jaquettes) : leurs bords colorés tombent pile les uns sous les autres. */
@@ -265,7 +252,6 @@ html[data-kumo-theme=dark] .kp-tab.kp-hero-round.gpfocus{background:#6C4CF1;bord
 html:not([data-kumo-theme=dark]) .kp-hero-logo.kp-logo-light{filter:drop-shadow(0 0 1px rgba(42,31,61,.95)) drop-shadow(0 0 1px rgba(42,31,61,.95)) drop-shadow(0 3px 8px rgba(42,31,61,.35))}
 html[data-kumo-theme=dark] .kp-hero-logo.kp-logo-dark{filter:drop-shadow(0 0 1px rgba(238,234,251,.9)) drop-shadow(0 0 1px rgba(238,234,251,.9)) drop-shadow(0 3px 8px rgba(0,0,0,.4))}
 html[data-kumo-theme=dark] .kp-hero-deck{box-shadow:0 0 0 3px #231D3D,0 4px 12px rgba(0,0,0,.35)}
-.kp-chip{align-self:flex-start;padding:4px 12px;border-radius:999px;background:var(--lav);color:var(--violet);font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13px}
 .kp-h1{margin:0;font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:28px;line-height:32px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .kp-muted{font-weight:700;font-size:14px;color:var(--muted)}
 .kp-widgets{flex:0 1 436px;display:flex;flex-direction:column;gap:16px}
@@ -283,7 +269,6 @@ html[data-kumo-theme=dark] .kp-hero-deck{box-shadow:0 0 0 3px #231D3D,0 4px 12px
 .kp-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .kp-game.gpfocus .kp-cover{transform:translateY(-3px)}
 .kp-cap{font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:15px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kp-badge{position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;z-index:1}
 /* Boutique d'origine : logo blanc à droite du filet du bas de la jaquette. */
 .kp-strip .kp-store{margin-left:auto;flex:none;width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;color:#fff}
 .kp-strip .kp-store svg{width:15px;height:15px;fill:currentColor}
@@ -305,7 +290,7 @@ html[data-kumo-panel] .kp-legend{visibility:hidden!important}
 .kp-legend span{display:flex;align-items:center;gap:6px}
 .kp-legend i{display:flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;flex:none;font-style:normal}
 .kp-legend svg{width:10px;height:10px;fill:none;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
-.kp-lg-w{background:#fff}.kp-lg-deck{background:#3FD07A;box-shadow:0 0 0 1.5px #fff}
+.kp-lg-deck{background:#3FD07A;box-shadow:0 0 0 1.5px #fff}
 .kp-legend .kp-lg-pdb{width:auto;height:15px;padding:0 5px 0 3px;gap:3px;border-radius:8px;background:rgba(20,14,40,.7);color:#fff;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:7.5px;letter-spacing:.3px;text-transform:uppercase}
 .kp-lg-pdb b{width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,var(--c1),var(--c2))}
 .kp-deck-ok{background:#3FD07A;color:#fff}.kp-deck-play{background:#FFC531;color:#3A2600}.kp-deck-no{background:#8A8499;color:#fff}
@@ -366,26 +351,7 @@ html[data-kumo-theme=dark] .kp-cchip.kp-on{background:#EEEAFB;border-color:#EEEA
 .kp-back-kumo{position:fixed;left:24px;bottom:64px;z-index:50;display:flex;align-items:center;gap:8px;height:46px;padding:0 18px 0 12px;border:3px solid #fff;border-radius:999px;
   background:#F6F4FB;color:#4B2FD6;font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:17px;box-shadow:0 6px 18px rgba(20,10,50,.4)}
 .kp-back-kumo.gpfocus{background:#4B2FD6;color:#fff}
-/* Fiche d'un jeu */
-.kp-banner{position:relative;height:clamp(180px,36vh,320px);border:4px solid #fff;border-radius:28px;overflow:hidden;box-shadow:0 10px 24px rgba(60,40,120,.18);background:linear-gradient(150deg,#3B2A7A,#E36C8E 65%,#FFB37A)}
-.kp-banner-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.kp-banner:has(.kp-banner-console) .kp-banner-logo{max-height:min(58%,calc(100% - 136px))}
-.kp-banner-console{position:absolute;z-index:2;left:24px;top:24px;box-shadow:0 0 0 4px #fff,0 8px 18px rgba(0,0,0,.35);animation:kp-in .6s cubic-bezier(.2,.8,.2,1) .25s both}
-.kp-banner-logo{position:absolute;left:32px;bottom:24px;max-width:42%;max-height:58%;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45))}
-.kp-banner-title{position:absolute;left:28px;bottom:18px;margin:0;padding:8px 24px;border:3px solid #fff;border-radius:999px;background:linear-gradient(90deg,#4F7BFF,#8A5CFF);color:#fff;
-  font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:30px;line-height:36px;box-shadow:0 6px 16px rgba(90,80,255,.32);max-width:80%}
-.kp-actions{display:flex;flex-wrap:wrap;gap:12px;padding:8px;margin:-8px}
-/* Écran du Deck (1280 px) : boutons un peu plus serrés pour garder une seule rangée, quelle que soit la langue. */
-@media (max-width:1400px){.kp-gp .kp-actions{gap:8px}.kp-gp .kp-actions .kp-tab.kp-big{padding-left:16px;padding-right:16px;font-size:17px}}
-.kp-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
-.kp-stat{min-height:110px;border:4px solid #fff;border-radius:24px;box-shadow:0 8px 18px rgba(60,40,120,.16);padding:14px 18px;display:flex;flex-direction:column;gap:6px;
-  background-image:radial-gradient(rgba(255,255,255,.28) 1.5px,transparent 1.7px);background-size:14px 14px;color:var(--ink)}
-.kp-stat.kp-light{color:#fff}
-.kp-yellow{background-color:#FFC531}.kp-cyan{background-color:#34C3EE}.kp-violet{background-color:#8E6BFF}.kp-green{background-color:#3FD07A}
-.kp-stat-label{font-weight:800;font-size:14px}
-.kp-stat-num{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:28px;line-height:32px}
-.kp-stat-bar{height:10px;border-radius:999px;background:rgba(255,255,255,.8);overflow:hidden}
-.kp-stat-bar>div{height:100%;background:var(--ink)}
+.kp-cyan{background-color:#34C3EE}.kp-green{background-color:#3FD07A}
 .kp-fixed{overflow:hidden;padding-bottom:58px;gap:12px}
 .kp-page.kp-fixed>.kp-grid-scroll{flex:1 1 0;min-height:0;overflow-y:auto;padding:18px 12px 12px;margin:0 -12px -12px;scrollbar-width:none}
 .kp-grid-scroll::-webkit-scrollbar{display:none}
@@ -586,7 +552,7 @@ html[data-kumo-theme=dark] .kp-dice-btns .kp-tab.gpfocus .kg{background:#4B2FD6!
 /* Fenêtres (Succès, tirage, captures, fin de session, à propos) : mêmes couleurs que les pages, sinon les boutons sélectionnés n'ont pas de fond. */
 :is(.kp-hunt,.kp-dice,.kp-shotv,.kp-session-card,.kp-aboutm){--ink:#2A1F3D;--muted:#625B78;--violet:#4B2FD6;--lav:#EFEAFF}
 html[data-kumo-theme=dark] :is(.kp-hunt,.kp-dice,.kp-shotv,.kp-session-card,.kp-aboutm){--ink:#EEEAFB;--muted:#A9A1C6;--violet:#7B5CFF;--lav:#33295F}
-.kp-hunt{--kh-card:#FFFFFF;--kh-side:#F6F4FB;--kh-row:#F3EFFC;--kh-focus:#E7DFFC;--kh-line:#E4DDF5;--kh-ink:#2A1F3D;--kh-muted:#7A7092;--kh-lab:#8C83AE;--kh-track:#E4DDF5;
+.kp-hunt{--kh-card:#FFFFFF;--kh-side:#F6F4FB;--kh-row:#F3EFFC;--kh-focus:#E7DFFC;--kh-line:#E4DDF5;--kh-ink:#2A1F3D;--kh-muted:#6E6488;--kh-lab:#6E6590;--kh-track:#E4DDF5;
   width:min(1080px,94vw);height:min(620px,calc(100vh - 120px));box-sizing:border-box;padding:20px 29px 20px;display:flex;flex-direction:column;
   background:var(--kh-card);border:4px solid #fff;border-radius:28px;box-shadow:0 20px 54px rgba(0,0,0,.45);color:var(--kh-ink);font-family:"Kumo Nunito",sans-serif}
 html[data-kumo-theme=dark] .kp-hunt{--kh-card:#231D3D;--kh-side:#1C1733;--kh-row:#2E2650;--kh-focus:#3B3166;--kh-line:#2E2650;--kh-ink:#EEEAFB;--kh-muted:#A9A1C6;--kh-lab:#8C83AE;--kh-track:#3A3160;border-color:#2D2650}
@@ -615,7 +581,7 @@ html[data-kumo-theme=dark] :is(.kp-h-chip,.kp-h-ptspill){background:#33295F;colo
 .kp-h-tier i{width:11px;height:11px;border-radius:50%;flex:none}
 .kp-h-tier b{margin-left:auto;font-size:16px}
 .kp-h-brag{margin-top:auto;padding:10px 12px;border-radius:13px;background:var(--kh-row);font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:12px;line-height:16px;color:var(--kh-ink)}
-.kp-h-brag b{color:#E8A400}
+.kp-h-brag b{color:#8F6200}
 html[data-kumo-theme=dark] .kp-h-brag b{color:#FFC531}
 .kp-h-col{display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0}
 .kp-h-rows{flex:1;min-height:0;display:flex;flex-direction:column;gap:7px;overflow-y:auto;scrollbar-width:none;padding:4px;margin:-4px}
@@ -733,10 +699,6 @@ html[data-kumo-theme=dark] .kp-aboutc-pi{box-shadow:none}
 .kp-aboutc-pills{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .kp-aboutc-btn{flex:none}
 .kp-aboutc-btn{height:48px;font-size:17px}
-.kp-aboutc-close{gap:10px;padding:0 22px 0 12px}
-.kp-aboutm-ic.kp-ra-ic{background:linear-gradient(135deg,#FFD24D,#E8A400);color:#2A1F3D}
-.kp-ram-wrap{display:flex;flex-direction:column;gap:14px}
-.kp-ram-badges{flex-wrap:wrap;overflow:visible}
 .kp-dice-modal .DialogContent{background:transparent!important;box-shadow:none!important;padding:0!important;width:auto!important;max-width:none!important;min-width:0!important;border:0!important}
 .kp-dice-modal .DialogContent_InnerWidth{width:auto!important;max-width:none!important}
 .kp-legend.kp-legend-hide{opacity:0}
@@ -776,14 +738,13 @@ html[data-kumo-theme=dark] .kp-aboutc-pi{box-shadow:none}
 @media (max-width:1460px){.kp-band-nav .kp-band-logo span{display:none}.kp-band-nav .kp-btab{font-size:13.5px;padding:0 10px}.kp-band-nav .kp-btab.kp-on{padding:0 12px}}
 .kp-band .kp-clock{z-index:1}
 .kp-top{min-height:48px}
-.kp-nav-bump{flex:none;opacity:.88}
 .kp-empty{padding:26px;text-align:center;color:var(--muted);font-size:16px}
 /* ---------- Animations des pages ---------- */
 @keyframes kp-in{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 .kp-page>*{animation:kp-in .42s cubic-bezier(.2,.8,.2,1) both}
 .kp-page>*:nth-child(2){animation-delay:.05s}.kp-page>*:nth-child(3){animation-delay:.1s}.kp-page>*:nth-child(4){animation-delay:.15s}
 .kp-page>*:nth-child(5){animation-delay:.2s}.kp-page>*:nth-child(n+6){animation-delay:.25s}
-.kp-tab,.kp-coll,.kp-stat,.kp-cover,.kp-back-kumo,.kp-sel{transition:transform .24s cubic-bezier(.2,.8,.2,1),box-shadow .24s cubic-bezier(.2,.8,.2,1),background-color .2s,color .2s,border-color .18s,outline-color .18s}
+.kp-tab,.kp-coll,.kp-cover,.kp-back-kumo,.kp-sel{transition:transform .24s cubic-bezier(.2,.8,.2,1),box-shadow .24s cubic-bezier(.2,.8,.2,1),background-color .2s,color .2s,border-color .18s,outline-color .18s}
 .kp-tab,.kp-coll{outline:3px solid transparent;outline-offset:2px}
 .kp-tab.gpfocus{transform:scale(1.06)}
 /* Boutons sélectionnés : changement de couleur, sans contour. */
@@ -816,13 +777,12 @@ html[data-kumo-theme=dark] .kp-aboutc-pi{box-shadow:none}
 @keyframes kp-marquee{from{transform:translateX(0)}to{transform:translateX(calc(-1 * var(--kp-shift,0px)))}}
 .kp-game.gpfocus .kp-cap::before{transform:rotate(45deg) scale(1)}
 .kp-tab:active,.kp-coll:active,.kp-game:active .kp-cover{transform:scale(.97)}
-.kp-banner-img{animation:kp-zoom 1.2s cubic-bezier(.2,.8,.2,1) both}
 @keyframes kp-zoom{from{transform:scale(1.08);opacity:.6}to{transform:none;opacity:1}}
-.kp-banner-logo,.kp-banner-title{animation:kp-in .6s cubic-bezier(.2,.8,.2,1) .25s both}
-.kp-stat-bar>div,.kp-hero-row [style*="width"]{transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.kp-hero-row [style*="width"]{transition:width .6s cubic-bezier(.2,.8,.2,1)}
 .kp-coll-tag{padding:2px 9px;border-radius:999px;background:rgba(255,255,255,.55);color:var(--ink);font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px}
-@media (prefers-reduced-motion: reduce){.kp-page *,.kp-page{animation:none!important;transition:none!important}}
-
+@media (prefers-reduced-motion: reduce){.kp-page *,.kp-page,
+  :is(.kp-hunt,.kp-dice,.kp-shotv,.kp-aboutm,.kp-aboutc,.kp-session,.kp-launch,.kp-band,.kp-dice-modal),
+  :is(.kp-hunt,.kp-dice,.kp-shotv,.kp-aboutm,.kp-aboutc,.kp-session,.kp-launch,.kp-band,.kp-dice-modal) *{animation:none!important;transition:none!important}}
 /* Écran de lancement : tient jusqu'à ce que la fenêtre du jeu s'affiche */
 .kp-session{position:fixed;inset:0;z-index:49;display:flex;align-items:center;justify-content:center;background:rgba(20,15,46,.72);animation:kp-launch-in .25s ease-out both}
 .kp-session-bg{position:absolute;inset:-20px;background-size:cover;background-position:center;filter:blur(12px) brightness(.5) saturate(1.1);opacity:.6}
@@ -852,6 +812,7 @@ html:not([data-kumo-theme=dark]) .kp-session-logo.kp-logo-light{filter:drop-shad
 .kp-session-shots img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:10px}
 .kp-session-act{display:flex;align-items:center;gap:12px}
 .kp-session-act .kp-tab.kp-cyan{background:#34C3EE;color:#08303D}
+.kp-session-act .kp-tab.kp-cyan.gpfocus{background:var(--violet);color:#fff}
 .kp-session-left{font-size:13px;color:var(--ks-muted)}
 .kp-session-bar{width:90px;height:5px;border-radius:3px;background:var(--ks-bar);position:relative;overflow:hidden}
 .kp-session-bar i{position:absolute;inset:0;background:#8A5CFF;border-radius:3px;transform-origin:left;animation:kp-session-bar linear both}
@@ -874,7 +835,7 @@ html:not([data-kumo-theme=dark]) .kp-session-logo.kp-logo-light{filter:drop-shad
 .kp-launch-time{margin-left:auto;font-family:"Kumo Nunito",Nunito,sans-serif;font-weight:800;font-size:15px;color:#C9B8FF;font-variant-numeric:tabular-nums;white-space:nowrap}
 .kp-launch-spin{width:20px;height:20px;border-radius:50%;border:3px solid rgba(255,255,255,.22);border-top-color:#8FB4FF;animation:kp-spin .8s linear infinite;flex:none;box-sizing:border-box}
 .kp-launch-bar{position:relative;height:6px;width:100%;border-radius:6px;background:rgba(255,255,255,.14);overflow:hidden}
-.kp-launch-bar i{position:absolute;top:0;bottom:0;width:40%;border-radius:6px;background:linear-gradient(90deg,#4F7BFF,#8A5CFF,#FF7AD9);animation:kp-launch-slide 1.3s ease-in-out infinite}
+.kp-launch-bar i{position:absolute;top:0;bottom:0;left:0;width:40%;will-change:transform;border-radius:6px;background:linear-gradient(90deg,#4F7BFF,#8A5CFF,#FF7AD9);animation:kp-launch-slide 1.3s ease-in-out infinite}
 .kp-launch-done{display:flex;flex-wrap:wrap;gap:8px;font-family:"Kumo Nunito",Nunito,sans-serif;font-weight:700;font-size:12.5px;color:rgba(255,255,255,.6)}
 .kp-launch-done span+span::before{content:"·";margin-right:8px}
 .kp-launch-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;animation:kp-launch-fade .6s ease-out both}
@@ -900,10 +861,9 @@ html:not([data-kumo-theme=dark]) .kp-session-logo.kp-logo-light{filter:drop-shad
 @keyframes kp-launch-fade{from{opacity:0}}
 @keyframes kp-launch-pop{from{opacity:0;transform:translateY(18px) scale(.96)}}
 @keyframes kp-launch-breathe{50%{transform:translateY(-4px) scale(1.02)}}
-@keyframes kp-launch-slide{from{left:-40%}to{left:100%}}
+@keyframes kp-launch-slide{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
 @keyframes kp-launch-eq{50%{transform:scaleY(.35)}}
 @keyframes kp-spin{to{transform:rotate(360deg)}}
-
 /* ---------- Apparence sombre ---------- */
 html[data-kumo-theme=dark] .kp-page{--ink:#EEEAFB;--muted:#A9A1C6;--violet:#7B5CFF;--lav:#33295F;background-color:#15112A;background-image:radial-gradient(rgba(160,140,255,.09) 2px,transparent 2.2px)}
 html[data-kumo-theme=dark] .kp-tab{background:#231D3D;border-color:#2D2650;color:var(--ink);box-shadow:0 4px 12px rgba(0,0,0,.35)}
@@ -913,7 +873,6 @@ html[data-kumo-theme=dark] .kp-tab.kp-soft{background:#33295F;color:#D9CCFF}
 html[data-kumo-theme=dark] .kp-tab.gpfocus,html[data-kumo-theme=dark] .kp-tab.kp-on.gpfocus,html[data-kumo-theme=dark] .kp-tab.kp-soft.gpfocus{background:#6C4CF1;color:#fff}
 html[data-kumo-theme=dark] .kp-tab.kp-green.gpfocus{background:#17A352;color:#fff}
 html[data-kumo-theme=dark] :is(.kp-card,.kp-sel){background:#231D3D;box-shadow:0 6px 16px rgba(0,0,0,.35)}
-html[data-kumo-theme=dark] .kp-chip{background:#33295F;color:#D9CCFF}
 html[data-kumo-theme=dark] :is(.kp-cover,.kp-coll,.kp-stat,.kp-banner,.kp-pill,.kp-banner-title,.kp-card,.kp-sel){border-color:#2D2650}
 html[data-kumo-theme=dark] :is(.kp-coll,.kp-stat){color:#2A1F3D}
 html[data-kumo-theme=dark] :is(.kp-coll,.kp-stat).kp-light{color:#fff}
@@ -926,7 +885,6 @@ html[data-kumo-theme=dark] .kp-gl{background:#0E0B1E}
 html[data-kumo-theme=dark] .kp-page .kg{box-shadow:0 0 0 1.5px #3A3160}
 html[data-kumo-theme=dark] .kp-back-kumo{background:#231D3D;color:#C9B8FF;border-color:#2D2650}
 html[data-kumo-theme=dark] .kp-back-kumo.gpfocus{background:#6C4CF1;color:#fff}
-html[data-kumo-theme=dark] .kp-stat-bar>div{background:#2A1F3D}
 html[data-kumo-theme=dark] .kp-page [style*="rgb(75, 47, 214)"]{color:#B9A6FF!important}
 html[data-kumo-theme=dark] .kp-page [style*="rgb(30, 122, 69)"]{color:#5BD18B!important}
 html[data-kumo-theme=dark] .kp-page [style*="rgb(239, 234, 255)"]{background:#33295F!important}
@@ -946,7 +904,6 @@ html[data-kumo-theme=dark] [data-kumo-hdr=search]:is([data-kumo-open],:focus-wit
 html[data-kumo-theme=dark] [data-kumo-hdr=search]:is([data-kumo-open],:focus-within) input{color:#EEEAFB!important}
 html[data-kumo-theme=dark] [data-kumo-hdr=search]:is([data-kumo-open],:focus-within) input::placeholder{color:#8F84BC!important}
 html[data-kumo-theme=dark] [data-kumo-hdr=search]:is([data-kumo-open],:focus-within)>svg :is(path,circle,line){fill:#B9A6FF!important}
-
 /* ---------- Illustrations d'un jeu ---------- */
 .kp-art-head{display:flex;align-items:center;gap:18px}
 .kp-art-pill{background:linear-gradient(90deg,#4F7BFF,#8A5CFF);color:#fff!important;box-shadow:0 6px 16px rgba(90,80,255,.32)}
@@ -1026,7 +983,6 @@ html[data-kumo-theme=dark] .kp-art-quota{background:#1E3346;color:#7FDBFF}
 html[data-kumo-theme=dark] .kp-art-img,html[data-kumo-theme=dark] .kp-art-cur-box{border-color:#2D2650;background:#231D3D}
 html[data-kumo-theme=dark] .kp-art-field input{background:#231D3D!important;border-color:#3A3160!important}
 html[data-kumo-theme=dark] .kp-art-ok{color:#5BD18B}
-
 /* ---------- Musique d'un jeu ---------- */
 .kp-mus-card{padding:18px 22px;display:flex;flex-direction:column;gap:10px}
 .kp-mus-label{font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:14px;letter-spacing:.04em;color:#6C4CF1;text-transform:uppercase}
@@ -1038,7 +994,6 @@ html[data-kumo-theme=dark] .kp-art-ok{color:#5BD18B}
 .kp-mus-pct{min-width:54px;text-align:center;font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
 .kp-mus-warn{padding:0 6px}
 html[data-kumo-theme=dark] .kp-mus-label{color:#B9A6FF}
-
 /* ---------- Fenêtre de choix de fichier de Decky (ouverte depuis Kumo) aux couleurs de Kumo ---------- */
 html[data-kumo-onpage] .DialogContent:has(.deckyFilePicker){background:#F6F4FB!important;border-radius:28px!important;box-shadow:0 30px 80px rgba(20,10,50,.5)!important;color:#2A1F3D!important;font-family:"Kumo Nunito",sans-serif!important;
   background-image:radial-gradient(rgba(124,92,255,.07) 2px,transparent 2.2px)!important;background-size:22px 22px!important;animation:kp-launch-pop .3s cubic-bezier(.2,.8,.2,1) both}
@@ -1066,7 +1021,6 @@ html[data-kumo-onpage][data-kumo-theme=dark] .DialogContent:has(.deckyFilePicker
 html[data-kumo-onpage][data-kumo-theme=dark] .DialogContent:has(.deckyFilePicker) .DialogControlsSection>div:nth-child(2) *{color:#EEEAFB}
 html[data-kumo-onpage][data-kumo-theme=dark] .DialogContent:has(.deckyFilePicker) .DialogInput{border-color:#3A3160!important}
 html[data-kumo-onpage][data-kumo-theme=dark] .DialogContent:has(.deckyFilePicker) .DialogButton.gpfocus{background:#6C4CF1!important;color:#fff!important}
-
 /* ---------- Barre d'aide du bas (touches) : même bandeau violet que le haut, arrondi vers le haut ---------- */
 html:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=foot]{background:linear-gradient(90deg,#4F7BFF,#8A5CFF)!important;border-radius:26px 26px 0 0;
   box-shadow:0 -8px 22px rgba(90,80,255,.28);backdrop-filter:none!important;overflow:hidden}
@@ -1075,7 +1029,6 @@ html:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=foot]::before{cont
 html:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=foot]{color:#fff!important}
 html:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=foot] *{font-family:"Kumo Fredoka",sans-serif!important;font-weight:600!important}
 html:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=foot]>*{position:relative}
-
 /* ---------- Icônes du bandeau (réseau, notifications, batterie, profil) ---------- */
 /* L'heure de Steam est remplacée par l'horloge Kumo : elle ne garde pas sa place. */
 html:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=time]{display:none!important}
@@ -1092,12 +1045,10 @@ html:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=bar] > [data-kumo-
 html:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=bar] > [data-kumo-hdr=me][data-kumo-long]::before{animation:kp-name 9s ease-in-out infinite alternate;
   -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 8px,#000 calc(100% - 8px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 8px,#000 calc(100% - 8px),transparent)}
 @keyframes kp-name{0%,18%{text-indent:0}82%,100%{text-indent:calc(-1 * var(--kumo-shift,0px))}}
-
 /* Pastilles de messages non lus : rouges, comme une notification. */
 [data-kumo-badge]{background:#E8304F!important;color:#fff!important;border-radius:999px!important;min-width:18px;padding:0 6px!important;box-sizing:border-box;text-align:center;height:auto!important;min-height:18px;line-height:18px!important;font-size:12px!important;display:inline-flex!important;align-items:center;justify-content:center;
   font-weight:800!important;box-shadow:0 2px 6px rgba(232,48,79,.45)!important;text-shadow:none!important}
 [data-kumo-badge] *{color:#fff!important}
-
 /* Recherche YouTube (page Musique) */
 .kp-mus-q{flex:1;min-width:280px}
 .kp-yt-list{display:flex;flex-direction:column;gap:10px;padding:8px;margin:-8px;max-height:none}
@@ -1111,31 +1062,8 @@ html:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=bar] > [data-kumo-
 .kp-yt-sub{font-size:13px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html[data-kumo-theme=dark] .kp-yt-item{background:#2D2650}
 html[data-kumo-theme=dark] .kp-yt-item:has(.gpfocus){background:#33295F}
-
-/* ---------- Durée de vie (IGDB) ---------- */
-.kp-hltb{padding:18px 22px;display:flex;flex-direction:column;gap:14px}
-.kp-hltb-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.kp-hltb-title{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:22px}
-.kp-hltb-other{margin-left:auto}
-.kp-hltb-other .kp-tab{height:38px;font-size:15px}
-.kp-hltb-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.kp-hltb-stat{border:4px solid #fff;border-radius:20px;padding:10px 16px;display:flex;flex-direction:column;gap:2px;color:#2A1F3D;box-shadow:0 6px 14px rgba(60,40,120,.12);
-  background-image:radial-gradient(rgba(255,255,255,.28) 1.5px,transparent 1.7px);background-size:14px 14px}
-.kp-hltb-stat span{font-weight:800;font-size:14px}
-.kp-hltb-stat b{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:28px;line-height:32px}
-.kp-hltb-prog{display:flex;flex-direction:column;gap:8px}
-.kp-hltb-line{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;font-family:"Kumo Fredoka",sans-serif;font-weight:500;font-size:16px}
-.kp-hltb-line b{font-weight:700}
-.kp-hltb-bar{height:12px;border-radius:999px;background:var(--lav);overflow:hidden}
-.kp-hltb-bar>div{height:100%;border-radius:999px;background:linear-gradient(90deg,#4F7BFF,#8A5CFF);transition:width .6s cubic-bezier(.2,.8,.2,1)}
-html[data-kumo-theme=dark] .kp-hltb-stat{border-color:#2D2650}
-
 /* ---------- Fiche d'un jeu sur un seul écran ---------- */
 .kp-gp{gap:12px}
-.kp-gp .kp-banner{flex:1 1 0;height:auto;min-height:130px;max-height:330px}
-.kp-banner-chips{position:absolute;right:18px;bottom:16px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;max-width:58%;z-index:1;animation:kp-in .6s cubic-bezier(.2,.8,.2,1) .3s both}
-.kp-chip2{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;background:rgba(20,15,46,.58);backdrop-filter:blur(8px);color:#fff;
-  font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13px;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.25)}
 .kp-pdb-dot{width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.85)}
 .kp-pdb-dot{background:linear-gradient(135deg,var(--c1),var(--c2))}
 .kp-pdb-platinum{--c1:#F2F7FF;--c2:#9DB3D3}.kp-pdb-gold{--c1:#FFE680;--c2:#D6A21E}.kp-pdb-silver{--c1:#F4F4F8;--c2:#A3A3B3}.kp-pdb-bronze{--c1:#F5B985;--c2:#B5652A}.kp-pdb-borked{--c1:#FF8A8A;--c2:#D62828}
@@ -1144,85 +1072,14 @@ html[data-kumo-theme=dark] .kp-hltb-stat{border-color:#2D2650}
 .kp-pdbtag.kp-pdb-none{padding:0;width:1px;height:1px;background:none;box-shadow:none;backdrop-filter:none;animation:none}
 .kp-pdbtag i{width:10px;height:10px;border-radius:50%;background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:0 0 0 1.5px rgba(255,255,255,.9)}
 @keyframes kp-pdb-in{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
-.kp-gp .kp-stats{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
-/* Fiche : toutes les tuiles réservent la place de la barre de « Succès » (8 + 3 px) : titres et chiffres à la même hauteur. */
-.kp-gp .kp-stats .kp-stat-txt:not(:has(.kp-stat-bar))::after{content:"";display:block;height:11px}
-/* Cartes du bas : tuiles internes sans liseré (invisible sur la carte, il décalait leur bord coloré du texte). */
-.kp-gp .kp-gp-bottom .kp-hltb-stat{border-width:0!important}
-/* Cartes du bas : petites tuiles de même hauteur et même écart dans « À propos » et « Durée de vie ». */
-.kp-gp .kp-gp-bottom :is(.kp-about-stats,.kp-hltb-stats){gap:14px!important}
-.kp-gp .kp-gp-bottom :is(.kp-about-stats,.kp-hltb-stats)>*{min-height:64px;box-sizing:border-box}
-@media (max-width:1400px){.kp-gp .kp-gp-bottom :is(.kp-about-stats,.kp-hltb-stats){gap:8px!important}.kp-gp .kp-gp-bottom :is(.kp-about-stats,.kp-hltb-stats)>*{min-height:56px}}
-.kp-gp .kp-stat{min-height:0;height:78px;flex-direction:row;align-items:center;gap:14px;padding:10px 16px}
-.kp-stat-ic{width:46px;height:46px;flex:none;border-radius:50%;background:rgba(255,255,255,.5);display:flex;align-items:center;justify-content:center;color:#2A1F3D}
-.kp-stat-txt{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
-.kp-gp .kp-stat-label{font-size:13px}
-/* Tuile « À propos » (Wikipédia) : grille de 4 comme un jeu Steam, même hauteur et même cadre que les autres tuiles. */
-.kp-gp .kp-stats.kp-stats-4{grid-template-columns:repeat(4,minmax(0,1fr))}
-.kp-gp .kp-wiki{min-width:0}
-.kp-wiki-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.kp-wiki .kp-stat-label{display:flex;align-items:center;gap:7px}
-.kp-wiki .kp-stat-label i{font-style:normal;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:11px;line-height:15px;padding:0 7px;border-radius:999px;background:rgba(255,255,255,.55)}
-.kp-wiki-text{font-weight:700;font-size:12.5px;line-height:16px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.kp-wiki-btn-row{flex:none;display:flex}
-.kp-wiki-btn{display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 10px 0 14px;border-radius:999px;background:rgba(255,255,255,.85);color:#4B2FD6;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:14px;box-sizing:border-box;transition:background .12s,color .12s}
-.kp-wiki-btn.gpfocus,.kp-wiki-btn:hover{background:#4B2FD6;color:#fff}
-.kp-gp .kp-stat-num{font-size:24px;line-height:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kp-gp .kp-stat-bar{display:block;height:8px;margin-top:3px}
-.kp-gp .kp-stat-bar>span{display:block;height:100%;background:#2A1F3D;border-radius:999px}
-.kp-gp .kp-hltb{flex:none;padding:14px 18px;gap:10px}
-.kp-hltb-title{display:inline-flex;align-items:center;gap:8px}
-.kp-gp .kp-hltb-title{font-size:20px}
-.kp-gp .kp-hltb-stats{gap:14px}
-.kp-gp .kp-hltb-stat{flex-direction:row;align-items:center;gap:12px;padding:8px 14px}
-.kp-gp .kp-hltb-stat .kp-stat-ic{width:38px;height:38px}
-.kp-gp .kp-hltb-stat b{font-size:22px;line-height:26px}
-.kp-gp .kp-hltb-stat span span{font-size:13px}
-.kp-gp .kp-hltb-line{font-size:15px}
-.kp-gp .kp-hltb-bar{height:10px}
-/* Bas de la fiche : « À propos » et « Durée de vie » côte à côte (tout tient sur un écran). */
-.kp-red{background-color:#FF6B6B}
-.kp-gp-bottom{flex:none;display:flex;gap:14px;align-items:stretch}
-.kp-gp-bottom>*{flex:1 1 0;min-width:0}
-.kp-gp-bottom.kp-two>.kp-about{flex:1.35 1 0}
-.kp-gp .kp-gp-bottom>:only-child{flex:1 1 auto}
-.kp-about-text{margin:0;font-weight:700;font-size:16px;line-height:23px;opacity:.92;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.kp-about-stats{display:grid;grid-template-columns:1.6fr 1fr;gap:14px;margin-top:auto}
-.kp-about-stats>:only-child{grid-column:1/-1}
-.kp-about-stats b{display:flex;align-items:baseline;gap:8px;white-space:nowrap;overflow:hidden}
-.kp-about-stats b small{font-family:"Kumo Nunito",sans-serif;font-weight:800;font-size:14px;opacity:.85;overflow:hidden;text-overflow:ellipsis}
-.kp-two .kp-hltb-stats{gap:12px}
 /* RetroAchievements */
-.kp-ra-logo{display:inline-flex;width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,#FFD24D,#E8A400);color:#2A1F3D;align-items:center;justify-content:center}
-.kp-ra-badges{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden}
-.kp-ra-badges img{width:40px;height:40px;flex:none;border-radius:10px;border:2px solid rgba(255,255,255,.85);box-shadow:0 3px 8px rgba(0,0,0,.3);background:#231D3D}
-.kp-ra-badges img.kp-ra-lock{border-color:#3A3160;opacity:.8}
-.kp-ra-more{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:14px;opacity:.75;margin-left:4px;white-space:nowrap}
-.kp-ra .kp-stat-bar{display:block;height:8px;margin-top:3px;border-radius:999px;background:rgba(255,255,255,.6);overflow:hidden}
-.kp-ra .kp-stat-bar>span{display:block;height:100%;background:#2A1F3D;border-radius:999px}
 .kp-ra-page .kp-art-keyrow .kp-art-field{flex:1}
-.kp-two .kp-hltb-line{font-size:14px}
-/* Écran étroit (Deck en portable) : toujours côte à côte, en plus compact pour tout garder sur l'écran. */
-@media (max-width:1400px){.kp-gp-bottom{gap:14px}.kp-gp-bottom.kp-two>.kp-about{flex:1.15 1 0}
-  .kp-gp .kp-gp-bottom>.kp-hltb{padding:10px 14px;gap:8px}
-  .kp-gp .kp-gp-bottom .kp-hltb-title{font-size:17px}.kp-gp .kp-gp-bottom .kp-muted{font-size:13px}
-  .kp-gp .kp-gp-bottom .kp-hltb-other .kp-tab{height:32px;font-size:13px;padding:0 12px}
-  .kp-about-text{font-size:14px;line-height:19px}
-  .kp-about-stats,.kp-two .kp-hltb-stats{gap:8px}
-  .kp-gp .kp-gp-bottom .kp-hltb-stat{padding:6px 10px;gap:8px;border-width:3px}
-  .kp-gp .kp-gp-bottom .kp-hltb-stat .kp-stat-ic{width:30px;height:30px}
-  .kp-gp .kp-gp-bottom .kp-hltb-stat b{font-size:18px;line-height:22px}
-  .kp-about-stats b small{font-size:12px}
-  .kp-two .kp-hltb-line{font-size:12px}
-  .kp-ra-badges{gap:6px}.kp-ra-badges img{width:30px;height:30px;border-radius:8px}}
-
 /* Touches de la barre d'aide : dessin Kumo de la manette choisie (rond sombre, symbole de couleur). */
 [data-kumo-g]{position:relative}
 [data-kumo-g]>img{opacity:0!important}
 [data-kumo-g]::after{content:var(--kg-t);position:absolute;left:50%;top:50%;width:26px;height:26px;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;border-radius:50%;background:#14101F var(--kg-img,none) center/62% no-repeat;
   color:var(--kg-c,#fff);font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:14px;line-height:1;box-shadow:0 0 0 1.5px rgba(255,255,255,.35)}
 [data-kumo-g=lb]::after,[data-kumo-g=rb]::after{width:36px;height:22px;border-radius:12px 12px 5px 5px / 10px 10px 5px 5px;font-size:11px}
-
 /* Téléchargement en cours : bouton qui tourne, ligne parcourue par une barre animée. */
 .kp-yt-item{position:relative;overflow:hidden}
 .kp-yt-dl{box-shadow:inset 0 0 0 3px #3FD07A}
@@ -1235,7 +1092,9 @@ html[data-kumo-theme=dark] .kp-hltb-stat{border-color:#2D2650}
 @keyframes kp-yt-pulse{50%{opacity:.6}}
 /* Tuile batterie de l'accueil : couleur selon la charge (vert ≥ 50 %, jaune ≥ 30 %, orange ≥ 15 %, rose sinon). */
 .kp-widget.kp-bat{flex-direction:column;align-items:stretch;justify-content:center;gap:8px;--c:#3FD07A}
-.kp-bat.kp-bat-mid{--c:#FFC531;--ct:#C98F00}.kp-bat.kp-bat-low{--c:#FF9A4D}.kp-bat.kp-bat-crit{--c:#E8407F}
+/* Clair : pourcentage en teinte foncée (lisible sur blanc), la jauge garde la couleur vive. */
+.kp-widget.kp-bat{--ct:#1C8A4C}
+.kp-widget.kp-bat.kp-bat-mid{--c:#FFC531;--ct:#8F6200}.kp-widget.kp-bat.kp-bat-low{--c:#FF9A4D;--ct:#B4560F}.kp-widget.kp-bat.kp-bat-crit{--c:#E8407F;--ct:#C0185A}
 .kp-bat>*{flex:none}
 .kp-home .kp-widget.kp-bat-has-game{flex:1.35;gap:6px}
 .kp-bat-top{display:flex;align-items:baseline;gap:10px;min-width:0}
@@ -1262,7 +1121,6 @@ html[data-kumo-theme=dark] .kp-bat-pct{color:var(--c)}
 /* Pastille « Nouveau patch » en bas de la jaquette, entre la compatibilité et la boutique. */
 .kp-patch{position:absolute;top:0;right:0;z-index:2;width:44px;height:44px;background:#E8407F;clip-path:polygon(0 0,100% 0,100% 100%);color:#fff}
 .kp-patch svg{position:absolute;top:6px;right:6px}
-.kp-chip2.kp-chip-patch{background:#E8407F}
 /* Encadré « Nouveautés » de la fiche d'un jeu. */
 .kp-missing{display:flex;align-items:flex-start;gap:20px;padding:22px 26px;background:#FFE8EF;border:3px solid #F25F8B;color:#4A1630}
 .kp-missing-ic{width:52px;height:52px;flex:none;border-radius:50%;background:#F25F8B;display:flex;align-items:center;justify-content:center}
@@ -1283,28 +1141,14 @@ html[data-kumo-theme=dark] :is(.kp-tab.kp-off,.kp-pplay.kp-off){background:#3A31
 .kp-portable .kp-missing-txt{gap:5px;font-size:12.5px}
 .kp-portable .kp-missing-txt b{font-size:18px}
 .kp-portable .kp-missing-path{font-size:11.5px;padding:5px 9px;border-radius:9px}
-.kp-news{display:flex;align-items:center;gap:18px;padding:12px 18px;min-width:0}
-.kp-news-ic{width:48px;height:48px;flex:none;border-radius:50%;background:#E8407F;color:#fff;display:flex;align-items:center;justify-content:center}
-.kp-news-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
-.kp-news-t{display:flex;align-items:baseline;gap:10px;min-width:0}
-.kp-news-t b{font-size:20px;font-weight:700;flex:none}
-.kp-news-t .kp-muted{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kp-news ul{margin:0;padding:0 0 0 6px;font-size:14px;line-height:21px;list-style:none}
-.kp-news li{position:relative;padding-left:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kp-news li::before{content:"";position:absolute;left:0;top:8px;width:6px;height:6px;border-radius:50%;background:#E8407F}
-.kp-news-act{display:flex;gap:10px;flex:none;padding:4px}
-.kp-tab.kp-news-read,html[data-kumo-theme=dark] .kp-tab.kp-news-read{background:#E8407F;border-color:#E8407F;color:#fff}
-.kp-tab.kp-news-read.gpfocus,html[data-kumo-theme=dark] .kp-tab.kp-news-read.gpfocus{background:#B8235B;border-color:#B8235B;color:#fff;box-shadow:0 8px 18px rgba(232,64,127,.4)}
-@media (max-height:820px){.kp-news li:nth-child(n+3){display:none}}
-@media (max-width:1400px){.kp-news-t b{font-size:17px}.kp-news-t .kp-muted{font-size:13px}.kp-news ul{font-size:13px;line-height:20px}.kp-news li::before{top:7px}}
 @media (prefers-reduced-motion: reduce){.kp-bat-chg>i::after,.kp-bat-crit .kp-bat-pct{animation:none!important}}
 /* Reflet de lumière qui traverse la jaquette sélectionnée, une fois. Il a sa propre couche graphique
    (will-change) et ne bouge que par transform : la jaquette n'est pas redessinée pendant le passage. */
 .kp-cover::after{content:"";position:absolute;top:-10%;bottom:-10%;left:0;width:60%;z-index:3;pointer-events:none;opacity:0;
   background:linear-gradient(105deg,transparent 0%,rgba(255,255,255,.12) 32%,rgba(255,255,255,.42) 50%,rgba(255,255,255,.12) 68%,transparent 100%);
-  transform:translate3d(-110%,0,0);will-change:transform,opacity;backface-visibility:hidden}
+  transform:translate3d(-110%,0,0);backface-visibility:hidden}
 /* Pendant la sélection, la jaquette et son image ont leur propre couche : le zoom et le reflet ne redessinent rien. */
-.kp-game.gpfocus .kp-cover,.kp-game.gpfocus .kp-cover img{will-change:transform}
+.kp-game.gpfocus .kp-cover,.kp-game.gpfocus .kp-cover img,.kp-game.gpfocus .kp-cover::after{will-change:transform}
 .kp-game.gpfocus .kp-cover::after{animation:kp-shine .95s cubic-bezier(.4,0,.2,1) .1s 1 both}
 @keyframes kp-shine{0%{opacity:1;transform:translate3d(-110%,0,0)}100%{opacity:1;transform:translate3d(190%,0,0)}}
 /* Légende du bas : nouveaux repères. */
@@ -1312,16 +1156,6 @@ html[data-kumo-theme=dark] :is(.kp-tab.kp-off,.kp-pplay.kp-off){background:#3A31
 .kp-legend .kp-lg-store svg{width:9px;height:9px;fill:#fff;stroke:none}
 .kp-legend .kp-lg-patch{border-radius:0;width:12px;height:12px;background:#E8407F;clip-path:polygon(0 0,100% 0,100% 100%)}
 .kp-legend .kp-lg-off{border-radius:4px;width:12px;height:16px;background:linear-gradient(160deg,#8C8799,#55506A)}
-/* Fiche : capsules (avis, Metacritic, durées, RetroAchievements) à la place des grosses tuiles. */
-.kp-stat-bub{background:none!important}
-.kp-stat-bub .kb{width:100%;height:100%}
-.kp-stat-bub .kb svg{width:52%;height:52%}
-.kp-caps{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;min-width:0}
-.kp-caps-foot{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:13.5px;font-weight:800;color:var(--muted);margin-top:auto}
-.kp-caps-foot b{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:15px;color:var(--ink)}
-
-.kp-hltb-title .kb{width:26px;height:26px}
-.kp-hltb-title .kb svg{width:60%;height:60%}
 ${BUBBLE_CSS}
 ${NIGHT_CSS}
 ${GLYPH_CSS}

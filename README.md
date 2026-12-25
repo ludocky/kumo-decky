@@ -105,7 +105,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.25**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.26**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -117,6 +117,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.26** — **Fond du code (lot 4 de l'audit)** : mises à jour de Kumo, yt-dlp et Deno vérifiées par leur empreinte, une seule façon d'écrire les durées, contrastes plus lisibles en Clair, « Réduire les animations » respecté partout, animations plus légères, moins de recherches coûteuses dans Steam, une ancienne copie de Kumo restée active s'efface, et environ 230 lignes de styles inutiles en moins.
 - **0.4.25** — **Manette et finitions (lot 3 de l'audit)** : la fenêtre RetroAchievements prend la mise en page de la chasse aux succès (rareté, points, tes plus rares, à portée de main), bouton Succès caché pour les consoles non prises en charge, sélection rendue après l'écran de lancement et la carte de fin de partie, L1 / R1 du panneau qui déplacent la sélection, « Installer » au lieu de « Jouer » pour un jeu désinstallé, tri « Installés d'abord », À propos Portable lisible jusqu'au bout, bulle « Autres » désactivée par défaut.
 - **0.4.24** — **Données et quotas (lot 2 de l'audit)** : une seule demande à ScreenScraper par jeu, le bon jeu vérifié par son nom, plus aucune demande après un quota atteint, échecs passagers redemandés le lendemain, cache allégé, un disque réseau endormi ne bloque plus Kumo, et le Dé tire d'abord parmi les jeux à durée connue (durée « Tout » par défaut).
 - **0.4.23** — **Corrections de l'audit (lot 1)** : vraie rareté des succès (elle était à 0 %), « Quitter » le jeu demande un second appui, la musique s'arrête dès qu'un jeu démarre, « Branché » au lieu de « En charge » à la limite de charge, réglages préservés pendant la recherche de mise à jour, images ScreenScraper servies par Kumo (tes identifiants ne passent plus dans l'interface), rubrique du panneau visible sous la manette en Sombre, console choisie visible en Portable Clair.

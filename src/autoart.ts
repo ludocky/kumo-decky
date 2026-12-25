@@ -117,6 +117,9 @@ export async function runAutoArt(all: boolean): Promise<void> {
 }
 
 // Au démarrage de Steam, si le réglage est actif : les jeux ajoutés depuis la dernière fois.
+let startTimer: number | undefined;
 export function startAutoArt() {
-  setTimeout(() => { if (autoArtOn()) runAutoArt(false); }, 90000);
+  window.clearTimeout(startTimer);
+  startTimer = window.setTimeout(() => { if (autoArtOn()) runAutoArt(false); }, 90000);
 }
+export function stopAutoArt() { window.clearTimeout(startTimer); startTimer = undefined; }

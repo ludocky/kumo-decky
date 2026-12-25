@@ -11,6 +11,7 @@ import { showUpdatePrompt } from "./ui/Notes";
 export interface ReleaseInfo {
   latest: string;
   url?: string | null;
+  sha256?: string;
   page?: string | null;
   notes?: string;
   prerelease?: boolean;
@@ -22,6 +23,7 @@ export interface UpdateInfo {
   currentBeta?: boolean;
   latest?: string;
   url?: string | null;
+  sha256?: string;
   page?: string | null;
   notes?: string;
   prerelease?: boolean;
@@ -45,10 +47,11 @@ const UPDATE = 2; // InstallType.UPDATE de Decky
 export const checkUpdate = (force = false, beta = betaChannelOn()): Promise<UpdateInfo | null> =>
   check(force, beta).catch(() => null);
 
-export async function installUpdate(info: { url?: string | null; latest?: string } | null | undefined): Promise<boolean> {
+// L'empreinte sha256 publiée par GitHub est transmise à Decky, qui refuse un zip différent.
+export async function installUpdate(info: { url?: string | null; latest?: string; sha256?: string } | null | undefined): Promise<boolean> {
   if (!info?.url || !info.latest) return false;
   try {
-    await (window as any).DeckyBackend.call("utilities/install_plugin", info.url, "Kumo", info.latest, false, UPDATE);
+    await (window as any).DeckyBackend.call("utilities/install_plugin", info.url, "Kumo", info.latest, info.sha256 || "", UPDATE);
     return true;
   } catch (e) {
     console.error("[Kumo] mise à jour", e);

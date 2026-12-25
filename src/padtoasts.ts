@@ -52,6 +52,8 @@ html[data-kumo-theme=dark] .kumo-pad .kpd-p{background-color:#1C1738!important;b
   box-shadow:0 0 0 3px rgba(255,255,255,.95),0 0 18px rgba(143,107,255,.7);display:flex;align-items:center;justify-content:center;animation:kpd-ring 6.4s cubic-bezier(.2,.8,.2,1) forwards}
 .kumo-pad .kpd-r::before,.kumo-pad .kpd-r::after{content:"";position:absolute;border-radius:50%;border:3px solid #B9A6FF;inset:-5px;opacity:0;animation:kpd-wave 1s ease-out .15s both}
 .kumo-pad .kpd-r::after{border-width:2px;animation-delay:.3s}
+/* « Réduire les animations » : plus d'ondes autour du rond (la bulle elle-même s'ouvre et se ferme toujours). */
+@media (prefers-reduced-motion: reduce){.kumo-pad .kpd-r::before,.kumo-pad .kpd-r::after{animation:none!important;opacity:0!important}}
 .kumo-pad .kpd-t{display:flex;flex-direction:column;gap:2px;min-width:0;padding:0 18px 0 10px;opacity:0;animation:kpd-txt 6.4s ease-out forwards}
 .kumo-pad .kpd-t b{font-family:"Kumo Fredoka",sans-serif!important;font-weight:700;font-size:13.5px;line-height:1.1;color:#2A1F3D!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 html[data-kumo-theme=dark] .kumo-pad .kpd-t b{color:#EEEAFB!important}

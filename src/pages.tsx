@@ -78,6 +78,7 @@ function scheduleHeader() {
     try { tuneHeader(); } catch { /* fenêtre en cours de changement */ }
   }, Math.max(16, 250 - (Date.now() - hdrLast)));
 }
+let hdrRetryAt = 0, footRetryAt = 0; // barres introuvables : prochain essai (30 s)
 const badgeSeen = new WeakSet<Element>();
 function tuneHeader() {
   const win: Window | undefined = mainWindow()?.BrowserWindow;
@@ -96,7 +97,10 @@ function tuneHeader() {
   const W = win!.innerWidth;
   // Repérage de la barre du haut : une seule fois (elementFromPoint force un recalcul de la page).
   const known = doc.querySelector<HTMLElement>("[data-kumo-hdr=bar]");
-  if (!known?.isConnected) for (const x of [W * 0.4, W * 0.92]) {
+  // Barre introuvable : nouvel essai dans 30 s au plus tôt (elle était remesurée à chaque changement de page).
+  const hdrTry = !known?.isConnected && Date.now() >= hdrRetryAt;
+  if (hdrTry) hdrRetryAt = Date.now() + 30000;
+  if (hdrTry) for (const x of [W * 0.4, W * 0.92]) {
     let e = doc.elementFromPoint(x, 20) as HTMLElement | null;
     for (let i = 0; e && i < 6; i++, e = e.parentElement) {
       if (e.closest(".kp-page")) break;
@@ -106,16 +110,17 @@ function tuneHeader() {
       if (r.width > W * 0.4 && /rgba\(255, 255, 255, 0\.[1-9]/.test(bg)) { e.dataset.kumoHdr = "search"; break; }
       // Barre Steam elle-même : son voile sombre (::before) apparaît sur certaines pages et cache le bandeau.
       if (r.width > W * 0.9 && r.height < 70 && win!.getComputedStyle(e).position === "absolute" &&
-        win!.getComputedStyle(e, "::before").content !== "none") { e.dataset.kumoHdr = "bar"; break; }
+        win!.getComputedStyle(e, "::before").content !== "none") { e.dataset.kumoHdr = "bar"; hdrRetryAt = 0; break; }
     }
   }
   // Barre d'aide du bas de Steam (touches) : habillée comme le bandeau du haut.
   const H = win!.innerHeight;
-  if (!doc.querySelector("[data-kumo-hdr=foot]")) {
+  if (!doc.querySelector("[data-kumo-hdr=foot]") && Date.now() >= footRetryAt) {
+    footRetryAt = Date.now() + 30000;
     let f = doc.elementFromPoint(W / 2, H - 6) as HTMLElement | null;
     for (let i = 0; f && i < 5; i++, f = f.parentElement) {
       const r = f.getBoundingClientRect();
-      if (r.width > W * 0.9 && r.height < 70 && Math.abs(r.bottom - H) < 3 && win!.getComputedStyle(f).position === "absolute") { f.dataset.kumoHdr = "foot"; break; }
+      if (r.width > W * 0.9 && r.height < 70 && Math.abs(r.bottom - H) < 3 && win!.getComputedStyle(f).position === "absolute") { f.dataset.kumoHdr = "foot"; footRetryAt = 0; break; }
       if (r.height > 70) break;
     }
   }

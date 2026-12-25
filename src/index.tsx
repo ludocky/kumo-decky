@@ -11,7 +11,8 @@ import { KumoMark } from "./ui/icons";
 import { betaChannelOn, checkUpdate, installUpdate, notifyUpdate, setBetaChannelOn, UpdateInfo } from "./update";
 import { showNotes, showUpdatePrompt } from "./ui/Notes";
 import { startSessions, stopSessions } from "./session";
-import { autoArtOn, autoArtState, missingCounts, onAutoArt, runAutoArt, setAutoArtOn, startAutoArt } from "./autoart";
+import { autoArtOn, autoArtState, missingCounts, onAutoArt, runAutoArt, setAutoArtOn, startAutoArt, stopAutoArt } from "./autoart";
+import { claimOwner, releaseOwner } from "./playing";
 import { startPower, stopPower } from "./power";
 import { patchesOn, setPatchesOn } from "./patches";
 import { GLYPH_STYLES, GlyphStyle, setGlyphStyle, useGlyphStyle } from "./ui/glyphs";
@@ -262,12 +263,13 @@ function Content() {
 (window as any).__kumoUpdateTest = () => checkUpdate(true).then((i) => { if (i?.latest) showUpdatePrompt(i.latest, i.notes ?? "", !!i.prerelease, () => { installUpdate(i); }); return i?.latest ?? null; });
 
 export default definePlugin(() => {
+  claimOwner(); // les tâches d'une ancienne instance restée accrochée s'arrêtent
   (Object.keys(PARTS) as Part[]).forEach((p) => { if (isOn(p)) PARTS[p].start(); });
   startPower(); // mesure de la consommation pendant les parties sur batterie
   startAutoArt(); // illustrations des jeux hors Steam ajoutés depuis la dernière fois (si le réglage est actif)
   startSessions(); // début et fin des parties, pour le résumé « Partie terminée »
   startPadToasts(); // manette connectée / déconnectée façon succès (si le réglage est actif)
-  setTimeout(() => { notifyUpdate(); }, 15000); // après le démarrage de Steam, sans le ralentir
+  const notifyTimer = window.setTimeout(() => { notifyUpdate(); }, 15000); // après le démarrage de Steam, sans le ralentir
   return {
     name: "Kumo",
     titleView: <div className={staticClasses.Title}>Kumo · Breathe. Play.</div>,
@@ -278,6 +280,9 @@ export default definePlugin(() => {
       stopPower();
       stopSessions();
       stopPadToasts();
+      stopAutoArt();
+      window.clearTimeout(notifyTimer);
+      releaseOwner();
     },
   };
 });

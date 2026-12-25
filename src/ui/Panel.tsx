@@ -1,7 +1,7 @@
 import { Focusable, GamepadButton, QuickAccessTab } from "@decky/ui";
 import { logScreen } from "../diag";
 import { FC, ReactNode, useEffect, useRef, useState } from "react";
-import { dec, locale, pct, t } from "../i18n";
+import { dec, locale, minutesText, pct, t } from "../i18n";
 import * as S from "../steam";
 import { Btn, LinkTile, SliderTile, SwitchTile } from "./controls";
 import * as I from "./icons";
@@ -31,10 +31,7 @@ function useTick(ms: number, active: boolean) {
 
 const clock = () => new Date().toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
 const today = () => new Date().toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short" });
-const duration = (s: number) => {
-  const m = Math.max(0, Math.round(s / 60));
-  return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}` : `${m} min`;
-};
+const duration = (s: number) => minutesText(s / 60);
 const size = (b: number) => (b >= 1e9 ? t("{n} Go", { n: dec(b / 1e9) }) : t("{n} Mo", { n: Math.round(b / 1e6) }));
 
 // ---------------------------------------------------------------------------------------------

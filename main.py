@@ -147,14 +147,18 @@ def _version_key(v):
 def _extract_release(rel):
     if not isinstance(rel, dict) or rel.get("draft"):
         return None
-    zip_url = next((a.get("browser_download_url") for a in rel.get("assets") or []
-                    if str(a.get("name", "")).lower() == "kumo.zip"), None)
+    asset = next((a for a in rel.get("assets") or [] if str(a.get("name", "")).lower() == "kumo.zip"), None) or {}
+    zip_url = asset.get("browser_download_url")
+    # Empreinte publiée par GitHub (« sha256:… ») : Decky refuse un zip qui ne lui correspond pas.
+    digest = str(asset.get("digest") or "")
+    sha = digest[7:].lower() if digest.startswith("sha256:") and re.fullmatch(r"[0-9a-fA-F]{64}", digest[7:]) else ""
     ver = str(rel.get("tag_name", "")).lstrip("vV")
     if not ver:
         return None
     return {
         "latest": ver,
         "url": zip_url,
+        "sha256": sha,
         "page": rel.get("html_url"),
         "notes": str(rel.get("body") or "")[:8000],
         "prerelease": bool(rel.get("prerelease")),
@@ -897,6 +901,16 @@ def _title(path):
 # à défaut, celle de ThemeDeck ou du système. YouTube exige un moteur JavaScript (Deno, Node ou Bun).
 YTDLP_URL = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp"
 DENO_URL = "https://github.com/denoland/deno/releases/latest/download/deno-x86_64-unknown-linux-gnu.zip"
+YTDLP_SUMS = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/SHA2-256SUMS"
+
+
+def _sha_ok(data, sums_url, name):
+    """Le fichier a-t-il l'empreinte sha256 publiée (ligne « empreinte  nom » du fichier d'empreintes) ?"""
+    import hashlib
+    sums, _ = _http(sums_url, None, 256 * 1024)
+    want = next((ln.split()[0].lower() for ln in sums.decode("utf-8", "replace").splitlines()
+                 if len(ln.split()) >= 2 and ln.split()[-1].lstrip("*") == name), "")
+    return bool(want) and hashlib.sha256(data).hexdigest() == want
 THEMEDECK = os.path.expanduser("~/homebrew/settings/ThemeDeck")
 
 
@@ -1601,6 +1615,7 @@ class Plugin:
             or time.time() - c.get("at", 0) > 6 * 3600
             or not c.get("latest")
             or "notes" not in c
+            or "sha256" not in c
             or (beta and not c.get("hasBeta"))
         )
         if need:
@@ -1623,6 +1638,7 @@ class Plugin:
                         "at": time.time(),
                         "latest": stable_rel["latest"] if stable_rel else "",
                         "url": stable_rel.get("url") if stable_rel else None,
+                        "sha256": stable_rel.get("sha256", "") if stable_rel else "",
                         "page": stable_rel.get("page") if stable_rel else None,
                         "notes": stable_rel.get("notes", "") if stable_rel else "",
                         "hasBeta": True,
@@ -1635,6 +1651,7 @@ class Plugin:
                         "at": time.time(),
                         "latest": stable_rel.get("latest", ""),
                         "url": stable_rel.get("url"),
+                        "sha256": stable_rel.get("sha256", ""),
                         "page": stable_rel.get("page"),
                         "notes": stable_rel.get("notes", ""),
                         "hasBeta": False,
@@ -1652,6 +1669,7 @@ class Plugin:
         stable_info = {
             "latest": stable_ver,
             "url": c.get("url"),
+            "sha256": c.get("sha256") or "",
             "page": c.get("page"),
             "notes": c.get("notes") or "",
             "prerelease": False,
@@ -1667,6 +1685,7 @@ class Plugin:
                 beta_info = {
                     "latest": bver,
                     "url": raw_beta.get("url"),
+                    "sha256": raw_beta.get("sha256") or "",
                     "page": raw_beta.get("page"),
                     "notes": raw_beta.get("notes") or "",
                     "prerelease": True,
@@ -1680,6 +1699,7 @@ class Plugin:
             "currentBeta": _is_prerelease(current),
             "latest": latest,
             "url": target.get("url"),
+            "sha256": target.get("sha256") or "",
             "page": target.get("page"),
             "notes": target.get("notes") or "",
             "prerelease": bool(target.get("prerelease")),
@@ -2148,6 +2168,10 @@ class Plugin:
         d = _yt_dir()
         try:
             data, _ = await _bg(_http, YTDLP_URL, None, 60 * 1024 * 1024)
+            # Programmes téléchargés puis exécutés : comparés à l'empreinte publiée avec leur version.
+            if not await _bg(_sha_ok, data, YTDLP_SUMS, "yt-dlp"):
+                decky.logger.warning("yt-dlp : empreinte différente de celle publiée, fichier refusé")
+                return "Téléchargement refusé : fichier différent de celui publié"
             with open(os.path.join(d, "yt-dlp.tmp"), "wb") as f:
                 f.write(data)
             os.replace(os.path.join(d, "yt-dlp.tmp"), os.path.join(d, "yt-dlp"))
@@ -2155,6 +2179,9 @@ class Plugin:
                 import io
                 import zipfile
                 z, _ = await _bg(_http, DENO_URL, None, 200 * 1024 * 1024)
+                if not await _bg(_sha_ok, z, DENO_URL + ".sha256sum", "deno-x86_64-unknown-linux-gnu.zip"):
+                    decky.logger.warning("Deno : empreinte différente de celle publiée, fichier refusé")
+                    return "Téléchargement refusé : fichier différent de celui publié"
                 with zipfile.ZipFile(io.BytesIO(z)) as zf:
                     with zf.open("deno") as src, open(os.path.join(d, "deno"), "wb") as dst:
                         shutil.copyfileobj(src, dst)

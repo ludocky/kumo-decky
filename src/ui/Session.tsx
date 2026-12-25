@@ -3,7 +3,7 @@
 // B ferme, et elle part seule après 15 s.
 import { Focusable } from "@decky/ui";
 import { FC, useEffect, useRef, useState } from "react";
-import { locale, t, tn } from "../i18n";
+import { locale, minutesText, t, tn } from "../i18n";
 import * as L from "../library";
 import { dismissSession, endedSession, Ended, NewAch, onSessionEnd, sessionAchievements, sessionGame } from "../session";
 import { useCompact } from "../compact";
@@ -15,7 +15,7 @@ import { openShots, Shot, shotsBetween } from "./Shots";
 import { useFocusReturn } from "./focus";
 
 const SHOW_MS = 15000;
-const dur = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}`);
+const dur = minutesText;
 const hm = (ms: number) => new Date(ms).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
 
 export const SessionOverlay: FC = () => {
@@ -76,7 +76,7 @@ const SessionCard: FC<{ e: Ended }> = ({ e }) => {
           <div className="kp-launch-tile kp-lt-sun"><span className="kp-launch-tile-ic"><I.IcClock size={18} /></span>
             <span className="kp-launch-tile-t"><span>{t("Cette partie")}</span><b>{dur(minutes)}</b></span></div>
           <div className="kp-launch-tile kp-lt-sky"><span className="kp-launch-tile-ic"><I.IcCalendar size={18} /></span>
-            <span className="kp-launch-tile-t"><span>{t("Au total")}</span><b>{total < 60 ? `${total} min` : `${Math.round(total / 60)} h`}</b></span></div>
+            <span className="kp-launch-tile-t"><span>{t("Au total")}</span><b>{minutesText(total)}</b></span></div>
           {ach && ach.total > 0 ? (
             <div className="kp-launch-tile kp-lt-mint"><span className="kp-launch-tile-ic"><I.IcTrophy size={18} /></span>
               <span className="kp-launch-tile-t"><span>{t("Succès débloqués")}</span><b>{ach.list.length ? `+${ach.list.length} · ${ach.done} / ${ach.total}` : `${ach.done} / ${ach.total}`}</b></span></div>

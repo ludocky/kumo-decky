@@ -40,8 +40,13 @@ function findInModuleScopes(test: (v: any) => boolean): any {
   return null;
 }
 
+// Recherche ratée (Steam a changé ses noms internes) : pas de nouveau balayage des modules avant 30 s
+// (elle recommençait à chaque appel, environ 6 fois par seconde avec le panneau ouvert).
+let systemSettingsRetryAt = 0;
 function systemSettings(): any {
   if (systemSettingsStore) return systemSettingsStore;
+  if (Date.now() < systemSettingsRetryAt) return null;
+  systemSettingsRetryAt = Date.now() + 30000;
   const cls =
     safe(() => findModuleExport(isSystemSettingsClass), null as any) ??
     safe(() => findInModuleScopes(isSystemSettingsClass), null as any);

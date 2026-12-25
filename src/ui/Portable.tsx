@@ -9,7 +9,7 @@ import * as S from "../steam";
 import { useLogoTone } from "../logotone";
 import { usePowerEstimate } from "../power";
 import { emuInfo, onSourcesChange, SNES, STORES, StoreId } from "../stores";
-import { t, tn } from "../i18n";
+import { minutesText, t, tn } from "../i18n";
 import * as I from "./icons";
 import { Glyph } from "./glyphs";
 import { openDice } from "./Dice";
@@ -105,10 +105,7 @@ const PCoverInner: FC<{ g: L.Game; info?: boolean; autoFocus?: boolean; onFocus?
 const PCover = memo(PCoverInner, (a, b) => a.g === b.g && a.autoFocus === b.autoFocus && a.info === b.info);
 
 // Vitrine : le jeu à reprendre en grand, image coupée en biais, logo et boutons à droite.
-const hm = (min: number) => {
-  const m = Math.round(min);
-  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`;
-};
+const hm = minutesText;
 const Vitrine: FC<{ g: L.Game }> = ({ g }) => {
   const music = useHomeMusic(g);
   useSigTick(30000, () => { const b = S.battery(); return `${Math.round(b.level * 100)}:${b.charging}:${b.plugged}`; });
@@ -504,46 +501,9 @@ html[data-kumo-theme=dark] .kp-pvit-logo.kp-logo-dark{filter:drop-shadow(0 0 1px
 .kp-pdots i.kp-on{width:22px;background:var(--ink)}
 /* Fiche du jeu */
 .kp-pf-violet{background:#8B5CF6}
-.kp-pgbody{display:flex;gap:16px;padding:12px 24px 12px 16px;flex:1 1 0;min-height:0}
-.kp-pgrail{gap:12px;padding-top:0;position:relative;z-index:5}
 .kp-ptip{position:relative}
 .kp-ptip-txt{display:none;position:absolute;left:58px;top:50%;transform:translateY(-50%);z-index:6;white-space:nowrap;padding:5px 11px;border-radius:999px;background:#14101F;color:#fff;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13px;box-shadow:0 6px 14px rgba(0,0,0,.3)}
 .kp-ptip.gpfocus .kp-ptip-txt{display:block}
-.kp-pgmain{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:12px}
-.kp-pvit.kp-pgvit{margin:0;height:184px}
-.kp-pgvit .kp-pvit-pic{width:56%}
-.kp-pgvit-info.kp-pvit-info{left:52%;right:0;width:auto;padding:0 18px;box-sizing:border-box}
-.kp-pgvit .kp-pvit-logo{max-width:100%;max-height:100px}
-.kp-pgdeck{position:absolute;z-index:2;left:12px;top:12px;width:28px;height:28px;border-radius:50%;background:#17A352;box-shadow:0 0 0 3px var(--pv-card);display:flex;align-items:center;justify-content:center}
-.kp-pgpatch{position:absolute;z-index:2;left:48px;top:13px;height:26px;padding:0 10px;border-radius:999px;background:#E8407F;color:#fff;display:flex;align-items:center;gap:5px;font-size:12px;font-weight:800}
-.kp-pgstats{display:flex;gap:12px;flex:none}
-.kp-pgstat{flex:1 1 0;min-width:0;height:54px;border-radius:18px;background-image:radial-gradient(rgba(255,255,255,.2) 1.6px,transparent 1.8px);background-size:14px 14px;display:flex;align-items:center;gap:10px;padding:0 14px;box-sizing:border-box;color:#2A1F3D}
-.kp-pgstat-ic{width:32px;height:32px;flex:none;border-radius:50%;background:rgba(255,255,255,.85);display:flex;align-items:center;justify-content:center}
-.kp-pgstat-ic svg{width:18px;height:18px}
-.kp-pgstat-t{display:flex;flex-direction:column;min-width:0}
-.kp-pgstat-t span{font-size:11px;line-height:14px;opacity:.8}
-.kp-pgstat-t b{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:17px;line-height:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kp-pgbottom{display:grid;grid-template-columns:1.3fr 1fr;gap:12px;flex:1 1 0;min-height:0}
-.kp-pgleft{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
-.kp-pgcard{border-radius:18px;background:var(--pv-card);border:2px solid var(--pv-edge);padding:10px 14px;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;min-width:0;min-height:0;overflow:hidden;color:var(--ink)}
-.kp-pgabout{flex:1 1 0}
-.kp-pgcard-t{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:15px;line-height:19px;display:flex;align-items:baseline;gap:8px}
-.kp-pgcard-t i{font-style:normal;font-family:inherit;font-weight:700;font-size:11.5px;color:var(--muted)}
-.kp-pgabout-txt{font-size:12px;line-height:16px;color:color-mix(in srgb,var(--ink) 82%,transparent);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.kp-pgchips{display:flex;gap:6px;flex-wrap:wrap}
-.kp-pgchip{height:24px;padding:0 10px;border-radius:999px;background:color-mix(in srgb,var(--ink) 10%,transparent);display:flex;align-items:center;gap:6px;font-size:11.5px}
-.kp-pgchip i{width:8px;height:8px;border-radius:50%}
-.kp-pginfo{height:36px;flex:none;border-radius:14px;background:var(--pv-card);border:2px solid var(--pv-edge);box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;font-size:12px;color:var(--ink);overflow:hidden}
-.kp-pginfo>span{display:flex;align-items:center;gap:6px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.kp-pginfo svg{flex:none;color:#8B6CFF}
-.kp-pgpdb{width:10px;height:10px;flex:none;border-radius:50%;background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:0 0 0 2px color-mix(in srgb,var(--c2) 35%,transparent)}
-.kp-pglifecard{flex:none}
-.kp-pglife{height:22px;flex:none;display:flex;align-items:center;gap:8px;font-size:12px}
-.kp-pglife i{width:10px;height:10px;border-radius:50%;flex:none}
-.kp-pglife em{flex:1 1 0;height:1px;background:color-mix(in srgb,var(--ink) 12%,transparent)}
-.kp-pglife b{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:14px}
-.kp-pgmuted{font-size:11.5px;line-height:15px;color:var(--muted)}
-.kp-pglife-foot{margin-top:auto}
 /* Consoles des jeux émulés */
 .kp-pcmark{flex:none;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
 .kp-pcover .kp-pcmark-cover{width:26px;height:26px;background:#fff;left:7px;top:7px;display:none}
@@ -560,9 +520,4 @@ html[data-kumo-theme=dark] .kp-pvit-logo.kp-logo-dark{filter:drop-shadow(0 0 1px
 html:not([data-kumo-theme=dark]) .kp-pchip.kp-on{background:#2A1F3D;border-color:#2A1F3D;color:#fff}
 html:not([data-kumo-theme=dark]) .kp-pchip.kp-on .kp-pcmark{box-shadow:0 0 0 1.5px rgba(255,255,255,.35)}
 .kp-pchip.gpfocus{box-shadow:0 0 0 3px #7B5CFF,0 6px 14px rgba(123,92,255,.4);transform:scale(1.05)}
-.kp-pgconsole{position:absolute;z-index:2;left:12px;top:12px;width:32px;height:32px;box-shadow:0 0 0 3px var(--pv-card)}
-.kp-pgstat-light{color:#fff}
-.kp-pgstat-light .kp-pgstat-ic{background:#fff}
-.kp-pginfo-emu{padding-left:6px}
-.kp-pgfolder{font-family:monospace;font-size:11.5px;color:var(--muted)}
 `;
