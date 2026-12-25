@@ -310,6 +310,8 @@ const EN: Record<string, string> = {
   "vient de se connecter": "just came online",
   "Message": "Message",
   "Bulles de notifications": "Notification bubbles",
+  "Jaquette en boîte 3D": "Cover as a 3D box",
+  "Mode TV : la jaquette devient une boîte avec sa tranche. Jeux émulés : la vraie boîte de ScreenScraper quand elle existe.": "TV mode: the cover becomes a box with its spine. Emulated games: the real ScreenScraper box when there is one.",
   "Les notifications de Steam deviennent des bulles animées aux couleurs de Kumo. Les manettes ont en plus une phrase au hasard.": "Steam's notifications become animated bubbles in Kumo's colors. Controllers also get a random line.",
   "{n} déconnectée": "{n} disconnected",
   "Notifications de manette animées": "Animated controller notifications",

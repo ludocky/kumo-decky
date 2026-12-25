@@ -13,6 +13,7 @@ import { gridFirst, gridRecall, gridRemember, refocusRecalled } from "./gridMemo
 import { SessionOverlay } from "./Session";
 import { ConsoleMark, PBand, PortableCollections, PortableHome, PortableLibrary, useSources } from "./Portable";
 import { Flag } from "./flags";
+import { Box3D, box3dOn } from "./box3d";
 import { GenreIcon, STEAM_GENRE, genreKeyFromEn } from "./genres";
 import { hidePatch, loadPatch, markSeen, patchOf, showBadge, showCard, usePatches } from "../patches";
 import * as S from "../steam";
@@ -1081,6 +1082,7 @@ const REVIEW_WORDS: Record<number, string> = {
 interface GameAbout { src?: "steam" | "wiki" | "ss" | ""; sid?: number; text?: string; meta?: number; url?: string; title?: string; lang?: string;
   year?: string; year_region?: string; genre?: string; genre_en?: string; players?: string; cats?: number[]; genres?: SteamGenre[]; error?: string }
 const gameAbout = callable<[appid: number, name: string, lang: string, emulated: boolean, console: string, rom: string], GameAbout>("game_about");
+const ssBox = callable<[console: string, rom: string, name: string, lang: string], { front?: string; side?: string; region?: string; error?: string }>("ss_box");
 function useGameAbout(g: L.Game | null): GameAbout | null {
   const [r, setR] = useState<GameAbout | null>(null);
   const lang = useAboutLang();
@@ -1567,6 +1569,19 @@ const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onClose: () => void; closeModal?
   const consoleName = emu ? emu.console : store ? STORES[store].label : "";
   const pm = playersMax(ab.players);
   const first = [consoleName, ab.year].filter(Boolean).join(" · ");
+  // Boîte 3D (maquette R) : jeu émulé → face et tranche de ScreenScraper si elles existent (R3), sinon la jaquette
+  // de Steam avec une tranche dessinée (R1). On attend ScreenScraper 2,5 s au plus avant d'afficher la boîte.
+  const lang = useAboutLang();
+  const box3d = useMemo(box3dOn, []);
+  const [ssb, setSsb] = useState<{ front?: string; side?: string } | null>(box3d && emu ? null : {});
+  useEffect(() => {
+    if (!box3d || !emu) return;
+    let on = true;
+    const to = setTimeout(() => on && setSsb((x) => x ?? {}), 2500);
+    ssBox(emu.id, romFile(g.appid) ?? "", g.name, langChain(lang)).then((r) => on && setSsb(r?.front && r?.side ? r : {})).catch(() => on && setSsb((x) => x ?? {}));
+    return () => { on = false; clearTimeout(to); };
+  }, []);
+  const ssFront = ssb?.front && ssb?.side && !bad.s ? ssb : null;
   // Texte long : il défile tout seul, doucement, après 3 s ; Haut / Bas (texte sélectionné) ou LT / RT
   // (partout) le font défiler à la main et mettent le défilement automatique en pause 5 s.
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -1627,15 +1642,18 @@ const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onClose: () => void; closeModal?
   };
   return (
     <ModalRoot bAllowFullSize bHideCloseIcon onCancel={close} closeModal={close} modalClassName="kp-dice-modal">
-      <div className={`kp-aboutc ${cover && !bad.c ? "" : "kp-aboutc-nocover"}`}>
-        {cover && !bad.c && (
+      <div className={`kp-aboutc ${(cover && !bad.c) || ssFront ? "" : "kp-aboutc-nocover"}`}>
+        {((cover && !bad.c) || ssFront) && (
           <div className="kp-aboutc-art" aria-hidden="true">
             {hero && !bad.h && <img className="kp-aboutc-bg" src={hero} alt="" onError={() => setBad((b) => ({ ...b, h: true }))} />}
+            {box3d ? (ssb && (ssFront
+              ? <Box3D key="ss" front={ssFront.front!} side={ssFront.side} title={g.name} store={store} onError={() => setBad((b) => ({ ...b, s: true }))} />
+              : <Box3D key="kumo" front={cover!} title={g.name} store={store} onError={() => setBad((b) => ({ ...b, c: true }))} />)) : (
             <span className="kp-aboutc-card">
-              <img src={cover} alt="" onError={() => setBad((b) => ({ ...b, c: true }))} />
+              <img src={cover ?? undefined} alt="" onError={() => setBad((b) => ({ ...b, c: true }))} />
               <i className="kp-aboutc-shine" />
               {store && <span className="kp-aboutc-stk"><ConsoleMark id={store} size={64} glyph={store === "steam" ? 36 : 40} /></span>}
-            </span>
+            </span>)}
           </div>
         )}
         <Focusable className="kp-aboutc-main" flow-children="column" noFocusRing>

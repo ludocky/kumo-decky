@@ -933,6 +933,49 @@ WIKI_WORDS = {"fr": ("jeu vidéo",), "en": ("video game",), "de": ("computerspie
               "pt": ("jogo eletrônico", "jogo de vídeo", "videojogo"), "nl": ("computerspel",), "ja": ("ゲーム",)}
 
 
+def _box_dir():
+    base = getattr(decky, "DECKY_PLUGIN_RUNTIME_DIR", None) or os.path.expanduser("~/homebrew/data/Kumo")
+    d = os.path.join(base, "boxes")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def _ss_box(console, rom, name, lang):
+    import hashlib
+    game = _ss_game(console, rom, name)
+    if not game:
+        return {}
+    meds = game.get("medias") or []
+    have = {}
+    for m in meds:
+        if m["type"] in ("box-2D", "box-2D-side"):
+            have.setdefault(m["region"], {})[m["type"]] = m
+    # Région de la langue choisie, puis monde, Europe, USA, Japon, puis n'importe laquelle ; la face et la tranche
+    # doivent venir de la même région (sinon la tranche ne va pas avec la jaquette).
+    regions = list(dict.fromkeys(SS_REGION_ORDER.get(lang, []) + ["wor", "eu", "us", "jp", ""] + sorted(have)))
+    region = next((r for r in regions if len(have.get(r, {})) == 2), None)
+    if region is None:
+        return {}
+    tag = hashlib.sha1(f"{SS_SYSTEMS[console]}|{rom}|{name}|{region}".encode()).hexdigest()[:16]
+    out = {"region": region}
+    for t, k in (("box-2D", "front"), ("box-2D-side", "side")):
+        p = os.path.join(_box_dir(), f"{tag}-{k}.png")
+        if not (os.path.isfile(p) and time.time() - os.path.getmtime(p) < SS_TTL):
+            m = have[region][t]
+            with _ss_lock:
+                data, ctype = _http(_ss_media_url(m["ep"], m["q"], {"maxheight": 900}))
+            if not data[:4] == b"\x89PNG" and not data[:3] == b"\xff\xd8\xff":
+                return {}
+            with open(p + ".tmp", "wb") as f:
+                f.write(data)
+            os.replace(p + ".tmp", p)
+        with open(p, "rb") as f:
+            raw = f.read()
+        mime = "image/png" if raw[:4] == b"\x89PNG" else "image/jpeg"
+        out[k] = f"data:{mime};base64," + base64.b64encode(raw).decode("ascii")
+    return out
+
+
 def _game_about(name, lang, emulated, console="", rom=""):
     # « de|fr » : la langue choisie, puis l'anglais, puis celle de Steam.
     order = list(dict.fromkeys([lang.split("|")[0], "en"] + lang.split("|")[1:]))
@@ -1506,6 +1549,19 @@ class Plugin:
         except SSError as e:
             return {"error": str(e), "quota": dict(_ss_quota)}
         return {"items": items[:30], "title": game.get("name", ""), "quota": dict(_ss_quota)}
+
+    # Boîte d'un jeu émulé pour la fenêtre À propos (maquette R3) : la face avant et la vraie tranche de ScreenScraper,
+    # dans la région de la langue des résumés. Téléchargées une fois, gardées 90 jours sur le Deck ; rien sans compte.
+    async def ss_box(self, console: str = "", rom: str = "", name: str = "", lang: str = "en"):
+        if console not in SS_SYSTEMS or not _ss_dev() or not _load().get("ss_user"):
+            return {}
+        try:
+            return await _bg(_ss_box, console, rom.strip()[:200], name.strip()[:120], str(lang).split("|")[0])
+        except SSError as e:
+            return {"error": str(e)}
+        except Exception as e:
+            decky.logger.warning(f"boîte ScreenScraper « {name} » : {type(e).__name__}")  # jamais l'adresse (identifiants)
+            return {"error": "net"}
 
     # Langue des résumés (boutique Steam, ScreenScraper, Wikipédia) : "" = celle de Steam.
     async def about_lang_get(self):

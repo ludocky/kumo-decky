@@ -19,6 +19,7 @@ import { legendOn, setLegendOn } from "./ui/theme";
 import { homeMusicOn, setHomeMusicOn } from "./music";
 import { BUBBLE_KINDS, bubbleOn, setBubbleOn, startPadToasts, stopPadToasts } from "./padtoasts";
 import { ABOUT_LANGS, setAboutLang, useAboutLang } from "./aboutLang";
+import { box3dOn, setBox3dOn } from "./ui/box3d";
 
 // ScreenScraper : le compte de l'utilisateur (quota par jour et par compte) ; les identifiants développeur
 // sont fournis avec Kumo. Le mot de passe n'est jamais réaffiché.
@@ -28,6 +29,7 @@ const NOTE = { fontSize: 12.5, lineHeight: 1.4, color: "#b8bcbf", padding: "2px 
 
 function ScreenScraperSection() {
   const lang = useAboutLang();
+  const [box, setBox] = useState(box3dOn());
   const [st, setSt] = useState<{ dev: boolean; user: string; quota: { today?: number; max?: number } } | null>(null);
   const [user, setUser] = useState("");
   const [pw, setPw] = useState("");
@@ -74,6 +76,10 @@ function ScreenScraperSection() {
         </PanelSectionRow>
         <PanelSectionRow>
           <div style={NOTE}>{t("Si un résumé n'existe pas dans cette langue, Kumo prend l'anglais, puis la langue de Steam.")}</div>
+        </PanelSectionRow>
+        <PanelSectionRow>
+          <ToggleField label={t("Jaquette en boîte 3D")} description={t("Mode TV : la jaquette devient une boîte avec sa tranche. Jeux émulés : la vraie boîte de ScreenScraper quand elle existe.")}
+            checked={box} onChange={(v) => { setBox(v); setBox3dOn(v); }} />
         </PanelSectionRow>
       </PanelSection>
     </>
