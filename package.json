@@ -1,6 +1,6 @@
 {
   "name": "kumo",
-  "version": "0.4.26",
+  "version": "0.4.27",
   "description": "Kumo – Breathe. Play. Un plugin Decky qui habille Steam d'un style doux et coloré",
   "type": "module",
   "scripts": {

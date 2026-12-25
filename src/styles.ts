@@ -1038,7 +1038,30 @@ html:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=bar] > :not([data-
 /* Survol et sélection : pastille blanche translucide arrondie, au lieu du carré blanc de Steam. */
 html:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=bar] > :not([data-kumo-hdr=search]):is(.gpfocus,:hover,:has(.gpfocus)){background-color:rgba(255,255,255,.22)!important;box-shadow:inset 0 0 0 2px rgba(255,255,255,.55);transform:scale(1.05)}
 html:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=bar] > :not([data-kumo-hdr=search]):is(.gpfocus,:hover,:has(.gpfocus)) *{color:#fff!important}
+/* Conversation vocale (maquette V-A) : le bloc de Steam devient une pastille verte arrondie, avatar rond cerclé de blanc,
+   halo lumineux autour de l'avatar de celui qui parle ; le fond vert carré de Steam (qui débordait sous le profil) est masqué. */
+html:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=bar] > [data-kumo-hdr=voice]{display:flex!important;align-items:center;width:auto!important;padding:0 2px!important;margin:0 4px;background:none!important;box-shadow:none!important}
+html:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=bar] > [data-kumo-hdr=voice] .friendsui-container{width:auto!important;height:auto!important;background:none!important}
+html:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=bar] > [data-kumo-hdr=voice] .friendsui-container>div{position:relative!important;display:flex!important;align-items:center;gap:8px;width:auto!important;height:40px;box-sizing:border-box;
+  padding:0 14px 0 7px;border-radius:999px;background:linear-gradient(135deg,#3FD07A,#1FA85A)!important;box-shadow:0 0 0 2px rgba(255,255,255,.55),0 6px 16px rgba(20,90,50,.35);
+  transition:box-shadow .18s,transform .2s cubic-bezier(.2,.8,.2,1)}
+html:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=bar] > [data-kumo-hdr=voice] .friendsui-container>div>div:not(.friend){display:none!important}
+html:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=bar] > [data-kumo-hdr=voice] .friend{position:relative!important;flex:none;width:32px!important;height:32px!important;margin:0!important;padding:0!important}
+html:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=bar] > [data-kumo-hdr=voice] .friend [class*=avatarFrame],html:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=bar] > [data-kumo-hdr=voice] .friend [class*=avatarStatus],html:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=bar] > [data-kumo-hdr=voice] .friend>span{display:none!important}
+html:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=bar] > [data-kumo-hdr=voice] .friend [class*=avatarHolder]{position:relative;width:32px!important;height:32px!important;border-radius:50%}
+/* Fond noir de l'indicateur d'état que Steam dessine à droite de l'avatar (pseudo-élément) : masqué avec l'indicateur. */
+html:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=bar] > [data-kumo-hdr=voice] .friend [class*=avatarHolder]::before,html:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=bar] > [data-kumo-hdr=voice] .friend [class*=avatarHolder]::after{display:none!important;content:none!important}
+html:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=bar] > [data-kumo-hdr=voice] .friend img.avatar{width:32px!important;height:32px!important;border-radius:50%!important;box-shadow:0 0 0 2.5px #fff}
+html:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=bar] > [data-kumo-hdr=voice] .friend.speaking img.avatar{animation:kp-voice 1.4s ease-out infinite}
+@keyframes kp-voice{0%{box-shadow:0 0 0 2.5px #fff,0 0 0 2.5px rgba(157,245,191,.95)}100%{box-shadow:0 0 0 2.5px #fff,0 0 0 7px rgba(157,245,191,0)}}
+html:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=bar] > [data-kumo-hdr=voice] svg{width:20px!important;height:20px!important;color:#fff!important;flex:none}
+html:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=bar] > [data-kumo-hdr=voice] svg path{fill:#fff!important}
+html:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=bar] > [data-kumo-hdr=voice]:is(.gpfocus,:hover,:has(.gpfocus)){background:none!important;box-shadow:none!important;transform:none!important}
+html:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=bar] > [data-kumo-hdr=voice]:is(.gpfocus,:hover,:has(.gpfocus)) .friendsui-container>div{box-shadow:0 0 0 3px #fff,0 0 0 6px rgba(255,255,255,.3),0 8px 18px rgba(20,90,50,.45);transform:scale(1.05)}
+@media (prefers-reduced-motion: reduce){html:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=bar] > [data-kumo-hdr=voice] .friend.speaking img.avatar{animation:none;box-shadow:0 0 0 2.5px #fff,0 0 0 5px rgba(157,245,191,.7)}}
 /* Profil : pseudo à gauche de l'avatar. */
+/* Ton avatar : sans la bande noire de l'indicateur d'état de Steam (à droite), comme dans la pastille vocale. */
+html:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=bar] > [data-kumo-hdr=me] > *::after,html:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=bar] > [data-kumo-hdr=me] [class*=avatarHolder]::after,html:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=bar] > [data-kumo-hdr=me] [class*=avatarStatus]{display:none!important}
 html:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=bar] > [data-kumo-hdr=me]{display:flex!important;align-items:center;gap:10px;width:auto!important;padding:0 6px 0 14px!important;margin-right:8px}
 html:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=bar] > [data-kumo-hdr=me]::before{content:attr(data-kumo-name);opacity:1!important;display:block;max-width:150px;overflow:hidden;white-space:nowrap;
   font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:15px;line-height:20px;color:#fff;text-shadow:0 1px 3px rgba(40,20,120,.3)}

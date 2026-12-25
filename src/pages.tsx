@@ -78,7 +78,7 @@ function scheduleHeader() {
     try { tuneHeader(); } catch { /* fenêtre en cours de changement */ }
   }, Math.max(16, 250 - (Date.now() - hdrLast)));
 }
-let hdrRetryAt = 0, footRetryAt = 0; // barres introuvables : prochain essai (30 s)
+let hdrRetryAt = 0, footRetryAt = 0; // barres introuvables : prochain essai (5 s)
 const badgeSeen = new WeakSet<Element>();
 function tuneHeader() {
   const win: Window | undefined = mainWindow()?.BrowserWindow;
@@ -97,9 +97,9 @@ function tuneHeader() {
   const W = win!.innerWidth;
   // Repérage de la barre du haut : une seule fois (elementFromPoint force un recalcul de la page).
   const known = doc.querySelector<HTMLElement>("[data-kumo-hdr=bar]");
-  // Barre introuvable : nouvel essai dans 30 s au plus tôt (elle était remesurée à chaque changement de page).
+  // Barre introuvable : nouvel essai dans 5 s au plus tôt (elle était remesurée à chaque changement de page).
   const hdrTry = !known?.isConnected && Date.now() >= hdrRetryAt;
-  if (hdrTry) hdrRetryAt = Date.now() + 30000;
+  if (hdrTry) hdrRetryAt = Date.now() + 5000;
   if (hdrTry) for (const x of [W * 0.4, W * 0.92]) {
     let e = doc.elementFromPoint(x, 20) as HTMLElement | null;
     for (let i = 0; e && i < 6; i++, e = e.parentElement) {
@@ -116,7 +116,7 @@ function tuneHeader() {
   // Barre d'aide du bas de Steam (touches) : habillée comme le bandeau du haut.
   const H = win!.innerHeight;
   if (!doc.querySelector("[data-kumo-hdr=foot]") && Date.now() >= footRetryAt) {
-    footRetryAt = Date.now() + 30000;
+    footRetryAt = Date.now() + 5000;
     let f = doc.elementFromPoint(W / 2, H - 6) as HTMLElement | null;
     for (let i = 0; f && i < 5; i++, f = f.parentElement) {
       const r = f.getBoundingClientRect();
@@ -141,7 +141,17 @@ function tuneHeader() {
   });
   // Pseudo à côté de l'avatar ; s'il est trop long, il défile d'un bord à l'autre.
   const barEl = doc.querySelector<HTMLElement>("[data-kumo-hdr=bar]");
-  const av = barEl ? Array.from(barEl.children).find((c) => c.querySelector("img.avatar")) as HTMLElement | undefined : undefined;
+  // Pendant une conversation vocale, Steam ajoute un bloc avec l'avatar de l'ami qui parle (.friendsui-container .friend) :
+  // c'est le bloc « voice » (pastille verte, maquette V-A) ; ton profil est le dernier élément avec un avatar hors de ce bloc
+  // (avant, le premier avatar trouvé était celui de l'ami, et ton pseudo s'affichait à côté).
+  const kids = barEl ? (Array.from(barEl.children) as HTMLElement[]) : [];
+  const isVoice = (c: HTMLElement) => !!c.querySelector(".friendsui-container .friend");
+  const av = [...kids].reverse().find((c) => c.querySelector("img.avatar") && !isVoice(c));
+  for (const c of kids) {
+    const role = c === av ? "me" : isVoice(c) ? "voice" : "";
+    if ((c.dataset.kumoHdr === "me" || c.dataset.kumoHdr === "voice") && c.dataset.kumoHdr !== role) delete c.dataset.kumoHdr;
+    if (role && c.dataset.kumoHdr !== role) c.dataset.kumoHdr = role;
+  }
   if (av) {
     const name = me().name || "";
     if (av.dataset.kumoHdr !== "me") av.dataset.kumoHdr = "me";
