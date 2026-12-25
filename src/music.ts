@@ -70,9 +70,19 @@ async function load(appid: number) {
   return v;
 }
 
+// Une page « réserve » la musique qu'elle lance : en partant, elle ne la coupe que si personne d'autre ne l'a
+// demandée depuis. Steam ferme parfois l'ancienne page juste après avoir ouvert la nouvelle (navigation rapide) :
+// sans cela, la musique de la nouvelle page était coupée aussitôt lancée.
+export interface MusicClaim { id: number }
+export const newClaim = (): MusicClaim => ({ id: -1 });
+export function releaseMusic(claim: MusicClaim, ms = 600) {
+  if (claim.id === token) stopMusic(ms);
+}
+
 // Arrivée sur la fiche d'un jeu.
-export async function playFor(appid: number, force = false) {
+export async function playFor(appid: number, force = false, claim?: MusicClaim) {
   const my = ++token;
+  if (claim) claim.id = my;
   await refreshMusic(); // réglages à jour (changés depuis la page Musique ou un autre écran)
   if (my !== token) return;
   if (!force && (!enabled() || gameRunning())) return;
@@ -161,3 +171,5 @@ export function setLiveVolume(v: number) {
 }
 // Accès de test (comme __kumoTheme) : bascule le réglage comme l'interrupteur du volet Decky.
 (window as any).__kumoHomeMusic = (on: boolean) => setHomeMusicOn(!!on);
+// Accès de test : ce qui joue en ce moment (numéro du jeu, ou rien).
+(window as any).__kumoMusicNow = () => (audio && !audio.paused ? current : null);

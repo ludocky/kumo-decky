@@ -4,7 +4,7 @@ import { Focusable, footerClasses, ModalRoot, QuickAccessTab, showModal } from "
 import { createPortal } from "react-dom";
 import { FC, FocusEvent, memo, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import * as L from "../library";
-import { homeMusicMuted, homeMusicOn, isPlaying, onHomeMusic, playFor, refreshMusic, setHomeMusicMuted, stopMusic, trackIds, trackOf } from "../music";
+import { homeMusicMuted, homeMusicOn, isPlaying, newClaim, onHomeMusic, playFor, refreshMusic, releaseMusic, setHomeMusicMuted, stopMusic, trackIds, trackOf } from "../music";
 import { usePowerEstimate } from "../power";
 import { useLogoTone } from "../logotone";
 import { logScreen } from "../diag";
@@ -618,6 +618,7 @@ function musicSource(g: L.Game): number {
   return (name && trackIds().find((id) => { const o = L.gameById(id); return !!o && sameName(o.name) === name; })) || 0;
 }
 export function useHomeMusic(g: L.Game) {
+  const claim = useRef(newClaim());
   const [src, setSrc] = useState(0);
   const [on, setOn] = useState(false);
   const check = (id: number, live: () => boolean) => window.setTimeout(() => { if (live()) setOn(isPlaying(id)); }, 500);
@@ -628,21 +629,21 @@ export function useHomeMusic(g: L.Game) {
       if (!live) return;
       const id = musicSource(g);
       setSrc(id);
-      if (id && homeMusicOn() && !homeMusicMuted()) playFor(id).then(() => check(id, () => live));
+      if (id && homeMusicOn() && !homeMusicMuted()) playFor(id, false, claim.current).then(() => check(id, () => live));
     });
-    return () => { live = false; stopMusic(); };
+    return () => { live = false; releaseMusic(claim.current); };
   }, [g.appid]);
   // Réglage changé depuis le volet Decky pendant que l'Accueil est affiché.
   useEffect(() => onHomeMusic((enabled) => {
     if (!src) return;
     if (!enabled) { stopMusic(); setOn(false); return; }
-    playFor(src, true).then(() => check(src, () => true));
+    playFor(src, true, claim.current).then(() => check(src, () => true));
   }), [src]);
   const toggle = () => {
     if (!src) return;
     if (isPlaying(src)) { setHomeMusicMuted(true); stopMusic(); setOn(false); return; }
     setHomeMusicMuted(false);
-    playFor(src, true).then(() => check(src, () => true));
+    playFor(src, true, claim.current).then(() => check(src, () => true));
   };
   const track = src ? trackOf(src) : null;
   return { track, on, toggle };
@@ -1255,8 +1256,9 @@ export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
   // Musique du jeu : elle démarre à l'arrivée sur la fiche et s'arrête au départ.
   useEffect(() => {
     if (!appid) return;
-    playFor(appid);
-    return () => stopMusic();
+    const claim = newClaim();
+    playFor(appid, false, claim);
+    return () => releaseMusic(claim);
   }, [appid]);
   const g = appid ? L.gameById(appid) : null;
   const sc = useGameAbout(g);
