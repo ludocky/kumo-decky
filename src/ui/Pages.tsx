@@ -1051,7 +1051,16 @@ const hrs = (h: number) => (h <= 0 ? "—" : h < 1 ? `${Math.round(h * 60)} min`
 // À propos : description courte de la boutique Steam, avis des joueurs et note Metacritic.
 // Les avis et Metacritic viennent des données que Steam a déjà ; seule la description est
 // demandée à l'API publique de la boutique (gardée 7 jours). Rien pour un jeu hors Steam.
-const steamAbout = callable<[appid: number, lang: string], { text?: string; error?: string }>("steam_about");
+const steamAbout = callable<[appid: number, lang: string], { text?: string; cats?: number[]; error?: string }>("steam_about");
+// Modes de jeu d'après les catégories de la boutique Steam (maquette N5 A) : au plus trois, dans cet ordre.
+const MODE_DEF: [string, number[]][] = [[t("Écran partagé"), [24, 37, 39]], [t("Coop"), [9, 38, 39, 48]], [t("Versus"), [49, 36, 37, 47]], [t("En ligne"), [36, 38, 27]]];
+const modesLabel = (cats?: number[]): string => {
+  if (!cats?.length) return "";
+  const set = new Set(cats);
+  const m = MODE_DEF.filter(([, ids]) => ids.some((i) => set.has(i))).map(([l]) => l).slice(0, 3);
+  if (!m.length && set.has(44)) m.push("Remote Play");
+  return m.join(" · ");
+};
 // Note des avis Steam (1 à 9), avec les mots de Steam.
 const REVIEW_WORDS: Record<number, string> = {
   9: t("Extrêmement positives"), 8: t("Très positives"), 7: t("Positives"), 6: t("Plutôt positives"), 5: t("Moyennes"),
@@ -1060,7 +1069,7 @@ const REVIEW_WORDS: Record<number, string> = {
 // « À propos » d'un jeu hors Steam : sa fiche Steam retrouvée par son nom, ou le résumé Wikipédia.
 // Jeu émulé : le résumé de ScreenScraper passe avant Wikipédia, dans la langue choisie dans le menu Decky.
 interface GameAbout { src?: "steam" | "wiki" | "ss" | ""; sid?: number; text?: string; meta?: number; url?: string; title?: string; lang?: string;
-  year?: string; year_region?: string; genre?: string; players?: string; error?: string }
+  year?: string; year_region?: string; genre?: string; players?: string; cats?: number[]; error?: string }
 const gameAbout = callable<[appid: number, name: string, lang: string, emulated: boolean, console: string, rom: string], GameAbout>("game_about");
 function useGameAbout(g: L.Game | null): GameAbout | null {
   const [r, setR] = useState<GameAbout | null>(null);
@@ -1308,9 +1317,10 @@ function useHltb(g: L.Game) {
 }
 // À propos : description de la boutique Steam (jeu Steam, ou jeu hors Steam retrouvé sur Steam) ou résumé Wikipédia.
 interface AboutInfo { text: string | null; src: string; meta: number; score: number; pct: number; open: (() => void) | null; act: string; ss?: boolean;
-  kind: "steam" | "wiki" | "ss"; year?: string; region?: string; genre?: string; players?: string }
+  kind: "steam" | "wiki" | "ss"; year?: string; region?: string; genre?: string; players?: string; modes?: string }
 function useAbout(g: L.Game, sc: GameAbout | null): AboutInfo | null {
   const [text, setText] = useState<string | null>(null);
+  const [cats, setCats] = useState<number[] | undefined>(undefined);
   const cur = useRef(g.appid); cur.current = g.appid;
   const a0 = aboutData(g);
   const lang = useAboutLang();
@@ -1318,12 +1328,12 @@ function useAbout(g: L.Game, sc: GameAbout | null): AboutInfo | null {
     setText(null);
     if (!a0.steam) return;
     const id = g.appid;
-    steamAbout(id, STEAM_L[lang] ?? "english").then((r) => cur.current === id && setText(r?.text ?? "")).catch(() => cur.current === id && setText(""));
+    steamAbout(id, STEAM_L[lang] ?? "english").then((r) => { if (cur.current === id) { setText(r?.text ?? ""); setCats(r?.cats); } }).catch(() => cur.current === id && setText(""));
   }, [g.appid, lang]);
   const rel = Number(g.raw?.rt_original_release_date || g.raw?.rt_steam_release_date || 0);
   const year = rel > 0 ? String(new Date(rel * 1000).getFullYear()) : "";
-  if (a0.steam) return { text, src: t("Boutique Steam"), meta: a0.meta, score: a0.score, pct: a0.pct, open: () => S.openStorePage(g.appid), act: t("Voir sur la boutique"), kind: "steam", year };
-  if (sc?.src === "steam" && sc.sid) return { text: sc.text ?? "", src: t("Boutique Steam"), meta: sc.meta ?? 0, score: 0, pct: 0, open: () => S.openStorePage(sc.sid!), act: t("Voir sur la boutique"), kind: "steam" };
+  if (a0.steam) return { text, src: t("Boutique Steam"), meta: a0.meta, score: a0.score, pct: a0.pct, open: () => S.openStorePage(g.appid), act: t("Voir sur la boutique"), kind: "steam", year, modes: modesLabel(cats) };
+  if (sc?.src === "steam" && sc.sid) return { text: sc.text ?? "", src: t("Boutique Steam"), meta: sc.meta ?? 0, score: 0, pct: 0, open: () => S.openStorePage(sc.sid!), act: t("Voir sur la boutique"), kind: "steam", modes: modesLabel(sc.cats) };
   if (sc?.src === "ss" && sc.text) return { text: sc.text, src: `ScreenScraper · ${LANG_NAME[sc.lang ?? ""] ?? sc.lang ?? ""}`, meta: 0, score: 0, pct: 0, open: null, act: t("Lire en entier"), ss: true,
     kind: "ss", year: sc.year, region: sc.year_region, genre: sc.genre, players: sc.players };
   if (sc?.src === "wiki" && sc.text) return { text: sc.text, src: "Wikipédia", meta: 0, score: 0, pct: 0, open: sc.url ? () => S.openExternal(sc.url!) : null, act: t("Lire sur Wikipédia"), kind: "wiki",
@@ -1379,7 +1389,21 @@ const IcTag: FC<{ size?: number }> = ({ size = 17 }) => (
 const CineChip: FC<{ ic: ReactNode; cls?: string; children: ReactNode }> = ({ ic, cls = "", children }) => (
   <span className={`kp-cine-chip ${cls}`}><span className="kp-cine-mi">{ic}</span>{children}</span>
 );
-const CineChips: FC<{ g: L.Game; d: any; emu: ReturnType<typeof emuInfo>; patch?: import("../patches").Patch | null; players?: string }> = ({ g, d, emu, patch, players }) => {
+// Modes de jeu d'un jeu Steam (ou d'un jeu PC retrouvé sur Steam), pour la pastille de la fiche.
+function useModes(g: L.Game, sc: GameAbout | null): string {
+  const lang = useAboutLang();
+  const [cats, setCats] = useState<number[] | undefined>(undefined);
+  const steam = g.raw?.app_type !== SHORTCUT_TYPE;
+  useEffect(() => {
+    setCats(undefined);
+    if (!steam) return;
+    let on = true;
+    steamAbout(g.appid, STEAM_L[lang] ?? "english").then((r) => on && setCats(r?.cats)).catch(() => {});
+    return () => { on = false; };
+  }, [g.appid, lang]);
+  return modesLabel(steam ? cats : sc?.src === "steam" ? sc.cats : undefined);
+}
+const CineChips: FC<{ g: L.Game; d: any; emu: ReturnType<typeof emuInfo>; patch?: import("../patches").Patch | null; players?: string; modes?: string }> = ({ g, d, emu, patch, players, modes }) => {
   const pm = playersMax(players);
   const tier = useTier(g, true);
   const dev: string = d?.strDeveloperName ?? "";
@@ -1394,6 +1418,7 @@ const CineChips: FC<{ g: L.Game; d: any; emu: ReturnType<typeof emuInfo>; patch?
         : tier?.tier && <CineChip ic={<i className={`kp-cine-pdb kp-pdb-${tier.tier}`} />}>ProtonDB · {TIERS[tier.tier]}</CineChip>}
       {pm > 0 && <CineChip cls="kp-cine-chip-pl" ic={<span className="kp-ci-green"><IcPeople size={16} /></span>}>
         {pm === 1 ? t("1 joueur") : t("jusqu'à {n}", { n: pm })}<Pads n={pm} /></CineChip>}
+      {!pm && modes && <CineChip cls="kp-cine-chip-pl" ic={<span className="kp-ci-green"><IcPeople size={16} /></span>}>{modes}</CineChip>}
       {disk > 0 && <CineChip ic={<span className="kp-ci-mint"><Ci n="disk" size={15} /></span>}>{L.sizeText(disk)}</CineChip>}
     </div>
   );
@@ -1629,6 +1654,7 @@ const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onClose: () => void; closeModal?
                 {first}{ab.year && <Flag r={ab.region} size={16} />}</span>
             )}
             {ab.genre && <span className="kp-aboutc-pill"><span className="kp-aboutc-pi" style={{ color: "#E8407F" }}><IcTag /></span>{ab.genre}</span>}
+            {!pm && ab.modes && <span className="kp-aboutc-pill"><span className="kp-aboutc-pi" style={{ color: "#1FA85A" }}><IcPeople /></span>{ab.modes}</span>}
             {pm > 0 && (
               <span className="kp-aboutc-pill"><span className="kp-aboutc-pi" style={{ color: "#1FA85A" }}><IcPeople /></span>
                 {pm === 1 ? t("1 joueur") : t("jusqu'à {n} joueurs", { n: pm })}<Pads n={pm} /></span>
@@ -1766,6 +1792,7 @@ const cinePad = (g: L.Game, patch: import("../patches").Patch | null, shots: Sho
 const CineGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null; sc: GameAbout | null; missing: Missing | null; onSteam: () => void }> = ({ g, d, patch, sc, missing, onSteam }) => {
   useSources();
   const shots = useShots(g);
+  const modes = useModes(g, sc);
   const emu = emuInfo(g.raw);
   const store = emu ? null : pcStore(g);
   const pad = cinePad(g, patch, shots);
@@ -1779,7 +1806,7 @@ const CineGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null
         <CineLogo g={g} />
         {/* Comme en Portable, la fiche tient sur un écran : mise à jour récente en pastille (Y lit les notes),
             RetroAchievements dans une fenêtre ouverte par le bouton Succès. */}
-        <CineChips g={g} d={d} emu={emu} patch={patch} players={sc?.players} />
+        <CineChips g={g} d={d} emu={emu} patch={patch} players={sc?.players} modes={modes} />
         <CineDock g={g} d={d} missing={missing} onSteam={onSteam} onRetro={emu ? () => openRetroModal(g) : null} ic={27} />
       </div>
       {missing && <MissingCard m={missing} />}
@@ -1850,6 +1877,7 @@ function openRetroModal(g: L.Game) {
 const PGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null; sc: GameAbout | null; missing: Missing | null; onSteam: () => void }> = ({ g, d, patch, sc, missing, onSteam }) => {
   useSources();
   const shots = useShots(g);
+  const modes = useModes(g, sc);
   const emu = emuInfo(g.raw);
   const store = emu ? null : pcStore(g);
   const pad = cinePad(g, patch, shots);
@@ -1862,7 +1890,7 @@ const PGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null; s
         {shots.length > 0 && <CineShots g={g} shots={shots} mi={12} />}
         <CineLogo g={g} />
         {/* Portable : pas d'encadré Nouveautés, la mise à jour récente reste en pastille. */}
-        <CineChips g={g} d={d} emu={emu} patch={patch} players={sc?.players} />
+        <CineChips g={g} d={d} emu={emu} patch={patch} players={sc?.players} modes={modes} />
         <CineDock g={g} d={d} missing={missing} onSteam={onSteam} onRetro={emu ? () => openRetroModal(g) : null} ic={18} />
       </div>
       <CineTiles g={g} sc={sc} compact missing={missing} />

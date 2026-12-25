@@ -941,12 +941,13 @@ def _game_about(name, lang, emulated, console="", rom=""):
     if not emulated:
         sid = _steam_id_by_name(name)
         if sid:
-            url = f"https://store.steampowered.com/api/appdetails?appids={sid}&l={STEAM_L.get(lang, 'english')}&filters=basic,metacritic"
+            url = f"https://store.steampowered.com/api/appdetails?appids={sid}&l={STEAM_L.get(lang, 'english')}&filters=basic,metacritic,categories"
             data, _ = _http(url, None, 4 * 1024 * 1024)
             d = (json.loads(data).get(sid) or {}).get("data") or {}
             text = _clean_text(d.get("short_description"))
             if text:
-                return {"src": "steam", "sid": int(sid), "text": text, "meta": int((d.get("metacritic") or {}).get("score") or 0)}
+                return {"src": "steam", "sid": int(sid), "text": text, "meta": int((d.get("metacritic") or {}).get("score") or 0),
+                        "cats": [int(x.get("id")) for x in (d.get("categories") or []) if str(x.get("id", "")).isdigit()]}
     # 1 bis. Jeu émulé : le résumé de ScreenScraper dans la langue choisie (sinon en anglais). Année (celle de la
     # région de l'utilisateur), genre et joueurs sont gardés même si le résumé vient ensuite de Wikipédia.
     meta = {}
@@ -1923,9 +1924,10 @@ class Plugin:
         lang = "".join(c for c in str(lang) if c.isalpha())[:20] or "english"
         key = f"{appid}:{lang}"
         c = _json_file("about.json").get(key)
-        if c and time.time() - c.get("at", 0) < (ABOUT_TTL if c.get("text") else 24 * 3600):
+        # « cats » : catégories de la boutique (modes de jeu : écran partagé, coop…) ; anciennes entrées sans : relues.
+        if c and "cats" in c and time.time() - c.get("at", 0) < (ABOUT_TTL if c.get("text") else 24 * 3600):
             return c
-        url = f"https://store.steampowered.com/api/appdetails?appids={appid}&l={lang}&filters=basic"
+        url = f"https://store.steampowered.com/api/appdetails?appids={appid}&l={lang}&filters=basic,categories"
         try:
             data, _ = await _bg(_http, url, None, 4 * 1024 * 1024)
             d = (json.loads(data).get(str(appid)) or {}).get("data") or {}
@@ -1934,7 +1936,8 @@ class Plugin:
             return c or {"error": "net"}
         text = html.unescape(re.sub(r"<[^>]+>", " ", d.get("short_description") or ""))
         text = re.sub(r"\s+", " ", text).strip()
-        out = {"at": time.time(), "text": text[:600]}
+        cats = [int(x.get("id")) for x in (d.get("categories") or []) if str(x.get("id", "")).isdigit()]
+        out = {"at": time.time(), "text": text[:600], "cats": cats}
         _json_store("about.json", key, out, 1500)
         return out
 
