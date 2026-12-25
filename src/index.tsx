@@ -17,6 +17,7 @@ import { patchesOn, setPatchesOn } from "./patches";
 import { GLYPH_STYLES, GlyphStyle, setGlyphStyle, useGlyphStyle } from "./ui/glyphs";
 import { legendOn, setLegendOn } from "./ui/theme";
 import { homeMusicOn, setHomeMusicOn } from "./music";
+import { padToastOn, setPadToastOn, startPadToasts, stopPadToasts } from "./padtoasts";
 import { ABOUT_LANGS, setAboutLang, useAboutLang } from "./aboutLang";
 
 // ScreenScraper : le compte de l'utilisateur (quota par jour et par compte) ; les identifiants développeur
@@ -112,6 +113,7 @@ function Content() {
   const [patches, setPatches] = useState(patchesOn());
   const [legend, setLegend] = useState(legendOn());
   const [homeMusic, setHomeMusic] = useState(homeMusicOn());
+  const [padToast, setPadToast] = useState(padToastOn());
   const [autoArt, setAutoArt] = useState(autoArtOn());
   const [art, setArt] = useState(autoArtState());
   useEffect(() => onAutoArt(() => setArt(autoArtState())), []);
@@ -159,6 +161,10 @@ function Content() {
       <PanelSectionRow>
         <ToggleField label={t("Musique sur l'Accueil")} description={t("La musique du dernier jeu joué démarre à l'arrivée sur l'Accueil, s'il en a une. Le bouton ♪ de la vitrine la coupe ou la remet.")}
           checked={homeMusic} onChange={(v) => { setHomeMusic(v); setHomeMusicOn(v); }} />
+      </PanelSectionRow>
+      <PanelSectionRow>
+        <ToggleField label={t("Notifications de manette animées")} description={t("Quand une manette se connecte ou se déconnecte : une bulle façon succès, avec une phrase au hasard.")}
+          checked={padToast} onChange={(v) => { setPadToast(v); setPadToastOn(v); }} />
       </PanelSectionRow>
       <PanelSectionRow>
         <ToggleField label={t("Illustrations automatiques")} description={t("Jeux hors Steam sans jaquette, fond ou logo : Kumo prend la première image de SteamGridDB. Tes images choisies ne sont jamais remplacées.")}
@@ -246,6 +252,7 @@ export default definePlugin(() => {
   startPower(); // mesure de la consommation pendant les parties sur batterie
   startAutoArt(); // illustrations des jeux hors Steam ajoutés depuis la dernière fois (si le réglage est actif)
   startSessions(); // début et fin des parties, pour le résumé « Partie terminée »
+  startPadToasts(); // manette connectée / déconnectée façon succès (si le réglage est actif)
   setTimeout(() => { notifyUpdate(); }, 15000); // après le démarrage de Steam, sans le ralentir
   return {
     name: "Kumo",
@@ -256,6 +263,7 @@ export default definePlugin(() => {
       (Object.keys(PARTS) as Part[]).forEach((p) => PARTS[p].stop());
       stopPower();
       stopSessions();
+      stopPadToasts();
     },
   };
 });

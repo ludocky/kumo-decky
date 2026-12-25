@@ -105,7 +105,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.10**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.11**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -117,6 +117,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.11** — **Manettes façon succès Xbox** : quand une manette se connecte ou se déconnecte, la notification de Steam devient une bulle animée avec une phrase au hasard (« Bagarre en vue ?! », « Rage quit détecté. »…), en français ou en anglais selon Steam ; réglage dans le menu Decky. **Fenêtre À propos** : texte qui défile tout seul ou à la manette (Haut/Bas, LT/RT) avec une fine barre, « B Fermer » discret, pastilles sur une ligne. **Succès** : le bouton ne disparaît plus des jeux Steam.
 - **0.4.10** — **Fenêtre À propos en TV redessinée** : la jaquette penchée comme une carte avec la console en autocollant, l'icône ronde du jeu, le résumé en grand et des pastilles (console et année de sortie dans ta région avec son drapeau, genre, nombre de joueurs). Sur la fiche : l'année du jeu remplace celle de la console, une pastille « jusqu'à 4 » joueurs avec des manettes, et l'icône du jeu dans la tuile À propos.
 - **0.4.9** — **ScreenScraper** : pour les jeux émulés, une 3e source d'images (fonds HD, jaquettes de chaque région, logos, captures) et le **résumé du jeu dans la langue de ton choix** sur la fiche (Wikipédia reste en secours). Connecte ton compte gratuit screenscraper.fr dans le menu Decky de Kumo (chaque compte a son quota par jour). Nouveau réglage « Langue des résumés » (8 langues) pour la boutique Steam, ScreenScraper et Wikipédia ; les résumés sont gardés 90 jours.
 - **0.4.8** — **Vignettes de RetroArch dans Illustrations** : pour les jeux émulés, une 2e source d'images à côté de SteamGridDB, sans clé ni compte (jaquettes officielles de chaque région, écran titre, capture en jeu, logo). Kumo retrouve le jeu par le nom de son fichier, puis par son titre, et passe tout seul sur RetroArch quand SteamGridDB n'a rien.

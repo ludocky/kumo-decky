@@ -35,6 +35,7 @@ ${T.NewIndicator ? `.${T.NewIndicator}{background:#6C4CF1!important}` : ""}
 `;
 }
 
+export function toastDoc(): Document | null { return find(); }
 function find(): Document | null {
   if (doc?.defaultView && !doc.defaultView.closed) return doc;
   const tree = getGamepadNavigationTrees().find((t: any) => /^QuickAccess/.test(t?.m_ID ?? ""));

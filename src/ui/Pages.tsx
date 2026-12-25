@@ -168,7 +168,7 @@ const LaunchOverlay: FC = () => {
   const bg = shots.length ? shots[slot % shots.length].url : hero;
   // Infos du jeu, par groupes de trois qui tournent.
   const d = L.details(g.appid);
-  const ach = d?.achievements;
+  const ach = d?.achievements?.nTotal ? d.achievements : achSeen.get(g.appid) ?? d?.achievements;
   const disk = Number(d?.lDiskUsageBytes) || 0;
   const pdb = g.raw?.app_type !== 1073741824 ? cachedTier(g.appid) : null;
   const tiles: ReactNode[] = [
@@ -1405,10 +1405,32 @@ const CineRb: FC<{ c: string; label: string; onPress: () => void; soft?: boolean
     <span className="kp-cine-rb-c" style={{ color: c }}>{children}</span><span className="kp-cine-rb-l">{label}</span>
   </Press>
 );
+// Succès d'un jeu Steam : les détails gardés par Steam disent souvent 0 tant que sa propre page de succès
+// n'a pas été ouverte ; Kumo demande alors la liste lui-même (une fois par jeu et par session).
+const achSeen = new Map<number, { nTotal: number; nAchieved: number }>();
+function useAchievements(g: L.Game, d: any): { nTotal: number; nAchieved: number } | null {
+  const a = d?.achievements;
+  const [, bump] = useState(0);
+  const steam = g.raw?.app_type !== SHORTCUT_TYPE;
+  useEffect(() => {
+    if (!steam || (a && a.nTotal > 0) || achSeen.has(g.appid)) return;
+    let on = true;
+    Promise.resolve((window as any).SteamClient?.Apps?.GetMyAchievementsForApp?.(String(g.appid))).then((r: any) => {
+      const j = typeof r === "string" ? JSON.parse(r) : r;
+      const list: any[] = j?.data?.rgAchievements ?? [];
+      achSeen.set(g.appid, { nTotal: list.length, nAchieved: list.filter((x) => x.bAchieved).length });
+      if (on) bump((n) => n + 1);
+    }).catch(() => { /* succès indisponibles */ });
+    return () => { on = false; };
+  }, [g.appid, a?.nTotal]);
+  if (a && a.nTotal > 0) return a;
+  return achSeen.get(g.appid) ?? (a ?? null);
+}
+
 const CineDock: FC<{ g: L.Game; d: any; missing: Missing | null; onSteam: () => void; onRetro?: (() => void) | null; ic: number }> = ({ g, d, missing, onSteam, onRetro, ic }) => {
   const ref = useRef<HTMLSpanElement>(null);
   const menu = () => S.openKumoGameMenu(g.appid, ref.current?.querySelector<HTMLElement>(".kp-cine-rb") ?? undefined);
-  const ach = d?.achievements;
+  const ach = useAchievements(g, d);
   const pc = <span className="kp-cine-pc"><Ci n={g.installed ? "play" : "dl"} size={Math.round(ic * 0.9)} w={2.6} /></span>;
   return (
     <Focusable className="kp-cine-dock" flow-children="row" noFocusRing>
@@ -1508,6 +1530,64 @@ const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onClose: () => void; closeModal?
   const consoleName = emu ? emu.console : store ? STORES[store].label : "";
   const pm = playersMax(ab.players);
   const first = [consoleName, ab.year].filter(Boolean).join(" · ");
+  // Texte long : il défile tout seul, doucement, après 3 s ; Haut / Bas (texte sélectionné) ou LT / RT
+  // (partout) le font défiler à la main et mettent le défilement automatique en pause 5 s.
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const thumbRef = useRef<HTMLSpanElement>(null);
+  const [over, setOver] = useState(false);
+  const [end, setEnd] = useState(false);
+  const pause = useRef(Date.now() + 3000);
+  useEffect(() => {
+    const el = bodyRef.current;
+    if (!el) return;
+    const win = el.ownerDocument.defaultView ?? window;
+    // Barre de défilement dessinée par Kumo (celle de Steam est en surimpression et ne se laisse pas habiller).
+    const check = () => {
+      setOver(el.scrollHeight > el.clientHeight + 4); setEnd(el.scrollTop + el.clientHeight >= el.scrollHeight - 4);
+      const th = thumbRef.current, track = th?.parentElement;
+      if (th && track && el.scrollHeight > el.clientHeight) {
+        const h = Math.max(28, (track.clientHeight * el.clientHeight) / el.scrollHeight);
+        th.style.height = `${h}px`;
+        th.style.transform = `translateY(${((track.clientHeight - h) * el.scrollTop) / (el.scrollHeight - el.clientHeight)}px)`;
+      }
+    };
+    check();
+    const c2 = win.setTimeout(check, 80); // la barre apparaît au rendu suivant : on la place tout de suite
+    el.addEventListener("scroll", check);
+    let acc = 0;
+    const id = win.setInterval(() => {
+      if (Date.now() < pause.current || el.scrollTop + el.clientHeight >= el.scrollHeight - 1) return;
+      acc += 0.9; // environ 22 px par seconde
+      const step = Math.floor(acc);
+      if (step) { acc -= step; el.scrollTop += step; }
+    }, 40);
+    // Le texte est long : la manette se pose dessus, prête à le faire défiler.
+    // (ou s'il n'y a pas d'autre élément à sélectionner : B doit fermer la fenêtre, pas agir sur la fiche).
+    const f = win.setTimeout(() => { if (el.scrollHeight > el.clientHeight + 4 || !ab.open) el.focus(); }, 60);
+    return () => { el.removeEventListener("scroll", check); win.clearInterval(id); win.clearTimeout(f); win.clearTimeout(c2); };
+  }, []);
+  const scrollText = (dy: number) => {
+    const el = bodyRef.current;
+    if (!el) return false;
+    pause.current = Date.now() + 5000;
+    const max = el.scrollHeight - el.clientHeight;
+    if ((dy < 0 && el.scrollTop <= 1) || (dy > 0 && el.scrollTop >= max - 1)) return false;
+    el.scrollBy({ top: dy, behavior: "smooth" });
+    return true;
+  };
+  const closeRef = useRef<HTMLDivElement>(null);
+  const onDir = (evt: any) => {
+    const b = evt?.detail?.button;
+    if (b !== 9 && b !== 10) return;
+    if (scrollText(b === 9 ? -110 : 110)) { evt.preventDefault?.(); evt.stopPropagation?.(); return; }
+    // En bas du texte : Bas descend sur le bouton de la boutique / Wikipédia s'il y en a un.
+    const btn = closeRef.current?.querySelector<HTMLElement>(".kp-aboutc-btn");
+    if (b === 10 && btn) { evt.preventDefault?.(); evt.stopPropagation?.(); btn.focus(); }
+  };
+  const onTrig = (evt: any) => {
+    const b = evt?.detail?.button;
+    if (b === 7 || b === 8) scrollText(b === 7 ? -260 : 260);
+  };
   return (
     <ModalRoot bAllowFullSize bHideCloseIcon onCancel={close} closeModal={close} modalClassName="kp-dice-modal">
       <div className={`kp-aboutc ${cover && !bad.c ? "" : "kp-aboutc-nocover"}`}>
@@ -1530,8 +1610,19 @@ const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onClose: () => void; closeModal?
               <span className="kp-aboutc-src"><span className="kp-aboutc-src-ic"><SrcGlyph ab={ab} s={22} /></span>{ab.src}</span>
             </div>
           </div>
-          <div className="kp-aboutc-body"><p>{ab.text || t("Pas de description sur la boutique.")}</p></div>
-          <Focusable className="kp-aboutc-foot" flow-children="row" noFocusRing>
+          <div className="kp-aboutc-bodywrap">
+          <Focusable ref={bodyRef} className={`kp-aboutc-body ${over ? "kp-aboutc-over" : ""} ${over && !end ? "kp-aboutc-more" : ""}`}
+            {...({ focusable: over || !ab.open } as any)} noFocusRing onGamepadDirection={onDir} onButtonDown={onTrig} onWheel={() => { pause.current = Date.now() + 5000; }}>
+            <p>{ab.text || t("Pas de description sur la boutique.")}</p>
+          </Focusable>
+          {over && <span className="kp-aboutc-rail" aria-hidden="true"><span ref={thumbRef} className="kp-aboutc-thumb" /></span>}
+          </div>
+          {/* Aides discrètes en haut à droite : défiler (texte long) et fermer (B, ou toucher). */}
+          <span className="kp-aboutc-hints">
+            {over && <span><Glyph b="lt" /><Glyph b="rt" />{t("Défiler")}</span>}
+            <span className="kp-aboutc-x" onClick={close}><Glyph b="cancel" />{t("Fermer")}</span>
+          </span>
+          <Focusable ref={closeRef} className="kp-aboutc-foot" flow-children="row" noFocusRing>
             <div className="kp-aboutc-pills">
             {first && (
               <span className="kp-aboutc-pill">{store && <span className="kp-aboutc-pi kp-aboutc-pi-mark"><ConsoleMark id={store} size={30} glyph={store === "steam" ? 18 : 20} /></span>}
@@ -1550,8 +1641,7 @@ const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onClose: () => void; closeModal?
               </span>
             )}
             </div>
-            {ab.open && <Press className="kp-tab kp-soft kp-aboutc-btn" onPress={() => { close(); ab.open?.(); }}>{ab.act}</Press>}
-            <Press className="kp-tab kp-aboutc-btn kp-aboutc-close" autoFocus onPress={close}><Glyph b="cancel" />{t("Fermer")}</Press>
+            {ab.open && <Press className="kp-tab kp-soft kp-aboutc-btn" autoFocus={!over} onPress={() => { close(); ab.open?.(); }}>{ab.act}</Press>}
           </Focusable>
         </Focusable>
       </div>

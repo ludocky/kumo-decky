@@ -3,7 +3,7 @@
 import { FC, useEffect, useState } from "react";
 
 export type GlyphStyle = "xbox" | "steam" | "playstation" | "nintendo";
-export type GlyphButton = "confirm" | "cancel" | "top" | "left" | "lb" | "rb";
+export type GlyphButton = "confirm" | "cancel" | "top" | "left" | "lb" | "rb" | "lt" | "rt";
 
 export const GLYPH_STYLES: { data: GlyphStyle; label: string }[] = [
   { data: "xbox", label: "Xbox (A, B, LB, RB)" },
@@ -36,10 +36,10 @@ export function useGlyphStyle(): GlyphStyle {
 // Boutons par position : « confirm » = bouton du bas, « cancel » = bouton de droite, « top » = bouton du haut,
 // « left » = bouton de gauche.
 const LABELS: Record<GlyphStyle, Record<GlyphButton, string>> = {
-  xbox: { confirm: "A", cancel: "B", top: "Y", left: "X", lb: "LB", rb: "RB" },
-  steam: { confirm: "A", cancel: "B", top: "Y", left: "X", lb: "L1", rb: "R1" },
-  playstation: { confirm: "✕", cancel: "○", top: "△", left: "□", lb: "L1", rb: "R1" },
-  nintendo: { confirm: "B", cancel: "A", top: "X", left: "Y", lb: "L", rb: "R" },
+  xbox: { confirm: "A", cancel: "B", top: "Y", left: "X", lb: "LB", rb: "RB", lt: "LT", rt: "RT" },
+  steam: { confirm: "A", cancel: "B", top: "Y", left: "X", lb: "L1", rb: "R1", lt: "L2", rt: "R2" },
+  playstation: { confirm: "✕", cancel: "○", top: "△", left: "□", lb: "L1", rb: "R1", lt: "L2", rt: "R2" },
+  nintendo: { confirm: "B", cancel: "A", top: "X", left: "Y", lb: "L", rb: "R", lt: "ZL", rt: "ZR" },
 };
 
 // Dessins dans l'esprit des icônes officielles : boutons ronds sombres à symbole de couleur,
@@ -56,7 +56,7 @@ const PsTriangle = () => (
 const PsSquare = () => (
   <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><rect x="2.3" y="2.3" width="7.4" height="7.4" rx=".6" fill="none" stroke="currentColor" strokeWidth="1.8" /></svg>
 );
-const isBump = (b: GlyphButton) => b === "lb" || b === "rb";
+const isBump = (b: GlyphButton) => b === "lb" || b === "rb" || b === "lt" || b === "rt";
 
 export const Glyph: FC<{ b: GlyphButton; cls?: string }> = ({ b, cls = "kp-gl" }) => {
   const s = useGlyphStyle();
