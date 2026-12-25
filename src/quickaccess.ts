@@ -101,6 +101,12 @@ html[data-kumo-theme=dark] .friendlist .FriendsListTab:not(.Active),html[data-ku
 .chatWindow .speakerTimeStamp,.chatWindow .FriendChatTimeStamp{color:${MUTED}!important}
 .chatWindow .ChatMessageBlock .msg{width:fit-content!important;max-width:82%;box-sizing:border-box;margin:3px 0!important;padding:7px 14px!important;border-radius:6px 18px 18px 18px!important;background:var(--kq-bubble)!important}
 .chatWindow .ChatMessageBlock .msg .msgText,.chatWindow .ChatMessageBlock .msg .msgText *{color:${INK}!important}
+/* Images et vidéos envoyées : Steam les dimensionne en pourcentage de la bulle, or la bulle prend la largeur de son
+   contenu (fit-content) : les deux valaient 0 et l'image restait invisible. La bulle a ici une vraie largeur. */
+.chatWindow .ChatMessageBlock .msg:has(.chatImageContainer,.BBCodeImageWrapper,video){width:min(82%,380px)!important;padding:5px!important}
+.chatWindow .ChatMessageBlock .msg:has(.chatImageContainer,.BBCodeImageWrapper,video) .msgText{width:100%!important}
+.chatWindow .ChatMessageBlock .msg .chatImageContainer{display:block!important;width:100%!important}
+.chatWindow .ChatMessageBlock .msg :is(img.chatImageFull,video){display:block;max-width:100%!important;border-radius:14px!important}
 .chatWindow .ChatMessageBlock:has(>.isCurrentUser){display:flex!important;flex-direction:column;align-items:flex-end}
 .chatWindow .ChatMessageBlock:has(>.isCurrentUser)>.isCurrentUser .speakerAvatar{display:none!important}
 .chatWindow .ChatMessageBlock:has(>.isCurrentUser) .msg{border-radius:18px 6px 18px 18px!important;background:linear-gradient(135deg,#4F7BFF,#8A5CFF)!important}
@@ -108,11 +114,18 @@ html[data-kumo-theme=dark] .friendlist .FriendsListTab:not(.Active),html[data-ku
 .chatWindow .ChatMessageBlock .msg.gpfocus{box-shadow:0 0 0 3px #6C4CF1!important}
 .chatWindow .timeDivision *{color:${MUTED}!important;font-family:"Kumo Fredoka",sans-serif!important}
 .chatWindow .horizDivider,.chatWindow .preHorizDivider{background:var(--kq-line)!important;border-color:var(--kq-line)!important}
+/* Zone de saisie : sans le cadre gris de Steam (fond translucide, ombre, fond plus clair sous la manette) ni le contour
+   rectangulaire autour du bloc ; seuls le champ arrondi et le bouton rond restent. */
+.GamepadMode .chatWindow .chatEntry>:not(.chatUploadContainer),.GamepadMode .chatWindow .chatEntry.ChatEntryFocusWithin>:not(.chatUploadContainer){background-color:transparent!important;box-shadow:none!important;animation:none!important;transform:none!important}
+.chatWindow .chatEntry[data-kumo-qam-focus],.chatWindow .chatEntry [data-kumo-qam-focus],.chatWindow [data-kumo-qam-focus]:has(>.chatEntry){box-shadow:none!important;background-color:transparent!important}
+.chatWindow .chatEntry,.chatWindow .chatEntry>*{outline:none!important}
 .chatWindow .chatEntry form{display:flex;align-items:center;gap:10px}
 .chatWindow .chatEntry textarea{background:var(--kq-input)!important;border:1.5px solid var(--kq-line)!important;border-radius:22px!important;color:${INK}!important;padding:10px 18px!important;font-family:"Kumo Nunito",sans-serif!important;box-sizing:border-box}
 .chatWindow .chatEntry textarea.gpfocus,.chatWindow .chatEntry textarea:focus{border-color:#6C4CF1!important;outline:none!important}
 .chatWindow .chatEntry button{width:44px!important;height:44px!important;min-width:44px;border-radius:50%!important;background:#6C4CF1!important;color:#fff!important;display:flex!important;align-items:center;justify-content:center;border:none!important}
-.chatWindow .chatEntry button svg{fill:#fff!important;color:#fff!important}
+.chatWindow .chatEntry button svg,.chatWindow .chatEntry button svg *{fill:#fff!important;color:#fff!important}
+/* Rien à envoyer (champ vide) : le bouton reste violet mais un peu effacé, la flèche reste blanche. */
+.chatWindow .chatEntry button:disabled{opacity:.75}
 .chatWindow .chatEntry button.gpfocus{box-shadow:0 0 0 3px var(--kq-ring)!important}
 /* Filtre chaud : posé sur le volet lui-même (voir nightOn). */
 [data-kumo-qam-root]{position:relative}

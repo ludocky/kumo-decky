@@ -174,7 +174,24 @@ function watchRunning(g: Game) {
   }, 2000);
   runWatch = id;
 }
+// Jeu dans la file de téléchargement de ce Deck (installation ou mise à jour en cours) : Steam le dit déjà « installé »,
+// mais le lancer ouvrait l'écran d'attente pour rien. pct : avancement de l'installation (0 à 99).
+export function downloadOf(appid: number): { pct: number; paused: boolean } | null {
+  return safe(() => {
+    const q = ((w.downloadsStore?.QueuedTransfers ?? []) as any[]).find((x) => x?.appid === appid && !x.completed);
+    if (!q) return null;
+    const p = Number(w.appStore?.GetAppOverviewByAppID?.(appid)?.local_per_client_data?.status_percentage ?? 0) || 0;
+    return { pct: Math.max(0, Math.min(99, Math.round(p))), paused: !!q.paused };
+  }, null);
+}
+// Texte du bouton principal pendant un téléchargement.
+export const downloadText = (d: { pct: number; paused: boolean }) =>
+  d.paused ? t("En pause · {p} %", { p: d.pct }) : t("Téléchargement · {p} %", { p: d.pct });
+export const openDownloads = () => safe(() => w.SteamUIStore?.WindowStore?.GamepadUIMainWindowInstance?.Navigate?.("/library/downloads"), undefined);
+
 export function playGame(g: Game) {
+  // En cours de téléchargement : la page Téléchargements de Steam, pas l'écran de lancement.
+  if (downloadOf(g.appid)) { openDownloads(); return; }
   // Jeu déjà ouvert : Steam y retourne directement, pas d'écran de lancement (sauf jeu fantôme, retiré d'abord).
   clearGhost(g.appid);
   if (isRunning(g)) { stopMusic(300); safe(() => w.SteamClient.Apps.RunGame(g.gameid, "", -1, 100), undefined); return; }

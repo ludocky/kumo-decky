@@ -539,7 +539,7 @@ const CoverInner: FC<{ g: L.Game; onFocus?: () => void; autoFocus?: boolean; pla
   return (
     // A ouvre toujours la fiche (le réflexe : voir les infos du jeu) ; dans la grille, Y lance le jeu.
     <Press className="kp-game" label={g.name} onPress={() => openGame(g.appid)} onFocus={focus} autoFocus={autoFocus}
-      okLabel={play ? t("Fiche du jeu") : undefined} y={play && g.installed ? { label: t("Jouer"), run: () => L.playGame(g) } : undefined}
+      okLabel={play ? t("Fiche du jeu") : undefined} y={play && g.installed && !L.downloadOf(g.appid) ? { label: t("Jouer"), run: () => L.playGame(g) } : undefined}
       onMenu={(e) => S.openKumoGameMenu(g.appid, e?.currentTarget)}>
       <div className="kp-cover">
         {src && !broken ? <img src={src} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} /> : g.name}
@@ -694,6 +694,9 @@ export function useAimDiag(cx: number, src: string | null) {
 
 const ResumeTile: FC<{ g: L.Game }> = ({ g }) => {
   const music = useHomeMusic(g);
+  // Téléchargement en cours : avancement relu toutes les 3 s (le bouton affiche le pourcentage).
+  useSigTick(3000, () => JSON.stringify(L.downloadOf(g.appid)));
+  const heroDl = g.installed ? L.downloadOf(g.appid) : null;
   const [heroBroken, setHeroBroken] = useState(false);
   const [logoBroken, setLogoBroken] = useState(false);
   useEffect(() => { setHeroBroken(false); setLogoBroken(false); }, [g.appid]);
@@ -715,7 +718,7 @@ const ResumeTile: FC<{ g: L.Game }> = ({ g }) => {
         {music.track && <span className={`kp-hero-now${music.on ? "" : " kp-off"}`} aria-hidden={!music.on}><Ci n="music" size={13} />{music.track.title}</span>}
         <Focusable className="kp-hero-act" flow-children="row" noFocusRing>
           {/* Jeu récent désinstallé depuis : « Installer » ouvre sa fiche (comme la fiche et le Dé). */}
-          <Press className="kp-tab kp-green" onPress={() => (g.installed ? L.playGame(g) : openGame(g.appid))} onMenu={(e) => S.openKumoGameMenu(g.appid, e?.currentTarget)} autoFocus><Glyph b="confirm" />{g.installed ? t("Jouer") : t("Installer")}</Press>
+          <Press className="kp-tab kp-green" onPress={() => (heroDl ? L.openDownloads() : g.installed ? L.playGame(g) : openGame(g.appid))} onMenu={(e) => S.openKumoGameMenu(g.appid, e?.currentTarget)} autoFocus><Glyph b="confirm" />{heroDl ? L.downloadText(heroDl) : g.installed ? t("Jouer") : t("Installer")}</Press>
           <Press className="kp-tab kp-hero-round" label={t("Fiche du jeu")} onPress={() => openGame(g.appid)}><I.IcSheet size={20} /></Press>
           <PressMenu appid={g.appid} />
           {music.track && <MusicButton className="kp-tab kp-hero-round" on={music.on} toggle={music.toggle} />}
@@ -1552,10 +1555,13 @@ const CineDock: FC<{ g: L.Game; d: any; missing: Missing | null; onSteam: () => 
   const menu = () => S.openKumoGameMenu(g.appid, ref.current?.querySelector<HTMLElement>(".kp-cine-rb") ?? undefined);
   const ach = useAchievements(g, d);
   const raOk = useRaSupported(g.appid, !!onRetro);
-  const pc = <span className="kp-cine-pc"><Ci n={g.installed ? "play" : "dl"} size={Math.round(ic * 0.9)} w={2.6} /></span>;
+  useSigTick(3000, () => JSON.stringify(L.downloadOf(g.appid)));
+  const dl = g.installed ? L.downloadOf(g.appid) : null;
+  const pc = <span className="kp-cine-pc"><Ci n={g.installed && !dl ? "play" : "dl"} size={Math.round(ic * 0.9)} w={2.6} /></span>;
   return (
     <Focusable className="kp-cine-dock" flow-children="row" noFocusRing>
       {!g.installed ? <Press className="kp-cine-play" onPress={onSteam} onMenu={menu} autoFocus>{pc}{t("Installer")}</Press>
+        : dl ? <Press className="kp-cine-play kp-dl" onPress={L.openDownloads} onMenu={menu} autoFocus label={t("Page Téléchargements de Steam")}>{pc}{L.downloadText(dl)}</Press>
         : missing ? <Press className="kp-cine-play kp-off" onPress={() => toMissingCard()} onMenu={menu} label={t("Fichier du jeu introuvable")}>{pc}{t("Jouer")}</Press>
         : <Press className="kp-cine-play" onPress={() => L.playGame(g)} onMenu={menu} autoFocus>{pc}{t("Jouer")}</Press>}
       <CineFav g={g} ic={ic} />

@@ -108,6 +108,8 @@ const PCover = memo(PCoverInner, (a, b) => a.g === b.g && a.autoFocus === b.auto
 const hm = minutesText;
 const Vitrine: FC<{ g: L.Game }> = ({ g }) => {
   const music = useHomeMusic(g);
+  useSigTick(3000, () => JSON.stringify(L.downloadOf(g.appid)));
+  const dl = g.installed ? L.downloadOf(g.appid) : null;
   useSigTick(30000, () => { const b = S.battery(); return `${Math.round(b.level * 100)}:${b.charging}:${b.plugged}`; });
   const [heroBroken, setHeroBroken] = useState(false);
   const [logoBroken, setLogoBroken] = useState(false);
@@ -136,7 +138,7 @@ const Vitrine: FC<{ g: L.Game }> = ({ g }) => {
           : <h1 className="kp-pvit-title">{g.name}</h1>}
         <Focusable className="kp-pvit-act" flow-children="row" noFocusRing>
           {/* Jeu récent désinstallé depuis : « Installer » ouvre sa fiche (comme la fiche et le Dé). */}
-          <Press className="kp-pplay" onPress={() => (g.installed ? L.playGame(g) : openGame(g.appid))} onMenu={menu} autoFocus><Glyph b="confirm" />{g.installed ? t("Jouer") : t("Installer")}</Press>
+          <Press className="kp-pplay" onPress={() => (dl ? L.openDownloads() : g.installed ? L.playGame(g) : openGame(g.appid))} onMenu={menu} autoFocus><Glyph b="confirm" />{dl ? L.downloadText(dl) : g.installed ? t("Jouer") : t("Installer")}</Press>
           <Press className="kp-pmini" label={t("Fiche du jeu")} onPress={() => openGame(g.appid)} onMenu={menu}><I.IcSheet size={20} /></Press>
           <Press className="kp-pmini" label={t("Options du jeu")} onPress={menu} onMenu={menu}><span ref={menuRef} style={{ display: "contents" }}><I.IcGear size={20} /></span></Press>
           {music.track && <MusicButton className="kp-pmini" on={music.on} toggle={music.toggle} />}

@@ -69,6 +69,17 @@ export const Glyph: FC<{ b: GlyphButton; cls?: string }> = ({ b, cls = "kp-gl" }
   );
 };
 
+// Même bouton en HTML simple, pour une fenêtre de Steam où React de Kumo n'est pas monté (aperçu d'image du volet).
+const PS_SVG: Partial<Record<GlyphButton, string>> = {
+  confirm: '<svg viewBox="0 0 12 12" width="11" height="11"><path d="M2.2 2.2l7.6 7.6M9.8 2.2l-7.6 7.6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  cancel: '<svg viewBox="0 0 12 12" width="11" height="11"><circle cx="6" cy="6" r="4.1" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+};
+export function glyphHtml(b: GlyphButton): string {
+  const s = current;
+  const inner = s === "playstation" && PS_SVG[b] ? PS_SVG[b]! : LABELS[s][b];
+  return `<span class="kg kg-${s} kg-${b} ${isBump(b) ? "kg-bump" : "kg-face"}">${inner}</span>`;
+}
+
 // Aperçu d'une manette (A, B, RB) pour le choix dans les réglages.
 export const GlyphPreview: FC<{ s: GlyphStyle }> = ({ s }) => (
   <span className="kg-preview" data-s={s}>

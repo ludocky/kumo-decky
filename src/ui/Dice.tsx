@@ -312,7 +312,7 @@ const DiceModal: FC<{ closeModal?: () => void; onClose: () => void }> = ({ close
           </div>
           <Focusable className="kp-dice-btns" flow-children="row" noFocusRing>
             <Press className="kp-tab kp-big kp-green" onPress={() => { if (g) { close(); if (installed) L.playGame(g); else openGame(g.appid); } }}>
-              <Glyph b="confirm" />{installed ? t("Jouer") : t("Installer")}
+              <Glyph b="confirm" />{g && installed && L.downloadOf(g.appid) ? L.downloadText(L.downloadOf(g.appid)!) : installed ? t("Jouer") : t("Installer")}
             </Press>
             <Focusable ref={again} className="kp-tab kp-big" onActivate={() => roll()} onClick={() => roll()} noFocusRing><Glyph b="top" />{t("Relancer")}</Focusable>
             <Press className="kp-tab kp-big kp-dice-round" label={t("Détails")} onPress={() => { if (g) { close(); openGame(g.appid); } }}><I.IcInfo size={20} /></Press>

@@ -13,6 +13,7 @@ import { showNotes, showUpdatePrompt } from "./ui/Notes";
 import { startSessions, stopSessions } from "./session";
 import { autoArtOn, autoArtState, missingCounts, onAutoArt, runAutoArt, setAutoArtOn, startAutoArt, stopAutoArt } from "./autoart";
 import { claimOwner, releaseOwner } from "./playing";
+import { startQamModal, stopQamModal } from "./qammodal";
 import { startPower, stopPower } from "./power";
 import { patchesOn, setPatchesOn } from "./patches";
 import { GLYPH_STYLES, GlyphStyle, setGlyphStyle, useGlyphStyle } from "./ui/glyphs";
@@ -269,6 +270,7 @@ export default definePlugin(() => {
   startAutoArt(); // illustrations des jeux hors Steam ajoutés depuis la dernière fois (si le réglage est actif)
   startSessions(); // début et fin des parties, pour le résumé « Partie terminée »
   startPadToasts(); // manette connectée / déconnectée façon succès (si le réglage est actif)
+  startQamModal(); // Échap ferme l'aperçu d'une image du chat
   const notifyTimer = window.setTimeout(() => { notifyUpdate(); }, 15000); // après le démarrage de Steam, sans le ralentir
   return {
     name: "Kumo",
@@ -281,6 +283,7 @@ export default definePlugin(() => {
       stopSessions();
       stopPadToasts();
       stopAutoArt();
+      stopQamModal();
       window.clearTimeout(notifyTimer);
       releaseOwner();
     },
