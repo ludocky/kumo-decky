@@ -487,6 +487,7 @@ const EN: Record<string, string> = {
   "Durée de vie": "How long to beat",
   "Recherche sur IGDB…": "Searching IGDB…",
   "Favori": "Favourite",
+  "% positives": "% positive",
   "Ajouté aux favoris": "Added to favourites",
   "Retiré des favoris": "Removed from favourites",
   "IGDB : {n} % ({v} votes)": "IGDB: {n}% ({v} votes)",

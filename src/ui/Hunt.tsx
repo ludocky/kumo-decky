@@ -99,7 +99,7 @@ const Hunt: FC<{ g: L.Game; onClose: () => void; closeModal?: () => void }> = ({
           <span className="kp-h-game">{g.name}{list ? ` · ${done.length} / ${list.length}` : ""}</span>
           <Focusable className="kp-h-meta" flow-children="row" noFocusRing>
             <Press className="kp-tab kp-h-link" autoFocus onPress={() => { close(); S.navigate(`/library/app/${g.appid}/achievements/my/individual`); }}>{t("Voir dans Steam")}</Press>
-            <span className="kp-h-close" onClick={close}><Glyph b="cancel" />{t("Fermer")}</span>
+            <span className="kp-h-close" onClick={close}>{t("Fermer")}<Glyph b="cancel" /></span>
           </Focusable>
         </div>
         {!list ? <p className="kp-h-wait">{t("Chargement des succès…")}</p> : (

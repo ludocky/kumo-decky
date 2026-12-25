@@ -701,6 +701,7 @@ html[data-kumo-theme=dark] .kp-box-shadow{background:rgba(0,0,0,.6)}
 .kp-aboutc-body.gpfocus{border-color:#8F6BFF;box-shadow:0 0 0 3px rgba(143,107,255,.35)}
 .kp-aboutc-hints{position:absolute;right:0;top:-30px;display:flex;align-items:center;gap:18px;font-weight:800;font-size:12.5px;color:var(--kc-muted)}
 .kp-aboutc-hints>span{display:inline-flex;align-items:center;gap:6px}
+.kp-aboutc-sep{width:2px;height:18px;border-radius:2px;background:var(--kc-boxbd);flex:none}
 .kp-aboutc-x{cursor:pointer}
 .kp-aboutc-hints{font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13px}
 .kp-aboutc-x .kg{width:19px!important;height:19px!important;min-width:0!important;font-size:9px!important}
@@ -714,6 +715,8 @@ html[data-kumo-theme=dark] .kp-aboutc-pi{box-shadow:none}
 .kp-aboutc-pi-mark{background:none;box-shadow:none!important}
 .kp-aboutc-pill .kp-flag{margin-left:2px}
 .kp-aboutc-pill i{width:9px;height:9px;border-radius:50%;flex:none}
+.kp-aboutc-mc{color:#fff;font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:13px;box-shadow:none!important}
+.kp-aboutc-mc.kp-mc-dark{color:#3A2A00}
 .kp-aboutc-pills{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .kp-aboutc-btn{flex:none}
 .kp-aboutc-btn{height:48px;font-size:17px}

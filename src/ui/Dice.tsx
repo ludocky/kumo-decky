@@ -240,7 +240,7 @@ const DiceModal: FC<{ closeModal?: () => void; onClose: () => void }> = ({ close
               </Press>
             )}
             <span className="kp-dice-count"><b>{count}</b> {t("jeux possibles")}</span>
-            <span className="kp-dice-close" onClick={close}><Glyph b="cancel" />{t("Fermer")}</span>
+            <span className="kp-dice-close" onClick={close}>{t("Fermer")}<Glyph b="cancel" /></span>
           </span>
         </div>
         {scopeOpen && scopes.length > 1 && (

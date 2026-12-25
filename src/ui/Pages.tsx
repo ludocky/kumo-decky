@@ -242,11 +242,13 @@ const hoverIn = (e: any) => {
 };
 const hoverOut = (e: any) => { if (hovered === e.currentTarget) unhover(); };
 
-export const Press: FC<{ className: string; onPress?: () => void; onFocus?: () => void; onMenu?: (evt: any) => void; label?: string; okLabel?: string; style?: any; autoFocus?: boolean; y?: PadAction; children: ReactNode }> = ({
-  className, onPress, onFocus, onMenu, label, okLabel, style, autoFocus, y, children,
+export const Press: FC<{ className: string; onPress?: () => void; onFocus?: () => void; onMenu?: (evt: any) => void; label?: string; okLabel?: string; style?: any; autoFocus?: boolean; preferred?: boolean; y?: PadAction; children: ReactNode }> = ({
+  className, onPress, onFocus, onMenu, label, okLabel, style, autoFocus, preferred, y, children,
 }) => {
   const run = useOnce(onPress);
   const extra: any = { onGamepadFocus: onFocus, "data-kumo-autofocus": autoFocus ? "" : undefined };
+  // Élément choisi par Steam quand la manette entre dans le groupe (au lieu du plus proche à l'écran).
+  if (preferred) extra.preferredFocus = true;
   if (okLabel) extra.onOKActionDescription = okLabel; // texte de la touche A dans la barre du bas de Steam
   // Touche ≡ : menu des actions du jeu (illustrations, musique, propriétés…).
   if (onMenu) { extra.onMenuButton = onMenu; extra.onMenuActionDescription = t("Options du jeu"); }
@@ -1052,6 +1054,15 @@ interface LifeItem { id: number; name: string; year: number | null; main: number
 const lifeGet = callable<[appid: number, name: string, other: number, console: string], { items?: LifeItem[]; pick?: number; error?: string }>("life_get");
 const hrs = (h: number) => (h <= 0 ? "—" : h < 1 ? `${Math.round(h * 60)} min` : h >= 100 ? `${Math.round(h)} h` : `${dec(Math.round(h * 2) / 2)} h`);
 
+// Couleur d'une note Metacritic : vert dès 75, jaune de 60 à 74, orange de 50 à 59, rouge en dessous
+// (les seuils 75 et 50 sont ceux de Metacritic ; 60 sépare le jaune de l'orange).
+const metaColor = (m: number) => (m >= 75 ? "#2FB565" : m >= 60 ? "#F2C230" : m >= 50 ? "#F08A24" : "#E5484D");
+// Avis Steam (part d'avis positifs) : mêmes couleurs, aux paliers de Steam (Très positives ≥ 80, Plutôt positives 70–79,
+// Moyennes 40–69, négatives en dessous). Sans pourcentage, d'après la note de Steam (1 à 9).
+const reviewColor = (pct: number, score: number) => (pct > 0
+  ? (pct >= 80 ? "#2FB565" : pct >= 70 ? "#F2C230" : pct >= 40 ? "#F08A24" : "#E5484D")
+  : (score >= 7 ? "#2FB565" : score === 6 ? "#F2C230" : score === 5 ? "#F08A24" : "#E5484D"));
+
 // À propos : description courte de la boutique Steam, avis des joueurs et note Metacritic.
 // Les avis et Metacritic viennent des données que Steam a déjà ; seule la description est
 // demandée à l'API publique de la boutique (gardée 7 jours). Rien pour un jeu hors Steam.
@@ -1571,7 +1582,7 @@ const AboutModal: FC<{ g: L.Game; ab: AboutInfo; onClose: () => void; closeModal
             <span className="kp-aboutm-title">{emuInfo(g.raw) ? cleanTitle(g.name) : g.name}</span>
             <span className="kp-aboutm-src">{t("À propos")} · {ab.src}</span>
           </div>
-          <span className="kp-h-close" onClick={close}><Glyph b="cancel" />{t("Fermer")}</span>
+          <span className="kp-h-close" onClick={close}>{t("Fermer")}<Glyph b="cancel" /></span>
         </div>
         {(ab.score > 0 || ab.meta > 0) && (
           <div className="kp-aboutm-tags">
@@ -1584,7 +1595,7 @@ const AboutModal: FC<{ g: L.Game; ab: AboutInfo; onClose: () => void; closeModal
             )}
             {ab.meta > 0 && (
               <span className="kp-aboutm-tag">
-                <i style={{ background: ab.meta >= 75 ? "#3FD07A" : ab.meta >= 50 ? "#FFC531" : "#FF7AB6" }} />
+                <i style={{ background: metaColor(ab.meta) }} />
                 Metacritic {ab.meta}
               </span>
             )}
@@ -1726,7 +1737,8 @@ const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onClose: () => void; closeModal?
           </div>
           {/* Aides discrètes en haut à droite : défiler (texte long) et fermer (B, ou toucher). */}
           <span className="kp-aboutc-hints">
-            {over && <span><Glyph b="lt" /><Glyph b="rt" />{t("Défiler")}</span>}
+            {/* Texte puis boutons, comme « Fermer B » ; un trait sépare les deux aides. */}
+            {over && <><span>{t("Défiler")}<Glyph b="lt" /><Glyph b="rt" /></span><i className="kp-aboutc-sep" aria-hidden="true" /></>}
             <span className="kp-aboutc-x" onClick={close}>{t("Fermer")}<Glyph b="cancel" /></span>
           </span>
           <Focusable ref={closeRef} className="kp-aboutc-foot" flow-children="row" noFocusRing>
@@ -1743,11 +1755,23 @@ const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onClose: () => void; closeModal?
               <span className="kp-aboutc-pill"><span className="kp-aboutc-pi" style={{ color: "#1FA85A" }}><IcPeople /></span>
                 {pm === 1 ? t("1 joueur") : t("jusqu'à {n} joueurs", { n: pm })}<Pads n={pm} /></span>
             )}
-            {(ab.score > 0 || ab.meta > 0) && (
+            {/* Avis Steam : le pourcentage dans une bulle de couleur (comme Metacritic), ou le logo Steam sans pourcentage. */}
+            {ab.score > 0 && (() => {
+              const c = reviewColor(ab.pct, ab.score);
+              const dark = c === "#F2C230";
+              return (
+                <span className="kp-aboutc-pill">
+                  <span className={`kp-aboutc-pi kp-aboutc-mc${dark ? " kp-mc-dark" : ""}`} style={{ background: c }}>
+                    {ab.pct > 0 ? ab.pct : <SrcLogo path={siSteam.path} size={17} />}
+                  </span>
+                  {ab.pct > 0 ? t("% positives") : REVIEW_WORDS[ab.score]}
+                </span>
+              );
+            })()}
+            {/* Metacritic : la note dans une bulle de couleur à gauche, même hauteur que les autres pastilles. */}
+            {ab.meta > 0 && (
               <span className="kp-aboutc-pill">
-                {ab.score > 0 && <><i style={{ background: ab.score >= 6 ? "#3FD07A" : ab.score === 5 ? "#FFC531" : "#FF7AB6" }} />{ab.pct > 0 ? `${pctText(ab.pct / 100)} ${t("positives")}` : REVIEW_WORDS[ab.score]}</>}
-                {ab.score > 0 && ab.meta > 0 && " · "}
-                {ab.meta > 0 && <>Metacritic {ab.meta}</>}
+                <span className={`kp-aboutc-pi kp-aboutc-mc${ab.meta >= 60 && ab.meta < 75 ? " kp-mc-dark" : ""}`} style={{ background: metaColor(ab.meta) }}>{ab.meta}</span>Metacritic
               </span>
             )}
             </div>
@@ -1790,7 +1814,7 @@ const CineTiles: FC<{ g: L.Game; sc: GameAbout | null; compact?: boolean; missin
   const reviews = ab && (ab.score > 0 || ab.meta > 0) && (
     <span className="kp-cine-rev">
       {ab.score > 0 && <span><i style={{ background: ab.score >= 6 ? "#3FD07A" : ab.score === 5 ? "#FFC531" : "#FF7AB6" }} />{ab.pct > 0 ? `${pctText(ab.pct / 100)} ${t("positives")}` : REVIEW_WORDS[ab.score]}</span>}
-      {ab.meta > 0 && <span><i style={{ background: ab.meta >= 75 ? "#3FD07A" : ab.meta >= 50 ? "#FFC531" : "#FF7AB6" }} />Metacritic {ab.meta}</span>}
+      {ab.meta > 0 && <span><i style={{ background: metaColor(ab.meta) }} />Metacritic {ab.meta}</span>}
     </span>
   );
   const aboutTile = ab && (
@@ -1922,7 +1946,7 @@ const RetroModal: FC<{ g: L.Game; onClose: () => void; closeModal?: () => void }
             <span className="kp-aboutm-title">RetroAchievements</span>
             <span className="kp-aboutm-src">{g.name}{r?.console ? ` · ${r.console}` : ""}{r?.title ? ` · ${r.title}` : ""}</span>
           </div>
-          <span className="kp-h-close" onClick={close}><Glyph b="cancel" />{t("Fermer")}</span>
+          <span className="kp-h-close" onClick={close}>{t("Fermer")}<Glyph b="cancel" /></span>
         </div>
         <div className="kp-aboutm-body">
           {!r ? <p>{t("Chargement des succès…")}</p>

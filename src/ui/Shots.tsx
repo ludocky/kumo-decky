@@ -93,7 +93,7 @@ const Viewer: FC<{ g: L.Game; shots: Shot[]; start: number; onClose: () => void;
         <div className="kp-shotv-top">
           <span className="kp-shotv-pill"><I.IcCamera size={20} />{t("Captures")}</span>
           <span className="kp-shotv-count">{g.name} · {i + 1} / {n}</span>
-          <span className="kp-shotv-close" onClick={close}><Glyph b="cancel" />{t("Fermer")}</span>
+          <span className="kp-shotv-close" onClick={close}>{t("Fermer")}<Glyph b="cancel" /></span>
         </div>
         <img className="kp-shotv-big" src={s.url} alt="" />
         <div className="kp-shotv-date">{when(s.created)}</div>

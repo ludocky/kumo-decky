@@ -290,8 +290,12 @@ export const ArtworkPage: FC = () => {
   const onButtonDown = (evt: any) => {
     const b = evt?.detail?.button;
     if (b !== 5 && b !== 6) return; // L1 / R1 : emplacement précédent / suivant
-    const i = KINDS.findIndex((x) => x.k === kind) + (b === 6 ? 1 : -1);
-    setKind(KINDS[(i + KINDS.length) % KINDS.length].k);
+    const i = (KINDS.findIndex((x) => x.k === kind) + (b === 6 ? 1 : -1) + KINDS.length) % KINDS.length;
+    setKind(KINDS[i].k);
+    // La sélection de la manette suit l'onglet quand elle est dans la rangée : un seul onglet en surbrillance.
+    const doc: Document | undefined = evt?.target?.ownerDocument;
+    const tabs = Array.from(doc?.querySelectorAll<HTMLElement>(".kp-art-tools .kp-art-kind") ?? []);
+    if (doc && tabs.includes(doc.activeElement as HTMLElement)) tabs[i]?.focus();
   };
 
   return (
@@ -304,7 +308,8 @@ export const ArtworkPage: FC = () => {
       <Focusable className="kp-art-tools" flow-children="row" noFocusRing onButtonDown={onButtonDown}>
         <Press className="kp-tab" onPress={() => S.navigate(`/library/app/${g.appid}`)} label={t("Retour au jeu")}>{t("‹ Retour")}</Press>
         {KINDS.map((x) => (
-          <Press key={x.k} className={`kp-tab ${kind === x.k ? "kp-on" : ""}`} onPress={() => setKind(x.k)} autoFocus={x.k === "capsule"}>{x.label}</Press>
+          // Croix sur un onglet = cet onglet affiché (la sélection et l'onglet actif ne se séparent plus).
+          <Press key={x.k} className={`kp-tab kp-art-kind ${kind === x.k ? "kp-on" : ""}`} onPress={() => setKind(x.k)} onFocus={() => setKind(x.k)} preferred={kind === x.k} autoFocus={x.k === "capsule"}>{x.label}</Press>
         ))}
         <span className="kp-art-gap" />
         <Press className="kp-tab" onPress={fromFile}><I.IcDisk size={18} />{t("Depuis un fichier")}</Press>
