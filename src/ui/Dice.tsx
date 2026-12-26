@@ -257,22 +257,37 @@ const DiceModal: FC<{ closeModal?: () => void; onClose: () => void }> = ({ close
   const deck = g ? deckOf(g) : 0;
   const installed = g ? isInstalled(g) : true;
   const activeScope = scopes.find((s) => s.id === f.scope) ?? scopes[0];
+  const stepScope = (dir: -1 | 1) => {
+    if (scopes.length <= 1) return;
+    const i = (scopes.findIndex((s) => s.id === activeScope.id) + dir + scopes.length) % scopes.length;
+    setScopeOpen(false);
+    change({ ...f, scope: scopes[i].id });
+  };
+  const onTrig = (evt: any) => {
+    const b = evt?.detail?.button;
+    if (scopes.length > 1 && (b === 7 || b === 8)) {
+      evt?.preventDefault?.(); evt?.stopPropagation?.();
+      stepScope(b === 8 ? 1 : -1);
+    }
+  };
 
   return (
     <ModalRoot bAllowFullSize bHideCloseIcon onCancel={cancel} closeModal={close} modalClassName="kp-dice-modal">
-      <Focusable className="kp-dice" flow-children="column" noFocusRing
+      <Focusable className="kp-dice" flow-children="column" noFocusRing onButtonDown={onTrig}
         onOptionsButton={() => roll()} onOptionsActionDescription={t("Relancer")}>
         <div className="kp-dice-head">
           <span className="kp-dice-title"><span className="kp-dice-ic"><I.IcDice size={24} /></span>{t("Je joue à quoi ce soir ?")}</span>
           <span className="kp-dice-meta">
             {scopes.length > 1 && (
-              <span ref={scopeBtn} style={{ display: "contents" }}>
+              <span ref={scopeBtn} className="kp-dice-scope-wrap">
+                <Glyph b="lt" cls="kp-gl kp-trig kp-dice-trig" onClick={() => stepScope(-1)} />
                 <Press className={`kp-dice-scope-btn ${scopeOpen || activeScope.id !== "all" ? "on" : ""}`}
                   onPress={() => setScopeOpen((x) => !x)} label={t("Source : {s}", { s: activeScope.label })}>
                   {activeScope.storeId ? <ConsoleMark id={activeScope.storeId} size={18} glyph={11} /> : <I.IcGrid size={14} />}
                   <span>{activeScope.label}</span>
                   <span className="kp-dice-caret" aria-hidden="true">{scopeOpen ? "▴" : "▾"}</span>
                 </Press>
+                <Glyph b="rt" cls="kp-gl kp-trig kp-dice-trig" onClick={() => stepScope(1)} />
               </span>
             )}
             <span className="kp-dice-count"><b>{count}</b> {t("jeux possibles")}</span>

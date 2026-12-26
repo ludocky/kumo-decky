@@ -279,19 +279,28 @@ export const PortableLibrary: FC<{ games: L.Game[]; shelf: L.Shelf; setShelf: (s
     const id = sel.current != null && games.some((x) => x.appid === sel.current) ? sel.current : shown[0]?.appid;
     const x = id ? L.gameById(id) : null; if (x && isInst(x)) L.playGame(x); else if (id) openGame(id);
   };
+  const stepShelf = (dir: -1 | 1, evt?: any) => {
+    const i = (FILTERS.findIndex((f) => f.k === shelf) + dir + FILTERS.length) % FILTERS.length;
+    setShelf(FILTERS[i].k);
+    const doc: Document | undefined = evt?.target?.ownerDocument;
+    const tabs = Array.from(doc?.querySelectorAll<HTMLElement>(".kp-prail .kp-pfilter-shelf") ?? []);
+    if (doc && tabs.includes(doc.activeElement as HTMLElement)) tabs[i]?.focus();
+  };
   return (
-    <Page underHeader fixed section="bibliotheque" className="kp-portable kp-plibpage"
+    <Page underHeader fixed section="bibliotheque" className="kp-portable kp-plibpage" triggers={stepShelf}
       top={shown.length ? { label: yInst ? t("Jouer") : t("Installer"), run: jouer } : undefined}
       left={onSteam ? { label: t("Vue Steam"), run: onSteam } : undefined}>
       <PBand on="bibliotheque" />
       <Focusable className="kp-plib" flow-children="row" noFocusRing>
         <Focusable className="kp-prail" flow-children="column" noFocusRing>
+          <Glyph b="lt" cls="kp-gl kp-trig kp-ptrig" onClick={() => stepShelf(-1)} />
           {FILTERS.map((f) => (
-            <Press key={f.k} className={`kp-pfilter kp-ptip ${f.cls} ${shelf === f.k ? "kp-on" : ""}`} label={f.label} onPress={() => setShelf(f.k)}>
+            <Press key={f.k} className={`kp-pfilter kp-pfilter-shelf kp-ptip ${f.cls} ${shelf === f.k ? "kp-on" : ""}`} label={f.label} onPress={() => setShelf(f.k)}>
               {f.icon}
               <span className="kp-ptip-txt" aria-hidden="true">{f.label}</span>
             </Press>
           ))}
+          <Glyph b="rt" cls="kp-gl kp-trig kp-ptrig" onClick={() => stepShelf(1)} />
           <Press className="kp-pfilter kp-ptip kp-pf-orange" label={t("Trier : {s}", { s: SORT_LABEL[sort] })} onPress={() => setSort(SORT_NEXT[sort])}>
             <SortIcon />
             <span className="kp-psort-tag" aria-hidden="true">{SORT_SHORT[sort]}</span>
@@ -392,8 +401,15 @@ export const PortableCollections: FC = () => {
     const top = p * 2 * (tile.offsetHeight + 14);
     el.ownerDocument.defaultView?.setTimeout(() => el.scrollTo({ top, behavior: "smooth" }), 0);
   };
+  const stepPage = (dir: -1 | 1) => {
+    if (pages <= 1) return;
+    const p = (page + dir + pages) % pages;
+    const idx = p * PER_PAGE;
+    show(idx);
+    box.current?.querySelectorAll<HTMLElement>(".kp-pcoll")[idx]?.focus();
+  };
   return (
-    <Page underHeader fixed section="collections" className="kp-portable kp-pcollpage">
+    <Page underHeader fixed section="collections" className="kp-portable kp-pcollpage" triggers={pages > 1 ? stepPage : undefined}>
       <PBand on="collections" />
       {colls.length === 0 ? <div className="kp-card kp-empty" style={{ margin: "12px 24px 0" }}>{t("Aucune collection")}</div> : (
         <Focusable className="kp-pcolls-box" flow-children="column" noFocusRing ref={box}>
@@ -403,8 +419,10 @@ export const PortableCollections: FC = () => {
         </Focusable>
       )}
       {pages > 1 && (
-        <div className="kp-pdots" aria-hidden="true">
-          {Array.from({ length: pages }, (_, k) => <i key={k} className={k === page ? "kp-on" : ""} />)}
+        <div className="kp-pdots">
+          <Glyph b="lt" cls="kp-gl kp-trig kp-ptrig" onClick={() => stepPage(-1)} />
+          {Array.from({ length: pages }, (_, k) => <i key={k} className={k === page ? "kp-on" : ""} aria-hidden="true" />)}
+          <Glyph b="rt" cls="kp-gl kp-trig kp-ptrig" onClick={() => stepPage(1)} />
         </div>
       )}
     </Page>
@@ -467,12 +485,14 @@ html[data-kumo-theme=dark] .kp-pvit-logo.kp-logo-dark{filter:drop-shadow(0 0 1px
 .kp-pcap>span{font-size:11px;line-height:14px;color:#A9A1C6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kp-pcover.gpfocus :is(.kp-pdeck,.kp-pcap){display:flex}
 /* Bibliothèque */
-.kp-plib{display:flex;gap:16px;padding:12px 24px 0 16px;flex:1 1 0;min-height:0}
-.kp-prail{width:64px;flex:none;display:flex;flex-direction:column;align-items:center;gap:9px;padding-top:4px;position:relative;z-index:5}
-.kp-pfilter{width:48px;height:48px;flex:none;box-sizing:border-box;border-radius:50%;border:3px solid var(--pv-edge);display:flex;align-items:center;justify-content:center;transition:transform .15s,box-shadow .15s}
+.kp-plib{display:flex;gap:16px;padding:10px 24px 0 16px;flex:1 1 0;min-height:0}
+.kp-prail{width:64px;flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:0;position:relative;z-index:5}
+.kp-ptrig.kg.kg-bump{min-width:26px;height:18px;padding:0 5px;font-size:9.5px}
+.kp-pfilter{width:42px;height:42px;flex:none;box-sizing:border-box;border-radius:50%;border:3px solid var(--pv-edge);display:flex;align-items:center;justify-content:center;transition:transform .15s,box-shadow .15s}
+.kp-pfilter svg{width:23px;height:23px}
 .kp-pfilter.kp-on{border-color:#fff;box-shadow:0 0 0 3px var(--k-focus-ring)}
 .kp-pfilter.gpfocus{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--k-focus-ring),0 8px 18px rgba(123,92,255,.45);transform:scale(1.08)} /* double anneau : se distingue du filtre choisi (kp-on) */
-.kp-psteam{width:38px;height:38px;margin-top:auto;margin-bottom:4px;flex:none;box-sizing:border-box;border-radius:50%;background:var(--pv-card);border:2px solid var(--pv-edge);color:var(--muted);
+.kp-psteam{width:36px;height:36px;margin-top:auto;margin-bottom:4px;flex:none;box-sizing:border-box;border-radius:50%;background:var(--pv-card);border:2px solid var(--pv-edge);color:var(--muted);
   display:flex;align-items:center;justify-content:center;transition:transform .15s,box-shadow .15s,background .15s,color .15s}
 .kp-psteam.gpfocus{background:var(--k-focus-bg);border-color:#fff;color:#fff;box-shadow:0 0 0 3px var(--k-focus-ring),0 8px 16px rgba(123,92,255,.45);transform:scale(1.08)}
 .kp-psteam .kp-ptip-txt{left:48px}
@@ -503,7 +523,7 @@ html[data-kumo-theme=dark] .kp-pvit-logo.kp-logo-dark{filter:drop-shadow(0 0 1px
 .kp-pcoll-txt b{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:19px;line-height:23px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kp-pcoll-txt>span{font-size:12.5px;line-height:16px;opacity:.78;display:flex;align-items:center;gap:6px}
 .kp-pcoll-txt i{font-style:normal;font-size:10.5px;padding:1px 7px;border-radius:999px;background:rgba(255,255,255,.55);color:#2A1F3D}
-.kp-pdots{display:flex;justify-content:center;align-items:center;gap:6px;padding-top:4px}
+.kp-pdots{display:flex;justify-content:center;align-items:center;gap:8px;padding-top:4px}
 .kp-pdots i{width:8px;height:8px;border-radius:999px;background:color-mix(in srgb,var(--ink) 30%,transparent);transition:width .2s}
 .kp-pdots i.kp-on{width:22px;background:var(--ink)}
 /* Fiche du jeu */
