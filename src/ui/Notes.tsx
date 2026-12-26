@@ -1,8 +1,9 @@
 // Notes de version : le texte de la release GitHub, dans la langue de Steam, affiché dans une fenêtre
 // ouverte depuis le menu Decky de Kumo. Seules les puces sont gardées (pas les consignes d'installation).
 import { ConfirmModal, Focusable, showModal } from "@decky/ui";
-import { Fragment } from "react";
+import { Fragment, ReactNode, useEffect, useRef, useState } from "react";
 import { isFr, t } from "../i18n";
+import { Glyph } from "./glyphs";
 
 interface Item { text: string; sub: boolean }
 
@@ -17,21 +18,67 @@ export function parseNotes(body: string): Item[] {
     .map((m) => ({ text: m[2].trim(), sub: m[1].length >= 2 }));
 }
 
-// **gras** et `code` du texte GitHub, le reste tel quel.
-const rich = (s: string) => s.split(/(\*\*[^*]+\*\*|`[^`]+`)/).map((p, i) =>
-  p.startsWith("**") ? <b key={i}>{p.slice(2, -2)}</b>
-    : p.startsWith("`") ? <code key={i}>{p.slice(1, -1)}</code>
+// **gras**, *italique* (y compris dans du gras) et `code` du texte GitHub.
+const inline = (s: string): ReactNode[] => s.split(/(`[^`]+`|\*[^*]+\*)/).map((p, i) =>
+  p.startsWith("`") ? <code key={i}>{p.slice(1, -1)}</code>
+    : p.startsWith("*") && p.endsWith("*") && p.length > 2 ? <em key={i}>{p.slice(1, -1)}</em>
     : <Fragment key={i}>{p}</Fragment>);
+const rich = (s: string) => s.split(/(\*\*.*?\*\*)/).map((p, i) =>
+  p.startsWith("**") && p.endsWith("**") && p.length > 4 ? <b key={i}>{inline(p.slice(2, -2))}</b>
+    : <Fragment key={i}>{inline(p)}</Fragment>);
 
-const NotesList = ({ items, maxHeight }: { items: Item[]; maxHeight: string }) => (
-  <Focusable {...({ focusable: true } as any)} noFocusRing style={{ maxHeight, overflowY: "auto", paddingRight: 4 }}>
-    <ul style={{ margin: 0, paddingLeft: "1.2em", lineHeight: 1.45 }}>
-      {items.map((it, i) => (
-        <li key={i} style={{ marginLeft: it.sub ? "1.2em" : 0, marginBottom: ".45em", listStyle: it.sub ? "circle" : "disc" }}>{rich(it.text)}</li>
-      ))}
-    </ul>
-  </Focusable>
-);
+const NotesList = ({ items, maxHeight }: { items: Item[]; maxHeight: string }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [over, setOver] = useState(false);
+  const scrollBy = (dy: number) => {
+    const el = ref.current;
+    if (!el) return false;
+    const max = el.scrollHeight - el.clientHeight;
+    if (max <= 2) return false;
+    if ((dy < 0 && el.scrollTop <= 1) || (dy > 0 && el.scrollTop >= max - 1)) return false;
+    el.scrollBy({ top: dy, behavior: "smooth" });
+    return true;
+  };
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const win = el.ownerDocument.defaultView ?? window;
+    const check = () => setOver(el.scrollHeight > el.clientHeight + 4);
+    check();
+    const t1 = win.setTimeout(check, 80);
+    // LT / RT (boutons 7 / 8) font défiler les notes même quand la sélection est sur le bouton Fermer / Oui.
+    const dlg = el.closest(".DialogContent") ?? el.ownerDocument;
+    const onBtn = (evt: any) => {
+      const b = evt?.detail?.button;
+      if (b === 7 || b === 8) scrollBy(b === 7 ? -220 : 220);
+    };
+    dlg.addEventListener("vgp_onbuttondown", onBtn);
+    return () => { win.clearTimeout(t1); dlg.removeEventListener("vgp_onbuttondown", onBtn); };
+  }, [items]);
+  const onDir = (evt: any) => {
+    const b = evt?.detail?.button;
+    if (b === 9 || b === 10) {
+      if (scrollBy(b === 9 ? -110 : 110)) { evt.preventDefault?.(); evt.stopPropagation?.(); }
+    }
+  };
+  return (
+    <div>
+      <Focusable ref={ref} {...({ focusable: over } as any)} noFocusRing onGamepadDirection={onDir}
+        style={{ maxHeight, overflowY: "auto", paddingRight: 8 }}>
+        <ul style={{ margin: 0, paddingLeft: "1.2em", lineHeight: 1.45 }}>
+          {items.map((it, i) => (
+            <li key={i} style={{ marginLeft: it.sub ? "1.2em" : 0, marginBottom: ".45em", listStyle: it.sub ? "circle" : "disc" }}>{rich(it.text)}</li>
+          ))}
+        </ul>
+      </Focusable>
+      {over && (
+        <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 6, marginTop: 8, fontSize: 12.5, opacity: 0.78 }}>
+          <span>{t("Défiler")}</span><Glyph b="lt" /><Glyph b="rt" />
+        </div>
+      )}
+    </div>
+  );
+};
 
 export function showNotes(version: string, body: string) {
   const items = parseNotes(body);

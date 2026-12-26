@@ -274,7 +274,14 @@ export default definePlugin(() => {
   const notifyTimer = window.setTimeout(() => { notifyUpdate(); }, 15000); // après le démarrage de Steam, sans le ralentir
   return {
     name: "Kumo",
-    titleView: <div className={staticClasses.Title}>Kumo · Breathe. Play.</div>,
+    titleView: (
+      <div className={staticClasses.Title} style={{ display: "flex", alignItems: "center", gap: 9 }}>
+        <span style={{ display: "inline-flex", borderRadius: 9, boxShadow: "0 0 0 2px rgba(255,255,255,.35)" }}>
+          <KumoMark size={26} />
+        </span>
+        <span style={{ fontFamily: '"Kumo Fredoka",sans-serif', fontWeight: 700, letterSpacing: "-.02em" }}>kumo</span>
+      </div>
+    ),
     content: <Content />,
     icon: <KumoMark size={20} face={false} />,
     onDismount() {
