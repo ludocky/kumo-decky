@@ -93,7 +93,7 @@ export function stopHover(doc?: Document | null) {
   unhover();
   (doc as any)?.__kumoHoverOff?.();
 }
-export const isHovering = () => !!hovered;
+export const isHovering = () => { if (hovered && !hovered.isConnected) unhover(); return !!hovered; };
 // Diagnostic (lecture seule) : état du survol simulé.
 (window as any).__kumoHoverState = () => ({ hovered: hovered?.getAttribute("aria-label") ?? hovered?.className ?? null, gp: !!hovered?.classList.contains("gpfocus"), src: navSource()?.Value });
 // Survol : seulement pour une vraie souris (un toucher envoie un mouseover de compatibilité sans mouseleave).
@@ -200,11 +200,19 @@ export const SliderTile: FC<{
   const setEditing = (on: boolean) => { editRef.current = on; setEditingState(on); };
   const set = (x: number) => onChange(Math.round(Math.min(max, Math.max(0, x)) * 100) / 100);
   const fromPointer = (e: any) => {
+    e?.stopPropagation?.();
     const el = e.currentTarget as HTMLElement;
     const r = el.getBoundingClientRect();
     // Portable : le panneau est réduit par zoom CSS et ce Chromium (sans currentCSSZoom) donne la boîte avant
     // réduction ; la souris, elle, est dans l'espace de l'écran (vérifié : boîte × 0,666 = position réelle).
     set(((e.clientX / zoomOf(el) - r.left) / r.width) * max);
+  };
+  const onTrackDown = (e: any) => {
+    e.currentTarget?.setPointerCapture?.(e.pointerId);
+    fromPointer(e);
+  };
+  const onTrackMove = (e: any) => {
+    if (e.buttons === 1 || e.pointerType === "touch") fromPointer(e);
   };
   const toggle = useOnce(() => setEditing(!editRef.current));
   const props: any = {
@@ -215,13 +223,14 @@ export const SliderTile: FC<{
     onMoveRight: () => { if (!editRef.current) return false; set(v + step); return true; },
     onMoveUp: () => editRef.current,
     onMoveDown: () => editRef.current,
-    actionDescriptionMap: { 0: editRef.current ? t("Valider") : t("Régler") },
+    onOKActionDescription: editRef.current ? t("Valider") : t("Régler"),
+    onCancelActionDescription: editRef.current ? t("Valider") : undefined,
   };
   return (
     <Focusable className={`kumo-tile kumo-${color} ${light ? "kumo-light" : ""} ${editing ? "kumo-editing" : ""}`} onMouseEnter={hoverIn} onMouseLeave={hoverOut} noFocusRing role="slider"
       aria-label={title} aria-valuemin={0} aria-valuemax={Math.round(max * 100)} aria-valuenow={Math.round(v * 100)} {...props}>
       <div className="kumo-th">{icon}{title}<span className="kumo-right kumo-ts">{value === null ? "—" : pct(v)}</span></div>
-      <div className="kumo-track" onClick={fromPointer}>
+      <div className="kumo-track" onClick={fromPointer} onPointerDown={onTrackDown} onPointerMove={onTrackMove}>
         <div className="kumo-fill" style={{ width: `${(Math.min(v, max) / max) * 100}%` }} />
         {max > 1 && v > 1 && <div className="kumo-over" style={{ left: `${100 / max}%`, width: `${((Math.min(v, max) - 1) / max) * 100}%` }} />}
         {max > 1 && <div className="kumo-mark" style={{ left: `${100 / max}%` }} aria-hidden="true" />}

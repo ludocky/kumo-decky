@@ -27,7 +27,7 @@ import { box3dOn, setBox3dOn } from "./ui/box3d";
 // sont fournis avec Kumo. Le mot de passe n'est jamais réaffiché.
 const ssState = callable<[], { dev: boolean; user: string; quota: { today?: number; max?: number } }>("ss_state");
 const ssLogin = callable<[user: string, password: string], string>("ss_login");
-const NOTE = { fontSize: 12.5, lineHeight: 1.4, color: "#b8bcbf", padding: "2px 0" } as const;
+const NOTE = { fontSize: 12.5, lineHeight: 1.4, color: "inherit", opacity: 0.78, padding: "2px 0" } as const;
 
 function ScreenScraperSection() {
   const lang = useAboutLang();
@@ -63,7 +63,7 @@ function ScreenScraperSection() {
             <PanelSectionRow><TextField label={t("Mot de passe")} bIsPassword value={pw} onChange={(e) => setPw(e.target.value)} /></PanelSectionRow>
             <PanelSectionRow><ButtonItem layout="below" onClick={save}>{t("Enregistrer")}</ButtonItem></PanelSectionRow>
             <PanelSectionRow>
-              <div style={{ ...NOTE, display: "flex", alignItems: "center", gap: 10, color: "#fff", fontSize: 13 }}>
+              <div style={{ ...NOTE, opacity: 1, display: "flex", alignItems: "center", gap: 10, color: "inherit", fontSize: 13 }}>
                 <span style={{ width: 10, height: 10, borderRadius: "50%", flex: "none", background: st?.user && !msg ? "#3FD07A" : "#8b929a" }} />
                 <span>{status}</span>
               </div>
@@ -244,7 +244,7 @@ function Content() {
     </PanelSection>
     <PanelSection title={t("Bulles de notifications")}>
       <PanelSectionRow>
-        <div style={{ fontSize: 12.5, lineHeight: 1.4, color: "#b8bcbf", padding: "2px 0" }}>
+        <div style={NOTE}>
           {t("Les notifications de Steam deviennent des bulles animées aux couleurs de Kumo. Les manettes ont en plus une phrase au hasard.")}
         </div>
       </PanelSectionRow>

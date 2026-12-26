@@ -215,8 +215,7 @@ w.__kumoLaunchTest = (appid?: number, music = false) => {
     done: [t("Préparation…"), t("Démarrage du jeu…")], music } : null;
   emitLaunch();
 };
-export const isRunning = (g: Game): boolean =>
-  safe(() => (w.SteamUIStore.RunningApps as any[]).some((a) => String(a.appid) === String(g.appid)), false);
+export const isRunning = (g: Game): boolean => runningNow(g);
 // Jeu fantôme : hors du mode Jeu, Big Picture garde parfois la fenêtre d'un raccourci (Dolphin en flatpak…)
 // dans sa liste après la fin du jeu. Il le croit alors encore ouvert : son écran de fermeture (logo qui
 // tourne, « forcer la fermeture ») reste affiché, et le lancement suivant ne fait que montrer cet écran.
@@ -236,16 +235,25 @@ export function clearGhost(appid: number): "none" | "live" | "cleared" {
   }, "none" as const);
 }
 // À la fin d'un jeu : Steam met quelques secondes à le noter fini ; on regarde chaque seconde, 20 s au plus.
+const ghostTimers = new Set<number>();
 export function watchGhost(appid: number) {
   let n = 0;
-  const tick = () => { if (clearGhost(appid) === "live" && ++n < 20) setTimeout(tick, 1000); };
-  setTimeout(tick, 1000);
+  let id: number;
+  const tick = () => {
+    ghostTimers.delete(id);
+    if (clearGhost(appid) === "live" && ++n < 20) { id = window.setTimeout(tick, 1000); ghostTimers.add(id); }
+  };
+  id = window.setTimeout(tick, 1000);
+  ghostTimers.add(id);
 }
 export function stopLaunchWatch() {
   safe(() => launchSub?.unregister?.(), undefined); launchSub = null;
   safe(() => focusSub?.unregister?.(), undefined); focusSub = null;
   safe(() => lifeSub?.unregister?.(), undefined); lifeSub = null;
   if (runWatch) { clearInterval(runWatch); runWatch = undefined; }
+  if (launchTimer) { clearTimeout(launchTimer); launchTimer = undefined; }
+  ghostTimers.forEach((id) => window.clearTimeout(id));
+  ghostTimers.clear();
   launch = null;
 }
 

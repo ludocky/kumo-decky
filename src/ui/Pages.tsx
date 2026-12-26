@@ -4,7 +4,7 @@ import { Focusable, footerClasses, ModalRoot, QuickAccessTab, showModal } from "
 import { createPortal } from "react-dom";
 import { FC, FocusEvent, memo, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import * as L from "../library";
-import { homeMusicMuted, homeMusicOn, isPlaying, newClaim, onHomeMusic, playFor, refreshMusic, releaseMusic, setHomeMusicMuted, stopMusic, trackIds, trackOf } from "../music";
+import { homeMusicMuted, homeMusicOn, isPlaying, newClaim, onHomeMusic, onMusicChange, playFor, refreshMusic, releaseMusic, setHomeMusicMuted, stopMusic, trackIds, trackOf } from "../music";
 import { usePowerEstimate } from "../power";
 import { useLogoTone } from "../logotone";
 import { logScreen } from "../diag";
@@ -18,7 +18,7 @@ import { GenreIcon, STEAM_GENRE, genreKeyFromEn } from "./genres";
 import { hidePatch, loadPatch, markSeen, patchOf, showBadge, showCard, usePatches } from "../patches";
 import * as S from "../steam";
 import { cachedTier, loadTier, TIERS } from "../protondb";
-import { EMU_STORES, STORES, StoreId, cleanTitle, consoleOrigin, emuInfo, installedOverride, onSourcesChange, romFile, storeOf } from "../stores";
+import { EMU_STORES, STORES, StoreId, cleanTitle, consoleOrigin, emuInfo, installedOverride, onSourcesChange, romFile, shortcutsReady, storeOf } from "../stores";
 import { LANG_NAME, STEAM_L, langChain, useAboutLang } from "../aboutLang";
 import * as I from "./icons";
 import { dec, locale, minutesText, pct as pctText, t, tn } from "../i18n";
@@ -198,6 +198,7 @@ const LaunchOverlay: FC = () => {
       )}
       <div className="kp-launch-main">
         <Focusable ref={boxRef} className="kp-launch-box" noFocusRing onActivate={() => {}} onCancel={() => { L.hideLaunch(); return true; }}
+          {...({ onMoveUp: () => true, onMoveDown: () => true, onMoveLeft: () => true, onMoveRight: () => true } as any)}
           onCancelActionDescription={t("Masquer")}>
           {cover && <img className="kp-launch-cover" src={cover} />}
           <div className="kp-launch-txt">
@@ -216,21 +217,23 @@ const LaunchOverlay: FC = () => {
       <div className="kp-launch-foot">
         {launch.music && <><span className="kp-launch-eq"><i /><i /><i /><i /></span>{t("{g} · musique en sourdine", { g: g.name })}</>}
         <span style={{ flexGrow: 1 }} />
-        {t("Masquer cet écran")}<Glyph b="cancel" />
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 8, cursor: "pointer" }} onClick={() => L.hideLaunch()}>{t("Masquer cet écran")}<Glyph b="cancel" /></span>
       </div>
     </div>
   );
 };
 
 
-export const Press: FC<{ className: string; onPress?: () => void; onFocus?: () => void; onMenu?: (evt: any) => void; label?: string; okLabel?: string; style?: any; autoFocus?: boolean; preferred?: boolean; y?: PadAction; children: ReactNode }> = ({
-  className, onPress, onFocus, onMenu, label, okLabel, style, autoFocus, preferred, y, children,
+export const Press: FC<{ className: string; onPress?: () => void; onFocus?: () => void; onMenu?: (evt: any) => void; label?: string; okLabel?: string; role?: string; ariaChecked?: boolean; style?: any; autoFocus?: boolean; preferred?: boolean; y?: PadAction; children: ReactNode }> = ({
+  className, onPress, onFocus, onMenu, label, okLabel, role, ariaChecked, style, autoFocus, preferred, y, children,
 }) => {
   const run = useOnce(onPress);
   const extra: any = { onGamepadFocus: onFocus, "data-kumo-autofocus": autoFocus ? "" : undefined };
-  // Élément choisi par Steam quand la manette entre dans le groupe (au lieu du plus proche à l'écran).
-  if (preferred) extra.preferredFocus = true;
+  // Élément choisi par Steam quand la manette entre dans le groupe ou ouvre une modale (au lieu du plus proche à l'écran).
+  if (preferred || autoFocus) extra.preferredFocus = true;
   if (okLabel) extra.onOKActionDescription = okLabel; // texte de la touche A dans la barre du bas de Steam
+  if (role) extra.role = role;
+  if (ariaChecked !== undefined) extra["aria-checked"] = ariaChecked;
   // Touche ≡ : menu des actions du jeu (illustrations, musique, propriétés…).
   if (onMenu) { extra.onMenuButton = onMenu; extra.onMenuActionDescription = t("Options du jeu"); }
   // Touche Y propre à l'élément (passe avant celle de la page) : la barre du bas suit la sélection
@@ -625,6 +628,8 @@ export function useHomeMusic(g: L.Game) {
     if (!enabled) { stopMusic(); setOn(false); return; }
     playFor(src, true, claim.current).then(() => check(src, () => true));
   }), [src]);
+  // Lecture coupée par un jeu lancé ou reprise ailleurs : le bouton égaliseur reste synchronisé.
+  useEffect(() => onMusicChange(() => setOn(!!src && isPlaying(src))), [src]);
   const toggle = () => {
     if (!src) return;
     if (isPlaying(src)) { setHomeMusicMuted(true); stopMusic(); setOn(false); return; }
@@ -827,8 +832,15 @@ const GameGrid: FC<{ games: L.Game[]; header: ReactNode; sub?: ReactNode; sectio
   const [limit, setLimit] = useState(() => gridFirst(games, recalled, GRID_FIRST, 24));
   const limitRef = useRef(limit);
   limitRef.current = limit;
-  const sortSeen = useRef(sort);
-  useEffect(() => { if (sortSeen.current !== sort) { sortSeen.current = sort; setLimit(GRID_FIRST); } }, [sort]); // nouveau tri : on repart du début
+  const keySeen = useRef(memKey);
+  useEffect(() => {
+    if (keySeen.current !== memKey) {
+      keySeen.current = memKey;
+      setLimit(GRID_FIRST);
+      sel.current = null;
+      if (scrollRef.current) scrollRef.current.scrollTop = 0;
+    }
+  }, [memKey]); // nouvel onglet, console ou tri : on repart du début sans démonter les boutons du haut
   // Défilement sans déplacer la sélection (joystick droit, pavé tactile, molette) : la suite arrive
   // aussi quand on approche du bas, sinon la liste semblait s'arrêter aux premières lettres.
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -898,14 +910,16 @@ const SelBar: FC<{ shown: L.Game[]; first: number | null; api: { current: ((appi
   useEffect(() => { api.current = setId; return () => { api.current = null; }; }, []);
   const g = shown.find((x) => x.appid === id) ?? shown[0] ?? null;
   if (!g) return null;
+  const inst = installedOverride(g.appid) ?? g.installed;
+  const dl = inst ? L.downloadOf(g.appid) : null;
   return (
     <div className="kp-sel">
       <span key={g.appid} className="kp-f kp-sel-name">{g.name}</span>
-      <span className="kp-muted kp-sel-meta">{L.playtimeText(g)} · {g.installed ? t("Installé") : t("Non installé")}</span>
+      <span className="kp-muted kp-sel-meta">{L.playtimeText(g)} · {inst ? t("Installé") : t("Non installé")}</span>
       <span style={{ flex: 1 }} />
-      {/* A ouvre la fiche ; Y lance le jeu s'il est installé (sinon la fiche propose Installer). */}
+      {/* A ouvre la fiche ; Y lance le jeu s'il est installé et pas en téléchargement. */}
       <span className="kp-sel-key"><Glyph b="confirm" />{t("Fiche du jeu")}</span>
-      {g.installed && <span className="kp-sel-key"><Glyph b="top" />{t("Jouer")}</span>}
+      {inst && !dl && <span className="kp-sel-key"><Glyph b="top" />{t("Jouer")}</span>}
     </div>
   );
 };
@@ -973,8 +987,7 @@ export const LibraryPage: FC<{ original: ReactNode }> = ({ original }) => {
       ))}
     </Focusable>
   ) : undefined;
-  // Nouvel onglet ou console : nouvelle grille (on repart des 48 premières jaquettes, en haut de la liste).
-  return <GameGrid key={`${shelf}:${pick ?? "all"}`} games={games} header={header} sub={sub} section="bibliotheque" sort={sort} setSort={setSort} memKey={`lib:${shelf}:${pick ?? "all"}:${sort}`} />;
+  return <GameGrid games={games} header={header} sub={sub} section="bibliotheque" sort={sort} setSort={setSort} memKey={`lib:${shelf}:${pick ?? "all"}:${sort}`} />;
 };
 
 // La page d'origine de Steam, avec une pastille pour revenir à Kumo.
@@ -1088,14 +1101,17 @@ const ssBox = callable<[console: string, rom: string, name: string, lang: string
 function useGameAbout(g: L.Game | null): GameAbout | null {
   const [r, setR] = useState<GameAbout | null>(null);
   const lang = useAboutLang();
+  useSources();
+  const ready = shortcutsReady();
+  const emuId = g ? (emuInfo(g.raw)?.id ?? "") : "";
+  const isEmu = g ? EMU_STORES.has(storeOf(g.raw) as any) : false;
   useEffect(() => {
     setR(null);
-    if (!g || g.raw?.app_type !== SHORTCUT_TYPE) return;
+    if (!g || g.raw?.app_type !== SHORTCUT_TYPE || !ready) return;
     let on = true;
-    const emu = EMU_STORES.has(storeOf(g.raw) as any);
-    gameAbout(g.appid, g.name, langChain(lang), emu, emuInfo(g.raw)?.id ?? "", romFile(g.appid)).then((x) => on && setR(x)).catch(() => on && setR({ error: "net" }));
+    gameAbout(g.appid, g.name, langChain(lang), isEmu, emuId, romFile(g.appid)).then((x) => on && setR(x)).catch(() => on && setR({ error: "net" }));
     return () => { on = false; };
-  }, [g?.appid, lang]);
+  }, [g?.appid, lang, ready, isEmu, emuId]);
   return r;
 }
 // Boutique d'un jeu hors Steam (Epic, GOG, Amazon…), pour la fiche ; null pour un jeu Steam ou émulé.
@@ -1239,6 +1255,10 @@ function useMissingFile(g: L.Game | null): Missing | null {
   if (!g || !st || st.ok !== false || !st.path || ignoredFiles.has(g.appid)) return null;
   const path = st.path;
   const found = st.found ?? null;
+  const focusPlay = () => window.setTimeout(() => {
+    const doc: Document = (S.mainWindow() as any)?.BrowserWindow?.document ?? document;
+    doc.querySelector<HTMLElement>(".kp-cine-play")?.focus();
+  }, 40);
   const fix = async () => {
     if (!found) return;
     const o = await launchOptions(g.appid);
@@ -1247,8 +1267,9 @@ function useMissingFile(g: L.Game | null): Missing | null {
     // Unifideck réécrit les raccourcis avec sa propre copie : un lien garde aussi l'ancien chemin valable.
     if ((window as any).DeckyPluginLoader?.plugins?.some?.((p: any) => p.name === "Unifideck")) await fileLink(path, found).catch(() => null);
     setSt({ ok: true, path: found });
+    focusPlay();
   };
-  const ignore = () => { ignoredFiles.add(g.appid); bump((n) => n + 1); };
+  const ignore = () => { ignoredFiles.add(g.appid); bump((n) => n + 1); focusPlay(); };
   return { path, found, msg, fix, ignore };
 }
 const MissingCard: FC<{ m: Missing }> = ({ m }) => (
@@ -1340,9 +1361,13 @@ const sameGame = (a: string, b: string) => gameKey(a) === gameKey(b);
 function useLife(g: L.Game) {
   const [r, setR] = useState<{ items?: LifeItem[]; pick?: number; error?: string } | null>(null);
   const cur = useRef(g.appid); cur.current = g.appid;
+  useSources();
+  const isSc = g.raw?.app_type === SHORTCUT_TYPE;
+  const ready = !isSc || shortcutsReady();
+  const emuId = emuInfo(g.raw)?.id ?? "";
   // Une réponse arrivée après un changement de jeu est ignorée.
-  const load = (other = 0) => { const id = g.appid; lifeGet(id, g.name, other, emuInfo(g.raw)?.id ?? "").then((x) => cur.current === id && setR(x)).catch(() => cur.current === id && setR({ error: "net" })); };
-  useEffect(() => { setR(null); load(); }, [g.appid]);
+  const load = (other = 0) => { const id = g.appid; lifeGet(id, g.name, other, emuId).then((x) => cur.current === id && setR(x)).catch(() => cur.current === id && setR({ error: "net" })); };
+  useEffect(() => { setR(null); if (ready) load(); }, [g.appid, ready, emuId]);
   const n = r?.items?.length ?? 0;
   return { done: !!r, it: r?.items?.[r.pick ?? 0] ?? null, many: n > 1, pos: (r?.pick ?? 0) + 1, n, other: () => load(1) };
 }
@@ -1441,13 +1466,16 @@ interface Rating { ss?: number; igdb?: number; votes?: number }
 const ratingGet = callable<[appid: number, name: string, console: string, rom: string], Rating>("rating_get");
 function useRating(g: L.Game, emu: ReturnType<typeof emuInfo>): Rating | null {
   const [r, setR] = useState<Rating | null>(null);
+  useSources();
+  const ready = shortcutsReady();
+  const emuId = emu?.id ?? "";
   useEffect(() => {
     setR(null);
-    if (g.raw?.app_type !== SHORTCUT_TYPE) return;
+    if (g.raw?.app_type !== SHORTCUT_TYPE || !ready) return;
     let on = true;
-    ratingGet(g.appid, g.name, emu?.id ?? "", emu ? romFile(g.appid) : "").then((x) => on && setR(x)).catch(() => {});
+    ratingGet(g.appid, g.name, emuId, emuId ? romFile(g.appid) : "").then((x) => on && setR(x)).catch(() => {});
     return () => { on = false; };
-  }, [g.appid]);
+  }, [g.appid, ready, emuId]);
   return r;
 }
 const IcStar: FC<{ size: number }> = ({ size }) => (
@@ -1548,7 +1576,7 @@ const CineDock: FC<{ g: L.Game; d: any; missing: Missing | null; onSteam: () => 
       <CineFav g={g} ic={ic} />
       {ach && ach.nTotal > 0 ? <CineRb c="#FF9A4D" label={t("Succès")} onPress={() => openHunt(g)}><Ci n="trophy" size={ic} /></CineRb>
         : onRetro && raOk && <CineRb c="#FFC531" label={t("Succès")} onPress={onRetro}><Ci n="trophy" size={ic} /></CineRb>}
-      <span ref={ref} style={{ display: "contents" }}><CineRb c="#FFC531" label="Options" onPress={menu}><Ci n="gear" size={ic} /></CineRb></span>
+      <span ref={ref} style={{ display: "contents" }}><CineRb c="#FFC531" label={t("Options")} onPress={menu}><Ci n="gear" size={ic} /></CineRb></span>
       <CineRb c="#34C3EE" label={t("Illustrations")} onPress={() => S.navigate(`/kumo/illustrations/${g.appid}`)}><Ci n="img" size={ic} /></CineRb>
       <CineRb c="#3FD07A" label={t("Musique")} onPress={() => S.navigate(`/kumo/musique/${g.appid}`)}><Ci n="music" size={ic} /></CineRb>
       <CineRb c="#FF7AB6" label={t("Manette")} onPress={() => S.navigate(`/app/${g.appid}/controllerconfigurator`)}><Ci n="pad" size={ic} /></CineRb>
@@ -1634,7 +1662,7 @@ const AboutModal: FC<{ g: L.Game; ab: AboutInfo; onClose: () => void; closeModal
           <div className="kp-aboutm-tags">
             {ab.score > 0 && (
               <span className="kp-aboutm-tag">
-                <i style={{ background: ab.score >= 6 ? "#3FD07A" : ab.score === 5 ? "#FFC531" : "#FF7AB6" }} />
+                <i style={{ background: reviewColor(ab.pct, ab.score) }} />
                 {ab.pct > 0 ? `${pctText(ab.pct / 100)} ${t("positives")}` : REVIEW_WORDS[ab.score]}
                 {ab.pct > 0 && REVIEW_WORDS[ab.score] ? ` · ${REVIEW_WORDS[ab.score]}` : ""}
               </span>
@@ -1716,8 +1744,9 @@ const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onClose: () => void; closeModal?
     check();
     const c2 = win.setTimeout(check, 80); // la barre apparaît au rendu suivant : on la place tout de suite
     el.addEventListener("scroll", check);
+    const reduced = !!win.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
     let acc = 0;
-    const id = win.setInterval(() => {
+    const id = reduced ? 0 : win.setInterval(() => {
       if (Date.now() < pause.current || el.scrollTop + el.clientHeight >= el.scrollHeight - 1) return;
       acc += 0.9; // environ 22 px par seconde
       const step = Math.floor(acc);
@@ -1726,7 +1755,7 @@ const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onClose: () => void; closeModal?
     // Le texte est long : la manette se pose dessus, prête à le faire défiler.
     // (ou s'il n'y a pas d'autre élément à sélectionner : B doit fermer la fenêtre, pas agir sur la fiche).
     const f = win.setTimeout(() => { if (el.scrollHeight > el.clientHeight + 4 || !ab.open) el.focus(); }, 60);
-    return () => { el.removeEventListener("scroll", check); win.clearInterval(id); win.clearTimeout(f); win.clearTimeout(c2); };
+    return () => { el.removeEventListener("scroll", check); if (id) win.clearInterval(id); win.clearTimeout(f); win.clearTimeout(c2); };
   }, []);
   const scrollText = (dy: number) => {
     const el = bodyRef.current;
@@ -1766,7 +1795,7 @@ const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onClose: () => void; closeModal?
             </span>)}
           </div>
         )}
-        <Focusable className="kp-aboutc-main" flow-children="column" noFocusRing>
+        <Focusable className="kp-aboutc-main" flow-children="column" noFocusRing onButtonDown={onTrig}>
           <div className="kp-aboutc-head">
             {icon && !bad.i ? <span className="kp-aboutc-ic"><img src={icon} alt="" onError={() => setBad((b) => ({ ...b, i: true }))} /></span>
               : <span className="kp-aboutc-ic kp-aboutc-ic-src"><SrcGlyph ab={ab} s={70} /></span>}
@@ -1777,7 +1806,7 @@ const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onClose: () => void; closeModal?
           </div>
           <div className="kp-aboutc-bodywrap">
           <Focusable ref={bodyRef} className={`kp-aboutc-body ${over ? "kp-aboutc-over" : ""} ${over && !end ? "kp-aboutc-more" : ""}`}
-            {...({ focusable: over || !ab.open } as any)} noFocusRing onGamepadDirection={onDir} onButtonDown={onTrig} onWheel={() => { pause.current = Date.now() + 5000; }}>
+            {...({ focusable: over || !ab.open } as any)} noFocusRing onGamepadDirection={onDir} onWheel={() => { pause.current = Date.now() + 5000; }}>
             <p>{ab.text || t("Pas de description sur la boutique.")}</p>
           </Focusable>
           {over && <span className="kp-aboutc-rail" aria-hidden="true"><span ref={thumbRef} className="kp-aboutc-thumb" /></span>}
@@ -1887,7 +1916,7 @@ const CineTiles: FC<{ g: L.Game; sc: GameAbout | null; compact?: boolean; missin
   );
   const reviews = ab && (ab.score > 0 || ab.meta > 0) && (
     <span className="kp-cine-rev">
-      {ab.score > 0 && <span><i style={{ background: ab.score >= 6 ? "#3FD07A" : ab.score === 5 ? "#FFC531" : "#FF7AB6" }} />{ab.pct > 0 ? `${pctText(ab.pct / 100)} ${t("positives")}` : REVIEW_WORDS[ab.score]}</span>}
+      {ab.score > 0 && <span><i style={{ background: reviewColor(ab.pct, ab.score) }} />{ab.pct > 0 ? `${pctText(ab.pct / 100)} ${t("positives")}` : REVIEW_WORDS[ab.score]}</span>}
       {ab.meta > 0 && <span><i style={{ background: metaColor(ab.meta) }} />Metacritic {ab.meta}</span>}
     </span>
   );

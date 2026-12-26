@@ -3,9 +3,11 @@
 // texte traduit par Steam lui-même et met son propre contenu animé à sa place : une seule bulle, au même
 // endroit, aussi longtemps que Steam la garde. Phrases en anglais par défaut, en français si Steam est en français.
 import * as UI from "@decky/ui";
+import { FONT_CSS } from "./fonts.generated";
 import { isFr, t } from "./i18n";
+import { every } from "./playing";
 import { toastDoc } from "./toasts";
-import { themeDoc } from "./ui/theme";
+import { themeDoc, unthemeDoc } from "./ui/theme";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const KEY = "kumo:padtoast";
@@ -40,28 +42,28 @@ const padSvg = (s: number, fill: string, dot: string, slash = false) =>
   `<path d="M7.6 9.6v2.8M6.2 11h2.8" stroke="${dot}" stroke-width="1.5" stroke-linecap="round"/>` +
   (slash ? `<path d="M4 4l16 16" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>` : "") + `</svg>`;
 
-const CSS = `
+const CSS = `${FONT_CSS}
 .kumo-pad{background:none!important;background-image:none!important;border:0!important;box-shadow:none!important;overflow:visible!important;padding:0!important}
 .kumo-pad>:not(.kpd){display:none!important}
-.kumo-pad .kpd{display:flex;justify-content:flex-end;align-items:center;width:100%;height:60px;margin-right:-4px}
+.kumo-pad .kpd{display:flex;justify-content:flex-end;align-items:center;width:100%;height:64px;margin-right:-4px}
 .kumo-pad .kpd *{font-family:"Kumo Nunito",sans-serif!important}
-.kumo-pad .kpd-p{position:relative;display:flex;align-items:center;height:56px;box-sizing:border-box;border-radius:30px;background-color:#FFFFFF!important;border:3px solid #6C4CF1;
-  box-shadow:0 8px 18px rgba(60,40,120,.25);overflow:hidden;width:56px;animation:kpd-pill 6.4s cubic-bezier(.2,.8,.2,1) forwards}
+.kumo-pad .kpd-p{position:relative;display:flex;align-items:center;height:60px;box-sizing:border-box;border-radius:30px;background-color:#FFFFFF!important;border:3px solid #6C4CF1;
+  box-shadow:0 8px 18px rgba(60,40,120,.25);overflow:hidden;width:60px;animation:kpd-pill 6.4s cubic-bezier(.2,.8,.2,1) forwards}
 html[data-kumo-theme=dark] .kumo-pad .kpd-p{background-color:#1C1738!important;box-shadow:0 8px 18px rgba(0,0,0,.5)}
-.kumo-pad .kpd-r{position:relative;width:56px;height:56px;margin:-3px 0 -3px -3px;flex:none;border-radius:50%;background-color:#6C4CF1!important;background-image:linear-gradient(140deg,#8F6BFF,#5B3FD6)!important;
+.kumo-pad .kpd-r{position:relative;width:60px;height:60px;margin:-3px 0 -3px -3px;flex:none;border-radius:50%;background-color:#6C4CF1!important;background-image:linear-gradient(140deg,#8F6BFF,#5B3FD6)!important;
   box-shadow:0 0 0 3px rgba(255,255,255,.95),0 0 18px rgba(143,107,255,.7);display:flex;align-items:center;justify-content:center;animation:kpd-ring 6.4s cubic-bezier(.2,.8,.2,1) forwards}
 .kumo-pad .kpd-r::before,.kumo-pad .kpd-r::after{content:"";position:absolute;border-radius:50%;border:3px solid #B9A6FF;inset:-5px;opacity:0;animation:kpd-wave 1s ease-out .15s both}
 .kumo-pad .kpd-r::after{border-width:2px;animation-delay:.3s}
 /* « Réduire les animations » : plus d'ondes autour du rond (la bulle elle-même s'ouvre et se ferme toujours). */
 @media (prefers-reduced-motion: reduce){.kumo-pad .kpd-r::before,.kumo-pad .kpd-r::after{animation:none!important;opacity:0!important}}
-.kumo-pad .kpd-t{display:flex;flex-direction:column;gap:2px;min-width:0;padding:0 18px 0 10px;opacity:0;animation:kpd-txt 6.4s ease-out forwards}
-.kumo-pad .kpd-t b{font-family:"Kumo Fredoka",sans-serif!important;font-weight:700;font-size:13.5px;line-height:1.1;color:#2A1F3D!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.kumo-pad .kpd-t{display:flex;flex-direction:column;gap:2px;min-width:0;padding:0 24px 0 10px;opacity:0;animation:kpd-txt 6.4s ease-out forwards}
+.kumo-pad .kpd-t b{font-family:"Kumo Fredoka",sans-serif!important;font-weight:700;font-size:13.5px;line-height:1.15;color:#2A1F3D!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 html[data-kumo-theme=dark] .kumo-pad .kpd-t b{color:#EEEAFB!important}
 .kumo-pad .kpd-s{display:flex;align-items:center;gap:6px;font-weight:800;font-size:11px;color:#7A6F9C!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html[data-kumo-theme=dark] .kumo-pad .kpd-s{color:#A99FC9!important}
 .kumo-pad .kpd-pt{display:inline-flex;align-items:center;gap:3px;height:17px;padding:0 7px;border-radius:999px;background-color:#EEE8FF!important;color:#5B3FD6!important;font-family:"Kumo Fredoka",sans-serif!important;font-weight:700;font-size:10.5px;flex:none}
 html[data-kumo-theme=dark] .kumo-pad .kpd-pt{background-color:#33295F!important;color:#C9B8FF!important}
-.kumo-pad .kpd-dot{position:absolute;right:14px;top:8px;width:6px;height:6px;border-radius:50%;background-color:#3FD07A!important}
+.kumo-pad .kpd-dot{position:absolute;right:10px;top:8px;width:6px;height:6px;border-radius:50%;background-color:#3FD07A!important}
 .kumo-pad .kpd-off .kpd-p{border-color:#E8407F}
 .kumo-pad .kpd-off .kpd-r{background-color:#E8407F!important;background-image:linear-gradient(140deg,#FF7AB6,#E8407F)!important;box-shadow:0 0 0 3px rgba(255,255,255,.95),0 0 18px rgba(232,64,127,.6)}
 .kumo-pad .kpd-off .kpd-r::before,.kumo-pad .kpd-off .kpd-r::after{border-color:#FF7AB6}
@@ -69,7 +71,7 @@ html[data-kumo-theme=dark] .kumo-pad .kpd-pt{background-color:#33295F!important;
 html[data-kumo-theme=dark] .kumo-pad .kpd-off .kpd-pt{background-color:#3E1E30!important;color:#FF7AB6!important}
 .kumo-pad .kpd-off .kpd-dot{background-color:#FF7AB6!important}
 .kumo-pad .kpd-r.kpd-img{background-color:#fff!important;background-image:none!important;padding:3px;box-sizing:border-box;overflow:hidden}
-.kumo-pad .kpd-r img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+.kumo-pad .kpd-r img{width:100%;height:100%;border-radius:50%!important;object-fit:cover;display:block}
 .kumo-pad .kpd-r svg{flex:none}
 .kumo-pad .kpd-two .kpd-l{display:flex;align-items:center;gap:6px;min-width:0}
 .kumo-pad .kpd-two .kpd-l b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-line-clamp:1}
@@ -86,14 +88,14 @@ html[data-kumo-theme=dark] .kumo-pad .kpd-m{color:#A99FC9!important}
 .kumo-pad .kpd-k-msg .kpd-dot,.kumo-pad .kpd-k-other .kpd-dot{background-color:#8F6BFF!important}
 @keyframes kpd-ring{0%{transform:scale(.2);opacity:0}6%{transform:scale(1.12);opacity:1}10%,100%{transform:scale(1);opacity:1}}
 @keyframes kpd-wave{0%{transform:scale(.8);opacity:.8}100%{transform:scale(1.6);opacity:0}}
-@keyframes kpd-pill{0%,8%{width:56px;border-radius:30px;border-right-width:3px}16%,88%{width:calc(100% + 4px);border-radius:30px 0 0 30px;border-right-width:0}
-  96%{width:56px;border-radius:30px;border-right-width:3px;opacity:1}100%{width:56px;border-radius:30px;opacity:0}}
+@keyframes kpd-pill{0%,8%{width:60px;border-radius:30px;border-right-width:3px}16%,88%{width:calc(100% + 4px);border-radius:30px 0 0 30px;border-right-width:0}
+  96%{width:60px;border-radius:30px;border-right-width:3px;opacity:1}100%{width:60px;border-radius:30px;opacity:0}}
 @keyframes kpd-txt{0%,12%{opacity:0;transform:translateX(16px)}19%,84%{opacity:1;transform:none}89%,100%{opacity:0;transform:none}}
 `;
 
 let observer: MutationObserver | null = null;
 let obsDoc: Document | null = null;
-let timer: number | undefined;
+let stopTimer: (() => void) | null = null;
 
 const token = (k: string, fb: string) => {
   try { return String((window as any).LocalizationManager?.m_mapTokens?.get(k) ?? fb); } catch { return fb; }
@@ -152,7 +154,8 @@ function decorate(root: HTMLElement) {
   const achTitle = norm(token("Notification_Achievement_Title", "Achievement")).toLowerCase();
   const onlinePats = ["Notification_FriendOnline_Body", "Notification_FriendOnline_Body_Short", "Notification_FriendOnline_Body_DesktopToast"].map(pattern);
   const gamePats = ["Notification_FriendInGame_Body", "Notification_FriendInGame_Body_Short"].map(pattern);
-  const onlineWords = [token("Notification_FriendOnline_Online_Body_DesktopToast", ""), token("Notification_FriendInGame_Body_ShortToast", "")].map((x) => norm(x).toLowerCase()).filter(Boolean);
+  const onlineWord = norm(token("Notification_FriendOnline_Online_Body_DesktopToast", "")).toLowerCase();
+  const gameWord = norm(token("Notification_FriendInGame_Body_ShortToast", "")).toLowerCase();
   for (const card of cards) {
     if (card.dataset.kumoPad) continue;
     const lines = Array.from(card.querySelectorAll<HTMLElement>("div")).filter((d) => !d.children.length && d.textContent?.trim()).map((d) => norm(d.textContent ?? ""));
@@ -161,6 +164,7 @@ function decorate(root: HTMLElement) {
     const img = card.querySelector<HTMLImageElement>("img")?.src || "";
     const avatar = /avatars?\.|steamstatic\.com\/.*avatar|\/avatar/i.test(img);
     let kind: Kind = "other", off = false, chip = "", head = title, text = body, two = false, ring = "";
+    const bodyLow = body.toLowerCase();
     if (low === padOn || low === padOff) {
       kind = "pad"; off = low === padOff;
       head = pick(!off ? (isFr ? FR_ON : EN_ON) : (isFr ? FR_OFF : EN_OFF));
@@ -169,12 +173,12 @@ function decorate(root: HTMLElement) {
       ring = padSvg(31, "#fff", off ? "#E8407F" : "#6C4CF1", off);
     } else if (low === dlTitle) {
       kind = "dl"; chip = t("Prêt"); head = t("Prêt à jouer !"); text = body;
-    } else if (low === achTitle || body.toLowerCase() === achTitle) {
+    } else if (low === achTitle || bodyLow === achTitle) {
       kind = "ach"; chip = t("Succès"); head = low === achTitle ? body : title; text = low === achTitle ? "" : body;
-    } else if (gamePats.some((r) => r?.test(body)) || onlinePats.some((r) => r?.test(body)) || onlineWords.includes(body.toLowerCase())) {
+    } else if (gamePats.some((r) => r?.test(body)) || onlinePats.some((r) => r?.test(body)) || (onlineWord && bodyLow === onlineWord) || (gameWord && bodyLow === gameWord)) {
       kind = "on";
       const g = gamePats.map((r) => r?.exec(body)?.[1]).find(Boolean);
-      chip = g || onlineWords.includes(body.toLowerCase()) && body.toLowerCase() === onlineWords[1] ? t("En jeu") : t("En ligne");
+      chip = g || (gameWord && bodyLow === gameWord) ? t("En jeu") : t("En ligne");
       text = g ? t("joue à {g}", { g }) : t("vient de se connecter");
     } else if (avatar) {
       kind = "msg"; chip = t("Message"); two = true;
@@ -202,12 +206,9 @@ function attach() {
   if (obsDoc === d && observer) return;
   observer?.disconnect();
   themeDoc(d);
-  if (!d.getElementById(STYLE_ID)) {
-    const st = d.createElement("style");
-    st.id = STYLE_ID;
-    st.textContent = CSS;
-    d.head.appendChild(st);
-  }
+  let st = d.getElementById(STYLE_ID) as HTMLStyleElement | null;
+  if (!st) { st = d.createElement("style"); st.id = STYLE_ID; d.head.appendChild(st); }
+  if (st.textContent !== CSS) st.textContent = CSS;
   observer = new (d.defaultView as any).MutationObserver((ms: MutationRecord[]) => {
     for (const m of ms) m.addedNodes.forEach((n) => { if ((n as any).nodeType === 1) { try { decorate(n as HTMLElement); } catch (e) { console.error("[Kumo] manette", e); } } });
   });
@@ -221,14 +222,14 @@ export function startPadToasts() {
   stopPadToasts();
   if (!anyOn()) return;
   try { attach(); } catch (e) { console.error("[Kumo] manette", e); }
-  timer = window.setInterval(() => { try { attach(); } catch { /* réessai */ } }, 5000);
+  stopTimer = every(5000, () => { try { attach(); } catch { /* réessai */ } }, 5000);
 }
 export function stopPadToasts() {
-  if (timer) window.clearInterval(timer);
-  timer = undefined;
+  stopTimer?.();
+  stopTimer = null;
   observer?.disconnect();
   observer = null;
-  try { obsDoc?.getElementById(STYLE_ID)?.remove(); } catch { /* fenêtre fermée */ }
+  try { obsDoc?.getElementById(STYLE_ID)?.remove(); if (obsDoc && !obsDoc.getElementById("kumo-toast-style")) unthemeDoc(obsDoc); } catch { /* fenêtre fermée */ }
   obsDoc = null;
 }
 // Accès de test : fait comme si Steam affichait une notification (titre, texte, image) et dit ce que Kumo en fait.

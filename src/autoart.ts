@@ -91,21 +91,27 @@ async function fillOne(g: { appid: number; name: string; kinds: Kind[] }): Promi
 // Réglage de test : un seul jeu (window.__kumoAutoArtOne(appid)).
 w.__kumoAutoArtOne = (appid: number) => { const g = missingArt().find((x) => x.appid === appid); return g ? fillOne(g) : Promise.resolve([]); };
 
+let aborted = false;
 // all : « Compléter maintenant » (aussi les jeux introuvables la dernière fois) ; sinon seulement les nouveaux.
 export async function runAutoArt(all: boolean): Promise<void> {
   if (state.running) return;
+  aborted = false;
   if (!(await hasKey().catch(() => false))) { emit({ nokey: true }); return; }
+  if (aborted) return;
   const recent = tried();
   const list = missingArt().filter((x) => all || !(Date.now() - (recent[x.appid] ?? 0) < RETRY_MS));
   emit({ running: true, done: 0, total: list.length, added: { capsule: 0, hero: 0, logo: 0 }, nokey: false });
   const added = { capsule: 0, hero: 0, logo: 0 };
   for (const g of list) {
+    if (aborted) break;
     const got = await fillOne(g);
+    if (aborted) break;
     for (const k of got) added[k]++;
     emit({ done: state.done + 1, added: { ...added } });
     await pause(250);
   }
   emit({ running: false });
+  if (aborted) return;
   const n = added.capsule + added.hero + added.logo;
   if (n > 0) {
     toaster.toast({
@@ -119,7 +125,8 @@ export async function runAutoArt(all: boolean): Promise<void> {
 // Au démarrage de Steam, si le réglage est actif : les jeux ajoutés depuis la dernière fois.
 let startTimer: number | undefined;
 export function startAutoArt() {
+  aborted = false;
   window.clearTimeout(startTimer);
-  startTimer = window.setTimeout(() => { if (autoArtOn()) runAutoArt(false); }, 90000);
+  startTimer = window.setTimeout(() => { if (!aborted && autoArtOn()) runAutoArt(false); }, 90000);
 }
-export function stopAutoArt() { window.clearTimeout(startTimer); startTimer = undefined; }
+export function stopAutoArt() { aborted = true; window.clearTimeout(startTimer); startTimer = undefined; }

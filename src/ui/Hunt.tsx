@@ -7,7 +7,7 @@ import { locale, t, tn } from "../i18n";
 import * as L from "../library";
 import { achPct, achRarity } from "../rarity";
 import * as S from "../steam";
-import { Glyph } from "./glyphs";
+import { Glyph, glyphLabel, useGlyphStyle } from "./glyphs";
 import * as I from "./icons";
 import { Press } from "./Pages";
 
@@ -88,9 +88,10 @@ export const HuntBody: FC<{ list: Ach[]; points?: [number, number] }> = ({ list,
   const pad: Record<string, unknown> = canReveal
     ? { onSecondaryButton: () => toggleReveal(sel!.id), onSecondaryActionDescription: selRevealed ? t("Masquer") : t("Révéler") }
     : {};
+  const glyphStyle = useGlyphStyle();
   const detailDesc = !sel ? ""
     : sel.done ? (sel.desc || t("Débloqué le {d}", { d: day(sel.when) }))
-    : (sel.hidden && !selRevealed) ? t("Succès caché · Appuie sur X pour révéler.")
+    : (sel.hidden && !selRevealed) ? t("Succès caché · Appuie sur {k} pour révéler.", { k: glyphLabel("left", glyphStyle) })
     : (sel.desc || t("Description masquée par Steam."));
   return (
     <Focusable className="kp-h-main" flow-children="column" noFocusRing {...pad}>
@@ -168,8 +169,10 @@ export const HuntShell: FC<{ chip?: string; game: string; actions?: ReactNode; c
 const Hunt: FC<{ g: L.Game; onClose: () => void; closeModal?: () => void }> = ({ g, onClose, closeModal }) => {
   const [list, setList] = useState<Ach[] | null>(null);
   useEffect(() => {
+    let live = true;
     setList(null);
-    load(g.appid).then(setList).catch(() => setList([]));
+    load(g.appid).then((r) => live && setList(r)).catch(() => live && setList([]));
+    return () => { live = false; };
   }, [g.appid]);
   const close = () => { onClose(); closeModal?.(); };
   const done = (list ?? []).filter((a) => a.done).length;

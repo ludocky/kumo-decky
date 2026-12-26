@@ -41,6 +41,7 @@ const LABELS: Record<GlyphStyle, Record<GlyphButton, string>> = {
   playstation: { confirm: "✕", cancel: "○", top: "△", left: "□", lb: "L1", rb: "R1", lt: "L2", rt: "R2" },
   nintendo: { confirm: "B", cancel: "A", top: "X", left: "Y", lb: "L", rb: "R", lt: "ZL", rt: "ZR" },
 };
+export const glyphLabel = (b: GlyphButton, s: GlyphStyle = current) => LABELS[s][b];
 
 // Dessins dans l'esprit des icônes officielles : boutons ronds sombres à symbole de couleur,
 // gâchettes hautes (LB/RB, L1/R1, L/R) en forme de bumper.

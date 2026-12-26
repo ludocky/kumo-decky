@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-26 (Claude, 0.4.35 stable)
+> Dernière mise à jour : 2026-12-26 (Antigravity, `0.4.36-beta.1` poussée sur `fix/audit-0.4.36`)
 
 ---
 
@@ -10,6 +10,7 @@
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
 | **`main`** | `0.4.35` | [`v0.4.35`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.35) (**Latest**) | Publiée (avec `Kumo.zip`) | 0.4.0 (refonte UI/UX) + correctifs 0.4.1 à 0.4.35. |
+| **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Poussée sur GitHub (prête pour build Deck avec clés dev + tests) | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C appliqués. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
 
 > **Fait le 24/12 :** sur demande de l'utilisateur, la dernière bêta est devenue la stable `0.4.0` (`ui-ux-polish` fusionnée dans `main`). Les prochaines bêtas repartent de `main` (`0.4.1-beta.1`…), toujours sans passer en stable sans son feu vert.
@@ -17,6 +18,24 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### C. Dans `fix/audit-0.4.36` (`0.4.36-beta.1` — audit 0.4.35, 3 lots poussés)
+- **Lot A — En-jeu, Manette & Portable (critique)** :
+  - Pièges de focus directionnels (`onMoveUp`/`Down`/`Left`/`Right`) sur `LaunchOverlay` (`Pages.tsx`) et `SessionCard` (`Session.tsx`) + bouton cliquable *Masquer cet écran* + `preferredFocus` dans `Press` quand `autoFocus` est posé.
+  - `Panel.tsx` : `LB`/`RB` ciblent `.kumo-scroll [tabindex]` (ignorent `.kumo-editing` et stoppent la propagation), `navEntryPreferPosition={4}` sur `.kumo-rail`, activation d'onglet → focus dans `.kumo-scroll`, `GameCard` se désarme à la fermeture.
+  - `steam.ts` : clamp haut de `setOutputVolume` porté de `1` à `1.5` (aligné sur le curseur 0–150 %).
+  - `music.ts` : `fadeTo` synchrone pour `ms <= 0`, re-vérification `gameRunning()` après `await load` et dans `play().then(...)`, `stopForGame()` annule toujours un `playFor` en cours.
+  - `controls.tsx` : `SliderTile` corrigé (`onOKActionDescription`/`onCancelActionDescription`, `stopPropagation`, glisser-déposer pointeur).
+  - `padtoasts.ts` & `toasts.ts` : police embarquée `FONT_CSS`, avatar circulaire, sélecteurs qualifiés `:not(.kumo-pad)`, hauteur `.kpd-p` 60 px + padding droit 24 px, index `onlineWord`/`gameWord` corrigé, nettoyage `unthemeDoc` et boucles basculées sur `every()`.
+  - Portable (`pages.tsx`, `styles.ts`, `Portable.tsx`) : horloge Steam rétablie en Portable, `MAX` pseudo adapté (`96`), contraste `.kp-pmini.kp-on-music.gpfocus` et `.kp-pchip.kp-on` en Clair, zoom `.kp-session-compact`/`.kp-launch-compact` scopé sous `.kp-portable`, pill vocale compacte, `.kp-pcover-uninst>img`.
+- **Lot B — Backend, Caches & Cycle de vie** :
+  - `main.py` : validation des identifiants `ss_login` avant écriture + reset `_ss_quota`, `_igdb_token` sous `_igdb_lock`, `update_check` retourne `error: "net"` sur échec réseau forcé/bêta, ménage `_main` déporté en `_bg`, `_unload` ferme `_FILE_POOL`, durcissement anti-traversal de `file_link` (`realpath` + `_in_home` + même `/roms/<console>/`), écriture atomique `.tmp` dans `yt_install`, parsing ROM à apostrophes dans `ra_game` + gestion hors ligne sans `list`.
+  - `qammodal.ts` & `quickaccess.ts` : fallbacks CSS `--kq-*`, arrêt propre `retryTimer`/`queued`/`pending`, cleanup DOM complet, `keydown` aussi sur le volet QAM, focus `.msg` excluant `.BBCodeAlreadyCollapsed`, bascule sur `every()`.
+  - `autoart.ts`, `library.ts`, `power.ts`, `steam.ts`, `pages.tsx`, `stores.ts`, `Pages.tsx`, `Dice.tsx` : drapeau `aborted` dans `autoart`, `isRunning` → `runningNow` + annulation `ghostTimers`, `power.ts` sur `every()`, purge `firstSeen` dans `runningGame()`, `shortcutsReady()` empêchant d'empoisonner les caches `about`/`life`/`rating` avant lecture des raccourcis, nettoyage des timers de route/en-tête dans `stopPages()`, `t("ProtonDB Or+")` dans `Dice.tsx`.
+- **Lot C — Finitions UI, Contrastes WCAG AA & Confort Manette** :
+  - Contrastes WCAG AA (`styles.ts`, `cineCss.ts`, `menus.ts`, `quickaccess.ts`, `index.tsx`) : `.kp-cine-vio` (`#734DF2`), `--kd-lab`, `.kp-h-vio`/`.kp-h-com`, `.kumo-t2.kumo-warn` & `.kumo-tile.kumo-off` en Sombre, `.Destructive` en Sombre, onglets amis inactifs en Sombre (`#9B91C4`), couleur héritée dans `index.tsx` (lisible en Clair), focus `.kumo-list-item:has(.gpfocus)`.
+  - Médias & Layouts : `.kp-shotv-big` en `object-fit: contain`, wrapping `.kp-dice-opts`, `Box3D` ratio élargi à `1.25` + `onError` sur la tranche, `Flag` `useId()`, `genres.tsx` `'Kumo Fredoka'`, `menus.ts` `min-width: min(400px, calc(100vw - 24px))`, `.kp-pcine:has(.kp-missing)` scrollable + dock Portable élargi (`60px`), `Notes.tsx` scrollable à la manette.
+  - Confort & parité : `isHovering()` vérifie `isConnected`, `gridMemory.ts` ignore le mode souris, `Music.tsx` compense `zoomOf` sur `VolBar`, `onMusicChange` garde le bouton égaliseur synchronisé, `Pages.tsx` conserve le focus des filtres sans démonter `GameGrid`, `SelBar` masque `Y Jouer` pendant un téléchargement, focus rendu à `.kp-cine-play` après `MissingCard`, `AboutCard` respecte `prefers-reduced-motion` et capte `LT`/`RT` sur `.kp-aboutc-main`, `reviewColor` unifié, `Portable.tsx` applique `installedOverride` + `kp-pcover-uninst` + `okLabel`, `Dice.tsx` ferme d'abord le tiroir source sur `B` + `aria-checked`, `Hunt.tsx` garde son `load()` async et affiche le glyphe manette actif (`glyphLabel`), `focus.ts` exclut `.kp-ptab`.
 
 ### A. Dans `main` (`v0.3.44` — déjà en production)
 1. **Fenêtre centrée de mise à jour (FR + EN)**

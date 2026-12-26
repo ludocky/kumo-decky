@@ -62,10 +62,11 @@ const SessionCard: FC<{ e: Ended }> = ({ e }) => {
     <div className={`kp-session ${compact ? "kp-session-compact" : ""} ${paused ? "kp-session-paused" : ""}`} onMouseMove={pause} onPointerDown={pause}>
       {hero && <div className="kp-session-bg" style={{ backgroundImage: `url("${hero}")` }} />}
       <Focusable className="kp-session-card" flow-children="column" noFocusRing onButtonDown={pause}
+        {...({ onMoveUp: () => true, onMoveDown: () => true, onMoveLeft: () => true, onMoveRight: () => true } as any)}
         onCancel={() => { dismissSession(); return true; }} onCancelActionDescription={t("Fermer")}
         onOptionsButton={shots.length ? seeShots : undefined} onOptionsActionDescription={shots.length ? t("Voir les captures") : undefined}>
         <div className="kp-session-head">
-          {cover && <img className="kp-session-cover" src={cover} alt="" />}
+          {cover && <img className="kp-session-cover" src={cover} alt="" onError={(ev) => { (ev.currentTarget as HTMLImageElement).style.display = "none"; }} />}
           <div className="kp-session-title">
             <span className="kp-session-kicker">{t("Partie terminée")}</span>
             {logo && !logoBad ? <img className={`kp-session-logo${logoTone ? ` kp-logo-${logoTone}` : ""}`} src={logo} alt={g.name} onError={() => setLogoBad(true)} /> : <b className="kp-session-name">{g.name}</b>}
@@ -91,7 +92,7 @@ const SessionCard: FC<{ e: Ended }> = ({ e }) => {
               <div className="kp-session-col">
                 <span className="kp-session-sub">{tn(ach.list.length, "Nouveau succès", "Nouveaux succès")}</span>
                 {ach.list.slice(0, 3).map((a) => (
-                  <span key={a.name} className="kp-session-ach"><img src={a.img} alt="" />{a.name}
+                  <span key={a.name} className="kp-session-ach"><img src={a.img} alt="" /><span className="kp-session-ach-n">{a.name}</span>
                     {a.pct !== null && <i>{`${a.pct.toLocaleString(locale, { maximumFractionDigits: 1 })} %`}</i>}</span>
                 ))}
                 {ach.list.length > 3 && <span className="kp-session-plus">{tn(ach.list.length - 3, "et {n} autre", "et {n} autres")}</span>}

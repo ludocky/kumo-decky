@@ -9,7 +9,8 @@ export function restoreFocus(el: HTMLElement | null, doc: Document | undefined) 
     const a = doc.activeElement as HTMLElement | null;
     if (a && a !== doc.body && a.isConnected) return;
     if (el?.isConnected) { try { el.focus(); return; } catch { /* élément devenu inactif */ } }
-    const first = doc.querySelector<HTMLElement>(".kp-page [tabindex]:not(.kp-btab)");
+    const first = doc.querySelector<HTMLElement>(".kp-page [data-kumo-autofocus]")
+      ?? doc.querySelector<HTMLElement>(".kp-page [tabindex]:not(.kp-btab):not(.kp-ptab)");
     try { first?.focus(); } catch { /* page en cours de changement */ }
   }, 80);
 }

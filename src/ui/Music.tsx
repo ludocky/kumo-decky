@@ -7,6 +7,7 @@ import { pct, t, tn } from "../i18n";
 import * as L from "../library";
 import * as M from "../music";
 import * as S from "../steam";
+import { zoomOf } from "./controls";
 import { Glyph } from "./glyphs";
 import * as I from "./icons";
 import { Page, Press, TopBar } from "./Pages";
@@ -101,8 +102,8 @@ const step = (v: number, d: number) => Math.round(Math.max(0, Math.min(1, v + d)
 
 const VolBar: FC<{ value: number; onSet: (v: number) => void }> = ({ value, onSet }) => (
   <div className="kp-mus-bar" aria-hidden="true" onClick={(e) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    if (r.width > 0) onSet(step(0, (e.clientX - r.left) / r.width));
+    const r = e.currentTarget.getBoundingClientRect(), z = zoomOf(e.currentTarget);
+    if (r.width > 0) onSet(step(0, (e.clientX / z - r.left) / r.width));
   }}>
     <i style={{ width: `${Math.round(Math.max(0, Math.min(1, value)) * 100)}%` }} />
   </div>

@@ -71,20 +71,28 @@ let headerTimer: (() => void) | undefined;
 // L'en-tête est revu quand la page change (nouvelle route, éléments ajoutés ou retirés), au plus 4 fois
 // par seconde, au lieu de toutes les 0,7 s. Une vérification de secours passe encore toutes les 3 s.
 let hdrQueued = false;
+let hdrTimer: number | undefined;
+let routeTimers: number[] = [];
 let hdrLast = 0;
 let hdrUnlisten: (() => void) | undefined;
 // Changement de page : Steam recrée ses barres pendant la transition. Si la recherche tombait au milieu, l'attente
 // de 5 s laissait le pied de page gris (style Steam) : on efface cette attente et on repasse après la transition.
+function clearRouteTimers() {
+  for (const id of routeTimers) window.clearTimeout(id);
+  routeTimers = [];
+}
 function afterRoute() {
+  clearRouteTimers();
   hdrRetryAt = 0; footRetryAt = 0;
   scheduleHeader();
-  for (const ms of [600, 1300]) window.setTimeout(() => { hdrRetryAt = 0; footRetryAt = 0; scheduleHeader(); }, ms);
+  for (const ms of [600, 1300]) routeTimers.push(window.setTimeout(() => { hdrRetryAt = 0; footRetryAt = 0; scheduleHeader(); }, ms));
 }
 function scheduleHeader() {
   if (hdrQueued) return;
   hdrQueued = true;
-  window.setTimeout(() => {
+  hdrTimer = window.setTimeout(() => {
     hdrQueued = false;
+    hdrTimer = undefined;
     if (playing()) return;
     hdrLast = Date.now();
     try { tuneHeader(); } catch { /* fenêtre en cours de changement */ }
@@ -166,15 +174,17 @@ function tuneHeader() {
   }
   if (av) {
     const name = me().name || "";
+    const max = doc.documentElement.hasAttribute("data-kumo-portable") ? 96 : 150;
+    const key = `${max}:${name}`;
     if (av.dataset.kumoHdr !== "me") av.dataset.kumoHdr = "me";
-    if (av.dataset.kumoName !== name) {
+    if (av.dataset.kumoNameKey !== key) {
       av.dataset.kumoName = name;
+      av.dataset.kumoNameKey = key;
       const cv = doc.createElement("canvas").getContext("2d");
       if (cv) cv.font = '600 15px "Kumo Fredoka", sans-serif';
       const w = cv ? cv.measureText(name).width : name.length * 8;
-      const MAX = 150;
-      av.toggleAttribute("data-kumo-long", w > MAX);
-      av.style.setProperty("--kumo-shift", `${Math.ceil(w - MAX + 6)}px`);
+      av.toggleAttribute("data-kumo-long", w > max);
+      av.style.setProperty("--kumo-shift", `${Math.ceil(w - max + 6)}px`);
     }
   }
   // Conteneur de la recherche Steam : le parent du champ de saisie de la barre du haut.
@@ -383,6 +393,8 @@ export function startPages() {
 
 export function stopPages() {
   try { stopHover(mainWindow()?.BrowserWindow?.document); } catch { /* fenêtre déjà fermée */ }
+  clearRouteTimers();
+  window.clearTimeout(hdrTimer); hdrTimer = undefined; hdrQueued = false;
   styleTimer?.();
   styleTimer = undefined;
   headerTimer?.();

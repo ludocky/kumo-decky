@@ -11,11 +11,14 @@ export const gridFirst = (games: { appid: number }[], appid: number | null, firs
   return i < 0 ? first : Math.max(first, i + extra);
 };
 
+import { isHovering } from "./controls";
+
 // Au retour, Steam pose la manette où il veut (souvent la première jaquette) : on la remet sur le jeu
 // retrouvé, quelques fois le temps que la page s'installe, tant que l'utilisateur n'a pas bougé.
 export function refocusRecalled(box: HTMLElement | null, moved: () => boolean): () => void {
   const ids = [120, 400, 800, 1400].map((ms) => setTimeout(() => {
-    if (!box || moved()) return;
+    if (!box || moved() || isHovering()) return;
+    if ((window as any).FocusNavController?.NavigationSourceSupportsFocus?.Value === false) return;
     const target = box.querySelector<HTMLElement>("[data-kumo-autofocus]");
     const active = box.ownerDocument.activeElement;
     if (target && active !== target) target.focus();
