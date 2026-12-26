@@ -6,6 +6,7 @@
 import * as UI from "@decky/ui";
 import { getGamepadNavigationTrees } from "@decky/ui";
 import { FONT_CSS } from "./fonts.generated";
+import { every } from "./playing";
 import { themeDoc, unthemeDoc } from "./ui/theme";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -13,11 +14,11 @@ const STYLE_ID = "kumo-toast-style";
 // Classes connues de Decky (absentes de ses types, présentes à l'exécution).
 const T: any = (UI as any).toastClasses ?? (window as any).DFL?.toastClasses ?? {};
 let doc: Document | null = null;
-let timer: number | undefined;
+let stopTimer: (() => void) | null = null;
 let lastTry = 0;
 
 function css(): string {
-  const tpl = [T.ShortTemplate, T.StandardTemplate].filter(Boolean).map((c: string) => `.${c}`);
+  const tpl = [T.ShortTemplate, T.StandardTemplate].filter(Boolean).map((c: string) => `.${c}:not(.kumo-pad)`);
   if (!tpl.length) return "";
   const all = tpl.join(",");
   const each = (s: string) => tpl.map((t: string) => `${t} ${s}`).join(",");
@@ -59,12 +60,10 @@ function attach() {
   const d = find();
   if (!d) return;
   themeDoc(d);
-  if (!d.getElementById(STYLE_ID)) {
-    const st = d.createElement("style");
-    st.id = STYLE_ID;
-    st.textContent = css();
-    d.head.appendChild(st);
-  }
+  const text = css();
+  let st = d.getElementById(STYLE_ID) as HTMLStyleElement | null;
+  if (!st) { st = d.createElement("style"); st.id = STYLE_ID; d.head.appendChild(st); }
+  if (st.textContent !== text) st.textContent = text;
   doc = d;
 }
 
@@ -72,12 +71,12 @@ export function startToastTheme() {
   stopToastTheme();
   lastTry = 0;
   try { attach(); } catch (e) { console.error("[Kumo] notifications", e); }
-  timer = window.setInterval(() => { try { attach(); } catch { /* réessai */ } }, 5000);
+  stopTimer = every(5000, () => { try { attach(); } catch { /* réessai */ } }, 5000);
 }
 
 export function stopToastTheme() {
-  if (timer) window.clearInterval(timer);
-  timer = undefined;
+  stopTimer?.();
+  stopTimer = null;
   try { doc?.getElementById(STYLE_ID)?.remove(); unthemeDoc(doc); } catch { /* fenêtre fermée */ }
   doc = null;
 }

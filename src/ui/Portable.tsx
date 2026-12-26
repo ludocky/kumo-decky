@@ -443,6 +443,7 @@ html[data-kumo-theme=dark] .kp-pvit-logo.kp-logo-dark{filter:drop-shadow(0 0 1px
 .kp-pmini-dice{background:linear-gradient(135deg,#4F7BFF,#8A5CFF);border-color:transparent;color:#fff}
 :is(.kp-pplay,.kp-pmini).gpfocus{box-shadow:0 0 0 4px var(--k-focus-ring),0 8px 18px rgba(123,92,255,.45);transform:scale(1.05)}
 .kp-pmini.gpfocus{background:var(--k-focus-bg);border-color:var(--k-focus-bg);color:#fff}
+.kp-pmini.kp-on-music.gpfocus{background:#3FD07A;border-color:#fff}
 /* Séparateur et rangée des jeux récents */
 .kp-psep{margin:14px 24px 0;height:1px;flex:none;background:color-mix(in srgb,var(--ink) 14%,transparent)}
 .kp-page .kp-prow{display:flex;gap:12px;padding:14px 24px 12px!important;margin:0!important;overflow-x:auto;scrollbar-width:none}
@@ -519,13 +520,22 @@ html[data-kumo-theme=dark] .kp-pvit-logo.kp-logo-dark{filter:drop-shadow(0 0 1px
 .kp-pchip .kp-pcmark{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--ink) 15%,transparent)}
 .kp-pchip.kp-on{background:#fff;border-color:#fff;color:#2A1F3D}
 /* Clair : la puce choisie était aussi blanche que les autres ; elle est remplie à l'encre, comme les pastilles de la TV. */
-html:not([data-kumo-theme=dark]) .kp-pchip.kp-on{background:#2A1F3D;border-color:#2A1F3D;color:#fff}
-html:not([data-kumo-theme=dark]) .kp-pchip.kp-on .kp-pcmark{box-shadow:0 0 0 1.5px rgba(255,255,255,.35)}
+html:not([data-kumo-theme=dark]) .kp-pchip.kp-on:not(.gpfocus){background:#2A1F3D;border-color:#2A1F3D;color:#fff}
+html:not([data-kumo-theme=dark]) .kp-pchip.kp-on:not(.gpfocus) .kp-pcmark{box-shadow:0 0 0 1.5px rgba(255,255,255,.35)}
 .kp-pchip.gpfocus{background:var(--k-focus-bg);border-color:#fff;color:#fff;box-shadow:0 0 0 3px var(--k-focus-ring),0 6px 14px rgba(123,92,255,.4);transform:scale(1.05)}
-/* Conformité Portable (audit 0.4.34) */
+/* Conformité Portable (audit 0.4.34–0.4.35) */
 .kp-pmini{flex:none}
 .kp-pplay{white-space:nowrap;flex:none}
-.kp-pvit:has(.kp-pvit-bat) .kp-pvit-info{top:32px}
+.kp-pvit:has(.kp-pvit-bat) .kp-pvit-info{top:28px;gap:10px}
+.kp-pvit:has(.kp-pvit-bat) .kp-pvit-logo{max-height:82px}
+.kp-pvit-act:has(.kp-music-btn){gap:7px}
+.kp-pcover-uninst>img{filter:saturate(.35) brightness(.72)}
 html[data-kumo-portable] [data-kumo-hdr=bar] > [data-kumo-hdr=me]::before{max-width:96px}
+html[data-kumo-portable] [data-kumo-hdr=bar] > [data-kumo-hdr=voice] .friendsui-container>div{height:30px;padding:0 10px 0 5px;gap:5px}
+html[data-kumo-portable] [data-kumo-hdr=bar] > [data-kumo-hdr=voice] .friend,
+html[data-kumo-portable] [data-kumo-hdr=bar] > [data-kumo-hdr=voice] .friend [class*=avatarHolder],
+html[data-kumo-portable] [data-kumo-hdr=bar] > [data-kumo-hdr=voice] .friend img.avatar{width:22px!important;height:22px!important}
+html[data-kumo-portable] [data-kumo-hdr=bar] > [data-kumo-hdr=voice] .friend+.friend{margin-left:-8px!important}
+html[data-kumo-portable] [data-kumo-hdr=bar] > [data-kumo-hdr=voice] svg{width:16px!important;height:16px!important}
 .kp-pgrid-scroll{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 16px),transparent)}
 `;

@@ -166,15 +166,17 @@ function tuneHeader() {
   }
   if (av) {
     const name = me().name || "";
+    const max = doc.documentElement.hasAttribute("data-kumo-portable") ? 96 : 150;
+    const key = `${max}:${name}`;
     if (av.dataset.kumoHdr !== "me") av.dataset.kumoHdr = "me";
-    if (av.dataset.kumoName !== name) {
+    if (av.dataset.kumoNameKey !== key) {
       av.dataset.kumoName = name;
+      av.dataset.kumoNameKey = key;
       const cv = doc.createElement("canvas").getContext("2d");
       if (cv) cv.font = '600 15px "Kumo Fredoka", sans-serif';
       const w = cv ? cv.measureText(name).width : name.length * 8;
-      const MAX = 150;
-      av.toggleAttribute("data-kumo-long", w > MAX);
-      av.style.setProperty("--kumo-shift", `${Math.ceil(w - MAX + 6)}px`);
+      av.toggleAttribute("data-kumo-long", w > max);
+      av.style.setProperty("--kumo-shift", `${Math.ceil(w - max + 6)}px`);
     }
   }
   // Conteneur de la recherche Steam : le parent du champ de saisie de la barre du haut.

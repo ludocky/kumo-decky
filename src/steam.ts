@@ -99,7 +99,7 @@ export async function getOutputDevice(): Promise<OutputDevice | null> {
   }
 }
 export const setOutputVolume = (id: number, v: number) =>
-  safe(() => SC().System.Audio.SetDeviceVolume(id, 1 /* sortie */, Math.min(1, Math.max(0, v))), undefined);
+  safe(() => SC().System.Audio.SetDeviceVolume(id, 1 /* sortie */, Math.min(1.5, Math.max(0, v))), undefined);
 
 // ---------- Réseau ----------
 export const wifi = {

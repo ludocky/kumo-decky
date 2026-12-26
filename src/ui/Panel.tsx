@@ -89,17 +89,19 @@ export const Panel: FC<{ open: boolean; steamMenu: ReactNode }> = ({ open, steam
   const onButtonDown = (evt: any) => {
     const b = evt?.detail?.button;
     if (b === GamepadButton.BUMPER_LEFT || b === GamepadButton.BUMPER_RIGHT) {
+      const rail = railRef.current, doc = rail?.ownerDocument;
+      if (doc?.querySelector(".kumo-tile.kumo-editing")) return;
+      evt?.preventDefault?.(); evt?.stopPropagation?.();
       const i = TABS.indexOf(tab) + (b === GamepadButton.BUMPER_RIGHT ? 1 : -1);
       const next = TABS[(i + TABS.length) % TABS.length];
       pickTab(next);
       // La sélection suit la rubrique : sur sa ligne de la colonne si elle y était, sinon sur le 1er élément
-      // de la rubrique affichée (elle restait sur l'ancienne, ou se perdait si sa tuile disparaissait).
-      const rail = railRef.current, doc = rail?.ownerDocument;
+      // de la rubrique affichée dans .kumo-scroll (et pas GameCard en jeu).
       const navs = Array.from(rail?.querySelectorAll<HTMLElement>(".kumo-nav:not(.kumo-power)") ?? []);
       const target = navs[TABS.indexOf(next)];
       if (rail && rail.contains(doc?.activeElement ?? null)) target?.focus();
       else window.setTimeout(() => {
-        const first = doc?.querySelector<HTMLElement>(".kumo-main [tabindex]");
+        const first = doc?.querySelector<HTMLElement>(".kumo-scroll [tabindex]");
         (first ?? target)?.focus();
       }, 60);
     }
@@ -107,7 +109,7 @@ export const Panel: FC<{ open: boolean; steamMenu: ReactNode }> = ({ open, steam
 
   return (
     <Focusable className={`kumo-root ${inGame ? "kumo-in-game" : ""}`} flow-children="row" onButtonDown={onButtonDown} noFocusRing>
-      <Focusable className="kumo-rail" flow-children="column" noFocusRing ref={railRef}>
+      <Focusable className="kumo-rail" flow-children="column" navEntryPreferPosition={4} noFocusRing ref={railRef}>
         <div className="kumo-logo" role="img" aria-label="Kumo"><I.KumoMark />kumo</div>
         <NavItem id="steam" tab={tab} setTab={pickTab} focusTab={focusTab} label={me.name}>
           {me.avatar ? <img className="kumo-avatar" src={me.avatar} alt="" /> : <span className="kumo-avatar" />}
@@ -136,7 +138,7 @@ export const Panel: FC<{ open: boolean; steamMenu: ReactNode }> = ({ open, steam
             )}
           </div>
         </div>
-        <GameCard />
+        <GameCard open={open} />
         <Focusable className="kumo-scroll" flow-children="column" noFocusRing
           onFocusCapture={(e) => { try { (e.target as HTMLElement).scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch { /* rien */ } }}>
           {tab === "steam" && <SteamTab steamMenu={steamMenu} runningName={running?.name ?? null} />}
@@ -159,8 +161,13 @@ const NavItem: FC<{ id: Tab; tab: Tab; setTab: (x: Tab) => void; focusTab: (x: T
   id, tab, setTab, focusTab, label, children,
 }) => {
   const props: any = { onGamepadFocus: () => focusTab(id), preferredFocus: tab === id };
+  const enter = (e: any) => {
+    setTab(id);
+    const doc = (e?.currentTarget as HTMLElement | undefined)?.ownerDocument;
+    window.setTimeout(() => doc?.querySelector<HTMLElement>(".kumo-scroll [tabindex]")?.focus(), 60);
+  };
   return (
-    <Focusable className={`kumo-nav ${tab === id ? "kumo-on" : ""}`} onActivate={() => setTab(id)} onClick={() => setTab(id)} onMouseEnter={hoverIn} onMouseLeave={hoverOut}
+    <Focusable className={`kumo-nav ${tab === id ? "kumo-on" : ""}`} onActivate={enter} onClick={() => setTab(id)} onMouseEnter={hoverIn} onMouseLeave={hoverOut}
       aria-current={tab === id ? "page" : undefined} noFocusRing {...props}>
       {children}
       <span style={{ maxWidth: 108, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>
@@ -181,14 +188,15 @@ const Btnish: FC<{ label: string; onPress: () => void; onFocus?: () => void; cla
 
 // ---------------------------------------------------------------------------------------------
 // « Quitter » en deux temps : le 1er appui demande de confirmer (4 s), le 2e ferme le jeu. Un A de trop
-// ne fait plus perdre la partie ; quitter le bouton annule.
-const GameCard: FC = () => {
+// ne fait plus perdre la partie ; quitter le bouton ou fermer le panneau annule.
+const GameCard: FC<{ open: boolean }> = ({ open }) => {
   const g = S.runningGame();
   const [arm, setArm] = useState(false);
   const timer = useRef<number | undefined>(undefined);
+  const disarm = () => { window.clearTimeout(timer.current); setArm(false); };
+  useEffect(() => { if (!open) disarm(); }, [open]);
   useEffect(() => () => window.clearTimeout(timer.current), []);
   if (!g) return null;
-  const disarm = () => { window.clearTimeout(timer.current); setArm(false); };
   const quit = () => {
     if (!arm) { setArm(true); window.clearTimeout(timer.current); timer.current = window.setTimeout(() => setArm(false), 4000); return; }
     disarm(); S.quitGame(g.appid); S.closeMenus();

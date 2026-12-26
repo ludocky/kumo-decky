@@ -198,6 +198,7 @@ const LaunchOverlay: FC = () => {
       )}
       <div className="kp-launch-main">
         <Focusable ref={boxRef} className="kp-launch-box" noFocusRing onActivate={() => {}} onCancel={() => { L.hideLaunch(); return true; }}
+          {...({ onMoveUp: () => true, onMoveDown: () => true, onMoveLeft: () => true, onMoveRight: () => true } as any)}
           onCancelActionDescription={t("Masquer")}>
           {cover && <img className="kp-launch-cover" src={cover} />}
           <div className="kp-launch-txt">
@@ -216,7 +217,7 @@ const LaunchOverlay: FC = () => {
       <div className="kp-launch-foot">
         {launch.music && <><span className="kp-launch-eq"><i /><i /><i /><i /></span>{t("{g} · musique en sourdine", { g: g.name })}</>}
         <span style={{ flexGrow: 1 }} />
-        {t("Masquer cet écran")}<Glyph b="cancel" />
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 8, cursor: "pointer" }} onClick={() => L.hideLaunch()}>{t("Masquer cet écran")}<Glyph b="cancel" /></span>
       </div>
     </div>
   );
@@ -228,8 +229,8 @@ export const Press: FC<{ className: string; onPress?: () => void; onFocus?: () =
 }) => {
   const run = useOnce(onPress);
   const extra: any = { onGamepadFocus: onFocus, "data-kumo-autofocus": autoFocus ? "" : undefined };
-  // Élément choisi par Steam quand la manette entre dans le groupe (au lieu du plus proche à l'écran).
-  if (preferred) extra.preferredFocus = true;
+  // Élément choisi par Steam quand la manette entre dans le groupe ou ouvre une modale (au lieu du plus proche à l'écran).
+  if (preferred || autoFocus) extra.preferredFocus = true;
   if (okLabel) extra.onOKActionDescription = okLabel; // texte de la touche A dans la barre du bas de Steam
   // Touche ≡ : menu des actions du jeu (illustrations, musique, propriétés…).
   if (onMenu) { extra.onMenuButton = onMenu; extra.onMenuActionDescription = t("Options du jeu"); }
