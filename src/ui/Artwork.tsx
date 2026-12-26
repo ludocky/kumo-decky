@@ -316,6 +316,15 @@ export const ArtworkPage: FC = () => {
       if (r?.realpath || r?.path) await choose(r.realpath || r.path);
     } catch { /* fenêtre fermée */ }
   };
+  const availSrcs: Src[] = ["sgdb", ...(retroOk ? ["retro" as Src] : []), ...(ssOk ? ["ss" as Src] : [])];
+  const stepSrc = (dir: -1 | 1, evt?: any) => {
+    if (availSrcs.length <= 1) return;
+    const i = (availSrcs.indexOf(src) + dir + availSrcs.length) % availSrcs.length;
+    setPicked(availSrcs[i]);
+    const doc: Document | undefined = evt?.target?.ownerDocument;
+    const tabs = Array.from(doc?.querySelectorAll<HTMLElement>(".kp-art-match .kp-art-src") ?? []);
+    if (doc && tabs.includes(doc.activeElement as HTMLElement)) tabs[i]?.focus();
+  };
   const onButtonDown = (evt: any) => {
     const b = evt?.detail?.button;
     if (b !== 5 && b !== 6) return; // L1 / R1 : emplacement précédent / suivant
@@ -328,7 +337,7 @@ export const ArtworkPage: FC = () => {
   };
 
   return (
-    <Page underHeader className="kp-art">
+    <Page underHeader className="kp-art" triggers={availSrcs.length > 1 ? stepSrc : undefined}>
       <TopBar />
       <div className="kp-art-head">
         <h1 className="kp-pill kp-art-pill">{t("Illustrations")}</h1>
@@ -365,6 +374,7 @@ export const ArtworkPage: FC = () => {
 
       {(retroOk || ssOk) && (
         <Focusable className="kp-art-match" flow-children="row" noFocusRing onButtonDown={onButtonDown}>
+          <Glyph b="lt" cls="kp-gl kp-trig" onClick={() => stepSrc(-1)} />
           <Press className={`kp-tab kp-art-src ${src === "sgdb" ? "kp-on" : ""}`} onPress={() => setPicked("sgdb")} label={t("Images de SteamGridDB")}>
             <span className="kp-art-src-ic kp-art-src-sg"><IcGrid s={13} /></span>SteamGridDB
             {key && assets ? <i>{assets.length}{more ? "+" : ""}</i> : null}
@@ -381,6 +391,7 @@ export const ArtworkPage: FC = () => {
               {ss && !ss.error ? <i>{ss.items.length}</i> : null}
             </Press>
           )}
+          <Glyph b="rt" cls="kp-gl kp-trig" onClick={() => stepSrc(1)} />
           <span className="kp-art-sep" />
           {src === "sgdb" && key && games.slice(0, 4).map((x) => (
             <Press key={x.id} className={`kp-tab ${game?.id === x.id ? "kp-on" : ""}`} onPress={() => setGame(x)}>{x.name}{x.year ? ` (${x.year})` : ""}</Press>

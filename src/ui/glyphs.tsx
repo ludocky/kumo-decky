@@ -59,12 +59,12 @@ const PsSquare = () => (
 );
 const isBump = (b: GlyphButton) => b === "lb" || b === "rb" || b === "lt" || b === "rt";
 
-export const Glyph: FC<{ b: GlyphButton; cls?: string }> = ({ b, cls = "kp-gl" }) => {
+export const Glyph: FC<{ b: GlyphButton; cls?: string; onClick?: () => void; title?: string }> = ({ b, cls = "kp-gl", onClick, title }) => {
   const s = useGlyphStyle();
   const ps = s === "playstation" && !isBump(b);
   const t = LABELS[s][b];
   return (
-    <span className={`${cls} kg kg-${s} kg-${b} ${isBump(b) ? "kg-bump" : "kg-face"}`} aria-label={t === "✕" ? "Croix" : t === "○" ? "Rond" : t === "△" ? "Triangle" : t === "□" ? "Carré" : t}>
+    <span className={`${cls} kg kg-${s} kg-${b} ${isBump(b) ? "kg-bump" : "kg-face"}`} onClick={onClick} title={title} aria-label={t === "✕" ? "Croix" : t === "○" ? "Rond" : t === "△" ? "Triangle" : t === "□" ? "Carré" : t}>
       {ps ? (b === "confirm" ? <PsCross /> : b === "cancel" ? <PsCircle /> : b === "left" ? <PsSquare /> : <PsTriangle />) : t}
     </span>
   );

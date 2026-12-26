@@ -227,8 +227,16 @@ ${FOCUS_VARS}
 .kp-page *{box-sizing:border-box}
 .kp-f{font-family:"Kumo Fredoka",sans-serif}
 .kp-top{min-height:52px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-/* Bibliothèque : 6 onglets, le nombre de jeux et 3 tris sur une seule ligne (sinon « Installés » passait à la ligne) */
-.kp-top-lib{gap:12px}.kp-top-lib .kp-tab{padding:0 14px}
+/* Bibliothèque : 6 onglets, repères LT/RT, le nombre de jeux et 3 tris sur une seule ligne (sinon « Installés » passait à la ligne) */
+.kp-top-lib{gap:9px}.kp-top-lib .kp-tab{padding:0 12px}
+/* Pastilles de gâchette LT / RT (L2 / R2, ZL / ZR) : navigation dans les sous-rubriques */
+.kp-trig.kg.kg-bump{min-width:28px;height:22px;padding:0 6px;font-size:10.5px;border-radius:6px 6px 11px 11px!important;flex:none;cursor:pointer;
+  background:#2A1F3D!important;color:#fff!important;box-shadow:0 3px 8px rgba(60,40,120,.18);transition:transform .12s,box-shadow .15s}
+html[data-kumo-theme=dark] .kp-trig.kg.kg-bump{background:#2D2650!important;box-shadow:inset 0 0 0 1.5px rgba(185,166,255,.42),0 3px 8px rgba(0,0,0,.35)!important}
+.kp-trig.kg.kg-bump:hover{transform:scale(1.08);box-shadow:0 0 0 2px var(--k-focus-ring)!important}
+.kp-trig.kg.kg-bump:active{transform:scale(.94)}
+.kp-dice-trig.kg.kg-bump{min-width:24px;height:19px;padding:0 5px;font-size:9.5px}
+.kp-dice-scope-wrap{display:inline-flex;align-items:center;gap:5px}
 .kp-tab{height:44px;padding:0 20px;border:4px solid #fff;border-radius:999px;background:#fff;color:var(--ink);font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:17px;
   box-shadow:0 4px 10px rgba(60,40,120,.12);display:inline-flex;align-items:center;gap:8px;white-space:nowrap;flex:none}
 .kp-tab.kp-on{background:var(--ink);color:#fff}
