@@ -22,7 +22,7 @@ import { EMU_STORES, STORES, StoreId, cleanTitle, consoleOrigin, emuInfo, instal
 import { LANG_NAME, STEAM_L, langChain, useAboutLang } from "../aboutLang";
 import * as I from "./icons";
 import { dec, locale, minutesText, pct as pctText, t, tn } from "../i18n";
-import { useOnce } from "./controls";
+import { hoverIn, hoverOut, useOnce } from "./controls";
 import { Glyph } from "./glyphs";
 import { Bubble } from "./bubbles";
 import { openDice } from "./Dice";
@@ -220,29 +220,6 @@ const LaunchOverlay: FC = () => {
   );
 };
 
-// Survol à la souris : purement visuel. Le bouton survolé prend l'aspect « sélectionné » (classe
-// gpfocus) sans déplacer la sélection de la manette, qui s'efface le temps du survol. Aucun
-// changement de focus : pas de course avec la navigation de Steam quand la souris va vite.
-// La souris partie, plus rien n'est coloré ; la sélection revient à la première direction.
-let hovered: HTMLElement | null = null;
-const hookedDocs = new WeakSet<Document>();
-const unhover = () => { hovered?.classList.remove("gpfocus"); hovered = null; };
-const hoverIn = (e: any) => {
-  const el: HTMLElement | undefined = e.currentTarget;
-  if (!el) return;
-  const doc = el.ownerDocument;
-  if (!hookedDocs.has(doc)) {
-    hookedDocs.add(doc);
-    // La manette (ou un clic ailleurs) reprend la main : l'aspect « survolé » s'en va.
-    doc.addEventListener("focusin", (ev) => { if (hovered && ev.target !== hovered) unhover(); }, true);
-  }
-  if (hovered !== el) unhover();
-  const act = doc.activeElement as HTMLElement | null;
-  if (act && act !== el && act.closest(".kp-page")) act.classList.remove("gpfocus");
-  hovered = el;
-  el.classList.add("gpfocus");
-};
-const hoverOut = (e: any) => { if (hovered === e.currentTarget) unhover(); };
 
 export const Press: FC<{ className: string; onPress?: () => void; onFocus?: () => void; onMenu?: (evt: any) => void; label?: string; okLabel?: string; style?: any; autoFocus?: boolean; preferred?: boolean; y?: PadAction; children: ReactNode }> = ({
   className, onPress, onFocus, onMenu, label, okLabel, style, autoFocus, preferred, y, children,
@@ -422,7 +399,8 @@ const CoverLegendInner: FC = () => {
       let leftEnd = -Infinity;
       let rightStart = Infinity;
       for (const el of host.querySelectorAll("*")) {
-        if (leg.contains(el) || el.contains(leg) || !(el as HTMLElement).innerText?.trim() || el.children.length) continue;
+        // La pastille de survol (maquette Y-A) prend la place de la légende : elle ne compte pas comme une touche.
+        if (leg.contains(el) || el.contains(leg) || (el as HTMLElement).closest(".kp-hoverhint") || !(el as HTMLElement).innerText?.trim() || el.children.length) continue;
         const o = el.getBoundingClientRect();
         if (o.width <= 0 || o.bottom <= r.top || o.top >= r.bottom) continue;
         if (o.left < mid) leftEnd = Math.max(leftEnd, o.right);

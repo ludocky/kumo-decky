@@ -7,8 +7,14 @@ import { NIGHT_CSS, nightOn } from "./ui/theme";
 // Toutes les classes commencent par « kumo- » pour ne jamais toucher au style de Steam.
 export const PANEL_WIDTH = 640;
 
+/* Fond de la sélection manette, commun à tous les écrans (Dé et chasse aux succès gardent le leur, voir leurs maquettes).
+   Déclaré dans les deux feuilles : le panneau et les pages vivent dans deux fenêtres de Steam différentes. */
+const FOCUS_VARS = `html{--k-focus-bg:#4B2FD6;--k-focus-ring:#7B5CFF}
+html[data-kumo-theme=dark]{--k-focus-bg:#6C4CF1;--k-focus-ring:#8E6BFF}`;
+
 export const KUMO_CSS = `${FONT_CSS}
 html,body{background:transparent!important}
+${FOCUS_VARS}
 .kumo-root{--ink:#2A1F3D;--muted:#625B78;--violet:#4B2FD6;--lav:#EFEAFF;
   position:fixed;inset:0;z-index:100;isolation:isolate;display:flex;width:${PANEL_WIDTH}px;height:100vh;box-sizing:border-box;
   background:#F6F4FB;border-radius:0 32px 32px 0;overflow:hidden;color:var(--ink);
@@ -122,12 +128,12 @@ html,body{background:transparent!important}
 .kumo-btn{outline:3px solid transparent;outline-offset:2px}
 .kumo-btn.gpfocus{transform:scale(1.06)}
 /* Boutons sélectionnés : ils changent de couleur au lieu d'être entourés. */
-.kumo-btn.gpfocus,.kumo-btn.kumo-dark.gpfocus,.kumo-btn.kumo-soft.gpfocus{background:var(--violet);color:#fff;outline-color:transparent;box-shadow:0 8px 18px rgba(75,47,214,.35)}
+.kumo-btn.gpfocus,.kumo-btn.kumo-dark.gpfocus,.kumo-btn.kumo-soft.gpfocus{background:var(--k-focus-bg);color:#fff;outline-color:transparent;box-shadow:0 8px 18px rgba(75,47,214,.35)}
 .kumo-btn.kumo-red.gpfocus{background:#B8235E;color:#fff}
 .kumo-t2.kumo-warn{color:#E8407F}
 .kumo-btn.kumo-red.kumo-armed{box-shadow:0 0 0 3px #fff,0 0 0 6px #E8407F}
 .kumo-btn.kumo-green.gpfocus{background:#1F9D55;color:#fff}
-.kumo-nav.gpfocus,.kumo-nav.kumo-on.gpfocus{background:var(--violet);color:#fff}
+.kumo-nav.gpfocus,.kumo-nav.kumo-on.gpfocus{background:var(--k-focus-bg);color:#fff}
 .kumo-btn:active,.kumo-tile:active{transform:scale(.97)}
 .kumo-nav.gpfocus{transform:scale(1.05)}
 /* Alimentation : rouge quand on la sélectionne */
@@ -168,22 +174,23 @@ html[data-kumo-theme=dark] .kumo-logo{color:#B9A6FF}
 html[data-kumo-theme=dark] .kumo-nav{color:#A9A1C6}
 html[data-kumo-theme=dark] .kumo-nav.kumo-on{background:#2D2650;color:#C9B8FF}
 /* Sombre : la règle de la rubrique ouverte passait devant celle du focus (rubrique sous la manette invisible). */
-html[data-kumo-theme=dark] .kumo-nav.gpfocus,html[data-kumo-theme=dark] .kumo-nav.kumo-on.gpfocus{background:#6C4CF1;color:#fff}
+html[data-kumo-theme=dark] .kumo-nav.gpfocus,html[data-kumo-theme=dark] .kumo-nav.kumo-on.gpfocus{background:var(--k-focus-bg);color:#fff}
 html[data-kumo-theme=dark] .kumo-avatar,html[data-kumo-theme=dark] .kumo-av{border-color:#2D2650}
 html[data-kumo-theme=dark] .kumo-status,html[data-kumo-theme=dark] .kumo-card,html[data-kumo-theme=dark] .kumo-btn:not(.kumo-red):not(.kumo-green){background:#231D3D;color:var(--ink);box-shadow:0 4px 12px rgba(0,0,0,.35)}
 html[data-kumo-theme=dark] .kumo-btn{border-color:#2D2650}
 /* Sombre : la règle du fond sombre ci-dessus passait devant la sélection, le bouton choisi ne se distinguait plus */
-html[data-kumo-theme=dark] .kumo-btn.gpfocus:not(.kumo-red):not(.kumo-green){background:#6C4CF1;color:#fff;border-color:#fff;box-shadow:0 8px 18px rgba(108,76,241,.45)}
+html[data-kumo-theme=dark] .kumo-btn.gpfocus:not(.kumo-red):not(.kumo-green){background:var(--k-focus-bg);color:#fff;border-color:#fff;box-shadow:0 8px 18px rgba(108,76,241,.45)}
 html[data-kumo-theme=dark] .kumo-count{background:rgba(238,234,251,.09);color:var(--muted)}
 html[data-kumo-theme=dark] .kumo-count-on{background:rgba(63,208,122,.16);color:#5BD18B}
-html[data-kumo-theme=dark] .kumo-btn.kumo-dark{background:#0E0B1E;color:#fff}
-html[data-kumo-theme=dark] .kumo-btn.kumo-soft{background:#33295F;color:#D9CCFF}
-html[data-kumo-theme=dark] .kumo-btn.kumo-picked{box-shadow:inset 0 0 0 3px #8E6BFF,0 4px 12px rgba(0,0,0,.35)}
 /* Sombre : le fond sombre des boutons (:not(.kumo-red):not(.kumo-green)) passait aussi devant l'option choisie (Clair / Sombre,
-   boutons affichés) ; même poids ici, sauf sous la manette où le violet plein de la sélection doit gagner. */
+   boutons affichés) et les boutons foncés (« Reprendre », « Pause ») ; même poids ici, sauf sous la manette où le violet plein
+   de la sélection doit gagner. */
+html[data-kumo-theme=dark] .kumo-btn.kumo-dark:not(.kumo-red):not(.kumo-green):not(.gpfocus){background:#0E0B1E;color:#fff}
 html[data-kumo-theme=dark] .kumo-btn.kumo-soft:not(.kumo-red):not(.kumo-green):not(.gpfocus){background:#33295F;color:#D9CCFF}
 html[data-kumo-theme=dark] .kumo-btn.kumo-picked:not(.kumo-red):not(.kumo-green):not(.gpfocus){box-shadow:inset 0 0 0 3px #8E6BFF,0 4px 12px rgba(0,0,0,.35)}
-html[data-kumo-theme=dark] .kumo-btn.gpfocus{background:#6C4CF1;color:#fff}
+/* Option choisie sous la manette : anneau blanc dans le violet, sinon on ne sait plus laquelle est choisie. */
+.kumo-btn.kumo-picked.gpfocus{box-shadow:inset 0 0 0 3px #fff,0 8px 18px rgba(75,47,214,.35)}
+html[data-kumo-theme=dark] .kumo-btn.kumo-picked.gpfocus:not(.kumo-red):not(.kumo-green){box-shadow:inset 0 0 0 3px #fff,0 8px 18px rgba(108,76,241,.45)}
 html[data-kumo-theme=dark] .kumo-btn.kumo-red.gpfocus{background:#B8235E;color:#fff}
 html[data-kumo-theme=dark] .kumo-btn.kumo-green.gpfocus{background:#1F9D55;color:#fff}
 html[data-kumo-theme=dark] .kumo-sep{background:#3A3160}
@@ -203,6 +210,7 @@ ${GLYPH_CSS}
 
 // Feuille de style des pages (accueil, collections), injectée dans la fenêtre principale de Steam.
 export const PAGE_CSS = `${FONT_CSS}
+${FOCUS_VARS}
 .kp-page{--ink:#2A1F3D;--muted:#625B78;--violet:#4B2FD6;--lav:#EFEAFF;
   position:absolute;inset:0;overflow-y:auto;box-sizing:border-box;padding:22px 32px 90px;display:flex;flex-direction:column;gap:18px;
   background:#F6F4FB;background-image:radial-gradient(rgba(124,92,255,.07) 2px,transparent 2.2px);background-size:22px 22px;
@@ -248,7 +256,7 @@ html[data-kumo-theme=dark] .kp-tab.kp-hero-round.kp-on-music.gpfocus{background:
 .kp-hero-now{display:inline-flex;align-items:center;gap:7px;margin:-4px 0 -2px;font-size:12.5px;line-height:16px;color:color-mix(in srgb,var(--ink) 70%,transparent);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kp-hero-now svg{color:#3FD07A;flex:none}
 .kp-hero-now.kp-off{visibility:hidden} /* place gardée : les boutons ne bougent pas quand on coupe */
-html[data-kumo-theme=dark] .kp-tab.kp-hero-round.gpfocus{background:#6C4CF1;border-color:#6C4CF1;color:#fff}
+html[data-kumo-theme=dark] .kp-tab.kp-hero-round.gpfocus{background:var(--k-focus-bg);border-color:#6C4CF1;color:#fff}
 html:not([data-kumo-theme=dark]) .kp-hero-logo.kp-logo-light{filter:drop-shadow(0 0 1px rgba(42,31,61,.95)) drop-shadow(0 0 1px rgba(42,31,61,.95)) drop-shadow(0 3px 8px rgba(42,31,61,.35))}
 html[data-kumo-theme=dark] .kp-hero-logo.kp-logo-dark{filter:drop-shadow(0 0 1px rgba(238,234,251,.9)) drop-shadow(0 0 1px rgba(238,234,251,.9)) drop-shadow(0 3px 8px rgba(0,0,0,.4))}
 html[data-kumo-theme=dark] .kp-hero-deck{box-shadow:0 0 0 3px #231D3D,0 4px 12px rgba(0,0,0,.35)}
@@ -336,7 +344,7 @@ html[data-kumo-panel] .kp-legend{visibility:hidden!important}
 .kp-cchip i{font-style:normal;font-size:12px;opacity:.65}
 .kp-cchip .kp-pcmark{box-shadow:0 0 0 1.5px rgba(42,31,61,.15)}
 .kp-cchip.kp-on{background:var(--ink);border-color:var(--ink);color:#fff}
-.kp-cchip.gpfocus,html[data-kumo-theme=dark] .kp-cchip.gpfocus{background:var(--violet);border-color:#fff;color:#fff;box-shadow:0 0 0 3px #7B5CFF,0 8px 16px rgba(123,92,255,.38);transform:scale(1.05)}
+.kp-cchip.gpfocus,html[data-kumo-theme=dark] .kp-cchip.gpfocus{background:var(--k-focus-bg);border-color:#fff;color:#fff;box-shadow:0 0 0 3px #7B5CFF,0 8px 16px rgba(123,92,255,.38);transform:scale(1.05)}
 html[data-kumo-theme=dark] .kp-cchip{background:#231D3D;border-color:#2D2650;color:#EEEAFB;box-shadow:0 4px 10px rgba(0,0,0,.35)}
 html[data-kumo-theme=dark] .kp-cchip.kp-on{background:#EEEAFB;border-color:#EEEAFB;color:#15112A}
 .kp-gl{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 7px;border-radius:999px;background:var(--ink);color:#fff;font-size:13px}
@@ -350,7 +358,7 @@ html[data-kumo-theme=dark] .kp-cchip.kp-on{background:#EEEAFB;border-color:#EEEA
 .kp-tab.kp-soft{background:var(--lav,#EFEAFF);color:var(--violet,#4B2FD6)}
 .kp-back-kumo{position:fixed;left:24px;bottom:64px;z-index:50;display:flex;align-items:center;gap:8px;height:46px;padding:0 18px 0 12px;border:3px solid #fff;border-radius:999px;
   background:#F6F4FB;color:#4B2FD6;font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:17px;box-shadow:0 6px 18px rgba(20,10,50,.4)}
-.kp-back-kumo.gpfocus{background:#4B2FD6;color:#fff}
+.kp-back-kumo.gpfocus{background:var(--k-focus-bg);color:#fff}
 .kp-cyan{background-color:#34C3EE}.kp-green{background-color:#3FD07A}
 .kp-fixed{overflow:hidden;padding-bottom:58px;gap:12px}
 .kp-page.kp-fixed>.kp-grid-scroll{flex:1 1 0;min-height:0;overflow-y:auto;padding:18px 12px 12px;margin:0 -12px -12px;scrollbar-width:none}
@@ -403,7 +411,7 @@ html[data-kumo-onpage] [data-kumo-hdr=bar],html[data-kumo-search] [data-kumo-hdr
 [data-kumo-sr=tab] *,[data-kumo-sr=tab-on] *{color:inherit!important;font-family:inherit!important;text-transform:none!important;letter-spacing:0!important}
 [data-kumo-sr=tab] span+span,[data-kumo-sr=tab-on] span+span,[data-kumo-sr=tab]>*:last-child:not(:first-child){opacity:.6}
 [data-kumo-sr=tab-on]{background:#2A1F3D!important;color:#fff!important}
-[data-kumo-sr=tab].gpfocus,[data-kumo-sr=tab-on].gpfocus{background:#4B2FD6!important;color:#fff!important;transform:scale(1.06);box-shadow:0 8px 18px rgba(75,47,214,.35)!important}
+[data-kumo-sr=tab].gpfocus,[data-kumo-sr=tab-on].gpfocus{background:var(--k-focus-bg)!important;color:#fff!important;transform:scale(1.06);box-shadow:0 8px 18px rgba(75,47,214,.35)!important}
 [data-kumo-sr=card]{color:#625B78!important;border-radius:18px;transition:transform .24s cubic-bezier(.2,.8,.2,1)}
 [data-kumo-cardbox] *,[data-kumo-sr=card] *{color:#625B78!important;font-family:"Kumo Fredoka",sans-serif!important;letter-spacing:.02em!important}
 [data-kumo-cardbox] svg,[data-kumo-sr=card] svg{fill:#8E6BFF!important}
@@ -643,7 +651,9 @@ html[data-kumo-theme=dark] .kp-aboutc{--kc-bg:linear-gradient(160deg,#2A2350 0%,
 .kp-box{position:absolute;z-index:1;left:22.2%;top:12.2%;height:70%;perspective:1500px}
 .kp-box-3d{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateZ(-5deg) rotateY(34deg)}
 .kp-box-front{position:absolute;inset:0;border-radius:4px 9px 9px 4px;overflow:hidden;background:#120E28}
-.kp-box-front::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(0,0,0,.35);pointer-events:none}
+/* Pas de liseré sur la face avant ; avec une image, pas de fond sombre non plus (il apparaissait en contour noir
+   sur les bords lissés de la boîte inclinée). */
+.kp-box-front:has(>img){background:transparent}
 .kp-box-front>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .kp-box-gloss{position:absolute;inset:0;background:linear-gradient(118deg,rgba(255,255,255,.34) 0%,rgba(255,255,255,0) 34%,rgba(255,255,255,0) 72%,rgba(255,255,255,.12) 100%);pointer-events:none}
 .kp-box-hinge{position:absolute;left:0;top:0;bottom:0;width:10px;background:linear-gradient(90deg,rgba(0,0,0,.35),rgba(0,0,0,0));pointer-events:none}
@@ -704,6 +714,15 @@ html[data-kumo-theme=dark] .kp-aboutc-pi{box-shadow:none}
 .kp-dice-modal .DialogContent{background:transparent!important;box-shadow:none!important;padding:0!important;width:auto!important;max-width:none!important;min-width:0!important;border:0!important}
 .kp-dice-modal .DialogContent_InnerWidth{width:auto!important;max-width:none!important}
 .kp-legend.kp-legend-hide{opacity:0}
+/* Survol à la souris (maquette Y-A) : la légende du pied de page laisse la place au nom de l'action du bouton survolé. */
+.kp-hoverhint{position:absolute!important;left:0;right:0;top:0;bottom:0;margin:auto!important;width:max-content;height:30px;z-index:2;display:none;align-items:center;gap:8px;
+  padding:0 16px 0 4px;border-radius:999px;background:#fff;box-shadow:0 4px 12px rgba(26,21,48,.25);box-sizing:border-box;
+  font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:14px;color:#2A1F3D!important;white-space:nowrap;pointer-events:none}
+.kp-hoverhint i{display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#4B2FD6;flex:none}
+.kp-hoverhint svg{width:13px;height:13px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+[data-kumo-hint] > .kp-hoverhint{display:flex}
+[data-kumo-hint] .kp-legend{visibility:hidden!important}
+html[data-kumo-panel] .kp-hoverhint,html[data-kumo-compact] .kp-hoverhint{display:none!important}
 .kp-coll-pic{flex:none;display:block;width:40px;height:40px;border:2px solid #fff;border-radius:11px;overflow:hidden;transform:rotate(-10deg);box-shadow:0 4px 10px rgba(20,10,50,.35);background:#fff}
 .kp-coll-pic img{width:100%;height:100%;object-fit:cover;display:block}
 .kp-home-colls .kp-coll-name{font-size:16px;line-height:19px;-webkit-line-clamp:1}
@@ -750,7 +769,7 @@ html[data-kumo-theme=dark] .kp-aboutc-pi{box-shadow:none}
 .kp-tab,.kp-coll{outline:3px solid transparent;outline-offset:2px}
 .kp-tab.gpfocus{transform:scale(1.06)}
 /* Boutons sélectionnés : changement de couleur, sans contour. */
-.kp-tab.gpfocus,.kp-tab.kp-on.gpfocus,.kp-tab.kp-soft.gpfocus{background:var(--violet,#4B2FD6);color:#fff;outline-color:transparent;box-shadow:0 8px 18px rgba(75,47,214,.35)}
+.kp-tab.gpfocus,.kp-tab.kp-on.gpfocus,.kp-tab.kp-soft.gpfocus{background:var(--k-focus-bg);color:#fff;outline-color:transparent;box-shadow:0 8px 18px rgba(75,47,214,.35)}
 .kp-tab.kp-green.gpfocus{background:#17A352;color:#fff;box-shadow:0 8px 18px rgba(23,163,82,.4)}
 .kp-tab.gpfocus .kp-gl{background:#fff;color:var(--violet)}
 .kp-coll.gpfocus,html[data-kumo-theme=dark] .kp-coll.gpfocus{transform:translateY(-3px) scale(1.04);border-color:#fff;box-shadow:0 0 0 4px #7B5CFF,0 16px 28px rgba(123,92,255,.42);outline:none;will-change:transform;
@@ -814,7 +833,7 @@ html:not([data-kumo-theme=dark]) .kp-session-logo.kp-logo-light{filter:drop-shad
 .kp-session-shots img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:10px}
 .kp-session-act{display:flex;align-items:center;gap:12px}
 .kp-session-act .kp-tab.kp-cyan{background:#34C3EE;color:#08303D}
-.kp-session-act .kp-tab.kp-cyan.gpfocus{background:var(--violet);color:#fff}
+.kp-session-act .kp-tab.kp-cyan.gpfocus{background:var(--k-focus-bg);color:#fff}
 .kp-session-left{font-size:13px;color:var(--ks-muted)}
 .kp-session-bar{width:90px;height:5px;border-radius:3px;background:var(--ks-bar);position:relative;overflow:hidden}
 .kp-session-bar i{position:absolute;inset:0;background:#8A5CFF;border-radius:3px;transform-origin:left;animation:kp-session-bar linear both}
@@ -872,7 +891,7 @@ html[data-kumo-theme=dark] .kp-tab{background:#231D3D;border-color:#2D2650;color
 html[data-kumo-theme=dark] .kp-tab.kp-on{background:#EEEAFB;color:#15112A}
 html[data-kumo-theme=dark] .kp-tab.kp-green{background:#3FD07A;color:#14301F}
 html[data-kumo-theme=dark] .kp-tab.kp-soft{background:#33295F;color:#D9CCFF}
-html[data-kumo-theme=dark] .kp-tab.gpfocus,html[data-kumo-theme=dark] .kp-tab.kp-on.gpfocus,html[data-kumo-theme=dark] .kp-tab.kp-soft.gpfocus{background:#6C4CF1;color:#fff}
+html[data-kumo-theme=dark] .kp-tab.gpfocus,html[data-kumo-theme=dark] .kp-tab.kp-on.gpfocus,html[data-kumo-theme=dark] .kp-tab.kp-soft.gpfocus{background:var(--k-focus-bg);color:#fff}
 html[data-kumo-theme=dark] .kp-tab.kp-green.gpfocus{background:#17A352;color:#fff}
 html[data-kumo-theme=dark] :is(.kp-card,.kp-sel){background:#231D3D;box-shadow:0 6px 16px rgba(0,0,0,.35)}
 html[data-kumo-theme=dark] :is(.kp-cover,.kp-coll,.kp-stat,.kp-banner,.kp-pill,.kp-banner-title,.kp-card,.kp-sel){border-color:#2D2650}
@@ -886,7 +905,7 @@ html[data-kumo-theme=dark] .kp-home-colls .kp-coll-tag{background:#231D3D;color:
 html[data-kumo-theme=dark] .kp-gl{background:#0E0B1E}
 html[data-kumo-theme=dark] .kp-page .kg{box-shadow:0 0 0 1.5px #3A3160}
 html[data-kumo-theme=dark] .kp-back-kumo{background:#231D3D;color:#C9B8FF;border-color:#2D2650}
-html[data-kumo-theme=dark] .kp-back-kumo.gpfocus{background:#6C4CF1;color:#fff}
+html[data-kumo-theme=dark] .kp-back-kumo.gpfocus{background:var(--k-focus-bg);color:#fff}
 html[data-kumo-theme=dark] .kp-page [style*="rgb(75, 47, 214)"]{color:#B9A6FF!important}
 html[data-kumo-theme=dark] .kp-page [style*="rgb(30, 122, 69)"]{color:#5BD18B!important}
 html[data-kumo-theme=dark] .kp-page [style*="rgb(239, 234, 255)"]{background:#33295F!important}
@@ -896,7 +915,7 @@ html[data-kumo-theme=dark] [data-kumo-sr=root]{color:#EEEAFB!important}
 html[data-kumo-theme=dark] [data-kumo-sr=root]::before{background-color:#15112A;background-image:radial-gradient(rgba(160,140,255,.09) 2px,transparent 2.2px)}
 html[data-kumo-theme=dark] :is([data-kumo-sr=tab],[data-kumo-sr=tab-on]){background:#231D3D!important;color:#EEEAFB!important;box-shadow:0 4px 12px rgba(0,0,0,.35)!important}
 html[data-kumo-theme=dark] [data-kumo-sr=tab-on]{background:#EEEAFB!important;color:#15112A!important}
-html[data-kumo-theme=dark] :is([data-kumo-sr=tab],[data-kumo-sr=tab-on]).gpfocus{background:#6C4CF1!important;color:#fff!important}
+html[data-kumo-theme=dark] :is([data-kumo-sr=tab],[data-kumo-sr=tab-on]).gpfocus{background:var(--k-focus-bg)!important;color:#fff!important}
 html[data-kumo-theme=dark] :is([data-kumo-sr=card],[data-kumo-cardbox]) *{color:#A9A1C6!important}
 html[data-kumo-theme=dark] :is([data-kumo-sr=card].gpfocus,[data-kumo-cardbox]:has(.gpfocus)) *{color:#EEEAFB!important}
 html[data-kumo-theme=dark] [data-kumo-media]{box-shadow:0 0 0 3px #2D2650,0 8px 18px rgba(0,0,0,.4)!important}
@@ -914,7 +933,7 @@ html[data-kumo-theme=dark] [data-kumo-hdr=search]:is([data-kumo-open],:focus-wit
 .kp-art-gap{flex:1}
 .kp-art-field{min-width:280px}
 .kp-art-field input{background:#fff!important;border:3px solid #E6DEFF!important;border-radius:999px!important;color:var(--ink)!important;font-family:"Kumo Fredoka",sans-serif!important;font-size:16px!important;padding:8px 18px!important;box-shadow:0 4px 10px rgba(60,40,120,.08)}
-.kp-art-field input:focus{border-color:#6C4CF1!important}
+.kp-art-field input:focus{border-color:var(--k-focus-ring)!important}
 .kp-art-key{padding:18px 22px;display:flex;flex-direction:column;gap:10px}
 .kp-art-key p{margin:0;line-height:1.4}
 .kp-art-h{margin:0;font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:22px}
@@ -984,6 +1003,7 @@ html[data-kumo-theme=dark] .kp-art-quota{background:#1E3346;color:#7FDBFF}
 .kp-art-cur-hint{flex:none;display:inline-flex;align-items:center;gap:5px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13px;color:var(--muted)}
 html[data-kumo-theme=dark] .kp-art-img,html[data-kumo-theme=dark] .kp-art-cur-box{border-color:#2D2650;background:#231D3D}
 html[data-kumo-theme=dark] .kp-art-field input{background:#231D3D!important;border-color:#3A3160!important}
+html[data-kumo-theme=dark] .kp-art-field input:focus{border-color:var(--k-focus-ring)!important}
 html[data-kumo-theme=dark] .kp-art-ok{color:#5BD18B}
 /* ---------- Musique d'un jeu ---------- */
 .kp-mus-card{padding:18px 22px;display:flex;flex-direction:column;gap:10px}
@@ -1007,9 +1027,9 @@ html[data-kumo-onpage] .DialogContent:has(.deckyFilePicker) .DialogButton{backgr
   transition:background-color .18s,color .18s,transform .2s cubic-bezier(.2,.8,.2,1)}
 html[data-kumo-onpage] .DialogContent:has(.deckyFilePicker) .DialogButton *{color:inherit!important}
 html[data-kumo-onpage] .DialogContent:has(.deckyFilePicker) .DialogButton svg{fill:currentColor}
-html[data-kumo-onpage] .DialogContent:has(.deckyFilePicker) .DialogButton.gpfocus{background:#4B2FD6!important;color:#fff!important;box-shadow:0 8px 18px rgba(75,47,214,.3)!important}
+html[data-kumo-onpage] .DialogContent:has(.deckyFilePicker) .DialogButton.gpfocus{background:var(--k-focus-bg)!important;color:#fff!important;box-shadow:0 8px 18px rgba(75,47,214,.3)!important}
 html[data-kumo-onpage] .DialogContent:has(.deckyFilePicker) .DialogButton.Primary{background:#6C4CF1!important;color:#fff!important;border-radius:999px!important;height:48px;font-size:17px!important}
-html[data-kumo-onpage] .DialogContent:has(.deckyFilePicker) .DialogButton.Primary.gpfocus{background:#4B2FD6!important}
+html[data-kumo-onpage] .DialogContent:has(.deckyFilePicker) .DialogButton.Primary.gpfocus{background:var(--k-focus-bg)!important}
 html[data-kumo-onpage] .DialogContent:has(.deckyFilePicker) .DialogButton>div+div,html[data-kumo-onpage] .DialogContent:has(.deckyFilePicker) .DialogButton>div+div *{color:#8A82A6!important;font-family:"Kumo Nunito",sans-serif!important;font-weight:700!important}
 html[data-kumo-onpage] .DialogContent:has(.deckyFilePicker) .DialogButton.gpfocus>div+div,html[data-kumo-onpage] .DialogContent:has(.deckyFilePicker) .DialogButton.gpfocus>div+div *{color:rgba(255,255,255,.8)!important}
 html[data-kumo-onpage] .DialogContent:has(.deckyFilePicker) .DialogInput{background:#fff!important;color:#2A1F3D!important;border:3px solid #E6DEFF!important;border-radius:999px!important;padding-left:18px!important;font-family:"Kumo Fredoka",sans-serif!important;font-weight:600}
@@ -1022,7 +1042,7 @@ html[data-kumo-onpage][data-kumo-theme=dark] .DialogContent:has(.deckyFilePicker
 html[data-kumo-onpage][data-kumo-theme=dark] .DialogContent:has(.deckyFilePicker) .DialogButton:not(.Primary),html[data-kumo-onpage][data-kumo-theme=dark] .DialogContent:has(.deckyFilePicker) .DialogInput,html[data-kumo-onpage][data-kumo-theme=dark] .DialogContent:has(.deckyFilePicker) .DialogControlsSection>div:nth-child(2)>div>div:not(.DialogButton){background:#231D3D!important;color:#EEEAFB!important}
 html[data-kumo-onpage][data-kumo-theme=dark] .DialogContent:has(.deckyFilePicker) .DialogControlsSection>div:nth-child(2) *{color:#EEEAFB}
 html[data-kumo-onpage][data-kumo-theme=dark] .DialogContent:has(.deckyFilePicker) .DialogInput{border-color:#3A3160!important}
-html[data-kumo-onpage][data-kumo-theme=dark] .DialogContent:has(.deckyFilePicker) .DialogButton.gpfocus{background:#6C4CF1!important;color:#fff!important}
+html[data-kumo-onpage][data-kumo-theme=dark] .DialogContent:has(.deckyFilePicker) .DialogButton.gpfocus{background:var(--k-focus-bg)!important;color:#fff!important}
 /* ---------- Barre d'aide du bas (touches) : même bandeau violet que le haut, arrondi vers le haut ---------- */
 html:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=foot]{background:linear-gradient(90deg,#4F7BFF,#8A5CFF)!important;border-radius:26px 26px 0 0;
   box-shadow:0 -8px 22px rgba(90,80,255,.28);backdrop-filter:none!important;overflow:hidden}

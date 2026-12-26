@@ -3,7 +3,7 @@ import { logScreen } from "../diag";
 import { FC, ReactNode, useEffect, useRef, useState } from "react";
 import { dec, locale, minutesText, pct, t } from "../i18n";
 import * as S from "../steam";
-import { Btn, LinkTile, SliderTile, SwitchTile } from "./controls";
+import { Btn, hoverIn, hoverOut, LinkTile, SliderTile, SwitchTile } from "./controls";
 import * as I from "./icons";
 import { Glyph, GlyphPreview, GlyphStyle, setGlyphStyle, useGlyphStyle } from "./glyphs";
 import { getKumoNight, setKumoNight, setTheme, useTheme } from "./theme";
@@ -160,7 +160,7 @@ const NavItem: FC<{ id: Tab; tab: Tab; setTab: (x: Tab) => void; focusTab: (x: T
 }) => {
   const props: any = { onGamepadFocus: () => focusTab(id), preferredFocus: tab === id };
   return (
-    <Focusable className={`kumo-nav ${tab === id ? "kumo-on" : ""}`} onActivate={() => setTab(id)} onClick={() => setTab(id)}
+    <Focusable className={`kumo-nav ${tab === id ? "kumo-on" : ""}`} onActivate={() => setTab(id)} onClick={() => setTab(id)} onMouseEnter={hoverIn} onMouseLeave={hoverOut}
       aria-current={tab === id ? "page" : undefined} noFocusRing {...props}>
       {children}
       <span style={{ maxWidth: 108, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>
@@ -173,7 +173,7 @@ const Btnish: FC<{ label: string; onPress: () => void; onFocus?: () => void; cla
   const run = () => { if (Date.now() - last.current > 250) { last.current = Date.now(); onPress(); } };
   const extra: any = onFocus ? { onGamepadFocus: onFocus } : {};
   return (
-    <Focusable className={`kumo-nav${className ? ` ${className}` : ""}`} onActivate={run} onClick={run} noFocusRing {...extra}>
+    <Focusable className={`kumo-nav${className ? ` ${className}` : ""}`} onActivate={run} onClick={run} onMouseEnter={hoverIn} onMouseLeave={hoverOut} noFocusRing {...extra}>
       {children}<span>{label}</span>
     </Focusable>
   );

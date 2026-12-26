@@ -84,6 +84,11 @@ html[data-kumo-theme=dark] .kp-cine-bg{border-radius:0}
 
 /* Tuiles du bas */
 .kp-cine-tiles{display:flex;gap:16px;height:172px;flex:none}
+/* TV : tuiles centrées dans la place libre entre le bas de l'image et le pied de page (42 px) : 50 px en bas,
+   mesuré pour un même écart au-dessus et en dessous. Avec la carte « fichier introuvable », plus de place libre :
+   les marges retombent à 0. */
+.kp-cine:not(.kp-pcine){padding-bottom:50px}
+.kp-cine:not(.kp-pcine)>.kp-cine-tiles{margin-block:auto}
 .kp-cine-tile{flex:1 1 0;min-width:0;border-radius:24px;border:4px solid #fff;box-shadow:0 8px 18px rgba(60,40,120,.16);padding:16px 18px;
   display:flex;flex-direction:column;justify-content:space-between;gap:8px;position:relative;overflow:hidden;${DOTS};transition:transform .15s,box-shadow .15s,border-color .15s}
 html[data-kumo-theme=dark] .kp-cine-tile{border-color:#2D2650;box-shadow:0 8px 18px rgba(0,0,0,.3)}

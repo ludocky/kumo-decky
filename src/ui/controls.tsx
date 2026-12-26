@@ -16,10 +16,64 @@ export function useOnce(fn?: () => void) {
   };
 }
 
+// Survol à la souris : purement visuel. Le bouton survolé prend l'aspect « sélectionné » (classe
+// gpfocus) sans déplacer la sélection de la manette, qui s'efface le temps du survol. Aucun
+// changement de focus : pas de course avec la navigation de Steam quand la souris va vite.
+// La souris partie, plus rien n'est coloré ; la sélection revient à la première direction.
+// Sert aux pages (Press) et au panneau (boutons, tuiles, rubriques) : avec la souris, Steam déplace
+// la sélection sans lui donner la classe gpfocus, le survol n'aurait sinon aucun aspect.
+let hovered: HTMLElement | null = null;
+const hookedDocs = new WeakSet<Document>();
+// Pied de page (maquette Y-A) : pendant le survol d'un bouton de la vitrine, la légende du centre laisse
+// la place à une pastille blanche « souris + nom de l'action » (le nom donné au bouton pour les lecteurs d'écran).
+const MOUSE_SVG = '<svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v4"/></svg>';
+const hoverText = (el: HTMLElement) => {
+  const lab = el.getAttribute("aria-label")?.trim();
+  if (lab) return lab;
+  const txt = el.innerText?.trim().replace(/\s+/g, " ") ?? "";
+  return txt && txt.length <= 40 ? txt : "";
+};
+const showHint = (el: HTMLElement) => {
+  const doc = el.ownerDocument;
+  // Seulement sur les boutons du dernier jeu joué (vitrine de l'accueil) ; ailleurs, la légende des pastilles reste.
+  const foot = el.closest(".kp-hero") ? doc.querySelector<HTMLElement>("[data-kumo-hdr=foot]") : null;
+  const text = foot ? hoverText(el) : "";
+  if (!foot || !text) { hideHint(doc); return; }
+  let pill = foot.querySelector<HTMLElement>(":scope > .kp-hoverhint");
+  if (!pill) {
+    pill = doc.createElement("div");
+    pill.className = "kp-hoverhint";
+    pill.setAttribute("aria-hidden", "true");
+    pill.innerHTML = `<i>${MOUSE_SVG}</i><span></span>`;
+    foot.appendChild(pill);
+  }
+  pill.querySelector("span")!.textContent = text;
+  foot.dataset.kumoHint = "";
+};
+const hideHint = (doc?: Document) => { doc?.querySelector<HTMLElement>("[data-kumo-hint]")?.removeAttribute("data-kumo-hint"); };
+const unhover = () => { if (hovered) hideHint(hovered.ownerDocument); hovered?.classList.remove("gpfocus"); hovered = null; };
+export const hoverIn = (e: any) => {
+  const el: HTMLElement | undefined = e.currentTarget;
+  if (!el) return;
+  const doc = el.ownerDocument;
+  if (!hookedDocs.has(doc)) {
+    hookedDocs.add(doc);
+    // La manette (ou un clic ailleurs) reprend la main : l'aspect « survolé » s'en va.
+    doc.addEventListener("focusin", (ev) => { if (hovered && ev.target !== hovered) unhover(); }, true);
+  }
+  if (hovered !== el) unhover();
+  const act = doc.activeElement as HTMLElement | null;
+  if (act && act !== el && act.closest(".kp-page,.kumo-root")) act.classList.remove("gpfocus");
+  hovered = el;
+  el.classList.add("gpfocus");
+  showHint(el);
+};
+export const hoverOut = (e: any) => { if (hovered === e.currentTarget) unhover(); };
+
 export const Btn: FC<{ children: ReactNode; onPress?: () => void; className?: string; label?: string; onBlur?: () => void }> = ({ children, onPress, className = "", label, onBlur }) => {
   const run = useOnce(onPress);
   return (
-    <Focusable className={`kumo-btn ${className}`} aria-label={label} onActivate={run} onClick={run} onBlur={onBlur} noFocusRing>
+    <Focusable className={`kumo-btn ${className}`} aria-label={label} onActivate={run} onClick={run} onBlur={onBlur} onMouseEnter={hoverIn} onMouseLeave={hoverOut} noFocusRing>
       {children}
     </Focusable>
   );
@@ -30,7 +84,7 @@ export const SwitchTile: FC<{
 }> = ({ color, light, icon, title, on, sub, onToggle }) => {
   const run = useOnce(onToggle);
   return (
-    <Focusable className={`kumo-tile kumo-${color} ${light ? "kumo-light" : ""}`} onActivate={run} onClick={run} noFocusRing
+    <Focusable className={`kumo-tile kumo-${color} ${light ? "kumo-light" : ""}`} onActivate={run} onClick={run} onMouseEnter={hoverIn} onMouseLeave={hoverOut} noFocusRing
       role="switch" aria-checked={on} aria-label={title}>
       <div className="kumo-th">{icon}{title}</div>
       <div className="kumo-row">
@@ -47,7 +101,7 @@ export const LinkTile: FC<{ color: string; light?: boolean; icon: ReactNode; tit
 }) => {
   const run = useOnce(onPress);
   return (
-    <Focusable className={`kumo-tile kumo-${color} ${light ? "kumo-light" : ""}`} onActivate={run} onClick={run} noFocusRing>
+    <Focusable className={`kumo-tile kumo-${color} ${light ? "kumo-light" : ""}`} onActivate={run} onClick={run} onMouseEnter={hoverIn} onMouseLeave={hoverOut} noFocusRing>
       <div className="kumo-th">{icon}{title}<span className="kumo-right">{arrow}</span></div>
       <span className="kumo-ts">{sub}</span>
     </Focusable>
@@ -82,7 +136,7 @@ export const SliderTile: FC<{
     actionDescriptionMap: { 0: editRef.current ? t("Valider") : t("Régler") },
   };
   return (
-    <Focusable className={`kumo-tile kumo-${color} ${light ? "kumo-light" : ""} ${editing ? "kumo-editing" : ""}`} noFocusRing role="slider"
+    <Focusable className={`kumo-tile kumo-${color} ${light ? "kumo-light" : ""} ${editing ? "kumo-editing" : ""}`} onMouseEnter={hoverIn} onMouseLeave={hoverOut} noFocusRing role="slider"
       aria-label={title} aria-valuemin={0} aria-valuemax={Math.round(max * 100)} aria-valuenow={Math.round(v * 100)} {...props}>
       <div className="kumo-th">{icon}{title}<span className="kumo-right kumo-ts">{value === null ? "—" : pct(v)}</span></div>
       <div className="kumo-track" onClick={fromPointer}>
