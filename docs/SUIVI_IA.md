@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-26 (Antigravity, audit 0.4.35 + 3 lots sur branche `fix/audit-0.4.36`, non poussée)
+> Dernière mise à jour : 2026-12-26 (Antigravity, `0.4.36-beta.1` poussée sur `fix/audit-0.4.36`)
 
 ---
 
@@ -10,7 +10,7 @@
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
 | **`main`** | `0.4.35` | [`v0.4.35`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.35) (**Latest**) | Publiée (avec `Kumo.zip`) | 0.4.0 (refonte UI/UX) + correctifs 0.4.1 à 0.4.35. |
-| **`fix/audit-0.4.36`** | `0.4.35` (prête pour `0.4.36` / `0.4.36-beta.1`) | — | Locale (3 lots committés, en attente validation) | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C appliqués. |
+| **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Poussée sur GitHub (prête pour build Deck avec clés dev + tests) | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C appliqués. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
 
 > **Fait le 24/12 :** sur demande de l'utilisateur, la dernière bêta est devenue la stable `0.4.0` (`ui-ux-polish` fusionnée dans `main`). Les prochaines bêtas repartent de `main` (`0.4.1-beta.1`…), toujours sans passer en stable sans son feu vert.
@@ -19,7 +19,7 @@
 
 ## 2. Ce qui a été livré récemment
 
-### C. Dans `fix/audit-0.4.36` (audit 0.4.35 — 3 lots prêts, branche locale)
+### C. Dans `fix/audit-0.4.36` (`0.4.36-beta.1` — audit 0.4.35, 3 lots poussés)
 - **Lot A — En-jeu, Manette & Portable (critique)** :
   - Pièges de focus directionnels (`onMoveUp`/`Down`/`Left`/`Right`) sur `LaunchOverlay` (`Pages.tsx`) et `SessionCard` (`Session.tsx`) + bouton cliquable *Masquer cet écran* + `preferredFocus` dans `Press` quand `autoFocus` est posé.
   - `Panel.tsx` : `LB`/`RB` ciblent `.kumo-scroll [tabindex]` (ignorent `.kumo-editing` et stoppent la propagation), `navEntryPreferPosition={4}` sur `.kumo-rail`, activation d'onglet → focus dans `.kumo-scroll`, `GameCard` se désarme à la fermeture.
