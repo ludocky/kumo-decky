@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-26 (Antigravity, `v0.4.37` publiée automatiquement via GitHub Actions)
+> Dernière mise à jour : 2026-12-26 (Antigravity, `v0.4.38` publiée automatiquement via GitHub Actions)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.37` | [`v0.4.37`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.37) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.36 + navigation par gâchettes `LT`/`RT` dans les sous-rubriques. |
+| **`main`** | `0.4.38` | [`v0.4.38`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.38) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.37 + correspondance stricte À propos / Durée de vie + repli ScreenScraper → Wikipédia → Steam → IGDB. |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,14 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### E. Dans `main` (`0.4.38` — À propos fiable)
+- **Correspondance de titres (`main.py`)** : nouveaux helpers `_strip_edition`, `_no_article`, `_title_nums` et `_match_rank` (1 = exact, 2 = article/édition, 3 = sous-titre sûr, 0 = autre jeu). Les suites numérotées ne sont plus jamais confondues (*Mario Kart Arcade GP* ≠ *GP 2*).
+- **ScreenScraper** : classement des résultats sur le titre complet (`_ss_rank`), préférence aux fiches avec synopsis (`_ss_search_sys`), noms de ROM génériques ignorés (`_ss_rom_usable`), système de repli (`_SS_FALLBACK`, ex. `segaarcade` → 75). Cache `v8|` avec migration des entrées v6/v7 valides (`_ss_migrate`) pour ménager le quota.
+- **Wikipédia** : détection de fiche « jeu » élargie (`_wiki_is_game`, `WIKI_WORDS`, parenthèses `(jeu vidéo)`/`(video game)`, rejet des films/séries/albums), recherche titre exact → « Titre (jeu vidéo) » → recherche classée, 4 phrases / 600 caractères.
+- **Chaîne de repli `_game_about`** : PC = Steam → Wikipédia → IGDB ; émulé = ScreenScraper → Wikipédia (sans raccourcis de titre) → Steam (strict) → IGDB (`_igdb_about`). Les métadonnées SS (genre, année, joueurs…) sont conservées quel que soit le texte retenu. `steam_about` replie sur l'anglais. Cache `game_about` → `v12`.
+- **Durée de vie (IGDB)** : `_life_find` filtre/trie par `_life_rank` (rééditions *Deluxe*/*Royal* acceptées, suites refusées), raccourcis de titre réservés aux jeux PC. Cache `life_get` → `v3`. `IGDB_PLATFORMS` gagne `capcom`.
+- **UI (`Pages.tsx`, `i18n.ts`)** : source `igdb` (« IGDB · English », bouton *Voir sur IGDB*, glyphe dédié), libellé « Wikipédia · <LANGUE> » si la langue diffère.
 
 ### D. Dans `main` (`0.4.37` — navigation `LT` / `RT` dans les sous-rubriques)
 - **`Pages.tsx`, `glyphs.tsx`, `styles.ts`** : nouvelle prop `triggers` sur `Page` (boutons manette `7` = LT/L2/ZL et `8` = RT/R2/ZR, ignorés dans les overlays et champs texte) et pastilles `.kp-trig` cliquables adaptées au thème Clair/Sombre et au style de manette.

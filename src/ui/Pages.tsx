@@ -1117,8 +1117,8 @@ const REVIEW_WORDS: Record<number, string> = {
   4: t("Plutôt négatives"), 3: t("Négatives"), 2: t("Très négatives"), 1: t("Extrêmement négatives"),
 };
 // « À propos » d'un jeu hors Steam : sa fiche Steam retrouvée par son nom, ou le résumé Wikipédia.
-// Jeu émulé : le résumé de ScreenScraper passe avant Wikipédia, dans la langue choisie dans le menu Decky.
-interface GameAbout { src?: "steam" | "wiki" | "ss" | ""; sid?: number; text?: string; meta?: number; url?: string; title?: string; lang?: string;
+// Jeu émulé : ScreenScraper → Wikipédia → Boutique Steam → IGDB, dans la langue choisie dans le menu Decky.
+interface GameAbout { src?: "steam" | "wiki" | "ss" | "igdb" | ""; sid?: number; text?: string; meta?: number; url?: string; title?: string; lang?: string;
   year?: string; year_region?: string; genre?: string; genre_en?: string; players?: string; cats?: number[]; genres?: SteamGenre[]; error?: string }
 const gameAbout = callable<[appid: number, name: string, lang: string, emulated: boolean, console: string, rom: string], GameAbout>("game_about");
 const ssBox = callable<[console: string, rom: string, name: string, lang: string], { front?: string; side?: string; region?: string; error?: string }>("ss_box");
@@ -1395,9 +1395,9 @@ function useLife(g: L.Game) {
   const n = r?.items?.length ?? 0;
   return { done: !!r, it: r?.items?.[r.pick ?? 0] ?? null, many: n > 1, pos: (r?.pick ?? 0) + 1, n, other: () => load(1) };
 }
-// À propos : description de la boutique Steam (jeu Steam, ou jeu hors Steam retrouvé sur Steam) ou résumé Wikipédia.
+// À propos : description de la boutique Steam, résumé ScreenScraper, Wikipédia ou IGDB.
 interface AboutInfo { text: string | null; src: string; meta: number; score: number; pct: number; open: (() => void) | null; act: string; ss?: boolean;
-  kind: "steam" | "wiki" | "ss"; year?: string; region?: string; genre?: string; genreKey?: string; players?: string; modes?: string }
+  kind: "steam" | "wiki" | "ss" | "igdb"; year?: string; region?: string; genre?: string; genreKey?: string; players?: string; modes?: string }
 function useAbout(g: L.Game, sc: GameAbout | null): AboutInfo | null {
   const [text, setText] = useState<string | null>(null);
   const [cats, setCats] = useState<number[] | undefined>(undefined);
@@ -1414,11 +1414,20 @@ function useAbout(g: L.Game, sc: GameAbout | null): AboutInfo | null {
   const rel = Number(g.raw?.rt_original_release_date || g.raw?.rt_steam_release_date || 0);
   const year = rel > 0 ? String(new Date(rel * 1000).getFullYear()) : "";
   if (a0.steam) return { text, src: t("Boutique Steam"), meta: a0.meta, score: a0.score, pct: a0.pct, open: () => S.openStorePage(g.appid), act: t("Voir sur la boutique"), kind: "steam", year, modes: modesLabel(cats), ...steamGenre(sgen) };
-  if (sc?.src === "steam" && sc.sid) return { text: sc.text ?? "", src: t("Boutique Steam"), meta: sc.meta ?? 0, score: 0, pct: 0, open: () => S.openStorePage(sc.sid!), act: t("Voir sur la boutique"), kind: "steam", modes: modesLabel(sc.cats), ...steamGenre(sc.genres) };
+  const ssMeta = { year: sc?.year, region: sc?.year_region, genre: sc?.genre, genreKey: genreKeyFromEn(sc?.genre_en), players: sc?.players };
+  if (sc?.src === "steam" && sc.sid) {
+    const sg = steamGenre(sc.genres);
+    return { text: sc.text ?? "", src: t("Boutique Steam"), meta: sc.meta ?? 0, score: 0, pct: 0, open: () => S.openStorePage(sc.sid!), act: t("Voir sur la boutique"), kind: "steam", modes: modesLabel(sc.cats),
+      ...ssMeta, ...(sg.genre ? sg : {}) };
+  }
   if (sc?.src === "ss" && sc.text) return { text: sc.text, src: `ScreenScraper · ${LANG_NAME[sc.lang ?? ""] ?? sc.lang ?? ""}`, meta: 0, score: 0, pct: 0, open: null, act: t("Lire en entier"), ss: true,
-    kind: "ss", year: sc.year, region: sc.year_region, genre: sc.genre, genreKey: genreKeyFromEn(sc.genre_en), players: sc.players };
-  if (sc?.src === "wiki" && sc.text) return { text: sc.text, src: "Wikipédia", meta: 0, score: 0, pct: 0, open: sc.url ? () => S.openExternal(sc.url!) : null, act: t("Lire sur Wikipédia"), kind: "wiki",
-    year: sc.year, region: sc.year_region, genre: sc.genre, genreKey: genreKeyFromEn(sc.genre_en), players: sc.players };
+    kind: "ss", ...ssMeta };
+  if (sc?.src === "wiki" && sc.text) {
+    const wlang = sc.lang && sc.lang !== lang ? ` · ${LANG_NAME[sc.lang] ?? sc.lang.toUpperCase()}` : "";
+    return { text: sc.text, src: `Wikipédia${wlang}`, meta: 0, score: 0, pct: 0, open: sc.url ? () => S.openExternal(sc.url!) : null, act: t("Lire sur Wikipédia"), kind: "wiki", ...ssMeta };
+  }
+  if (sc?.src === "igdb" && sc.text) return { text: sc.text, src: `IGDB · ${LANG_NAME[sc.lang ?? "en"] ?? "EN"}`, meta: 0, score: 0, pct: 0, open: sc.url ? () => S.openExternal(sc.url!) : null, act: t("Voir sur IGDB"),
+    kind: "igdb", ...ssMeta };
   return null;
 }
 
@@ -1672,7 +1681,7 @@ const AboutModal: FC<{ g: L.Game; ab: AboutInfo; onClose: () => void; closeModal
     <ModalRoot bAllowFullSize bHideCloseIcon onCancel={close} closeModal={close} modalClassName="kp-dice-modal">
       <Focusable className="kp-aboutm" flow-children="column" noFocusRing onButtonDown={onTrig}>
         <div className="kp-aboutm-head">
-          <span className="kp-aboutm-ic">{ab.src === "Wikipédia" ? "W" : <Ci n="book" size={20} />}</span>
+          <span className="kp-aboutm-ic">{ab.kind === "wiki" ? "W" : ab.kind === "igdb" ? <span style={{ fontSize: 11, letterSpacing: "-.03em" }}>IGDB</span> : <Ci n="book" size={20} />}</span>
           <div className="kp-aboutm-titles">
             <span className="kp-aboutm-title">{emuInfo(g.raw) ? cleanTitle(g.name) : g.name}</span>
             <span className="kp-aboutm-src">{t("À propos")} · {ab.src}</span>
@@ -1974,9 +1983,10 @@ const CineTiles: FC<{ g: L.Game; sc: GameAbout | null; compact?: boolean; missin
 const SrcLogo: FC<{ path: string; size: number }> = ({ path, size }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><path d={path} fill="currentColor" /></svg>
 );
-// Logo de la source (SS, Steam, Wikipédia) ; s = taille du rond qui le contient.
+// Logo de la source (SS, IGDB, Steam, Wikipédia) ; s = taille du rond qui le contient.
 const SrcGlyph: FC<{ ab: AboutInfo; s: number }> = ({ ab, s }) =>
   ab.kind === "ss" ? <b className="kp-cine-ss-ic" style={{ fontSize: Math.max(8, Math.round(s * 0.36)) }}>SS</b>
+    : ab.kind === "igdb" ? <b className="kp-cine-ss-ic" style={{ fontSize: Math.max(6, Math.round(s * 0.24)), letterSpacing: "-.04em" }}>IGDB</b>
     : ab.kind === "wiki" ? <SrcLogo path={siWikipedia.path} size={Math.round(s * 0.55)} />
     : <SrcLogo path={siSteam.path} size={Math.round(s * 0.5)} />;
 // Rond de la tuile À propos : l'icône du jeu quand elle existe, avec un petit badge pour la source ;

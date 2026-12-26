@@ -598,6 +598,7 @@ const EN: Record<string, string> = {
   "Tout est débloqué. Bravo !": "Everything unlocked. Well done!",
   "Lire": "Read",
   "Lire sur Wikipédia": "Read on Wikipedia",
+  "Voir sur IGDB": "View on IGDB",
   "Boutique PC": "PC store",
   "moyennes": "averages",
   "Kumo {v} (bêta) est disponible": "Kumo {v} (beta) is available",
