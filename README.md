@@ -105,7 +105,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.36**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.37**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -117,6 +117,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.37** — **Navigation par gâchettes `LT` / `RT`** : `LB`/`RB` changent les rubriques principales et `LT`/`RT` (`L2`/`R2`, `ZL`/`ZR`) parcourent désormais les sous-rubriques avec leurs repères visuels : les 5 étagères de la Bibliothèque TV et Portable (sans toucher à *Vue Steam*), les sources d'images (*SteamGridDB · RetroArch · ScreenScraper*) dans *Illustrations*, les pages de *Collections* en Portable, le tri rapide dans une *Collection* TV et la *Source* dans *« Je joue à quoi ce soir ? »*.
 - **0.4.36** — **Audit complet UI, manette, Portable & backend** : pièges de focus sur l'écran de lancement et la carte de fin de session, volume jusqu'à 150 % réellement appliqué, coupure fiable de la musique au lancement d'un jeu, heure Steam rétablie et jaquettes non installées grisées en Portable, bulles de notifications assainies (police embarquée, avatars ronds, sans chevauchement), filtres de la Bibliothèque et du Dé plus confortables à la manette, captures affichées sans rognage (`contain`), contrastes WCAG AA renforcés (Clair et Sombre), et fiabilisation du backend (validation ScreenScraper avant enregistrement, `file_link` sécurisé, ROM à apostrophes dans RetroAchievements, caches émulés fiables au démarrage).
 - **0.4.35** — **Survol calme** : le survol à la souris ne touche plus à la sélection de la manette ; fini « Jouer » qui clignotait, grossissait et rétrécissait en survolant les jaquettes, et le survol qui sautait avec le pavé tactile du Deck.
 - **0.4.34** — **Conformité TV et Portable** : plus de clignotement au survol des tuiles à la souris (les éléments sélectionnés grandissent depuis le bas), le survol tient après un clic et ne reste plus au toucher ; pied de page stylé dès le changement de page ; contrastes et sélections corrigés en Clair et en Sombre ; en Portable, barre de volume réglée au bon endroit, nom qui défile lisible, onglets et filtres sélectionnés bien visibles, textes trop petits agrandis.

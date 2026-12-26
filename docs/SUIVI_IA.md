@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-26 (Antigravity, `v0.4.36` publiée + workflow GitHub Actions `.github/workflows/release.yml`)
+> Dernière mise à jour : 2026-12-26 (Antigravity, `v0.4.37` publiée automatiquement via GitHub Actions)
 
 ---
 
@@ -9,7 +9,8 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.36` | [`v0.4.36`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.36) (**Latest**) | Publiée (avec `Kumo.zip`) | 0.4.0 à 0.4.35 + audit complet 0.4.35 (Lots A, B, C) + workflow release CI. |
+| **`main`** | `0.4.37` | [`v0.4.37`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.37) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.36 + navigation par gâchettes `LT`/`RT` dans les sous-rubriques. |
+| **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
 
@@ -18,6 +19,13 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### D. Dans `main` (`0.4.37` — navigation `LT` / `RT` dans les sous-rubriques)
+- **`Pages.tsx`, `glyphs.tsx`, `styles.ts`** : nouvelle prop `triggers` sur `Page` (boutons manette `7` = LT/L2/ZL et `8` = RT/R2/ZR, ignorés dans les overlays et champs texte) et pastilles `.kp-trig` cliquables adaptées au thème Clair/Sombre et au style de manette.
+- **Bibliothèque TV** (`LibraryPage`) : `LT`/`RT` parcourent les 5 étagères (*Tous les jeux · Installés · Hors Steam · Favoris · Consoles*) sans toucher à *Vue Steam* (tout reste sur une ligne à 1280 px).
+- **Bibliothèque & Collections Portable** (`Portable.tsx`) : `LT`/`RT` parcourent les 5 filtres du rail gauche sans quitter les jaquettes (rail ajusté à 42 px pour tenir dans 533 px) et feuillettent les pages de 6 collections avec déplacement du focus.
+- **Illustrations** (`Artwork.tsx`) : `LT`/`RT` basculent entre *SteamGridDB · RetroArch · ScreenScraper* dès que 2+ sources existent (`LB`/`RB` gardent les emplacements).
+- **Collection TV & Dé** (`CollectionPage`, `Dice.tsx`) : `LT`/`RT` changent le tri dans une collection TV et la Source dans le Dé sans ouvrir le tiroir. Modales *À propos* inchangées (`LT`/`RT` défilent le résumé).
 
 ### C. Dans `main` (`0.4.36` — fusion de `fix/audit-0.4.36`, validée sur le Deck)
 - **Lot A — En-jeu, Manette & Portable (critique)** :
