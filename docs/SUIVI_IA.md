@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-26 (Antigravity, `v0.4.43-beta.1` publiée en pré-version via GitHub Actions ; stable = `v0.4.42`)
+> Dernière mise à jour : 2026-12-26 (Antigravity, `v0.4.43-beta.2` publiée en pré-version via GitHub Actions ; stable = `v0.4.42`)
 
 ---
 
@@ -20,10 +20,10 @@
 
 ## 2. Ce qui a été livré récemment
 
-### J. En bêta (`0.4.43-beta.1` — Style Cinéma façon Plex au choix)
-- **Réglage `kumo:style`** (`src/ui/theme.ts`, `Panel.tsx`, `index.tsx`) : choix *Classique* / *Cinéma* synchronisé sur `html[data-kumo-style]` depuis le Panneau Kumo (sous *Clair / Sombre*) et le menu Decky.
-- **Fiche jeu Cinéma TV & Portable** (`Pages.tsx`, `cineCss.ts`) : artwork plein écran (`100vh`) avec fondu cinématique gauche → droite, synopsis direct cliquable (`PlexSynopsis` → boîte 3D + « Pas le bon jeu ? »), ruban bas gaming en verre dépoli (*Temps de jeu · Dernière partie · Durée de vie IGDB*).
-- **Global Cinéma** (`styles.ts`, `i18n.ts`) : barre du haut flottante translucide, fond nuit cinéma, cartes/filtres en verre dépoli, halo blanc + violet sur le focus manette.
+### J. En bêta (`0.4.43-beta.2` — Style Cinéma façon Plex au choix, correctifs audit UI/UX)
+- **Réglage `kumo:style`** (`src/ui/theme.ts`, `Panel.tsx`, `index.tsx`) : choix *Classique* / *Cinéma* synchronisé sur `html[data-kumo-style]` depuis le Panneau Kumo (sous *Clair / Sombre*) et le menu Decky. En mode *Cinéma*, `data-kumo-theme="dark"` est forcé automatiquement tout en mémorisant la préférence Clair/Sombre Classique ; cliquer sur *Clair* repasse proprement en style *Classique*.
+- **Fiche jeu Cinéma TV & Portable** (`Pages.tsx`, `cineCss.ts`) : artwork plein écran (`100vh`) avec fondu cinématique gauche → droite, synopsis direct cliquable (`PlexSynopsis` toujours rendu sans saut de mise en page pendant le chargement), ruban bas gaming en verre dépoli (*Temps de jeu · Dernière partie · Durée de vie IGDB* alignés horizontalement sans rognage), miniatures ancrées en bas à droite sans chevauchement, badges « Nouveau » et boutons désactivés préservés.
+- **Global Cinéma** (`styles.ts`, `i18n.ts`) : `[data-kumo-hdr=bar]` laissé transparent pour ne plus flouter ni masquer `.kp-band`, vrais sélecteurs `.kp-btab`/`.kp-ptab`, pied de page natif `[data-kumo-hdr=foot]` en verre fumé sombre scopé aux pages Kumo, anneaux `.gpfocus` rétablis sur widgets/collections TV & Portable (`.kp-pcoll`), contraste `MissingCard` et boutons spéciaux préservés, modales assorties en verre fumé. Kumo Classique (Clair et Sombre) 100 % intact.
 
 ### I. Dans `main` (`0.4.42` — correctif critique d'interblocage `_ss_lock`)
 - **`main.py`** : suppression du double `with _ss_lock:` dans `_about_search` (qui appelait `_ss_call`, déjà protégé par `_ss_lock`, provoquant un deadlock qui saturait le pool de threads `_bg` et gelait ScreenScraper, *À propos* et `update_check`). Passage de `_ss_lock` en `threading.RLock()` par sécurité.

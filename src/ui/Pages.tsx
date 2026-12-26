@@ -2151,7 +2151,7 @@ const CineTiles: FC<{ g: L.Game; sc: GameAbout | null; setSc?: (v: GameAbout | n
   const onWrongAbout = g.raw?.app_type === SHORTCUT_TYPE && setSc && reloadAbout
     ? () => openAboutPickModal(g, sc, setSc, reloadAbout)
     : undefined;
-  const hideAbout = kstyle === "cinema" && !!ab?.text;
+  const hideAbout = kstyle === "cinema";
   const aboutTile = ab && !hideAbout && (
     <CineTile cls="kp-cine-vio kp-cine-about" onPress={ab.text || ab.open || onWrongAbout ? () => openAboutModal(g, ab, compact, onWrongAbout) : null} act={t("Lire en entier")}>
       <span className="kp-cine-tl"><AboutMark g={g} ab={ab} compact={compact} />
@@ -2238,12 +2238,14 @@ const cinePad = (g: L.Game, patch: import("../patches").Patch | null, shots: Sho
 const PlexSynopsis: FC<{ g: L.Game; sc: GameAbout | null; setSc: (v: GameAbout | null) => void; reloadAbout: () => void; compact?: boolean }> = ({ g, sc, setSc, reloadAbout, compact }) => {
   const kstyle = useKumoStyle();
   const ab = useAbout(g, sc);
-  if (kstyle !== "cinema" || !ab?.text) return null;
+  if (kstyle !== "cinema" || !ab) return null;
   const onWrong = g.raw?.app_type === SHORTCUT_TYPE ? () => openAboutPickModal(g, sc, setSc, reloadAbout) : undefined;
+  const canOpen = !!(ab.text || ab.open || onWrong);
+  const txt = ab.text === null ? t("Chargement…") : ab.text || t("Pas de description sur la boutique.");
   return (
-    <Press className="kp-plex-syn" onPress={() => openAboutModal(g, ab, compact, onWrong)} label={t("Lire en entier")}>
-      <span className="kp-plex-syn-t">{ab.text}</span>
-      <span className="kp-plex-syn-m">{ab.src} · {t("Lire en entier")}</span>
+    <Press className="kp-plex-syn" onPress={canOpen ? () => openAboutModal(g, ab, compact, onWrong) : undefined} label={t("Lire en entier")} okLabel={canOpen ? t("Lire en entier") : undefined}>
+      <span className="kp-plex-syn-t">{txt}</span>
+      <span className="kp-plex-syn-m">{ab.src}{canOpen ? ` · ${t("Lire en entier")}` : ""}</span>
     </Press>
   );
 };

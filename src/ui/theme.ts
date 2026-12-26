@@ -27,9 +27,11 @@ let currentStyle: KumoStyle = (() => {
   try { return localStorage.getItem(STYLE_KEY) === "cinema" ? "cinema" : "classic"; } catch { return "classic"; }
 })();
 
+const effectiveTheme = (): Theme => (currentStyle === "cinema" ? "dark" : current);
+
 const paint = (d: Document) => {
   try {
-    d.documentElement.setAttribute("data-kumo-theme", current);
+    d.documentElement.setAttribute("data-kumo-theme", effectiveTheme());
     d.documentElement.setAttribute("data-kumo-style", currentStyle);
     d.documentElement.toggleAttribute("data-kumo-night", night);
   } catch { /* fenêtre fermée */ }
@@ -40,6 +42,7 @@ export function setKumoStyle(s: KumoStyle) {
   try { localStorage.setItem(STYLE_KEY, s); } catch { /* stockage indisponible */ }
   docs.forEach((d) => (d.defaultView ? paint(d) : docs.delete(d)));
   styleListeners.forEach((l) => l(s));
+  listeners.forEach((l) => l(effectiveTheme()));
 }
 export function useKumoStyle(): KumoStyle {
   const [s, set] = useState(currentStyle);
@@ -51,20 +54,26 @@ export function setKumoNight(on: boolean) {
   night = on;
   try { localStorage.setItem(NIGHT_KEY, on ? "1" : "0"); } catch { /* stockage indisponible */ }
   docs.forEach((d) => (d.defaultView ? paint(d) : docs.delete(d)));
-  listeners.forEach((l) => l(current));
+  listeners.forEach((l) => l(effectiveTheme()));
 }
 
 export function setTheme(t: Theme) {
   current = t;
   try { localStorage.setItem(KEY, t); } catch { /* stockage indisponible */ }
+  // Passer explicitement sur « Clair » revient au style Classique (Cinéma est toujours sombre).
+  if (t === "light" && currentStyle === "cinema") {
+    currentStyle = "classic";
+    try { localStorage.setItem(STYLE_KEY, "classic"); } catch { /* stockage indisponible */ }
+    styleListeners.forEach((l) => l("classic"));
+  }
   docs.forEach((d) => (d.defaultView ? paint(d) : docs.delete(d)));
-  listeners.forEach((l) => l(t));
+  listeners.forEach((l) => l(effectiveTheme()));
 }
 // Fenêtre où Kumo dessine : elle suit l'apparence choisie.
 export function themeDoc(d: Document | null | undefined) {
   if (!d) return;
   docs.add(d);
-  if (d.documentElement.getAttribute("data-kumo-theme") !== current || d.documentElement.getAttribute("data-kumo-style") !== currentStyle || d.documentElement.hasAttribute("data-kumo-night") !== night) paint(d);
+  if (d.documentElement.getAttribute("data-kumo-theme") !== effectiveTheme() || d.documentElement.getAttribute("data-kumo-style") !== currentStyle || d.documentElement.hasAttribute("data-kumo-night") !== night) paint(d);
 }
 export function unthemeDoc(d: Document | null | undefined) {
   if (!d) return;
@@ -74,8 +83,8 @@ export function unthemeDoc(d: Document | null | undefined) {
   d.documentElement.removeAttribute("data-kumo-night");
 }
 export function useTheme(): Theme {
-  const [t, set] = useState(current);
-  useEffect(() => { listeners.add(set); set(current); return () => { listeners.delete(set); }; }, []);
+  const [t, set] = useState(effectiveTheme);
+  useEffect(() => { listeners.add(set); set(effectiveTheme()); return () => { listeners.delete(set); }; }, []);
   return t;
 }
 
