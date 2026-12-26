@@ -46,6 +46,7 @@ jobs:
             exit 1
           fi
           python3 -m py_compile main.py
+          npm run fonts
           npx tsc --noEmit
 
       - name: Préparer les clés développeur (ScreenScraper & IGDB)
