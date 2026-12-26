@@ -665,5 +665,10 @@ const EN: Record<string, string> = {
   "Les plus joués": "Most played",
   "Aucun temps de jeu enregistré.": "No playtime recorded yet.",
   "Plateformes & consoles": "Platforms & consoles",
+  "Style d'interface": "Interface style",
+  "Classique": "Classic",
+  "Cinéma": "Cinema",
+  "Style Cinéma (façon Plex)": "Cinema style (Plex-inspired)",
+  "Fond du jeu plein écran, verre dépoli, résumé direct sur la fiche et barre du haut flottante.": "Full-bleed game artwork, frosted glass, inline synopsis on game pages, and floating top bar.",
   // FIN
 };

@@ -239,4 +239,52 @@ html[data-kumo-theme=dark] .kp-pcine .kp-cine-tile{box-shadow:none}
 .kp-pcine .kp-cine-rev{gap:12px;font-size:10.5px;margin-top:1px}
 .kp-pcine .kp-cine-rev i{width:8px;height:8px}
 .kp-pcine>.kp-missing{margin:10px 12px 0;padding:10px 14px;gap:12px}
+
+/* ---------- Style Cinéma (façon Plex — juste milieu gaming) ---------- */
+html[data-kumo-style=cinema] .kp-cine{background:#0A0C18!important}
+html[data-kumo-style=cinema] .kp-cine-bg{height:100vh!important;border-radius:0!important;-webkit-mask-image:none!important;mask-image:none!important;background:#0A0C18!important}
+html[data-kumo-style=cinema] .kp-cine-bg::after{background:
+  linear-gradient(90deg,rgba(10,12,24,.95) 0%,rgba(10,12,24,.80) 38%,rgba(10,12,24,.22) 68%,rgba(10,12,24,.06) 100%),
+  linear-gradient(180deg,rgba(10,12,24,.72) 0%,rgba(10,12,24,0) 18%,rgba(10,12,24,0) 60%,rgba(10,12,24,.95) 100%)!important}
+html[data-kumo-style=cinema] .kp-cine-mark{background:rgba(14,17,30,.62);border:1px solid rgba(255,255,255,.15);backdrop-filter:blur(16px)}
+html[data-kumo-style=cinema] .kp-cine-zone{height:calc(100vh - 220px);gap:14px;padding:0 0 14px 24px}
+html[data-kumo-style=cinema] .kp-cine-chip{background:rgba(14,17,30,.56);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(14px);font-size:13.5px}
+html[data-kumo-style=cinema] .kp-cine-play{height:58px;background:linear-gradient(135deg,#2EE07A,#16A358);color:#062112;box-shadow:0 10px 26px rgba(34,211,116,.34)}
+html[data-kumo-style=cinema] .kp-cine-play.gpfocus{box-shadow:0 0 0 3px #fff,0 0 24px rgba(139,92,246,.75),0 12px 28px rgba(34,211,116,.4)}
+html[data-kumo-style=cinema] .kp-cine-rb-c{width:56px;height:56px;background:rgba(16,19,34,.58);border:1.5px solid rgba(255,255,255,.16);backdrop-filter:blur(16px)}
+html[data-kumo-style=cinema] .kp-cine-rb.gpfocus .kp-cine-rb-c{background:rgba(108,76,241,.45);border-color:#fff;box-shadow:0 0 0 3px rgba(139,92,246,.75),0 10px 22px rgba(0,0,0,.5)}
+/* Synopsis direct façon Plex */
+.kp-plex-syn{max-width:min(640px,56vw);display:flex;flex-direction:column;gap:4px;padding:10px 14px;margin:-4px 0 0 -14px;border-radius:16px;
+  border:1.5px solid transparent;text-align:left;cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s;animation:kp-in .6s ${EASE} .38s both}
+.kp-plex-syn-t{font-size:14.5px;line-height:1.45;font-weight:700;color:rgba(242,240,250,.86);text-shadow:0 1px 8px rgba(0,0,0,.85);
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.kp-plex-syn-m{${FR};font-size:11.5px;font-weight:600;color:rgba(199,184,255,.78)}
+.kp-plex-syn.gpfocus{background:rgba(16,19,34,.72);backdrop-filter:blur(16px);border-color:#fff;box-shadow:0 0 0 3px rgba(139,92,246,.75),0 10px 24px rgba(0,0,0,.45)}
+.kp-plex-syn.gpfocus .kp-plex-syn-t,.kp-plex-syn.gpfocus .kp-plex-syn-m{color:#fff}
+/* Ruban bas gaming en verre dépoli (remplace les grosses tuiles opaques jaune/cyan/violette) */
+html[data-kumo-style=cinema] .kp-cine:not(.kp-pcine)>.kp-cine-tiles{height:112px;gap:12px;margin-block:0}
+html[data-kumo-style=cinema] .kp-cine-tile{background:rgba(14,17,30,.62)!important;background-image:none!important;backdrop-filter:blur(18px);
+  border:1.5px solid rgba(255,255,255,.12)!important;border-radius:20px;box-shadow:0 10px 26px rgba(0,0,0,.35)!important;color:#F2F0FA!important;padding:12px 16px;gap:4px}
+html[data-kumo-style=cinema] .kp-cine-tile.gpfocus{background:rgba(24,28,50,.82)!important;border-color:#fff!important;box-shadow:0 0 0 3px rgba(139,92,246,.75),0 14px 28px rgba(0,0,0,.55)!important}
+html[data-kumo-style=cinema] .kp-cine-ti{width:34px;height:34px;background:rgba(255,255,255,.10);color:#F2F0FA}
+html[data-kumo-style=cinema] .kp-cine-sun .kp-cine-ti{color:#FFC531}
+html[data-kumo-style=cinema] .kp-cine-sky .kp-cine-ti{color:#38BDF8}
+html[data-kumo-style=cinema] .kp-cine-ti-lav{background:rgba(167,139,250,.22);color:#C4B5FD}
+html[data-kumo-style=cinema] .kp-cine-hltb-ic{color:#C4B5FD}
+html[data-kumo-style=cinema] .kp-cine-v{font-size:26px;line-height:30px;color:#fff}
+html[data-kumo-style=cinema] .kp-cine-v2{font-size:22px;line-height:26px}
+html[data-kumo-style=cinema] .kp-cine-vv>span{color:rgba(220,215,245,.65)}
+html[data-kumo-style=cinema] .kp-cine-tl2>span{color:rgba(220,215,245,.62)}
+html[data-kumo-style=cinema] .kp-cine-hl{background:rgba(255,255,255,.07)!important;color:#E6E2F8!important;padding:2px 10px;font-size:12.5px}
+html[data-kumo-style=cinema] .kp-cine-hl b{color:#fff}
+html[data-kumo-style=cinema] .kp-cine-life{gap:4px}
+/* Portable Cinéma */
+html[data-kumo-style=cinema] .kp-pcine .kp-cine-zone{height:calc(100vh - 150px);gap:8px;padding:0 14px 8px}
+html[data-kumo-style=cinema] .kp-pcine .kp-plex-syn{max-width:74vw;padding:6px 10px;margin:-2px 0 0 -10px;border-radius:12px}
+html[data-kumo-style=cinema] .kp-pcine .kp-plex-syn-t{font-size:11.5px;line-height:1.35;-webkit-line-clamp:2}
+html[data-kumo-style=cinema] .kp-pcine .kp-plex-syn-m{font-size:10px}
+html[data-kumo-style=cinema] .kp-pcine .kp-cine-tiles{height:82px;margin:0 12px 10px}
+html[data-kumo-style=cinema] .kp-pcine .kp-cine-tile{padding:8px 11px;border-radius:15px}
+html[data-kumo-style=cinema] .kp-pcine .kp-cine-v{font-size:17px;line-height:20px}
+html[data-kumo-style=cinema] .kp-pcine .kp-cine-v2{font-size:14px;line-height:17px}
 `;

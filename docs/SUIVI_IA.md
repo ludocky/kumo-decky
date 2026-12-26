@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-26 (Antigravity, `v0.4.42` publiée automatiquement via GitHub Actions)
+> Dernière mise à jour : 2026-12-26 (Antigravity, `v0.4.43-beta.1` publiée en pré-version via GitHub Actions ; stable = `v0.4.42`)
 
 ---
 
@@ -19,6 +19,11 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### J. En bêta (`0.4.43-beta.1` — Style Cinéma façon Plex au choix)
+- **Réglage `kumo:style`** (`src/ui/theme.ts`, `Panel.tsx`, `index.tsx`) : choix *Classique* / *Cinéma* synchronisé sur `html[data-kumo-style]` depuis le Panneau Kumo (sous *Clair / Sombre*) et le menu Decky.
+- **Fiche jeu Cinéma TV & Portable** (`Pages.tsx`, `cineCss.ts`) : artwork plein écran (`100vh`) avec fondu cinématique gauche → droite, synopsis direct cliquable (`PlexSynopsis` → boîte 3D + « Pas le bon jeu ? »), ruban bas gaming en verre dépoli (*Temps de jeu · Dernière partie · Durée de vie IGDB*).
+- **Global Cinéma** (`styles.ts`, `i18n.ts`) : barre du haut flottante translucide, fond nuit cinéma, cartes/filtres en verre dépoli, halo blanc + violet sur le focus manette.
 
 ### I. Dans `main` (`0.4.42` — correctif critique d'interblocage `_ss_lock`)
 - **`main.py`** : suppression du double `with _ss_lock:` dans `_about_search` (qui appelait `_ss_call`, déjà protégé par `_ss_lock`, provoquant un deadlock qui saturait le pool de threads `_bg` et gelait ScreenScraper, *À propos* et `update_check`). Passage de `_ss_lock` en `threading.RLock()` par sécurité.

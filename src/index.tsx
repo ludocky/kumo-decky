@@ -17,7 +17,7 @@ import { startQamModal, stopQamModal } from "./qammodal";
 import { startPower, stopPower } from "./power";
 import { patchesOn, setPatchesOn } from "./patches";
 import { GLYPH_STYLES, GlyphStyle, setGlyphStyle, useGlyphStyle } from "./ui/glyphs";
-import { legendOn, setLegendOn } from "./ui/theme";
+import { legendOn, setKumoStyle, setLegendOn, useKumoStyle } from "./ui/theme";
 import { homeMusicOn, setHomeMusicOn } from "./music";
 import { BUBBLE_KINDS, bubbleOn, setBubbleOn, startPadToasts, stopPadToasts } from "./padtoasts";
 import { ABOUT_LANGS, setAboutLang, useAboutLang } from "./aboutLang";
@@ -113,6 +113,7 @@ try {
 
 function Content() {
   const glyphs = useGlyphStyle();
+  const kstyle = useKumoStyle();
   const [state, setState] = useState(() => Object.fromEntries((Object.keys(PARTS) as Part[]).map((p) => [p, isOn(p)])) as Record<Part, boolean>);
   const [upd, setUpd] = useState<UpdateInfo | null>(null);
   const [updMsg, setUpdMsg] = useState("");
@@ -158,6 +159,10 @@ function Content() {
             onChange={(v) => { setState({ ...state, [p]: v }); setOn(p, v); }} />
         </PanelSectionRow>
       ))}
+      <PanelSectionRow>
+        <ToggleField label={t("Style Cinéma (façon Plex)")} description={t("Fond du jeu plein écran, verre dépoli, résumé direct sur la fiche et barre du haut flottante.")}
+          checked={kstyle === "cinema"} onChange={(v) => setKumoStyle(v ? "cinema" : "classic")} />
+      </PanelSectionRow>
       <PanelSectionRow>
         <ToggleField label={t("Pastille « Nouveau patch »")} description={t("Sur les jeux installés mis à jour cette semaine, d'après les actualités Steam.")}
           checked={patches} onChange={(v) => { setPatches(v); setPatchesOn(v); }} />

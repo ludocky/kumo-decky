@@ -1282,6 +1282,28 @@ html[data-kumo-theme=dark] :is(.kp-tab.kp-off,.kp-pplay.kp-off){background:#3A31
 .kp-legend .kp-lg-store svg{width:9px;height:9px;fill:#fff;stroke:none}
 .kp-legend .kp-lg-patch{border-radius:0;width:12px;height:12px;background:#E8407F;clip-path:polygon(0 0,100% 0,100% 100%)}
 .kp-legend .kp-lg-off{border-radius:4px;width:12px;height:16px;background:linear-gradient(160deg,#8C8799,#55506A)}
+
+/* ---------- Style Cinéma (façon Plex — juste milieu gaming) ---------- */
+html[data-kumo-style=cinema] .kp-page{--ink:#F2F0FA;--muted:#9E98B8;--card:rgba(16,19,34,.74);--line:rgba(255,255,255,.11);--soft:rgba(255,255,255,.09);--violet:#8B5CF6;--lav:rgba(139,92,246,.22);
+  background:radial-gradient(circle at 18% 0%,rgba(108,76,241,.22),transparent 52%),#0B0D18!important;color:#F2F0FA}
+html[data-kumo-style=cinema] :is(.kp-band,[data-kumo-hdr=bar]){background:linear-gradient(180deg,rgba(10,12,24,.90) 0%,rgba(10,12,24,.35) 100%)!important;
+  backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,.08)!important;box-shadow:none!important}
+html[data-kumo-style=cinema] .kp-band-tab{background:transparent;color:rgba(255,255,255,.68)}
+html[data-kumo-style=cinema] .kp-band-tab.kp-on{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.22)}
+html[data-kumo-style=cinema] .kp-band-tab.gpfocus{background:rgba(139,92,246,.78);color:#fff;box-shadow:0 0 0 2.5px #fff,0 0 18px rgba(139,92,246,.65)}
+html[data-kumo-style=cinema] .kp-card,html[data-kumo-style=cinema] .kp-coll,html[data-kumo-style=cinema] .kp-widget{background:rgba(16,19,34,.68)!important;
+  backdrop-filter:blur(16px);border:1.5px solid rgba(255,255,255,.11)!important;box-shadow:0 10px 28px rgba(0,0,0,.35)!important;color:#F2F0FA}
+html[data-kumo-style=cinema] .kp-coll.kp-dice-tile{background:linear-gradient(135deg,rgba(79,123,255,.82),rgba(138,92,255,.82))!important;border-color:rgba(255,255,255,.2)!important}
+html[data-kumo-style=cinema] .kp-coll.kp-stats-tile{background:linear-gradient(135deg,rgba(31,168,90,.82),rgba(14,165,198,.82))!important;border-color:rgba(255,255,255,.2)!important}
+html[data-kumo-style=cinema] .kp-tab{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.82)}
+html[data-kumo-style=cinema] .kp-tab.kp-on{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.28);color:#fff}
+html[data-kumo-style=cinema] .kp-tab.gpfocus{background:rgba(139,92,246,.85);border-color:#fff;color:#fff;box-shadow:0 0 0 2.5px #fff,0 0 20px rgba(139,92,246,.65)}
+html[data-kumo-style=cinema] .kp-cchip,html[data-kumo-style=cinema] .kp-pchip{background:rgba(18,21,38,.72);border:1.5px solid rgba(255,255,255,.12);color:rgba(242,240,250,.85)}
+html[data-kumo-style=cinema] .kp-cchip.kp-on,html[data-kumo-style=cinema] .kp-pchip.kp-on{background:#fff;border-color:#fff;color:#0E101D}
+html[data-kumo-style=cinema] .kp-cchip.gpfocus,html[data-kumo-style=cinema] .kp-pchip.gpfocus{background:rgba(139,92,246,.88);border-color:#fff;color:#fff;box-shadow:0 0 0 2.5px #fff,0 0 18px rgba(139,92,246,.65)}
+html[data-kumo-style=cinema] .kp-game.gpfocus .kp-cover,html[data-kumo-style=cinema] .kp-pcover.gpfocus{box-shadow:0 0 0 2.5px #fff,0 14px 30px rgba(0,0,0,.65),0 0 24px rgba(139,92,246,.55)!important}
+html[data-kumo-style=cinema] .kp-hero{border:1.5px solid rgba(255,255,255,.14);box-shadow:0 18px 42px rgba(0,0,0,.5)}
+html[data-kumo-style=cinema] .kp-pvit{border:1.5px solid rgba(255,255,255,.14);box-shadow:0 14px 32px rgba(0,0,0,.5)}
 ${BUBBLE_CSS}
 ${NIGHT_CSS}
 ${GLYPH_CSS}
