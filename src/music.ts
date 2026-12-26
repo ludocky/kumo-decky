@@ -109,10 +109,14 @@ export async function playFor(appid: number, force = false, claim?: MusicClaim) 
     current = appid;
     owner = my; ducked = false;
     // Lecture démarrée après un arrêt (retour rapide avec B) : pas de fondu d'arrivée, la musique reste coupée.
-    a.play().then(() => { if (my === token && (force || !gameRunning())) fadeTo(target, 900); else if (owner === my) a.pause(); }).catch(() => { /* lecture refusée */ });
+    a.play().then(() => { if (my === token && (force || !gameRunning())) { fadeTo(target, 900); notifyPlay(); } else if (owner === my) a.pause(); }).catch(() => { /* lecture refusée */ });
   };
   if (!a.paused) fadeTo(0, 300, go); else go();
 }
+
+const playListeners = new Set<() => void>();
+export const onMusicChange = (l: () => void) => { playListeners.add(l); return () => { playListeners.delete(l); }; };
+const notifyPlay = () => playListeners.forEach((l) => l());
 
 // Écoute d'un extrait (adresse directe), avant de choisir un morceau.
 export async function previewUrl(url: string) {
@@ -125,7 +129,7 @@ export async function previewUrl(url: string) {
     if (my !== token) return;
     a.src = url; a.currentTime = 0; a.volume = 0; current = -1;
     owner = my; ducked = false;
-    a.play().then(() => { if (my === token) fadeTo(target, 600); else if (owner === my) a.pause(); }).catch(() => { /* lecture refusée */ });
+    a.play().then(() => { if (my === token) { fadeTo(target, 600); notifyPlay(); } else if (owner === my) a.pause(); }).catch(() => { /* lecture refusée */ });
   };
   if (!a.paused) fadeTo(0, 200, go); else go();
   return () => my === token;
@@ -136,6 +140,7 @@ export function stopMusic(ms = 600) {
   token++;
   current = null;
   ducked = false;
+  notifyPlay();
   if (!audio || audio.paused) return;
   const a = audio;
   fadeTo(0, ms, () => { a.pause(); });

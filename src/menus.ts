@@ -15,7 +15,7 @@ export function menuCss(): string {
   return `
 :root{--kmn-card:#FFFFFF;--kmn-line:#E4DDF5;--kmn-ink:#2A1F3D;--kmn-muted:#7A7092;--kmn-ic:#8A7FB0;--kmn-fbg:var(--k-focus-bg,#4B2FD6);--kmn-fink:#FFFFFF;--kmn-fic:#FFFFFF}
 html[data-kumo-theme=dark]{--kmn-card:#231D3D;--kmn-line:#3A3160;--kmn-ink:#E2DCF5;--kmn-muted:#A9A1C6;--kmn-ic:#A9A1C6;--kmn-fbg:var(--k-focus-bg,#6C4CF1);--kmn-fink:#FFFFFF;--kmn-fic:#FFFFFF}
-${box}{display:flex!important;flex-direction:column!important;align-items:stretch!important;background:var(--kmn-card)!important;border:3px solid var(--kmn-line)!important;border-radius:28px!important;padding:12px!important;box-sizing:border-box;min-width:400px;
+${box}{display:flex!important;flex-direction:column!important;align-items:stretch!important;background:var(--kmn-card)!important;border:3px solid var(--kmn-line)!important;border-radius:28px!important;padding:12px!important;box-sizing:border-box;min-width:min(400px,calc(100vw - 24px));
   box-shadow:0 22px 56px rgba(0,0,0,.5)!important;overflow:hidden}
 ${box} > *{background:transparent!important;width:100%!important;max-width:none!important;box-sizing:border-box}
 ${item}{display:flex!important;align-items:center;gap:12px;min-height:43px;height:auto!important;margin:1px 0!important;padding:0 16px!important;border-radius:999px!important;border:none!important;
@@ -54,6 +54,7 @@ ${head ? `${head}[data-kmn-hidden]{visibility:hidden}` : ""}
   background:transparent!important;color:var(--kmn-ink)!important;font-family:"Kumo Fredoka",sans-serif!important;font-weight:600!important;font-size:16px!important;text-transform:none!important;letter-spacing:0!important;box-shadow:none!important;text-shadow:none!important}
 .contextMenuContents .contextMenuItem:is(.gpfocus,:hover){background:var(--kmn-fbg)!important;color:var(--kmn-fink)!important}
 .contextMenuContents .contextMenuItem.Destructive{color:#E5484D!important}
+html[data-kumo-theme=dark] .contextMenuContents .contextMenuItem.Destructive{color:#FF6B78!important}
 .contextMenuContents .contextMenuItem.Destructive:is(.gpfocus,:hover){background:#E5484D!important;color:#fff!important}
 .contextMenuContents .contextMenuSeparator{height:1.5px!important;background:var(--kmn-line)!important;margin:6px 14px!important;border:none!important}
 .kmn-dlg-ic{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;color:#fff;background:linear-gradient(135deg,#4F7BFF,#8A5CFF)}

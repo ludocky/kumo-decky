@@ -8,7 +8,7 @@ import * as L from "../library";
 import * as S from "../steam";
 import { useLogoTone } from "../logotone";
 import { usePowerEstimate } from "../power";
-import { emuInfo, onSourcesChange, SNES, STORES, StoreId } from "../stores";
+import { emuInfo, installedOverride, onSourcesChange, SNES, STORES, StoreId } from "../stores";
 import { minutesText, t, tn } from "../i18n";
 import * as I from "./icons";
 import { Glyph } from "./glyphs";
@@ -17,6 +17,7 @@ import { collIcon, openCollection, MusicButton, openGame, Page, Press, ROUTE_COL
 import { gridFirst, gridRecall, gridRemember, refocusRecalled } from "./gridMemory";
 
 const SHORTCUT_TYPE = 1073741824;
+const isInst = (g: L.Game) => installedOverride(g.appid) ?? g.installed;
 export const verified = (g: L.Game) =>
   g.raw?.app_type !== SHORTCUT_TYPE && ((Number(g.raw?.steam_hw_compat_category_packed) || 0) & 3) === 3;
 const Check: FC<{ size: number; color: string }> = ({ size, color }) => (
@@ -87,8 +88,9 @@ const PCoverInner: FC<{ g: L.Game; info?: boolean; autoFocus?: boolean; onFocus?
   const [broken, setBroken] = useState(false);
   const src = L.verticalImage(g);
   const emu = info ? emuInfo(g.raw) : null;
+  const inst = isInst(g);
   return (
-    <Press className="kp-pcover" label={g.name} onPress={() => openGame(g.appid)} okLabel={t("Fiche du jeu")} onFocus={onFocus} autoFocus={autoFocus}
+    <Press className={`kp-pcover${inst ? "" : " kp-pcover-uninst"}`} label={g.name} onPress={() => openGame(g.appid)} okLabel={t("Fiche du jeu")} onFocus={onFocus} autoFocus={autoFocus}
       onMenu={(e) => S.openKumoGameMenu(g.appid, e?.currentTarget)}>
       {src && !broken ? <img src={src} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} /> : <span className="kp-pcover-name">{g.name}</span>}
       {info && verified(g) && <span className="kp-pdeck" role="img" aria-label={t("Vérifié Steam Deck")}><Check size={13} color="#fff" /></span>}
@@ -96,7 +98,7 @@ const PCoverInner: FC<{ g: L.Game; info?: boolean; autoFocus?: boolean; onFocus?
       {info && (
         <span className="kp-pcap">
           <b>{g.name}</b>
-          <span>{emu ? [emu.console, emu.emulator].filter(Boolean).join(" · ") : <>{L.playtimeText(g)}{g.installed ? ` · ${t("Installé")}` : ""}</>}</span>
+          <span>{emu ? [emu.console, emu.emulator].filter(Boolean).join(" · ") : <>{L.playtimeText(g)}{inst ? ` · ${t("Installé")}` : ""}</>}</span>
         </span>
       )}
     </Press>
@@ -109,7 +111,8 @@ const hm = minutesText;
 const Vitrine: FC<{ g: L.Game }> = ({ g }) => {
   const music = useHomeMusic(g);
   useSigTick(3000, () => JSON.stringify(L.downloadOf(g.appid)));
-  const dl = g.installed ? L.downloadOf(g.appid) : null;
+  const inst = isInst(g);
+  const dl = inst ? L.downloadOf(g.appid) : null;
   useSigTick(30000, () => { const b = S.battery(); return `${Math.round(b.level * 100)}:${b.charging}:${b.plugged}`; });
   const [heroBroken, setHeroBroken] = useState(false);
   const [logoBroken, setLogoBroken] = useState(false);
@@ -138,11 +141,11 @@ const Vitrine: FC<{ g: L.Game }> = ({ g }) => {
           : <h1 className="kp-pvit-title">{g.name}</h1>}
         <Focusable className="kp-pvit-act" flow-children="row" noFocusRing>
           {/* Jeu récent désinstallé depuis : « Installer » ouvre sa fiche (comme la fiche et le Dé). */}
-          <Press className="kp-pplay" onPress={() => (dl ? L.openDownloads() : g.installed ? L.playGame(g) : openGame(g.appid))} onMenu={menu} autoFocus><Glyph b="confirm" />{dl ? L.downloadText(dl) : g.installed ? t("Jouer") : t("Installer")}</Press>
-          <Press className="kp-pmini" label={t("Fiche du jeu")} onPress={() => openGame(g.appid)} onMenu={menu}><I.IcSheet size={20} /></Press>
-          <Press className="kp-pmini" label={t("Options du jeu")} onPress={menu} onMenu={menu}><span ref={menuRef} style={{ display: "contents" }}><I.IcGear size={20} /></span></Press>
+          <Press className="kp-pplay" onPress={() => (dl ? L.openDownloads() : inst ? L.playGame(g) : openGame(g.appid))} onMenu={menu} autoFocus><Glyph b="confirm" />{dl ? L.downloadText(dl) : inst ? t("Jouer") : t("Installer")}</Press>
+          <Press className="kp-pmini" label={t("Fiche du jeu")} okLabel={t("Fiche du jeu")} onPress={() => openGame(g.appid)} onMenu={menu}><I.IcSheet size={20} /></Press>
+          <Press className="kp-pmini" label={t("Options du jeu")} okLabel={t("Options du jeu")} onPress={menu} onMenu={menu}><span ref={menuRef} style={{ display: "contents" }}><I.IcGear size={20} /></span></Press>
           {music.track && <MusicButton className="kp-pmini" on={music.on} toggle={music.toggle} />}
-          <Press className="kp-pmini kp-pmini-dice" label={t("Je joue à quoi ?")} onPress={openDice}><I.IcDice size={19} /></Press>
+          <Press className="kp-pmini kp-pmini-dice" label={t("Je joue à quoi ?")} okLabel={t("Je joue à quoi ?")} onPress={openDice}><I.IcDice size={19} /></Press>
         </Focusable>
       </Focusable>
     </div>
@@ -150,16 +153,16 @@ const Vitrine: FC<{ g: L.Game }> = ({ g }) => {
 };
 
 export const PortableHome: FC = () => {
-  useSigTick(5000, () => L.recentGames(14).map((g) => `${g.appid}:${g.installed}`).join(","));
+  useSigTick(5000, () => L.recentGames(14).map((g) => `${g.appid}:${isInst(g)}`).join(","));
   const recent = L.recentGames(14);
   const last = recent[0];
   const rest = recent.slice(1);
   const sel = useRef<number | null>(null);
   // Jeu visé par Y installé ou non : l'aide dit « Installer » quand Y ouvrira la fiche.
   const [yInst, setYInst] = useState(true);
-  const aim = (id: number | null) => { sel.current = id; const x = L.gameById(id ?? last?.appid ?? 0); setYInst(!x || !!x.installed); };
+  const aim = (id: number | null) => { sel.current = id; const x = L.gameById(id ?? last?.appid ?? 0); setYInst(!x || isInst(x)); };
   // Y lance le jeu sélectionné dans la rangée (ou celui de la vitrine) ; pas installé, sa fiche s'ouvre.
-  const jouer = () => { const id = sel.current ?? last?.appid; const x = id ? L.gameById(id) : null; if (x?.installed) L.playGame(x); else if (id) openGame(id); };
+  const jouer = () => { const id = sel.current ?? last?.appid; const x = id ? L.gameById(id) : null; if (x && isInst(x)) L.playGame(x); else if (id) openGame(id); };
   return (
     <Page section="accueil" fixed className="kp-portable kp-phome" top={last ? { label: yInst ? t("Jouer") : t("Installer"), run: jouer } : undefined}>
       <PBand on="accueil" />
@@ -249,7 +252,8 @@ export const PortableLibrary: FC<{ games: L.Game[]; shelf: L.Shelf; setShelf: (s
   total.current = games.length;
   const onCoverFocus = (appid: number) => {
     sel.current = appid;
-    setYInst(!!L.gameById(appid)?.installed);
+    const x = L.gameById(appid);
+    setYInst(!!x && isInst(x));
     if (appid === recalled) landed.current = true;
     gridRemember(memKeyRef.current, appid);
     const i = shownRef.current.findIndex((y) => y.appid === appid);
@@ -273,7 +277,7 @@ export const PortableLibrary: FC<{ games: L.Game[]; shelf: L.Shelf; setShelf: (s
   // Y lance le jeu sélectionné ; pas encore installé, sa fiche s'ouvre (bouton Installer).
   const jouer = () => {
     const id = sel.current != null && games.some((x) => x.appid === sel.current) ? sel.current : shown[0]?.appid;
-    const x = id ? L.gameById(id) : null; if (x?.installed) L.playGame(x); else if (id) openGame(id);
+    const x = id ? L.gameById(id) : null; if (x && isInst(x)) L.playGame(x); else if (id) openGame(id);
   };
   return (
     <Page underHeader fixed section="bibliotheque" className="kp-portable kp-plibpage"

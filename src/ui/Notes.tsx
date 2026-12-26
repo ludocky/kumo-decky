@@ -1,6 +1,6 @@
 // Notes de version : le texte de la release GitHub, dans la langue de Steam, affiché dans une fenêtre
 // ouverte depuis le menu Decky de Kumo. Seules les puces sont gardées (pas les consignes d'installation).
-import { ConfirmModal, showModal } from "@decky/ui";
+import { ConfirmModal, Focusable, showModal } from "@decky/ui";
 import { Fragment } from "react";
 import { isFr, t } from "../i18n";
 
@@ -23,17 +23,21 @@ const rich = (s: string) => s.split(/(\*\*[^*]+\*\*|`[^`]+`)/).map((p, i) =>
     : p.startsWith("`") ? <code key={i}>{p.slice(1, -1)}</code>
     : <Fragment key={i}>{p}</Fragment>);
 
+const NotesList = ({ items, maxHeight }: { items: Item[]; maxHeight: string }) => (
+  <Focusable {...({ focusable: true } as any)} noFocusRing style={{ maxHeight, overflowY: "auto", paddingRight: 4 }}>
+    <ul style={{ margin: 0, paddingLeft: "1.2em", lineHeight: 1.45 }}>
+      {items.map((it, i) => (
+        <li key={i} style={{ marginLeft: it.sub ? "1.2em" : 0, marginBottom: ".45em", listStyle: it.sub ? "circle" : "disc" }}>{rich(it.text)}</li>
+      ))}
+    </ul>
+  </Focusable>
+);
+
 export function showNotes(version: string, body: string) {
   const items = parseNotes(body);
   showModal(
     <ConfirmModal strTitle={t("Kumo {v} · Nouveautés", { v: version })} strOKButtonText={t("Fermer")} bAlertDialog>
-      {items.length === 0 ? t("Pas de notes pour cette version.") : (
-        <ul style={{ margin: 0, paddingLeft: "1.2em", lineHeight: 1.45, maxHeight: "50vh", overflowY: "auto" }}>
-          {items.map((it, i) => (
-            <li key={i} style={{ marginLeft: it.sub ? "1.2em" : 0, marginBottom: ".45em", listStyle: it.sub ? "circle" : "disc" }}>{rich(it.text)}</li>
-          ))}
-        </ul>
-      )}
+      {items.length === 0 ? t("Pas de notes pour cette version.") : <NotesList items={items} maxHeight="50vh" />}
     </ConfirmModal>,
   );
 }
@@ -49,13 +53,7 @@ export function showUpdatePrompt(version: string, body: string, prerelease: bool
       strCancelButtonText={t("Non, plus tard")}
       onOK={onConfirm}>
       <p style={{ margin: "0 0 12px" }}>{t("Voulez-vous mettre à jour Kumo maintenant ?")}</p>
-      {items.length > 0 && (
-        <ul style={{ margin: 0, paddingLeft: "1.2em", lineHeight: 1.45, maxHeight: "38vh", overflowY: "auto" }}>
-          {items.map((it, i) => (
-            <li key={i} style={{ marginLeft: it.sub ? "1.2em" : 0, marginBottom: ".4em", listStyle: it.sub ? "circle" : "disc" }}>{rich(it.text)}</li>
-          ))}
-        </ul>
-      )}
+      {items.length > 0 && <NotesList items={items} maxHeight="38vh" />}
     </ConfirmModal>,
   );
 }

@@ -9,6 +9,7 @@ import { dec, t } from "../i18n";
 import * as L from "../library";
 import { cachedTier, loadTier, TIERS, Tier } from "../protondb";
 import { EMU_STORES as EMU, emuInfo, installedOverride, storeOf, StoreId, STORES } from "../stores";
+import { hoverIn, hoverOut, isHovering, useOnce } from "./controls";
 import { Glyph } from "./glyphs";
 import * as I from "./icons";
 import { openGame, Press, splitName } from "./Pages";
@@ -221,11 +222,14 @@ const DiceModal: FC<{ closeModal?: () => void; onClose: () => void }> = ({ close
   // Focus de départ sur « Relancer » (comme dans la maquette) ; Steam le pose d'abord sur le
   // premier élément de la fenêtre, d'où les réessais tant que personne n'a bougé.
   const again = useRef<HTMLDivElement>(null);
+  const scopeBtn = useRef<HTMLSpanElement>(null);
+  const rollOnce = useOnce(() => roll());
   useEffect(() => {
     const ids = [60, 250, 600].map((ms) => setTimeout(() => {
+      if (isHovering() || (window as any).FocusNavController?.NavigationSourceSupportsFocus?.Value === false) return;
       const el = again.current;
       const active = el?.ownerDocument.activeElement as HTMLElement | null;
-      if (el && (!active || !active.closest(".kp-dice-btns"))) el.focus();
+      if (el && (!active || !active.closest(".kp-dice-btns,.kp-dice-filters,.kp-dice-scopes,.kp-dice-scope-btn"))) el.focus();
     }, ms));
     return () => ids.forEach(clearTimeout);
   }, []);
@@ -240,26 +244,36 @@ const DiceModal: FC<{ closeModal?: () => void; onClose: () => void }> = ({ close
     debounceRef.current = window.setTimeout(() => { debounceRef.current = null; roll(next); }, 450);
   };
   const close = () => { clearDebounce(); onClose(); closeModal?.(); };
+  // B ferme d'abord le tiroir des sources s'il est ouvert, avant de fermer la fenêtre.
+  const cancel = () => {
+    if (scopeOpen) {
+      setScopeOpen(false);
+      window.setTimeout(() => scopeBtn.current?.querySelector<HTMLElement>(".kp-dice-scope-btn")?.focus(), 20);
+      return;
+    }
+    close();
+  };
   const g = pick?.g;
   const deck = g ? deckOf(g) : 0;
   const installed = g ? isInstalled(g) : true;
   const activeScope = scopes.find((s) => s.id === f.scope) ?? scopes[0];
 
   return (
-    <ModalRoot bAllowFullSize bHideCloseIcon onCancel={close} closeModal={close} modalClassName="kp-dice-modal">
+    <ModalRoot bAllowFullSize bHideCloseIcon onCancel={cancel} closeModal={close} modalClassName="kp-dice-modal">
       <Focusable className="kp-dice" flow-children="column" noFocusRing
-        onOptionsButton={() => roll()} onOptionsActionDescription={t("Relancer")}
-        onSecondaryButton={() => roll()} onSecondaryActionDescription={t("Relancer")}>
+        onOptionsButton={() => roll()} onOptionsActionDescription={t("Relancer")}>
         <div className="kp-dice-head">
           <span className="kp-dice-title"><span className="kp-dice-ic"><I.IcDice size={24} /></span>{t("Je joue à quoi ce soir ?")}</span>
           <span className="kp-dice-meta">
             {scopes.length > 1 && (
-              <Press className={`kp-dice-scope-btn ${scopeOpen || activeScope.id !== "all" ? "on" : ""}`}
-                onPress={() => setScopeOpen((x) => !x)} label={t("Source : {s}", { s: activeScope.label })}>
-                {activeScope.storeId ? <ConsoleMark id={activeScope.storeId} size={18} glyph={11} /> : <I.IcGrid size={14} />}
-                <span>{activeScope.label}</span>
-                <span className="kp-dice-caret" aria-hidden="true">{scopeOpen ? "▴" : "▾"}</span>
-              </Press>
+              <span ref={scopeBtn} style={{ display: "contents" }}>
+                <Press className={`kp-dice-scope-btn ${scopeOpen || activeScope.id !== "all" ? "on" : ""}`}
+                  onPress={() => setScopeOpen((x) => !x)} label={t("Source : {s}", { s: activeScope.label })}>
+                  {activeScope.storeId ? <ConsoleMark id={activeScope.storeId} size={18} glyph={11} /> : <I.IcGrid size={14} />}
+                  <span>{activeScope.label}</span>
+                  <span className="kp-dice-caret" aria-hidden="true">{scopeOpen ? "▴" : "▾"}</span>
+                </Press>
+              </span>
             )}
             <span className="kp-dice-count"><b>{count}</b> {t("jeux possibles")}</span>
             <span className="kp-dice-close" onClick={close}>{t("Fermer")}<Glyph b="cancel" /></span>
@@ -289,7 +303,8 @@ const DiceModal: FC<{ closeModal?: () => void; onClose: () => void }> = ({ close
           <div className="kp-dice-group kp-dice-grow"><span className="kp-dice-lab">{t("Options")}</span>
             <Focusable className="kp-dice-opts" flow-children="row" noFocusRing>
               {([["deck", t("Deck OK")], ["installed", t("Installés")], ["proton", t("ProtonDB Or+")], ["nonsteam", t("Hors Steam")]] as [keyof Filters, string][]).map(([k, label]) => (
-                <Press key={k} className={`kp-dice-opt ${f[k] ? "on" : ""}`} onPress={() => change({ ...f, [k]: !f[k] })}>
+                <Press key={k} className={`kp-dice-opt ${f[k] ? "on" : ""}`} onPress={() => change({ ...f, [k]: !f[k] })}
+                  role="checkbox" ariaChecked={!!f[k]}>
                   <i>{f[k] ? <I.IcCheck size={11} /> : null}</i>{label}
                 </Press>
               ))}
@@ -314,7 +329,7 @@ const DiceModal: FC<{ closeModal?: () => void; onClose: () => void }> = ({ close
             <Press className="kp-tab kp-big kp-green" onPress={() => { if (g) { close(); if (installed) L.playGame(g); else openGame(g.appid); } }}>
               <Glyph b="confirm" />{g && installed && L.downloadOf(g.appid) ? L.downloadText(L.downloadOf(g.appid)!) : installed ? t("Jouer") : t("Installer")}
             </Press>
-            <Focusable ref={again} className="kp-tab kp-big" onActivate={() => roll()} onClick={() => roll()} noFocusRing><Glyph b="top" />{t("Relancer")}</Focusable>
+            <Focusable ref={again} className="kp-tab kp-big" onActivate={rollOnce} onClick={rollOnce} onMouseEnter={hoverIn} onMouseLeave={hoverOut} noFocusRing><Glyph b="top" />{t("Relancer")}</Focusable>
             <Press className="kp-tab kp-big kp-dice-round" label={t("Détails")} onPress={() => { if (g) { close(); openGame(g.appid); } }}><I.IcInfo size={20} /></Press>
           </Focusable>
         </div>

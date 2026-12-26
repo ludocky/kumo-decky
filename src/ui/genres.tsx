@@ -31,7 +31,7 @@ const GENRES: Record<string, [string, ReactNode]> = {
   casual: ["#00ACC1", <><circle cx="12" cy="12" r="9"/><path d="M8 14c1 1.5 2.4 2.2 4 2.2s3-.7 4-2.2"/><path d="M9 9.5v.5M15 9.5v.5"/></>],
   mmo: ["#3949AB", <><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></>],
   compil: ["#546E7A", <><rect x="5" y="3" width="14" height="4" rx="1"/><rect x="4" y="9" width="16" height="5" rx="1"/><rect x="3" y="16" width="18" height="5" rx="1"/></>],
-  adulte: ["#B71C1C", <><circle cx="12" cy="12" r="9"/><text x="12" y="15.5" textAnchor="middle" fontFamily="Fredoka,sans-serif" fontWeight="700" fontSize="9" fill="currentColor" stroke="none">18+</text></>],
+  adulte: ["#B71C1C", <><circle cx="12" cy="12" r="9"/><text x="12" y="15.5" textAnchor="middle" fontFamily="'Kumo Fredoka',sans-serif" fontWeight="700" fontSize="9" fill="currentColor" stroke="none">18+</text></>],
 };
 
 // Genre principal → icône. ScreenScraper : nom anglais du genre principal (« Sports / Skiing » → sport).

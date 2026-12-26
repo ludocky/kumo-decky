@@ -1,6 +1,6 @@
 // Petits drapeaux des régions ScreenScraper (date de sortie), dessinés en SVG : Big Picture n'affiche pas
 // toujours les drapeaux en emoji. « wor » (monde) : un globe.
-import { FC, ReactNode } from "react";
+import { FC, ReactNode, useId } from "react";
 import { t } from "../i18n";
 
 const W = 18, H = 12;
@@ -32,6 +32,7 @@ const NAMES: Record<string, string> = { fr: t("France"), eu: t("Europe"), us: t(
   es: t("Espagne"), sp: t("Espagne"), nl: t("Pays-Bas"), pt: t("Portugal"), uk: t("Royaume-Uni"), br: t("Brésil"), kr: t("Corée"), au: t("Australie"), wor: t("Monde") };
 
 export const Flag: FC<{ r?: string; size?: number }> = ({ r, size = 18 }) => {
+  const cid = useId();
   if (!r) return null;
   const label = NAMES[r] ?? r;
   if (r === "wor" || !FLAGS[r]) return (
@@ -41,8 +42,8 @@ export const Flag: FC<{ r?: string; size?: number }> = ({ r, size = 18 }) => {
   );
   return (
     <svg className="kp-flag" width={size} height={(size * H) / W} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
-      <clipPath id={`kf-${r}`}><rect width={W} height={H} rx={2} /></clipPath>
-      <g clipPath={`url(#kf-${r})`}>{FLAGS[r]}</g>
+      <clipPath id={cid}><rect width={W} height={H} rx={2} /></clipPath>
+      <g clipPath={`url(#${cid})`}>{FLAGS[r]}</g>
     </svg>
   );
 };

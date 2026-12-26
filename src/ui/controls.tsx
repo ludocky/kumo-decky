@@ -93,7 +93,7 @@ export function stopHover(doc?: Document | null) {
   unhover();
   (doc as any)?.__kumoHoverOff?.();
 }
-export const isHovering = () => !!hovered;
+export const isHovering = () => { if (hovered && !hovered.isConnected) unhover(); return !!hovered; };
 // Diagnostic (lecture seule) : état du survol simulé.
 (window as any).__kumoHoverState = () => ({ hovered: hovered?.getAttribute("aria-label") ?? hovered?.className ?? null, gp: !!hovered?.classList.contains("gpfocus"), src: navSource()?.Value });
 // Survol : seulement pour une vraie souris (un toucher envoie un mouseover de compatibilité sans mouseleave).

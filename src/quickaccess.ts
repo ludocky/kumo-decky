@@ -85,7 +85,7 @@ ${VARS}
 .friendlist .friend div:not(:has(img)){min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .friendlist .FriendsListTab.Active svg,.friendlist .FriendsListTab.Active{color:var(--kq-head)!important;fill:var(--kq-head)!important}
 /* Thème Sombre : onglets inactifs de la liste d'amis encore lisibles. */
-html[data-kumo-theme=dark] .friendlist .FriendsListTab:not(.Active),html[data-kumo-theme=dark] .friendlist .FriendsListTab:not(.Active) svg{color:#7A70A6!important;fill:#7A70A6!important}
+html[data-kumo-theme=dark] .friendlist .FriendsListTab:not(.Active),html[data-kumo-theme=dark] .friendlist .FriendsListTab:not(.Active) svg{color:#9B91C4!important;fill:#9B91C4!important}
 /* Colonne d'icônes : en haut, alignée sur la carte, plutôt que centrée en hauteur. */
 [data-kumo-qam-rail]>*{margin-top:6px!important;margin-bottom:auto!important}
 /* Liste d'amis : police Kumo, nom en gras arrondi. */

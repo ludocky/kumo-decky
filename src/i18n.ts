@@ -625,7 +625,7 @@ const EN: Record<string, string> = {
   "Source : {s}": "Source: {s}",
   "Révéler": "Reveal",
   "Description masquée par Steam.": "Description hidden by Steam.",
-  "Succès caché · Appuie sur X pour révéler.": "Hidden achievement · Press X to reveal.",
+  "Succès caché · Appuie sur {k} pour révéler.": "Hidden achievement · Press {k} to reveal.",
   "Lire en entier": "Read in full",
   "Illustration actuelle": "Current artwork",
   "Modifiée dans cette session": "Updated in this session",

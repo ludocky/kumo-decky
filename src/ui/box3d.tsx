@@ -97,11 +97,11 @@ export const Box3D: FC<{ front: string; side?: string; title: string; store: Sto
       <span className="kp-box-3d">
         <span className="kp-box-front">
           <img src={front} alt="" onError={onError}
-            onLoad={(e) => { const im = e.currentTarget; if (im.naturalWidth && im.naturalHeight) setAr(Math.min(0.9, Math.max(0.5, im.naturalWidth / im.naturalHeight))); }} />
+            onLoad={(e) => { const im = e.currentTarget; if (im.naturalWidth && im.naturalHeight) setAr(Math.min(1.25, Math.max(0.5, im.naturalWidth / im.naturalHeight))); }} />
           <i className="kp-box-gloss" /><i className="kp-box-hinge" />
         </span>
         <span className="kp-box-spine" style={side ? undefined : { background: `linear-gradient(180deg,${t.bg1},${t.bg2})` }}>
-          {side ? <img src={side} alt="" /> : (
+          {side ? <img src={side} alt="" onError={onError} /> : (
             <>
               {store && <span className="kp-box-sp-badge"><ConsoleMark id={store} size={26} glyph={store === "steam" ? 15 : 16} /></span>}
               <span className="kp-box-sp-title" style={{ color: t.ink }}>{title}</span>
