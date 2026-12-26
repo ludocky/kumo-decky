@@ -2040,58 +2040,66 @@ const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onWrong?: () => void; onClose: (
             <span className="kp-aboutc-x" onClick={close}>{t("Fermer")}<Glyph b="cancel" /></span>
           </span>
           <div className="kp-aboutc-foot">
-            {(first || ab.genre || (!pm && ab.modes) || pm > 0 || ab.score > 0 || ab.meta > 0) && (
-              <div className="kp-aboutc-meta">
-                <div className="kp-aboutc-facts">
-                  {first && (
-                    <span className="kp-aboutc-fact">
-                      {store && <span className="kp-aboutc-fi kp-aboutc-fi-mark"><ConsoleMark id={store} size={20} glyph={store === "steam" ? 12 : 14} /></span>}
-                      <span>{first}</span>{ab.year && <Flag r={ab.region} size={14} />}
-                    </span>
+            {(() => {
+              const facts: ReactNode[] = [];
+              if (first) facts.push(
+                <span key="store" className="kp-aboutc-fact">
+                  {store && <span className="kp-aboutc-fi kp-aboutc-fi-mark"><ConsoleMark id={store} size={20} glyph={store === "steam" ? 12 : 14} /></span>}
+                  <span>{first}</span>{ab.year && <Flag r={ab.region} size={14} />}
+                </span>
+              );
+              if (ab.genre) facts.push(
+                <span key="genre" className="kp-aboutc-fact">
+                  <span className="kp-aboutc-fi" style={{ color: "#E8407F" }}>{ab.genreKey ? <GenreIcon k={ab.genreKey} /> : <IcTag />}</span>
+                  <span>{ab.genre}</span>
+                </span>
+              );
+              if (!pm && ab.modes) facts.push(
+                <span key="modes" className="kp-aboutc-fact">
+                  <span className="kp-aboutc-fi" style={{ color: "#1FA85A" }}><IcPeople /></span>
+                  <span>{ab.modes}</span>
+                </span>
+              );
+              if (pm > 0) facts.push(
+                <span key="players" className="kp-aboutc-fact">
+                  <span className="kp-aboutc-fi" style={{ color: "#1FA85A" }}><IcPeople /></span>
+                  <span>{pm === 1 ? t("1 joueur") : t("jusqu'à {n} joueurs", { n: pm })}</span><Pads n={pm} />
+                </span>
+              );
+              const hasScores = ab.score > 0 || ab.meta > 0;
+              if (!facts.length && !hasScores) return null;
+              return (
+                <div className="kp-aboutc-meta">
+                  {facts.length > 0 && (
+                    <div className="kp-aboutc-facts">
+                      {facts.flatMap((f, i) => (i > 0 ? [<span key={`d${i}`} className="kp-aboutc-dot" aria-hidden="true">·</span>, f] : [f]))}
+                    </div>
                   )}
-                  {ab.genre && (
-                    <span className="kp-aboutc-fact">
-                      <span className="kp-aboutc-fi" style={{ color: "#E8407F" }}>{ab.genreKey ? <GenreIcon k={ab.genreKey} /> : <IcTag />}</span>
-                      <span>{ab.genre}</span>
-                    </span>
-                  )}
-                  {!pm && ab.modes && (
-                    <span className="kp-aboutc-fact">
-                      <span className="kp-aboutc-fi" style={{ color: "#1FA85A" }}><IcPeople /></span>
-                      <span>{ab.modes}</span>
-                    </span>
-                  )}
-                  {pm > 0 && (
-                    <span className="kp-aboutc-fact">
-                      <span className="kp-aboutc-fi" style={{ color: "#1FA85A" }}><IcPeople /></span>
-                      <span>{pm === 1 ? t("1 joueur") : t("jusqu'à {n} joueurs", { n: pm })}</span><Pads n={pm} />
-                    </span>
+                  {hasScores && (
+                    <div className="kp-aboutc-scores">
+                      {ab.score > 0 && (() => {
+                        const c = reviewColor(ab.pct, ab.score);
+                        const dark = c === "#F2C230";
+                        return (
+                          <span className="kp-aboutc-score">
+                            <span className={`kp-aboutc-mc${dark ? " kp-mc-dark" : ""}`} style={{ background: c }}>
+                              {ab.pct > 0 ? ab.pct : <SrcLogo path={siSteam.path} size={13} />}
+                            </span>
+                            <span>{ab.pct > 0 ? t("% positives") : REVIEW_WORDS[ab.score]}</span>
+                          </span>
+                        );
+                      })()}
+                      {ab.meta > 0 && (
+                        <span className="kp-aboutc-score">
+                          <span className={`kp-aboutc-mc${ab.meta >= 60 && ab.meta < 75 ? " kp-mc-dark" : ""}`} style={{ background: metaColor(ab.meta) }}>{ab.meta}</span>
+                          <span>Metacritic</span>
+                        </span>
+                      )}
+                    </div>
                   )}
                 </div>
-                {(ab.score > 0 || ab.meta > 0) && (
-                  <div className="kp-aboutc-scores">
-                    {ab.score > 0 && (() => {
-                      const c = reviewColor(ab.pct, ab.score);
-                      const dark = c === "#F2C230";
-                      return (
-                        <span className="kp-aboutc-score">
-                          <span className={`kp-aboutc-mc${dark ? " kp-mc-dark" : ""}`} style={{ background: c }}>
-                            {ab.pct > 0 ? ab.pct : <SrcLogo path={siSteam.path} size={13} />}
-                          </span>
-                          <span>{ab.pct > 0 ? t("% positives") : REVIEW_WORDS[ab.score]}</span>
-                        </span>
-                      );
-                    })()}
-                    {ab.meta > 0 && (
-                      <span className="kp-aboutc-score">
-                        <span className={`kp-aboutc-mc${ab.meta >= 60 && ab.meta < 75 ? " kp-mc-dark" : ""}`} style={{ background: metaColor(ab.meta) }}>{ab.meta}</span>
-                        <span>Metacritic</span>
-                      </span>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
+              );
+            })()}
             {(onWrong || ab.open) && (
               <Focusable ref={closeRef} className="kp-aboutc-acts" flow-children="row" noFocusRing>
                 {onWrong && <Press className="kp-tab kp-aboutc-btn kp-aboutc-btn-sec" autoFocus={!over && !ab.open} onPress={() => { close(); onWrong(); }}>{t("Pas le bon jeu ?")}</Press>}
