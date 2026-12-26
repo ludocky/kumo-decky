@@ -122,9 +122,17 @@ export function setBubbleOn(k: Kind, on: boolean) {
 const pattern = (k: string): RegExp | null => {
   const v = token(k, "");
   if (!v) return null;
-  const parts = norm(v.replace(/<[^>]+>/g, "")).split(/%\d\$s/);
+  const parts = norm(v.replace(/<[^>]+>/g, "")).split(/%(?:\d\$)?s/);
   return new RegExp(`^${parts.map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("(.+)")}$`, "i");
 };
+const ONLINE_FB = [/^(?:est\s+(?:maintenant\s+)?)?en\s+ligne$/i, /^(?:is\s+(?:now\s+)?)?online$/i];
+const GAME_FB = [
+  /^(?:joue\s+(?:maintenant\s+)?à|en\s+jeu(?:\s*[:·-]\s*)?)\s*(.+)$/i,
+  /^(?:is\s+(?:now\s+)?playing|in-?game(?:\s*[:·-]\s*)?)\s*(.+)$/i,
+  /^(?:en\s+jeu|in-?game)$/i,
+];
+// Notifications d'amis avec avatar qui ne sont pas des messages de chat (invitations, demandes, etc.).
+const NON_MSG_FRIEND = /\b(invit(?:e|ation|é)|demande d'ami|friend request|comment(?:aire)?|diffusion|broadcast|remote play|vocal|voice|trade|échange|cadeau|gift|wishlist|souhaits|rejoint|joined)\b/i;
 const norm = (s: string) => s.replace(/[\u00a0\u202f\u2009]/g, " ").replace(/\s+/g, " ").trim();
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string));
 const ICONS: Record<string, string> = {
@@ -134,6 +142,23 @@ const ICONS: Record<string, string> = {
   chat: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>`,
   bell: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>`,
 };
+
+// Lit les lignes de texte du toast Steam (y compris quand un <div> contient des <span>), sans lire notre .kpd.
+function extractLines(card: HTMLElement): string[] {
+  const out: string[] = [];
+  for (const d of Array.from(card.querySelectorAll<HTMLElement>("div"))) {
+    if (d.closest(".kpd")) continue;
+    const txt = norm(d.textContent ?? "");
+    if (!txt) continue;
+    if (Array.from(d.querySelectorAll<HTMLElement>("div")).some((c) => !c.closest(".kpd") && norm(c.textContent ?? ""))) continue;
+    if (out[out.length - 1] !== txt) out.push(txt);
+  }
+  if (!out.length) {
+    const raw = (card.innerText || card.textContent || "").split(/\r?\n/).map(norm).filter(Boolean);
+    out.push(...raw);
+  }
+  return out;
+}
 
 // Steam pose la case en bas de sa petite fenêtre (81 px) : elle déborderait sur la barre du bas de Kumo.
 // La bulle remonte en haut de la fenêtre (la place libre au-dessus de la case).
@@ -146,25 +171,49 @@ function lift(card: HTMLElement, box: HTMLElement) {
 
 function decorate(root: HTMLElement) {
   const sel = TC.ShortTemplate ? `.${TC.ShortTemplate}` : null;
-  const cards: HTMLElement[] = sel ? [...(root.matches?.(sel) ? [root] : []), ...Array.from(root.querySelectorAll<HTMLElement>(sel))] : [];
-  if (!cards.length) return;
+  if (!sel) return;
+  const cards = new Set<HTMLElement>();
+  if (root.matches?.(sel)) cards.add(root);
+  const parentCard = root.closest?.(sel) as HTMLElement | null;
+  if (parentCard) cards.add(parentCard);
+  root.querySelectorAll?.<HTMLElement>(sel).forEach((c) => cards.add(c));
+  if (!cards.size) return;
   const padOn = norm(token("Notification_ControllerConnected", "Controller connected")).toLowerCase();
   const padOff = norm(token("Notification_ControllerDisconnected", "Controller disconnected")).toLowerCase();
   const dlTitle = norm(token("Notification_DownloadComplete_Title", "Download complete")).toLowerCase();
   const achTitle = norm(token("Notification_Achievement_Title", "Achievement")).toLowerCase();
-  const onlinePats = ["Notification_FriendOnline_Body", "Notification_FriendOnline_Body_Short", "Notification_FriendOnline_Body_DesktopToast"].map(pattern);
-  const gamePats = ["Notification_FriendInGame_Body", "Notification_FriendInGame_Body_Short"].map(pattern);
-  const onlineWord = norm(token("Notification_FriendOnline_Online_Body_DesktopToast", "")).toLowerCase();
-  const gameWord = norm(token("Notification_FriendInGame_Body_ShortToast", "")).toLowerCase();
+  const onlinePats = [
+    "Notification_FriendOnline_Body",
+    "Notification_FriendOnline_Body_Short",
+    "Notification_FriendOnline_Body_DesktopToast",
+    "Notification_FriendOnline_Online_Body_DesktopToast",
+  ].map(pattern).filter((r): r is RegExp => !!r);
+  const gamePats = [
+    "Notification_FriendInGame_Body",
+    "Notification_FriendInGame_Body_Short",
+    "Notification_FriendInGame_Body_DesktopToast",
+    "Notification_FriendInGame_Body_ShortToast",
+  ].map(pattern).filter((r): r is RegExp => !!r);
   for (const card of cards) {
-    if (card.dataset.kumoPad) continue;
-    const lines = Array.from(card.querySelectorAll<HTMLElement>("div")).filter((d) => !d.children.length && d.textContent?.trim()).map((d) => norm(d.textContent ?? ""));
+    const lines = extractLines(card);
     const title = lines[0] ?? "", body = lines[1] ?? "";
+    const img = Array.from(card.querySelectorAll<HTMLImageElement>("img")).find((i) => !i.closest(".kpd"))?.src || "";
+    // Toast encore vide (en cours de montage par React) : on attend le texte avant de décider.
+    if (!title && !body) continue;
+    const sig = `${title}\n${body}\n${img}`;
+    if (card.dataset.kumoSig === sig) continue;
+    // Si Steam réutilise la même carte DOM pour une autre notification, on nettoie l'ancienne bulle.
+    card.querySelectorAll(".kpd").forEach((b) => b.remove());
+    card.classList.remove("kumo-pad");
+    delete card.dataset.kumoPad;
+    card.dataset.kumoSig = sig;
     const low = title.toLowerCase();
-    const img = card.querySelector<HTMLImageElement>("img")?.src || "";
     const avatar = /avatars?\.|steamstatic\.com\/.*avatar|\/avatar/i.test(img);
     let kind: Kind = "other", off = false, chip = "", head = title, text = body, two = false, ring = "";
     const bodyLow = body.toLowerCase();
+    const full = title && body ? `${title} ${body}` : title || body;
+    const gameMatch = [...gamePats, ...GAME_FB].map((r) => (body ? r.exec(body) : null) ?? r.exec(full)).find(Boolean);
+    const onlineMatch = !gameMatch && [...onlinePats, ...ONLINE_FB].some((r) => (body && r.test(body)) || r.test(full));
     if (low === padOn || low === padOff) {
       kind = "pad"; off = low === padOff;
       head = pick(!off ? (isFr ? FR_ON : EN_ON) : (isFr ? FR_OFF : EN_OFF));
@@ -175,12 +224,12 @@ function decorate(root: HTMLElement) {
       kind = "dl"; chip = t("Prêt"); head = t("Prêt à jouer !"); text = body;
     } else if (low === achTitle || bodyLow === achTitle) {
       kind = "ach"; chip = t("Succès"); head = low === achTitle ? body : title; text = low === achTitle ? "" : body;
-    } else if (gamePats.some((r) => r?.test(body)) || onlinePats.some((r) => r?.test(body)) || (onlineWord && bodyLow === onlineWord) || (gameWord && bodyLow === gameWord)) {
+    } else if (gameMatch || onlineMatch) {
       kind = "on";
-      const g = gamePats.map((r) => r?.exec(body)?.[1]).find(Boolean);
-      chip = g || (gameWord && bodyLow === gameWord) ? t("En jeu") : t("En ligne");
-      text = g ? t("joue à {g}", { g }) : t("vient de se connecter");
-    } else if (avatar) {
+      const g = gameMatch && gameMatch.length > 1 ? norm(gameMatch[gameMatch.length - 1] ?? "") : "";
+      chip = gameMatch ? t("En jeu") : t("En ligne");
+      text = g ? t("joue à {g}", { g }) : gameMatch ? t("En jeu") : t("vient de se connecter");
+    } else if (avatar && title && body && !NON_MSG_FRIEND.test(body) && !NON_MSG_FRIEND.test(title)) {
       kind = "msg"; chip = t("Message"); two = true;
     }
     if (!bubbleOn(kind)) continue;
@@ -210,7 +259,12 @@ function attach() {
   if (!st) { st = d.createElement("style"); st.id = STYLE_ID; d.head.appendChild(st); }
   if (st.textContent !== CSS) st.textContent = CSS;
   observer = new (d.defaultView as any).MutationObserver((ms: MutationRecord[]) => {
-    for (const m of ms) m.addedNodes.forEach((n) => { if ((n as any).nodeType === 1) { try { decorate(n as HTMLElement); } catch (e) { console.error("[Kumo] manette", e); } } });
+    for (const m of ms) m.addedNodes.forEach((n) => {
+      if ((n as any).nodeType !== 1) return;
+      const el = n as HTMLElement;
+      if (el.classList.contains("kpd") || el.closest(".kpd")) return;
+      try { decorate(el); } catch (e) { console.error("[Kumo] manette", e); }
+    });
   });
   observer!.observe(d.body, { childList: true, subtree: true });
   obsDoc = d;

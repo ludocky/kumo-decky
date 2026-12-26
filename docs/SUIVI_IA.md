@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-26 (Antigravity, `v0.4.38` publiée automatiquement via GitHub Actions)
+> Dernière mise à jour : 2026-12-26 (Antigravity, `v0.4.39` publiée automatiquement via GitHub Actions)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.38` | [`v0.4.38`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.38) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.37 + correspondance stricte À propos / Durée de vie + repli ScreenScraper → Wikipédia → Steam → IGDB. |
+| **`main`** | `0.4.39` | [`v0.4.39`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.39) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.38 + correction des fausses bulles « Message » sur les notifications d'amis (`padtoasts.ts`). |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,13 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### F. Dans `main` (`0.4.39` — bulles de notifications d'amis fiables)
+- **`padtoasts.ts`** : correction des fausses bulles « Message » vides affichant seulement l'avatar d'un ami :
+  - `extractLines` lit désormais les `<div>` contenant des `<span>` (utilisés par Steam sur plusieurs toasts d'amis) sans lire notre propre `.kpd`.
+  - Détection *En ligne / En jeu* élargie (`pattern` gère `%s` et `%1$s`/`%2$s`, plus motifs de secours FR/EN) et exclusion explicite des notifications d'amis non-chat (invitations, demandes d'ami, vocal, diffusion, échanges, etc.).
+  - Une bulle n'est classée en `Message` que si elle possède un avatar, un pseudo **et** un vrai texte ; les toasts vides ou en cours de montage sont ignorés jusqu'à l'arrivée du texte.
+  - Nettoyage automatique de `.kpd` si Steam/React réutilise le même nœud DOM `ShortTemplate` pour une notification suivante.
 
 ### E. Dans `main` (`0.4.38` — À propos fiable)
 - **Correspondance de titres (`main.py`)** : nouveaux helpers `_strip_edition`, `_no_article`, `_title_nums` et `_match_rank` (1 = exact, 2 = article/édition, 3 = sous-titre sûr, 0 = autre jeu). Les suites numérotées ne sont plus jamais confondues (*Mario Kart Arcade GP* ≠ *GP 2*).
