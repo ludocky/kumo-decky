@@ -720,6 +720,7 @@ html[data-kumo-theme=dark] .kp-aboutc-pi{box-shadow:none}
   font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:14px;color:#2A1F3D!important;white-space:nowrap;pointer-events:none}
 .kp-hoverhint i{display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#4B2FD6;flex:none}
 .kp-hoverhint svg{width:13px;height:13px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.kp-hoverhint[data-src=pad] svg{width:16px;height:16px;stroke-width:2}
 [data-kumo-hint] > .kp-hoverhint{display:flex}
 [data-kumo-hint] .kp-legend{visibility:hidden!important}
 html[data-kumo-panel] .kp-hoverhint,html[data-kumo-compact] .kp-hoverhint{display:none!important}

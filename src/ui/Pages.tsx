@@ -22,7 +22,7 @@ import { EMU_STORES, STORES, StoreId, cleanTitle, consoleOrigin, emuInfo, instal
 import { LANG_NAME, STEAM_L, langChain, useAboutLang } from "../aboutLang";
 import * as I from "./icons";
 import { dec, locale, minutesText, pct as pctText, t, tn } from "../i18n";
-import { hoverIn, hoverOut, useOnce } from "./controls";
+import { hoverIn, hoverOut, padBlur, padFocus, useOnce } from "./controls";
 import { Glyph } from "./glyphs";
 import { Bubble } from "./bubbles";
 import { openDice } from "./Dice";
@@ -235,7 +235,7 @@ export const Press: FC<{ className: string; onPress?: () => void; onFocus?: () =
   // sans que la page entière ait à se redessiner.
   if (y) { extra.onOptionsButton = y.run; extra.onOptionsActionDescription = y.label; }
   return (
-    <Focusable className={className} onActivate={run} onClick={run} onMouseEnter={hoverIn} onMouseLeave={hoverOut} aria-label={label} style={style} noFocusRing {...extra}>
+    <Focusable className={className} onActivate={run} onClick={run} onMouseEnter={hoverIn} onMouseLeave={hoverOut} onFocus={padFocus} onBlur={padBlur} aria-label={label} style={style} noFocusRing {...extra}>
       {children}
     </Focusable>
   );
@@ -683,6 +683,7 @@ const ResumeTile: FC<{ g: L.Game }> = ({ g }) => {
   const logo = L.logoImage(g);
   const tone = useLogoTone(logo && !logoBroken ? logo : null);
   const verified = g.raw?.app_type !== SHORTCUT_TYPE && ((Number(g.raw?.steam_hw_compat_category_packed) || 0) & 3) === 3;
+  const playText = heroDl ? L.downloadText(heroDl) : g.installed ? t("Jouer") : t("Installer"); // aussi le texte du pied de page
   return (
     <div className="kp-card kp-hero">
       <div className="kp-hero-pic">
@@ -696,7 +697,7 @@ const ResumeTile: FC<{ g: L.Game }> = ({ g }) => {
         {music.track && <span className={`kp-hero-now${music.on ? "" : " kp-off"}`} aria-hidden={!music.on}><Ci n="music" size={13} />{music.track.title}</span>}
         <Focusable className="kp-hero-act" flow-children="row" noFocusRing>
           {/* Jeu récent désinstallé depuis : « Installer » ouvre sa fiche (comme la fiche et le Dé). */}
-          <Press className="kp-tab kp-green" onPress={() => (heroDl ? L.openDownloads() : g.installed ? L.playGame(g) : openGame(g.appid))} onMenu={(e) => S.openKumoGameMenu(g.appid, e?.currentTarget)} autoFocus><Glyph b="confirm" />{heroDl ? L.downloadText(heroDl) : g.installed ? t("Jouer") : t("Installer")}</Press>
+          <Press className="kp-tab kp-green" onPress={() => (heroDl ? L.openDownloads() : g.installed ? L.playGame(g) : openGame(g.appid))} onMenu={(e) => S.openKumoGameMenu(g.appid, e?.currentTarget)} autoFocus label={playText}><Glyph b="confirm" />{playText}</Press>
           <Press className="kp-tab kp-hero-round" label={t("Fiche du jeu")} onPress={() => openGame(g.appid)}><I.IcSheet size={20} /></Press>
           <PressMenu appid={g.appid} />
           {music.track && <MusicButton className="kp-tab kp-hero-round" on={music.on} toggle={music.toggle} />}
@@ -1827,6 +1828,33 @@ const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onClose: () => void; closeModal?
   );
 };
 
+// Texte trop long pour sa place : il défile en boucle (le texte part à gauche, sa copie revient par la droite,
+// vitesse constante) ; assez court, il reste immobile. Remesuré si la place change.
+const Marquee: FC<{ text: string; className?: string }> = ({ text, className = "" }) => {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const win = el.ownerDocument.defaultView as any;
+    const check = () => {
+      const loop = (el.querySelector(".kp-mq-t") as HTMLElement | null)?.offsetWidth ?? 0;
+      const long = el.clientWidth > 0 && loop - el.clientWidth > 2;
+      if (el.classList.contains("kp-mq-on") !== long) el.classList.toggle("kp-mq-on", long);
+      el.style.setProperty("--kp-shift", `${loop + 40}px`);
+      el.style.setProperty("--kp-dur", `${((loop + 40) / 36).toFixed(1)}s`);
+    };
+    check();
+    const ro = new win.ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [text]);
+  return (
+    <span className={`kp-mq ${className}`} ref={ref}>
+      <span className="kp-mq-in"><span className="kp-mq-t">{text}</span><span className="kp-mq-dup" aria-hidden="true">{text}</span></span>
+    </span>
+  );
+};
+
 const CineTiles: FC<{ g: L.Game; sc: GameAbout | null; compact?: boolean; missing?: Missing | null }> = ({ g, sc, compact, missing }) => {
   const life = useLife(g);
   const ab = useAbout(g, sc);
@@ -1839,7 +1867,7 @@ const CineTiles: FC<{ g: L.Game; sc: GameAbout | null; compact?: boolean; missin
         <span className="kp-cine-tl2"><b className="kp-f">{t("Durée de vie")}</b>
           {/* Plusieurs jeux trouvés sur IGDB : le nom de celui retenu et sa place, pour savoir sur quoi on tombe. */}
           {/* Jeu retenu d'un autre nom (version voisine) : son nom aussi, pour ne pas faire croire que c'est celui-ci. */}
-          {it && (life.many || !sameGame(it.name, g.name)) ? <span className="kp-cine-hltb">{it.name}{life.many ? ` · ${life.pos} / ${life.n}` : ""}</span>
+          {it && (life.many || !sameGame(it.name, g.name)) ? <Marquee className="kp-cine-hltb" text={`${it.name}${life.many ? ` · ${life.pos} / ${life.n}` : ""}`} />
             : <span>{compact ? t("moyennes") : t("moyennes des joueurs")}</span>}</span></span>
       {!it ? <span className="kp-cine-wait">{t("Recherche sur IGDB…")}</span>
         : compact ? (

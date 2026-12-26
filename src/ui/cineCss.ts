@@ -16,6 +16,11 @@ html[data-kumo-theme=dark] .kp-cine{--cine-fade:#15112A}
 html[data-kumo-theme=dark] .kp-cine-bg{border-radius:0}
 .kp-cine-bg>img,.kp-cine-none{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%;animation:kp-zoom 1.2s ${EASE} both}
 .kp-cine-none{background:linear-gradient(150deg,#3B2A7A,#E36C8E 65%,#FFB37A)}
+/* Pendant l'ouverture, l'image est agrandie (kp-zoom) dans sa propre couche : le bord de la découpe (overflow:hidden)
+   laissait passer une rangée de pixels sous la zone, hors du dégradé sombre, en ligne claire entre les boutons et les
+   tuiles. Un masque sur la zone entière découpe aussi cette couche ; le fond est celui de la page en Sombre. */
+.kp-cine-bg{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 2px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 2px),transparent)}
+html[data-kumo-theme=dark] .kp-cine-bg{background:#15112A}
 .kp-cine-bg::after{content:"";position:absolute;inset:0;
   background:linear-gradient(90deg,rgba(20,15,46,.92) 0,rgba(20,15,46,.6) 34%,rgba(20,15,46,0) 60%),
     linear-gradient(180deg,rgba(20,15,46,.45) 0,rgba(20,15,46,0) 20%,rgba(20,15,46,0) 55%,var(--cine-fade) 100%)}
@@ -133,6 +138,13 @@ html[data-kumo-theme=dark] .kp-hl-b{background:#1E3346;color:#7FDBFF}
 html[data-kumo-theme=dark] .kp-hl-c{background:#30264F;color:#C9B8FF}
 .kp-cine-wait{font-size:13px;opacity:.7}
 .kp-cine-hltb{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Nom trop long (Marquee) : défilement en boucle, bords fondus ; sans animation (réglage du système), points de suspension. */
+.kp-mq{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kp-mq-dup{display:none}
+.kp-mq.kp-mq-on{text-overflow:clip;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 6px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 6px,#000 calc(100% - 14px),transparent)}
+.kp-mq.kp-mq-on .kp-mq-in{display:inline-block;animation:kp-marquee var(--kp-dur,8s) linear 1.5s infinite}
+.kp-mq.kp-mq-on .kp-mq-dup{display:inline;padding-left:40px}
+@media (prefers-reduced-motion: reduce){.kp-mq.kp-mq-on{text-overflow:ellipsis;-webkit-mask-image:none;mask-image:none}.kp-mq.kp-mq-on .kp-mq-dup{display:none}}
 .kp-cine-go{position:absolute;right:14px;top:14px;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;
   background:rgba(108,76,241,.14);color:#4B2FD6;opacity:.78;transition:opacity .15s}
 html[data-kumo-theme=dark] .kp-cine-go{background:rgba(185,166,255,.18);color:#D9CCFF}
