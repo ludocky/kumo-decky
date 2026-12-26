@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-26 (Antigravity, `v0.4.39` publiée automatiquement via GitHub Actions)
+> Dernière mise à jour : 2026-12-26 (Antigravity, `v0.4.40` publiée automatiquement via GitHub Actions)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.39` | [`v0.4.39`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.39) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.38 + correction des fausses bulles « Message » sur les notifications d'amis (`padtoasts.ts`). |
+| **`main`** | `0.4.40` | [`v0.4.40`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.40) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.39 + « Pas le bon jeu ? » À propos/Durée de vie, filtres malins Bibliothèque, Mes stats, README à jour et tests CI. |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,14 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### G. Dans `main` (`0.4.40` — « Pas le bon jeu ? », filtres malins, Mes stats & tests CI)
+- **« Pas le bon jeu ? » sur *À propos* et *Durée de vie*** (`main.py`, `Pages.tsx`, `styles.ts`) :
+  - Nouveaux endpoints `about_search`, `about_pick`, `about_reset`, `life_search`, `life_pick`, `life_reset` et `_json_delete`. Les choix manuels (`manual: True`) sont conservés jusqu'à réinitialisation tout en préservant les métadonnées ScreenScraper.
+  - Modales `AboutPickModal` (bouton *« Pas le bon jeu ? »* dans `AboutCard` TV et `AboutModal` Portable pour les jeux hors Steam/émulés, candidats ScreenScraper/Wikipédia/Steam/IGDB + recherche libre) et `LifePickModal` (clic sur la tuile *Durée de vie* → candidats IGDB + recherche libre).
+- **Filtres malins Bibliothèque** (`src/smartFilters.ts`, `main.py` `about_known`, `Pages.tsx`, `Portable.tsx`) : pastilles locales sans appel réseau (*Jamais lancés · Coop / Multi · Courts < 5 h*) en TV et Portable.
+- **Tableau de bord « Mes stats »** (`src/ui/Stats.tsx`, `icons.tsx` `IcStats`, `Pages.tsx`, `Portable.tsx`, `styles.ts`) : 4 cartes KPI (Bibliothèque, Temps de jeu, Émulation, Backlog estimé IGDB), top 6 des jeux les plus joués (cliquables) et répartition par plateforme/console, accessible depuis l'Accueil TV et la vitrine Portable.
+- **Documentation & CI** : `README.md` mis à jour jusqu'à la `0.4.40`, suite de tests [`tests/test_backend.py`](../tests/test_backend.py) et [`tests/test_frontend.mjs`](../tests/test_frontend.mjs) exécutée dans `.github/workflows/release.yml` et `.github/workflows/ci.yml`.
 
 ### F. Dans `main` (`0.4.39` — bulles de notifications d'amis fiables)
 - **`padtoasts.ts`** : correction des fausses bulles « Message » vides affichant seulement l'avatar d'un ami :

@@ -1,6 +1,6 @@
 import { callable, toaster } from "@decky/api";
 import { every, useSigTick } from "../playing";
-import { Focusable, footerClasses, ModalRoot, QuickAccessTab, showModal } from "@decky/ui";
+import { Focusable, footerClasses, ModalRoot, QuickAccessTab, showModal, TextField } from "@decky/ui";
 import { createPortal } from "react-dom";
 import { FC, FocusEvent, memo, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import * as L from "../library";
@@ -22,10 +22,12 @@ import { EMU_STORES, STORES, StoreId, cleanTitle, consoleOrigin, emuInfo, instal
 import { LANG_NAME, STEAM_L, langChain, useAboutLang } from "../aboutLang";
 import * as I from "./icons";
 import { dec, locale, minutesText, pct as pctText, t, tn } from "../i18n";
+import { SMART_DEFS, SmartFilter, applySmart, smartCounts, useSmartMeta } from "../smartFilters";
 import { hoverIn, hoverOut, isHovering, padBlur, padFocus, useOnce } from "./controls";
 import { Glyph } from "./glyphs";
 import { Bubble } from "./bubbles";
 import { openDice } from "./Dice";
+import { openStats } from "./Stats";
 import { openShots, Shot, shotsFor } from "./Shots";
 import { Ach, HuntBody, HuntShell, openHunt } from "./Hunt";
 import { useLegendOn } from "./theme";
@@ -786,6 +788,13 @@ const DockHome: FC = () => {
             <span className="kp-coll-count">{t("Je joue à quoi ?")}</span>
           </span>
         </Press>
+        <Press className="kp-coll kp-stats-tile" onPress={openStats} label={t("Mes stats")}>
+          <span style={{ display: "flex", alignItems: "center" }}><span className="kp-coll-pic kp-stats-pic"><I.IcStats size={24} /></span></span>
+          <span>
+            <span className="kp-coll-name" style={{ display: "-webkit-box" }}>{t("Mes stats")}</span>
+            <span className="kp-coll-count">{t("Temps & consoles")}</span>
+          </span>
+        </Press>
         {colls.map((c, i) => <CollTile key={c.id} c={c} i={i} pic />)}
       </Focusable>
       {rest.length > 0 && <CoverLegend />}
@@ -961,6 +970,7 @@ const SHELVES: [L.Shelf, string][] = [["all", t("Tous les jeux")], ["installed",
 let lastShelf: L.Shelf = "all";
 let lastSort: L.Sort = "alpha";
 let lastTvConsole: StoreId | null = null;
+let lastTvSmart: SmartFilter | null = null;
 export const LibraryPage: FC<{ original: ReactNode }> = ({ original }) => {
   const [steamView, setSteamView] = useState(false);
   const [shelf, setShelfState] = useState<L.Shelf>(lastShelf);
@@ -969,7 +979,10 @@ export const LibraryPage: FC<{ original: ReactNode }> = ({ original }) => {
   const setSort = (s: L.Sort) => { lastSort = s; setSortState(s); };
   const [cons, setConsState] = useState<StoreId | null>(lastTvConsole);
   const setCons = (c: StoreId | null) => { lastTvConsole = c; setConsState(c); };
+  const [smart, setSmartState] = useState<SmartFilter | null>(lastTvSmart);
+  const setSmart = (f: SmartFilter | null) => { lastTvSmart = f; setSmartState(f); };
   const compact = useCompact();
+  const sm = useSmartMeta();
   useSources(); // jeux Unifideck : « installé » connu une fois sa liste reçue
   if (steamView) return <SteamView original={original} onBack={() => setSteamView(false)} />;
   const allGames = L.shelfGames(shelf, sort);
@@ -981,7 +994,12 @@ export const LibraryPage: FC<{ original: ReactNode }> = ({ original }) => {
     return [...m.entries()].sort((x, y) => STORES[x[0]].label.localeCompare(STORES[y[0]].label, "fr", { sensitivity: "base" }));
   })() : [];
   const pick = shelf === "consoles" && cons && groups.some(([id]) => id === cons) ? cons : null;
-  const games = pick ? allGames.filter((g) => emuInfo(g.raw)?.id === pick) : allGames;
+  const scounts = shelf !== "consoles" ? smartCounts(allGames, sm) : null;
+  const smartChips = scounts ? SMART_DEFS.filter((d) => scounts[d.k] > 0 || smart === d.k) : [];
+  const activeSmart = shelf !== "consoles" && smart && smartChips.some((d) => d.k === smart) ? smart : null;
+  const games = shelf === "consoles"
+    ? (pick ? allGames.filter((g) => emuInfo(g.raw)?.id === pick) : allGames)
+    : applySmart(allGames, activeSmart, sm);
   const stepShelf = (dir: -1 | 1, evt?: any) => {
     const i = (SHELVES.findIndex(([k]) => k === shelf) + dir + SHELVES.length) % SHELVES.length;
     setShelf(SHELVES[i][0]);
@@ -1010,8 +1028,19 @@ export const LibraryPage: FC<{ original: ReactNode }> = ({ original }) => {
         </Press>
       ))}
     </Focusable>
+  ) : smartChips.length > 0 ? (
+    <Focusable className="kp-cchips" flow-children="row" noFocusRing>
+      <Press className={`kp-cchip ${!activeSmart ? "kp-on" : ""}`} onPress={() => setSmart(null)}>
+        {t("Tous")}<i>{allGames.length}</i>
+      </Press>
+      {smartChips.map((d) => (
+        <Press key={d.k} className={`kp-cchip ${activeSmart === d.k ? "kp-on" : ""}`} onPress={() => setSmart(activeSmart === d.k ? null : d.k)}>
+          {d.label}<i>{scounts![d.k]}</i>
+        </Press>
+      ))}
+    </Focusable>
   ) : undefined;
-  return <GameGrid games={games} header={header} sub={sub} section="bibliotheque" sort={sort} setSort={setSort} memKey={`lib:${shelf}:${pick ?? "all"}:${sort}`} triggers={stepShelf} />;
+  return <GameGrid games={games} header={header} sub={sub} section="bibliotheque" sort={sort} setSort={setSort} memKey={`lib:${shelf}:${pick ?? activeSmart ?? "all"}:${sort}`} triggers={stepShelf} />;
 };
 
 // La page d'origine de Steam, avec une pastille pour revenir à Kumo.
@@ -1078,7 +1107,11 @@ const PdbTag: FC<{ g: L.Game }> = ({ g }) => {
 // Durée de vie (IGDB, à la place de HowLongToBeat depuis la 0.4.18) : temps pour finir le jeu, moyennes des joueurs.
 // main = en ligne droite (« Histoire »), plus = avec une partie des à-côtés (« + extras »), full = à 100 %.
 interface LifeItem { id: number; name: string; year: number | null; main: number; plus: number; full: number }
-const lifeGet = callable<[appid: number, name: string, other: number, console: string], { items?: LifeItem[]; pick?: number; error?: string }>("life_get");
+interface LifeResp { items?: LifeItem[]; pick?: number; manual?: boolean; error?: string }
+const lifeGet = callable<[appid: number, name: string, other: number, console: string], LifeResp>("life_get");
+const lifeSearch = callable<[query: string, console: string], { items?: LifeItem[]; error?: string }>("life_search");
+const lifePick = callable<[appid: number, name: string, item: LifeItem], LifeResp>("life_pick");
+const lifeReset = callable<[appid: number], { ok?: boolean }>("life_reset");
 const hrs = (h: number) => (h <= 0 ? "—" : h < 1 ? `${Math.round(h * 60)} min` : h >= 100 ? `${Math.round(h)} h` : `${dec(Math.round(h * 2) / 2)} h`);
 
 // Couleur d'une note Metacritic : vert dès 75, jaune de 60 à 74, orange de 50 à 59, rouge en dessous
@@ -1119,11 +1152,15 @@ const REVIEW_WORDS: Record<number, string> = {
 // « À propos » d'un jeu hors Steam : sa fiche Steam retrouvée par son nom, ou le résumé Wikipédia.
 // Jeu émulé : ScreenScraper → Wikipédia → Boutique Steam → IGDB, dans la langue choisie dans le menu Decky.
 interface GameAbout { src?: "steam" | "wiki" | "ss" | "igdb" | ""; sid?: number; text?: string; meta?: number; url?: string; title?: string; lang?: string;
-  year?: string; year_region?: string; genre?: string; genre_en?: string; players?: string; cats?: number[]; genres?: SteamGenre[]; error?: string }
+  year?: string; year_region?: string; genre?: string; genre_en?: string; players?: string; cats?: number[]; genres?: SteamGenre[]; manual?: boolean; error?: string }
 const gameAbout = callable<[appid: number, name: string, lang: string, emulated: boolean, console: string, rom: string], GameAbout>("game_about");
+const aboutSearch = callable<[query: string, lang: string, emulated: boolean, console: string], { items?: GameAbout[]; error?: string }>("about_search");
+const aboutPick = callable<[appid: number, lang: string, item: GameAbout], GameAbout>("about_pick");
+const aboutReset = callable<[appid: number, lang: string], { ok?: boolean }>("about_reset");
 const ssBox = callable<[console: string, rom: string, name: string, lang: string], { front?: string; side?: string; region?: string; error?: string }>("ss_box");
-function useGameAbout(g: L.Game | null): GameAbout | null {
+function useGameAbout(g: L.Game | null): { sc: GameAbout | null; setSc: (v: GameAbout | null) => void; reload: () => void } {
   const [r, setR] = useState<GameAbout | null>(null);
+  const [rev, setRev] = useState(0);
   const lang = useAboutLang();
   useSources();
   const ready = shortcutsReady();
@@ -1135,8 +1172,8 @@ function useGameAbout(g: L.Game | null): GameAbout | null {
     let on = true;
     gameAbout(g.appid, g.name, langChain(lang), isEmu, emuId, romFile(g.appid)).then((x) => on && setR(x)).catch(() => on && setR({ error: "net" }));
     return () => { on = false; };
-  }, [g?.appid, lang, ready, isEmu, emuId]);
-  return r;
+  }, [g?.appid, lang, ready, isEmu, emuId, rev]);
+  return { sc: r, setSc: setR, reload: () => setRev((n) => n + 1) };
 }
 // Boutique d'un jeu hors Steam (Epic, GOG, Amazon…), pour la fiche ; null pour un jeu Steam ou émulé.
 const pcStore = (g: L.Game): StoreId | null => {
@@ -1333,7 +1370,7 @@ export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
     return () => releaseMusic(claim);
   }, [appid]);
   const g = appid ? L.gameById(appid) : null;
-  const sc = useGameAbout(g);
+  const { sc, setSc, reload: reloadAbout } = useGameAbout(g);
   const missing = useMissingFile(g);
   usePatches();
   const patchable = !!g && g.installed && g.raw?.app_type !== SHORTCUT_TYPE;
@@ -1343,8 +1380,8 @@ export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
   if (!g || steamView) return <SteamView original={original} onBack={() => setSteamView(false)} />;
   const d = L.details(g.appid);
   const shown = patch && showCard(g.appid) ? patch : null;
-  if (compact) return <PGame g={g} d={d} patch={shown} sc={sc} missing={missing} onSteam={() => setSteamView(true)} />;
-  return <CineGame g={g} d={d} patch={shown} sc={sc} missing={missing} onSteam={() => setSteamView(true)} />;
+  if (compact) return <PGame g={g} d={d} patch={shown} sc={sc} setSc={setSc} reloadAbout={reloadAbout} missing={missing} onSteam={() => setSteamView(true)} />;
+  return <CineGame g={g} d={d} patch={shown} sc={sc} setSc={setSc} reloadAbout={reloadAbout} missing={missing} onSteam={() => setSteamView(true)} />;
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -1383,7 +1420,7 @@ const Ci: FC<{ n: keyof typeof CI; size: number; w?: number }> = ({ n, size, w =
 const gameKey = (s: string) => cleanTitle(s).normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\+/g, "plus").replace(/\b(the|edition)\b|[^a-z0-9]+/g, "");
 const sameGame = (a: string, b: string) => gameKey(a) === gameKey(b);
 function useLife(g: L.Game) {
-  const [r, setR] = useState<{ items?: LifeItem[]; pick?: number; error?: string } | null>(null);
+  const [r, setR] = useState<LifeResp | null>(null);
   const cur = useRef(g.appid); cur.current = g.appid;
   useSources();
   const isSc = g.raw?.app_type === SHORTCUT_TYPE;
@@ -1392,8 +1429,9 @@ function useLife(g: L.Game) {
   // Une réponse arrivée après un changement de jeu est ignorée.
   const load = (other = 0) => { const id = g.appid; lifeGet(id, g.name, other, emuId).then((x) => cur.current === id && setR(x)).catch(() => cur.current === id && setR({ error: "net" })); };
   useEffect(() => { setR(null); if (ready) load(); }, [g.appid, ready, emuId]);
-  const n = r?.items?.length ?? 0;
-  return { done: !!r, it: r?.items?.[r.pick ?? 0] ?? null, many: n > 1, pos: (r?.pick ?? 0) + 1, n, other: () => load(1) };
+  const items = r?.items ?? [];
+  const n = items.length;
+  return { done: !!r, it: items[r?.pick ?? 0] ?? null, items, manual: !!r?.manual, many: n > 1, pos: (r?.pick ?? 0) + 1, n, emuId, setR, reload: () => load(0) };
 }
 // À propos : description de la boutique Steam, résumé ScreenScraper, Wikipédia ou IGDB.
 interface AboutInfo { text: string | null; src: string; meta: number; score: number; pct: number; open: (() => void) | null; act: string; ss?: boolean;
@@ -1639,13 +1677,163 @@ const CineTile: FC<{ cls: string; onPress?: (() => void) | null; act?: string; c
       {act && <span className="kp-cine-hint" aria-hidden="true">{act}</span>}
     </Press>
   ) : <div className={`kp-cine-tile ${cls}`}>{children}</div>;
+// Fenêtre « Pas le bon jeu ? » pour À propos : propose des candidats ScreenScraper, Wikipédia, Steam et IGDB
+// avec recherche libre pour corriger l'association d'un jeu hors Steam ou émulé.
+const SRC_BADGE: Record<string, string> = { ss: "ScreenScraper", wiki: "Wikipédia", steam: "Steam", igdb: "IGDB" };
+const AboutPickModal: FC<{ g: L.Game; sc: GameAbout | null; onPicked: (v: GameAbout) => void; onReset: () => void; onClose: () => void; closeModal?: () => void }> = ({ g, sc, onPicked, onReset, onClose, closeModal }) => {
+  const close = () => { onClose(); closeModal?.(); };
+  const lang = useAboutLang();
+  const emu = emuInfo(g.raw);
+  const isEmu = EMU_STORES.has(storeOf(g.raw) as any);
+  const [q, setQ] = useState(() => (emu ? cleanTitle(g.name) : g.name));
+  const [items, setItems] = useState<GameAbout[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const run = async (term: string) => {
+    const s = term.trim();
+    if (!s) return;
+    setBusy(true); setErr("");
+    try {
+      const r = await aboutSearch(s, langChain(lang), isEmu, emu?.id ?? "");
+      setItems(r?.items ?? []);
+      if (r?.error) setErr(t("Recherche impossible : vérifie la connexion."));
+    } catch { setItems([]); setErr(t("Recherche impossible : vérifie la connexion.")); }
+    finally { setBusy(false); }
+  };
+  useEffect(() => { run(q); }, []);
+  const pick = async (it: GameAbout) => {
+    setBusy(true);
+    try {
+      const saved = await aboutPick(g.appid, langChain(lang), it);
+      if (saved && !saved.error) { onPicked(saved); close(); }
+    } finally { setBusy(false); }
+  };
+  const reset = async () => {
+    setBusy(true);
+    try { await aboutReset(g.appid, langChain(lang)); onReset(); close(); }
+    finally { setBusy(false); }
+  };
+  return (
+    <ModalRoot bAllowFullSize bHideCloseIcon onCancel={close} closeModal={close} modalClassName="kp-dice-modal">
+      <Focusable className="kp-pickm" flow-children="column" noFocusRing>
+        <div className="kp-aboutm-head">
+          <span className="kp-aboutm-ic"><Ci n="book" size={20} /></span>
+          <div className="kp-aboutm-titles">
+            <span className="kp-aboutm-title">{t("Pas le bon jeu ?")}</span>
+            <span className="kp-aboutm-src">{t("À propos")} · {emu ? cleanTitle(g.name) : g.name}</span>
+          </div>
+          <span className="kp-aboutm-hints"><span className="kp-h-close" onClick={close}>{t("Fermer")}<Glyph b="cancel" /></span></span>
+        </div>
+        <Focusable className="kp-pickm-bar" flow-children="row" noFocusRing>
+          <div className="kp-art-field"><TextField value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Nom du jeu…")} /></div>
+          <Press className="kp-tab kp-on" onPress={() => run(q)}>{busy ? t("Recherche…") : t("Chercher")}</Press>
+          {sc?.manual && <Press className="kp-tab kp-soft" onPress={reset}>{t("Réinitialiser")}</Press>}
+        </Focusable>
+        <Focusable className="kp-pickm-list" flow-children="column" noFocusRing>
+          {err && <p className="kp-pickm-empty">{err}</p>}
+          {!err && (items === null || busy) && <p className="kp-pickm-empty">{t("Recherche en cours…")}</p>}
+          {!err && !busy && items && items.length === 0 && <p className="kp-pickm-empty">{t("Aucun résultat trouvé. Essaie un titre plus court.")}</p>}
+          {!busy && items?.map((it, idx) => (
+            <Press key={`${it.src}-${it.title}-${idx}`} className="kp-pickm-row" autoFocus={idx === 0} onPress={() => pick(it)}>
+              <span className="kp-pickm-top">
+                <span className={`kp-pickm-badge kp-pickm-b-${it.src}`}>{SRC_BADGE[it.src ?? ""] ?? it.src}{it.lang ? ` · ${it.lang.toUpperCase()}` : ""}</span>
+                <b>{it.title || q}</b>
+                {it.year && <span className="kp-pickm-yr">{it.year}</span>}
+              </span>
+              <span className="kp-pickm-txt">{it.text}</span>
+            </Press>
+          ))}
+        </Focusable>
+      </Focusable>
+    </ModalRoot>
+  );
+};
+function openAboutPickModal(g: L.Game, sc: GameAbout | null, onPicked: (v: GameAbout) => void, onReset: () => void) {
+  let h: { Close: () => void } | null = null;
+  h = showModal(<AboutPickModal g={g} sc={sc} onPicked={onPicked} onReset={onReset} onClose={() => h?.Close()} />);
+}
+
+// Fenêtre « Pas le bon jeu ? » pour Durée de vie (IGDB) : montre tous les candidats + recherche manuelle IGDB.
+const LifePickModal: FC<{ g: L.Game; initial: LifeItem[]; manual: boolean; emuId: string; onPicked: (r: LifeResp) => void; onReset: () => void; onClose: () => void; closeModal?: () => void }> = ({ g, initial, manual, emuId, onPicked, onReset, onClose, closeModal }) => {
+  const close = () => { onClose(); closeModal?.(); };
+  const [q, setQ] = useState(() => (emuId ? cleanTitle(g.name) : g.name));
+  const [items, setItems] = useState<LifeItem[]>(initial);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const run = async (term: string) => {
+    const s = term.trim();
+    if (!s) return;
+    setBusy(true); setErr("");
+    try {
+      const r = await lifeSearch(s, emuId);
+      setItems(r?.items ?? []);
+      if (r?.error) setErr(t("Recherche impossible : vérifie la connexion."));
+    } catch { setItems([]); setErr(t("Recherche impossible : vérifie la connexion.")); }
+    finally { setBusy(false); }
+  };
+  const pick = async (it: LifeItem) => {
+    setBusy(true);
+    try {
+      const saved = await lifePick(g.appid, g.name, it);
+      if (saved && !saved.error) { onPicked(saved); close(); }
+    } finally { setBusy(false); }
+  };
+  const reset = async () => {
+    setBusy(true);
+    try { await lifeReset(g.appid); onReset(); close(); }
+    finally { setBusy(false); }
+  };
+  return (
+    <ModalRoot bAllowFullSize bHideCloseIcon onCancel={close} closeModal={close} modalClassName="kp-dice-modal">
+      <Focusable className="kp-pickm" flow-children="column" noFocusRing>
+        <div className="kp-aboutm-head">
+          <span className="kp-aboutm-ic"><span style={{ fontSize: 11, letterSpacing: "-.03em" }}>IGDB</span></span>
+          <div className="kp-aboutm-titles">
+            <span className="kp-aboutm-title">{t("Pas le bon jeu ?")}</span>
+            <span className="kp-aboutm-src">{t("Durée de vie")} · {emuId ? cleanTitle(g.name) : g.name}</span>
+          </div>
+          <span className="kp-aboutm-hints"><span className="kp-h-close" onClick={close}>{t("Fermer")}<Glyph b="cancel" /></span></span>
+        </div>
+        <Focusable className="kp-pickm-bar" flow-children="row" noFocusRing>
+          <div className="kp-art-field"><TextField value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Nom du jeu sur IGDB…")} /></div>
+          <Press className="kp-tab kp-on" onPress={() => run(q)}>{busy ? t("Recherche…") : t("Chercher")}</Press>
+          {manual && <Press className="kp-tab kp-soft" onPress={reset}>{t("Réinitialiser")}</Press>}
+        </Focusable>
+        <Focusable className="kp-pickm-list" flow-children="column" noFocusRing>
+          {err && <p className="kp-pickm-empty">{err}</p>}
+          {!err && busy && <p className="kp-pickm-empty">{t("Recherche en cours…")}</p>}
+          {!err && !busy && items.length === 0 && <p className="kp-pickm-empty">{t("Aucun jeu avec durée trouvé sur IGDB.")}</p>}
+          {!busy && items.map((it, idx) => (
+            <Press key={it.id} className="kp-pickm-row" autoFocus={idx === 0} onPress={() => pick(it)}>
+              <span className="kp-pickm-top">
+                <b>{it.name}</b>
+                {it.year && <span className="kp-pickm-yr">{it.year}</span>}
+              </span>
+              <span className="kp-pickm-hrs">
+                {it.main > 0 && <span>{t("Histoire")} <b>{hrs(it.main)}</b></span>}
+                {it.plus > 0 && <span>{t("+ extras")} <b>{hrs(it.plus)}</b></span>}
+                {it.full > 0 && <span>{t("100 %")} <b>{hrs(it.full)}</b></span>}
+              </span>
+            </Press>
+          ))}
+        </Focusable>
+      </Focusable>
+    </ModalRoot>
+  );
+};
+function openLifePickModal(g: L.Game, initial: LifeItem[], manual: boolean, emuId: string, onPicked: (r: LifeResp) => void, onReset: () => void) {
+  let h: { Close: () => void } | null = null;
+  h = showModal(<LifePickModal g={g} initial={initial} manual={manual} emuId={emuId} onPicked={onPicked} onReset={onReset} onClose={() => h?.Close()} />);
+}
+
 // Modale « À propos » : lit le résumé complet sans quitter Kumo, avec lien vers la boutique / Wikipédia.
 // Portable : le texte long se lit jusqu'au bout avec LT / RT (et Haut / Bas quand il a la sélection), comme en TV.
-const AboutModal: FC<{ g: L.Game; ab: AboutInfo; onClose: () => void; closeModal?: () => void }> = ({ g, ab, onClose, closeModal }) => {
+const AboutModal: FC<{ g: L.Game; ab: AboutInfo; onWrong?: () => void; onClose: () => void; closeModal?: () => void }> = ({ g, ab, onWrong, onClose, closeModal }) => {
   const close = () => { onClose(); closeModal?.(); };
   const bodyRef = useRef<HTMLDivElement>(null);
   const actRef = useRef<HTMLDivElement>(null);
   const [over, setOver] = useState(false);
+  const hasAct = !!(ab.open || onWrong);
   useEffect(() => {
     const el = bodyRef.current;
     if (!el) return;
@@ -1654,7 +1842,7 @@ const AboutModal: FC<{ g: L.Game; ab: AboutInfo; onClose: () => void; closeModal
       const o = el.scrollHeight > el.clientHeight + 4;
       setOver(o);
       // Texte long (ou pas de bouton) : la sélection va sur le texte, qui défile ; sinon elle reste sur le bouton.
-      if (o || !ab.open) win.setTimeout(() => el.focus(), 30);
+      if (o || !hasAct) win.setTimeout(() => el.focus(), 30);
     }, 60);
     return () => win.clearTimeout(f);
   }, []);
@@ -1708,12 +1896,13 @@ const AboutModal: FC<{ g: L.Game; ab: AboutInfo; onClose: () => void; closeModal
             )}
           </div>
         )}
-        <Focusable ref={bodyRef} className="kp-aboutm-body" {...({ focusable: over || !ab.open } as any)} noFocusRing onGamepadDirection={onDir}>
+        <Focusable ref={bodyRef} className="kp-aboutm-body" {...({ focusable: over || !hasAct } as any)} noFocusRing onGamepadDirection={onDir}>
           <p>{ab.text || t("Pas de description sur la boutique.")}</p>
         </Focusable>
-        {ab.open && (
+        {hasAct && (
           <Focusable ref={actRef} className="kp-aboutm-act" flow-children="row" noFocusRing>
-            <Press className="kp-tab kp-on" autoFocus onPress={() => { close(); ab.open?.(); }}>{ab.act}</Press>
+            {onWrong && <Press className="kp-tab kp-soft" autoFocus={!ab.open} onPress={() => { close(); onWrong(); }}>{t("Pas le bon jeu ?")}</Press>}
+            {ab.open && <Press className="kp-tab kp-on" autoFocus onPress={() => { close(); ab.open?.(); }}>{ab.act}</Press>}
           </Focusable>
         )}
       </Focusable>
@@ -1721,14 +1910,14 @@ const AboutModal: FC<{ g: L.Game; ab: AboutInfo; onClose: () => void; closeModal
   );
 };
 // TV : la fenêtre « Carte » (maquette N1) ; Portable : la fenêtre simple.
-function openAboutModal(g: L.Game, ab: AboutInfo, compact?: boolean) {
+function openAboutModal(g: L.Game, ab: AboutInfo, compact?: boolean, onWrong?: () => void) {
   let h: { Close: () => void } | null = null;
-  h = showModal(compact ? <AboutModal g={g} ab={ab} onClose={() => h?.Close()} /> : <AboutCard g={g} ab={ab} onClose={() => h?.Close()} />);
+  h = showModal(compact ? <AboutModal g={g} ab={ab} onWrong={onWrong} onClose={() => h?.Close()} /> : <AboutCard g={g} ab={ab} onWrong={onWrong} onClose={() => h?.Close()} />);
 }
 
 // Fenêtre À propos en TV (maquette N1) : la jaquette penchée comme une carte, la console en autocollant sur
 // son coin, sur un éclat du fond du jeu ; à droite l'icône ronde du jeu, le titre, la source, le texte et les infos.
-const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onClose: () => void; closeModal?: () => void }> = ({ g, ab, onClose, closeModal }) => {
+const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onWrong?: () => void; onClose: () => void; closeModal?: () => void }> = ({ g, ab, onWrong, onClose, closeModal }) => {
   const close = () => { onClose(); closeModal?.(); };
   const cover = L.verticalImage(g);
   const hero = L.heroImage(g);
@@ -1884,7 +2073,12 @@ const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onClose: () => void; closeModal?
               </span>
             )}
             </div>
-            {ab.open && <Press className="kp-tab kp-soft kp-aboutc-btn" autoFocus={!over} onPress={() => { close(); ab.open?.(); }}>{ab.act}</Press>}
+            {(onWrong || ab.open) && (
+              <div className="kp-aboutc-acts">
+                {onWrong && <Press className="kp-tab kp-soft kp-aboutc-btn" autoFocus={!over && !ab.open} onPress={() => { close(); onWrong(); }}>{t("Pas le bon jeu ?")}</Press>}
+                {ab.open && <Press className="kp-tab kp-soft kp-aboutc-btn" autoFocus={!over} onPress={() => { close(); ab.open?.(); }}>{ab.act}</Press>}
+              </div>
+            )}
           </Focusable>
         </Focusable>
       </div>
@@ -1919,14 +2113,14 @@ const Marquee: FC<{ text: string; className?: string }> = ({ text, className = "
   );
 };
 
-const CineTiles: FC<{ g: L.Game; sc: GameAbout | null; compact?: boolean; missing?: Missing | null }> = ({ g, sc, compact, missing }) => {
+const CineTiles: FC<{ g: L.Game; sc: GameAbout | null; setSc?: (v: GameAbout | null) => void; reloadAbout?: () => void; compact?: boolean; missing?: Missing | null }> = ({ g, sc, setSc, reloadAbout, compact, missing }) => {
   const life = useLife(g);
   const ab = useAbout(g, sc);
   const ti = compact ? 17 : 22;
   const when = g.lastPlayed ? new Date(g.lastPlayed * 1000).toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" }) : "";
   const it = life.it;
   const lifeTile = (!life.done || it) && (
-    <CineTile cls="kp-cine-card kp-cine-life" onPress={life.many ? life.other : null} act={t("Pas le bon jeu ?")}>
+    <CineTile cls="kp-cine-card kp-cine-life" onPress={it ? () => openLifePickModal(g, life.items, life.manual, life.emuId, life.setR, life.reload) : null} act={t("Pas le bon jeu ?")}>
       <span className="kp-cine-tl"><span className="kp-cine-ti kp-cine-ti-lav" title="IGDB"><b className="kp-cine-hltb-ic">IGDB</b></span>
         <span className="kp-cine-tl2"><b className="kp-f">{t("Durée de vie")}</b>
           {/* Plusieurs jeux trouvés sur IGDB : le nom de celui retenu et sa place, pour savoir sur quoi on tombe. */}
@@ -1953,8 +2147,11 @@ const CineTiles: FC<{ g: L.Game; sc: GameAbout | null; compact?: boolean; missin
       {ab.meta > 0 && <span><i style={{ background: metaColor(ab.meta) }} />Metacritic {ab.meta}</span>}
     </span>
   );
+  const onWrongAbout = g.raw?.app_type === SHORTCUT_TYPE && setSc && reloadAbout
+    ? () => openAboutPickModal(g, sc, setSc, reloadAbout)
+    : undefined;
   const aboutTile = ab && (
-    <CineTile cls="kp-cine-vio kp-cine-about" onPress={ab.text || ab.open ? () => openAboutModal(g, ab, compact) : null} act={t("Lire en entier")}>
+    <CineTile cls="kp-cine-vio kp-cine-about" onPress={ab.text || ab.open || onWrongAbout ? () => openAboutModal(g, ab, compact, onWrongAbout) : null} act={t("Lire en entier")}>
       <span className="kp-cine-tl"><AboutMark g={g} ab={ab} compact={compact} />
         <span className="kp-cine-tl2"><b className="kp-f">{t("À propos")}</b><span>{ab.src}</span></span></span>
       <span className={`kp-cine-txt ${reviews ? "kp-cine-txt2" : ""}`}>{ab.text === null ? t("Chargement…") : ab.text || t("Pas de description sur la boutique.")}</span>
@@ -2035,7 +2232,7 @@ const cinePad = (g: L.Game, patch: import("../patches").Patch | null, shots: Sho
   left: patch ? { label: t("Masquer"), run: () => hidePatch(g.appid) } : undefined,
 });
 
-const CineGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null; sc: GameAbout | null; missing: Missing | null; onSteam: () => void }> = ({ g, d, patch, sc, missing, onSteam }) => {
+const CineGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null; sc: GameAbout | null; setSc: (v: GameAbout | null) => void; reloadAbout: () => void; missing: Missing | null; onSteam: () => void }> = ({ g, d, patch, sc, setSc, reloadAbout, missing, onSteam }) => {
   useSources();
   const shots = useShots(g);
   const modes = useModes(g, sc);
@@ -2056,7 +2253,7 @@ const CineGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null
         <CineDock g={g} d={d} missing={missing} onSteam={onSteam} onRetro={emu ? () => openRetroModal(g) : null} ic={27} />
       </div>
       {missing && <MissingCard m={missing} />}
-      <CineTiles g={g} sc={sc} />
+      <CineTiles g={g} sc={sc} setSc={setSc} reloadAbout={reloadAbout} />
     </Page>
   );
 };
@@ -2112,7 +2309,7 @@ function openRetroModal(g: L.Game) {
   h = showModal(<RetroModal g={g} onClose={() => h?.Close()} />);
 }
 
-const PGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null; sc: GameAbout | null; missing: Missing | null; onSteam: () => void }> = ({ g, d, patch, sc, missing, onSteam }) => {
+const PGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null; sc: GameAbout | null; setSc: (v: GameAbout | null) => void; reloadAbout: () => void; missing: Missing | null; onSteam: () => void }> = ({ g, d, patch, sc, setSc, reloadAbout, missing, onSteam }) => {
   useSources();
   const shots = useShots(g);
   const modes = useModes(g, sc);
@@ -2131,7 +2328,7 @@ const PGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null; s
         <CineChips g={g} d={d} emu={emu} patch={patch} players={sc?.players} modes={modes} />
         <CineDock g={g} d={d} missing={missing} onSteam={onSteam} onRetro={emu ? () => openRetroModal(g) : null} ic={18} />
       </div>
-      <CineTiles g={g} sc={sc} compact missing={missing} />
+      <CineTiles g={g} sc={sc} setSc={setSc} reloadAbout={reloadAbout} compact missing={missing} />
     </Page>
   );
 };

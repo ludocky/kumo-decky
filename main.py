@@ -1081,6 +1081,15 @@ def _json_store(name, key, value, cap):
         _json_mem.pop(name, None)
 
 
+def _json_delete(name, key):
+    with _json_lock(name):
+        cache = dict(_json_file(name))
+        if key in cache:
+            cache.pop(key, None)
+            _write_json(os.path.join(os.path.dirname(_settings_path()), name), cache)
+            _json_mem.pop(name, None)
+
+
 _PDB_GATE = None
 
 
@@ -1628,6 +1637,122 @@ def _game_about(name, lang, emulated, console="", rom=""):
     return {"src": "", **ss_meta}
 
 
+def _about_search(query, lang, emulated, console=""):
+    """Recherche manuelle « Pas le bon jeu ? » pour À propos : propose des candidats ScreenScraper, Wikipédia, Steam et IGDB."""
+    q = _title_from_rom(str(query or "")).strip()[:120]
+    if not q:
+        return []
+    order = list(dict.fromkeys([lang.split("|")[0], "en"] + lang.split("|")[1:]))
+    primary = order[0]
+    out = []
+    seen = set()
+
+    def add(item):
+        k = (item.get("src"), (item.get("title") or "").lower(), item.get("lang") or "", item.get("sid") or 0)
+        if k in seen or not item.get("text"):
+            return
+        seen.add(k)
+        out.append(item)
+
+    # 1. ScreenScraper (jeux émulés, si connecté)
+    if emulated and console in SS_SYSTEMS and _ss_dev() and _load().get("ss_user"):
+        try:
+            sysid = SS_SYSTEMS[console]
+            with _ss_lock:
+                resp = _ss_call("jeuRecherche.php", {"systemeid": sysid, "recherche": q})
+            jeux = (resp.get("response") or {}).get("jeux") or []
+            for j in jeux[:6]:
+                g = _ss_pack(j)
+                if not g:
+                    continue
+                dates = g.get("dates") or {}
+                region = next((r for r in SS_REGION_ORDER.get(primary, []) + ["wor", "eu", "us", "jp"] if dates.get(r)), "")
+                year = dates.get(region, "") or g.get("year", "")
+                genre = next((gn.get(x) for gn in g.get("genres", [])[:1] for x in order + ["en"] if gn.get(x)), "")
+                genre_en = next((gn.get("en") for gn in g.get("genres", [])[:1] if gn.get("en")), "")
+                for l in order:
+                    if g["syn"].get(l):
+                        add({"src": "ss", "title": g.get("name", ""), "text": _clean_text(g["syn"][l], 1200), "lang": l,
+                             "year": year, "year_region": region, "genre": genre or "", "genre_en": genre_en or "", "players": g.get("players", "")})
+                        break
+                if len(out) >= 4:
+                    break
+        except Exception:
+            pass
+
+    # 2. Wikipédia (langue choisie, puis anglais si peu de résultats)
+    wk_count = 0
+    for wl in order[:2]:
+        if wk_count >= 4:
+            break
+        try:
+            hint = WIKI_HINT.get(wl, "video game")
+            qs = urllib.parse.urlencode({"action": "query", "list": "search", "srsearch": f"{q} {hint}", "srlimit": 6, "format": "json"})
+            data, _ = _http(f"https://{wl}.wikipedia.org/w/api.php?{qs}", None, 512 * 1024)
+            titles = [h.get("title", "") for h in (json.loads(data).get("query") or {}).get("search", []) if h.get("title")]
+            for p in _wiki_fetch_extracts(wl, titles[:5]):
+                if _wiki_bad_paren(p["title"]):
+                    continue
+                if not _wiki_is_game(wl, p["text"], p["desc"]):
+                    continue
+                add({"src": "wiki", "title": p["title"], "text": p["text"], "lang": wl, "url": p["url"]})
+                wk_count += 1
+                if wk_count >= 4:
+                    break
+        except Exception:
+            pass
+
+    # 3. Boutique Steam
+    try:
+        url = "https://store.steampowered.com/api/storesearch/?" + urllib.parse.urlencode({"term": q, "cc": "FR", "l": "french"})
+        data, _ = _http(url, None, 256 * 1024)
+        st_lang = STEAM_LANG_MAP.get(primary, "english")
+        st_count = 0
+        for it in (json.loads(data).get("items") or [])[:4]:
+            sid = str(it.get("id") or "")
+            if not sid:
+                continue
+            for try_l in ([st_lang, "english"] if st_lang != "english" else ["english"]):
+                try:
+                    durl = f"https://store.steampowered.com/api/appdetails?appids={sid}&l={try_l}&filters=basic,metacritic,categories,genres"
+                    dd, _ = _http(durl, None, 2 * 1024 * 1024)
+                    d = (json.loads(dd).get(sid) or {}).get("data") or {}
+                    text = _clean_text(d.get("short_description") or "", 600)
+                    if not text:
+                        continue
+                    cats = [int(x.get("id")) for x in (d.get("categories") or []) if str(x.get("id", "")).isdigit()]
+                    genres = [{"id": int(x.get("id")), "name": str(x.get("description", ""))} for x in (d.get("genres") or []) if str(x.get("id", "")).isdigit()]
+                    add({"src": "steam", "sid": int(sid), "title": d.get("name") or it.get("name") or q, "text": text,
+                         "meta": int((d.get("metacritic") or {}).get("score") or 0), "cats": cats, "genres": genres})
+                    st_count += 1
+                    break
+                except Exception:
+                    continue
+            if st_count >= 3:
+                break
+    except Exception:
+        pass
+
+    # 4. IGDB (si clés présentes)
+    if _igdb_dev():
+        try:
+            rows = _igdb_search(q, console if emulated else "", fields="id,name,summary,url,first_release_date")
+            ig_count = 0
+            for r in rows[:5]:
+                summary = _clean_text(r.get("summary") or "", 800)
+                if not summary:
+                    continue
+                yr = str(time.gmtime(r["first_release_date"]).tm_year) if r.get("first_release_date") else ""
+                add({"src": "igdb", "title": r.get("name") or q, "text": summary, "lang": "en", "url": r.get("url") or "", "year": yr})
+                ig_count += 1
+                if ig_count >= 3:
+                    break
+        except Exception:
+            pass
+
+    return out[:14]
+
+
 def _igdb_dev():
     """Clés de l'application Twitch (igdbdev.dat, chiffré avec la même clé que ssdev.dat)."""
     if not _igdb_dev_cache:
@@ -1774,6 +1899,30 @@ def _life_find(appid, name, console):
             items.append((ranked.get(g["id"], 9), idx, it))
     items.sort(key=lambda x: (x[0], x[1]))
     return [x[2] for x in items]
+
+
+def _life_search(query, console=""):
+    """Recherche manuelle IGDB pour la durée de vie : renvoie tous les résultats ayant au moins une durée."""
+    q = _title_from_rom(str(query or "")).strip()[:120]
+    if not q or not _igdb_dev():
+        return []
+    h = lambda v: round((v or 0) / 3600, 1)
+    games = _igdb_search(q, console)
+    # Si la console n'a rien donné avec des durées, on élargit sans filtre de plateforme.
+    times = _igdb_times([g["id"] for g in games])
+    if console and not any(times.get(g["id"]) for g in games):
+        extra = [g for g in _igdb_search(q, "") if g["id"] not in (x["id"] for x in games)]
+        if extra:
+            games += extra
+            times.update(_igdb_times([g["id"] for g in extra]))
+    items = []
+    for g in games:
+        t = times.get(g["id"]) or {}
+        it = {"id": g["id"], "name": g.get("name", ""), "year": int(time.gmtime(g["first_release_date"]).tm_year) if g.get("first_release_date") else None,
+              "main": h(t.get("hastily")), "plus": h(t.get("normally")), "full": h(t.get("completely"))}
+        if it["main"] or it["plus"] or it["full"]:
+            items.append(it)
+    return items[:10]
 
 
 def _igdb_rating(appid, name, console):
@@ -2805,6 +2954,9 @@ class Plugin:
         lang = "|".join(dict.fromkeys(langs))
         key = f"sc:{int(appid)}:{lang}"
         c = _json_file("about.json").get(key)
+        # Choix manuel (« Pas le bon jeu ? ») : toujours conservé jusqu'à réinitialisation.
+        if c and c.get("manual"):
+            return c
         # v12 : correspondance stricte anti-mauvais jeu + repli complet ScreenScraper → Wikipédia → Steam → IGDB.
         if c and c.get("v") == 12 and time.time() - c.get("at", 0) < (ABOUT_TTL if c.get("src") and not c.get("retry") else 24 * 3600):
             return c
@@ -2816,6 +2968,60 @@ class Plugin:
         out["at"] = time.time()
         out["v"] = 12
         _json_store("about.json", key, out, 1500)
+        return out
+
+    # Recherche manuelle « Pas le bon jeu ? » pour À propos (ScreenScraper, Wikipédia, Steam, IGDB).
+    async def about_search(self, query: str = "", lang: str = "en", emulated: bool = False, console: str = ""):
+        langs = [x for x in str(lang).split("|") if x in SS_LANGS] or ["fr" if str(lang).startswith("fr") else "en"]
+        lang = "|".join(dict.fromkeys(langs))
+        try:
+            items = await _bg(_about_search, str(query)[:120], lang, bool(emulated), str(console))
+            return {"items": items}
+        except Exception as e:
+            decky.logger.warning(f"recherche À propos « {query} » : {e}")
+            return {"items": [], "error": "net"}
+
+    # Mémorise le candidat choisi à la main dans « Pas le bon jeu ? » (À propos).
+    async def about_pick(self, appid: int = 0, lang: str = "en", item: dict = None):
+        import time
+        if not isinstance(item, dict) or item.get("src") not in ("ss", "wiki", "steam", "igdb"):
+            return {"error": "bad"}
+        langs = [x for x in str(lang).split("|") if x in SS_LANGS] or ["fr" if str(lang).startswith("fr") else "en"]
+        lang = "|".join(dict.fromkeys(langs))
+        key = f"sc:{int(appid)}:{lang}"
+        old = _json_file("about.json").get(key) or {}
+        # Conserve les métadonnées ScreenScraper (année, genre, joueurs) si le candidat choisi n'en a pas.
+        keep = {k: old[k] for k in ("year", "year_region", "genre", "genre_en", "players") if old.get(k)}
+        clean = {k: item[k] for k in ("src", "sid", "title", "text", "lang", "url", "meta", "year", "year_region", "genre", "genre_en", "players", "cats", "genres") if k in item and item[k] not in (None, "")}
+        out = {**keep, **clean, "manual": True, "at": time.time(), "v": 12}
+        _json_store("about.json", key, out, 1500)
+        return out
+
+    # Réinitialise un choix manuel À propos pour revenir à la détection automatique.
+    async def about_reset(self, appid: int = 0, lang: str = "en"):
+        langs = [x for x in str(lang).split("|") if x in SS_LANGS] or ["fr" if str(lang).startswith("fr") else "en"]
+        lang = "|".join(dict.fromkeys(langs))
+        _json_delete("about.json", f"sc:{int(appid)}:{lang}")
+        return {"ok": True}
+
+    # Infos déjà en cache (about.json) pour les filtres malins de la Bibliothèque (Coop/Multi local, sans réseau).
+    async def about_known(self):
+        coop_cats = {9, 24, 37, 38, 39, 44, 48}
+        out = {}
+        for k, c in _json_file("about.json").items():
+            if not isinstance(c, dict):
+                continue
+            parts = k.split(":")
+            aid = parts[1] if parts[0] == "sc" and len(parts) >= 2 else parts[0]
+            if not aid.isdigit():
+                continue
+            cats = c.get("cats") or []
+            pmax = max((int(m) for m in re.findall(r"\d+", str(c.get("players") or ""))), default=0)
+            coop = 1 if (any(x in coop_cats for x in cats) or pmax >= 2) else 0
+            if coop:
+                cur = out.get(aid) or {}
+                cur["coop"] = 1
+                out[aid] = cur
         return out
 
     # Note de la communauté (platinum, gold…) ; gardée 3 jours, 1 jour si inconnue. Un jeu hors Steam
@@ -2865,6 +3071,9 @@ class Plugin:
         key = str(appid)
         cache = _json_file("life.json")
         c = cache.get(key)
+        # Choix manuel (« Pas le bon jeu ? ») : toujours conservé jusqu'à réinitialisation.
+        if c and not other and c.get("manual"):
+            return c
         # v3 : filtrage strict anti-suites numérotées (ex. Mario Kart Arcade GP ≠ Mario Kart Arcade GP 2).
         if c and not other and c.get("v") == 3 and time.time() - c.get("at", 0) < (LIFE_TTL if c.get("items") else 24 * 3600) and c.get("name") == name:
             return c
@@ -2893,8 +3102,34 @@ class Plugin:
         _json_store("life.json", key, out, LIFE_MAX)
         return out
 
+    # Recherche manuelle IGDB pour « Pas le bon jeu ? » sur la tuile Durée de vie.
+    async def life_search(self, query: str = "", console: str = ""):
+        if not _igdb_dev():
+            return {"items": [], "error": "nodev"}
+        try:
+            items = await _bg(_life_search, str(query)[:120], str(console))
+            return {"items": items}
+        except Exception as e:
+            decky.logger.warning(f"recherche IGDB « {query} » : {e}")
+            return {"items": [], "error": "net"}
 
-    # Durées déjà connues (cache IGDB), pour que le Dé tire d'abord parmi elles sans rien demander au réseau.
+    # Mémorise un jeu IGDB choisi à la main pour la durée de vie.
+    async def life_pick(self, appid: int = 0, name: str = "", item: dict = None):
+        if not isinstance(item, dict) or not item.get("id"):
+            return {"error": "bad"}
+        appid = int(appid) & 0xFFFFFFFF
+        clean = {"id": int(item["id"]), "name": str(item.get("name") or name)[:140], "year": item.get("year"),
+                 "main": float(item.get("main") or 0), "plus": float(item.get("plus") or 0), "full": float(item.get("full") or 0)}
+        out = {"name": str(name), "items": [clean], "pick": 0, "pickId": clean["id"], "manual": True, "at": time.time(), "v": 3}
+        _json_store("life.json", str(appid), out, LIFE_MAX)
+        return out
+
+    # Réinitialise le choix manuel de durée de vie.
+    async def life_reset(self, appid: int = 0):
+        _json_delete("life.json", str(int(appid) & 0xFFFFFFFF))
+        return {"ok": True}
+
+    # Durées déjà connues (cache IGDB), pour que le Dé et les filtres de la Bibliothèque répondent sans réseau.
     async def life_known(self):
         out = {}
         for k, c in _json_file("life.json").items():

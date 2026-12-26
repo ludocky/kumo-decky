@@ -46,6 +46,8 @@ jobs:
             exit 1
           fi
           python3 -m py_compile main.py
+          python3 tests/test_backend.py
+          node tests/test_frontend.mjs
           npm run fonts
           npx tsc --noEmit
 

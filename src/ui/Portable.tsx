@@ -10,9 +10,11 @@ import { useLogoTone } from "../logotone";
 import { usePowerEstimate } from "../power";
 import { emuInfo, installedOverride, onSourcesChange, SNES, STORES, StoreId } from "../stores";
 import { minutesText, t, tn } from "../i18n";
+import { SMART_DEFS, SmartFilter, applySmart, smartCounts, useSmartMeta } from "../smartFilters";
 import * as I from "./icons";
 import { Glyph } from "./glyphs";
 import { openDice } from "./Dice";
+import { openStats } from "./Stats";
 import { collIcon, openCollection, MusicButton, openGame, Page, Press, ROUTE_COLLECTIONS, splitName, TAB_ROUTES, useAimDiag, useHomeMusic, wheelX } from "./Pages";
 import { gridFirst, gridRecall, gridRemember, refocusRecalled } from "./gridMemory";
 
@@ -146,6 +148,7 @@ const Vitrine: FC<{ g: L.Game }> = ({ g }) => {
           <Press className="kp-pmini" label={t("Options du jeu")} okLabel={t("Options du jeu")} onPress={menu} onMenu={menu}><span ref={menuRef} style={{ display: "contents" }}><I.IcGear size={20} /></span></Press>
           {music.track && <MusicButton className="kp-pmini" on={music.on} toggle={music.toggle} />}
           <Press className="kp-pmini kp-pmini-dice" label={t("Je joue à quoi ?")} okLabel={t("Je joue à quoi ?")} onPress={openDice}><I.IcDice size={19} /></Press>
+          <Press className="kp-pmini kp-pmini-stats" label={t("Mes stats")} okLabel={t("Mes stats")} onPress={openStats}><I.IcStats size={19} /></Press>
         </Focusable>
       </Focusable>
     </div>
@@ -212,8 +215,10 @@ const SteamIcon = () => (
 
 // Filtre Consoles : une pastille par machine (de la plus fournie à la moins fournie), avec son nombre de jeux.
 let lastConsole: StoreId | null = null;
+let lastPortableSmart: SmartFilter | null = null;
 export const PortableLibrary: FC<{ games: L.Game[]; shelf: L.Shelf; setShelf: (s: L.Shelf) => void; sort: L.Sort; setSort: (s: L.Sort) => void; onSteam?: () => void }> = ({ games: all, shelf, setShelf, sort, setSort, onSteam }) => {
   useSources();
+  const sm = useSmartMeta();
   const groups = useMemo(() => {
     if (shelf !== "consoles") return [];
     const m = new Map<StoreId, number>();
@@ -222,10 +227,17 @@ export const PortableLibrary: FC<{ games: L.Game[]; shelf: L.Shelf; setShelf: (s
   }, [all, shelf]);
   const [cons, setConsState] = useState<StoreId | null>(lastConsole);
   const setCons = (c: StoreId) => { lastConsole = c; setConsState(c); };
+  const [smart, setSmartState] = useState<SmartFilter | null>(lastPortableSmart);
+  const setSmart = (f: SmartFilter | null) => { lastPortableSmart = f; setSmartState(f); };
   const pick = groups.find(([id]) => id === cons)?.[0] ?? groups[0]?.[0] ?? null;
-  const games = shelf === "consoles" && pick ? all.filter((g) => emuInfo(g.raw)?.id === pick) : all;
+  const scounts = shelf !== "consoles" ? smartCounts(all, sm) : null;
+  const smartChips = scounts ? SMART_DEFS.filter((d) => scounts[d.k] > 0 || smart === d.k) : [];
+  const activeSmart = shelf !== "consoles" && smart && smartChips.some((d) => d.k === smart) ? smart : null;
+  const games = shelf === "consoles"
+    ? (pick ? all.filter((g) => emuInfo(g.raw)?.id === pick) : all)
+    : applySmart(all, activeSmart, sm);
   // Retour sur la page : le jeu quitté est retrouvé (voir gridMemory).
-  const memKey = `plib:${shelf}:${pick ?? ""}:${sort}`;
+  const memKey = `plib:${shelf}:${pick ?? activeSmart ?? ""}:${sort}`;
   // Les jaquettes gardent la fonction du premier dessin : la clé est lue dans une référence (après « A → Z » puis
   // « Récents », le jeu quitté était noté sous l'ancienne clé et le retour ramenait en haut).
   const memKeyRef = useRef(memKey);
@@ -235,12 +247,12 @@ export const PortableLibrary: FC<{ games: L.Game[]; shelf: L.Shelf; setShelf: (s
   const [limit, setLimit] = useState(() => gridFirst(games, recalled, 24, 16));
   const limitRef = useRef(limit);
   limitRef.current = limit;
-  const listSeen = useRef(`${sort}|${shelf}|${pick}`);
+  const listSeen = useRef(`${sort}|${shelf}|${pick}|${activeSmart}`);
   useEffect(() => {
-    const k = `${sort}|${shelf}|${pick}`;
-    // Autre étagère, console ou tri : Y ne vise plus le jeu d'avant (il n'est peut-être plus affiché).
+    const k = `${sort}|${shelf}|${pick}|${activeSmart}`;
+    // Autre étagère, console, filtre ou tri : Y ne vise plus le jeu d'avant (il n'est peut-être plus affiché).
     if (listSeen.current !== k) { listSeen.current = k; setLimit(24); sel.current = null; setYInst(true); }
-  }, [sort, shelf, pick]);
+  }, [sort, shelf, pick, activeSmart]);
   const shown = games.slice(0, limit);
   const sel = useRef<number | null>(recalled);
   const [yInst, setYInst] = useState(true);
@@ -320,6 +332,18 @@ export const PortableLibrary: FC<{ games: L.Game[]; shelf: L.Shelf; setShelf: (s
             {groups.map(([id, n]) => (
               <Press key={id} className={`kp-pchip ${id === pick ? "kp-on" : ""}`} label={STORES[id].label} onPress={() => setCons(id)}>
                 <ConsoleMark id={id} size={26} glyph={16} />{STORES[id].label}<i>{n}</i>
+              </Press>
+            ))}
+          </Focusable>
+        )}
+        {shelf !== "consoles" && smartChips.length > 0 && (
+          <Focusable className="kp-pchips" flow-children="row" noFocusRing>
+            <Press className={`kp-pchip ${!activeSmart ? "kp-on" : ""}`} onPress={() => setSmart(null)}>
+              {t("Tous")}<i>{all.length}</i>
+            </Press>
+            {smartChips.map((d) => (
+              <Press key={d.k} className={`kp-pchip ${activeSmart === d.k ? "kp-on" : ""}`} onPress={() => setSmart(activeSmart === d.k ? null : d.k)}>
+                {d.label}<i>{scounts![d.k]}</i>
               </Press>
             ))}
           </Focusable>

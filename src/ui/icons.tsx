@@ -102,3 +102,6 @@ export const IcCheck: FC<{ size?: number }> = (p) => <Stroke {...p}><path d="M5 
 export const IcPad: FC<{ size?: number }> = (p) => (
   <Stroke {...p}><path d="M7.5 8h9a4 4 0 0 1 3.9 3.2l.8 4.3a2.4 2.4 0 0 1-4.2 2L15.5 16h-7L7 17.5a2.4 2.4 0 0 1-4.2-2l.8-4.3A4 4 0 0 1 7.5 8z" /><path d="M8 10.8v3.4M6.3 12.5h3.4" /></Stroke>
 );
+export const IcStats: FC<{ size?: number }> = (p) => (
+  <Stroke {...p}><path d="M5 19v-5M10 19V9M15 19v-7M20 19V5" /></Stroke>
+);
