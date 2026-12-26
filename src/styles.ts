@@ -774,19 +774,28 @@ html[data-kumo-theme=dark] .kp-box-shadow{background:rgba(0,0,0,.6)}
 .kp-aboutc-x .kg{width:19px!important;height:19px!important;min-width:0!important;font-size:9px!important}
 .kp-aboutc-body:not(.kp-aboutc-over).gpfocus{border-color:var(--kc-boxbd);box-shadow:none}
 .kp-aboutc-body p{margin:0;font-weight:700;font-size:17px;line-height:1.55;color:var(--kc-ink);white-space:pre-line}
-.kp-aboutc-foot{flex:none;display:flex;align-items:center;gap:10px;padding:6px;margin:-6px}
-.kp-aboutc-pill{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 14px;border-radius:999px;background:var(--kc-box);border:2px solid var(--kc-boxbd);color:var(--kc-ink);font-weight:800;font-size:13.5px;white-space:nowrap}
-.kp-aboutc-pill:has(.kp-aboutc-pi){height:40px;padding:0 14px 0 5px;gap:8px}
-.kp-aboutc-pi{width:30px;height:30px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 0 0 2px #EEE8FF}
-html[data-kumo-theme=dark] .kp-aboutc-pi{box-shadow:none}
-.kp-aboutc-pi-mark{background:none;box-shadow:none!important}
-.kp-aboutc-pill .kp-flag{margin-left:2px}
-.kp-aboutc-pill i{width:9px;height:9px;border-radius:50%;flex:none}
-.kp-aboutc-mc{color:#fff;font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:13px;box-shadow:none!important}
+.kp-aboutc-foot{flex:none;display:flex;flex-direction:column;gap:12px}
+.kp-aboutc-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;min-width:0}
+.kp-aboutc-facts{flex:1 1 260px;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13.5px;line-height:1.35;font-weight:700;color:var(--kc-muted)}
+.kp-aboutc-fact{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.kp-aboutc-fact+.kp-aboutc-fact::before{content:"·";opacity:.45;margin-right:4px;font-weight:900}
+.kp-aboutc-fi{display:inline-flex;align-items:center;justify-content:center;flex:none}
+.kp-aboutc-fi svg{width:15px;height:15px}
+.kp-aboutc-fi-mark{border-radius:50%;overflow:hidden}
+.kp-aboutc-fact .kp-flag{margin-left:2px}
+.kp-aboutc-fact .kp-pads svg{width:13px;height:13px}
+.kp-aboutc-scores{flex:none;display:inline-flex;align-items:center;gap:8px}
+.kp-aboutc-score{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 11px 0 4px;border-radius:999px;background:var(--kc-box);border:1.5px solid var(--kc-boxbd);color:var(--kc-ink);font-weight:800;font-size:12.5px;white-space:nowrap}
+.kp-aboutc-mc{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none;color:#fff;font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:11.5px}
 .kp-aboutc-mc.kp-mc-dark{color:#3A2A00}
-.kp-aboutc-pills{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.kp-aboutc-acts{flex:none;display:flex;align-items:center;gap:10px}
-.kp-aboutc-btn{flex:none;height:48px;font-size:17px}
+.kp-aboutc-acts{flex:none;display:flex;align-items:center;gap:12px;padding:12px 6px 6px;margin:0 -6px -6px;border-top:1.5px solid var(--kc-boxbd)}
+.kp-aboutc-btn{flex:none;border-radius:999px}
+.kp-aboutc-btn-sec{height:38px;padding:0 16px;font-size:14px;background:transparent;border:1.5px solid var(--kc-boxbd);color:var(--kc-muted);box-shadow:none}
+.kp-aboutc-btn-pri{height:40px;padding:0 20px;font-size:15px;margin-left:auto;background:#6C4CF1;border:1.5px solid rgba(255,255,255,.35);color:#fff;box-shadow:0 6px 18px rgba(108,76,241,.35)}
+html[data-kumo-theme=dark] .kp-aboutc-btn-sec{background:rgba(255,255,255,.06);border-color:rgba(185,166,255,.24);color:#CFC7EC}
+html[data-kumo-style=cinema] .kp-aboutc-btn-sec{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.16);color:#C8C1E2}
+html[data-kumo-style=cinema] .kp-aboutc-btn-pri{background:#7C5CFF;border-color:rgba(255,255,255,.38);box-shadow:0 6px 20px rgba(124,92,255,.42)}
+.kp-aboutc-btn.gpfocus,html[data-kumo-theme=dark] .kp-aboutc-btn.gpfocus,html[data-kumo-style=cinema] .kp-aboutc-btn.gpfocus{background:var(--k-focus-bg);border-color:#fff;color:#fff;box-shadow:0 0 0 2.5px #fff,0 8px 20px rgba(124,92,255,.55)}
 .kp-dice-modal .DialogContent{background:transparent!important;box-shadow:none!important;padding:0!important;width:auto!important;max-width:none!important;min-width:0!important;border:0!important}
 .kp-dice-modal .DialogContent_InnerWidth{width:auto!important;max-width:none!important}
 .kp-legend.kp-legend-hide{opacity:0}
@@ -1342,7 +1351,7 @@ html[data-kumo-style=cinema] .kp-page .kp-hero{border:1.5px solid rgba(255,255,2
 html[data-kumo-style=cinema] .kp-page .kp-pvit{border:1.5px solid rgba(255,255,255,.14);box-shadow:0 14px 32px rgba(0,0,0,.5)}
 /* Modales en verre fumé assorti. */
 html[data-kumo-style=cinema] :is(.kp-aboutm,.kp-pickm,.kp-stats){--ka-bg:rgba(14,17,30,.95);--ka-bd:rgba(255,255,255,.14);--ka-panel:rgba(22,26,46,.9);--ka-line:rgba(255,255,255,.10);--ka-ink:#F2F0FA;--ka-muted:#A49EC0;box-shadow:0 24px 60px rgba(0,0,0,.72)}
-html[data-kumo-style=cinema] .kp-aboutc{--kc-bg:linear-gradient(160deg,rgba(20,24,44,.96) 0%,rgba(11,13,24,.98) 72%);--kc-bd:rgba(255,255,255,.16);--kc-ink:#F2F0FA;--kc-muted:#A49EC0;--kc-box:rgba(8,10,20,.62)}
+html[data-kumo-style=cinema] .kp-aboutc{--kc-bg:linear-gradient(160deg,rgba(20,24,44,.96) 0%,rgba(11,13,24,.98) 72%);--kc-bd:rgba(255,255,255,.16);--kc-ink:#F2F0FA;--kc-muted:#A49EC0;--kc-box:rgba(8,10,20,.62);--kc-boxbd:rgba(255,255,255,.12);--kc-fade:#121527}
 html[data-kumo-style=cinema] .kp-hunt{--kh-card:rgba(14,17,30,.95);--kh-side:rgba(11,13,24,.96);--kh-row:rgba(255,255,255,.07);--kh-focus:rgba(139,92,246,.34);--kh-line:rgba(255,255,255,.10);--kh-ink:#F2F0FA;--kh-muted:#A49EC0;--kh-lab:#8D86AD;--kh-track:rgba(255,255,255,.14);border-color:rgba(255,255,255,.14)}
 html[data-kumo-style=cinema] .kp-dice{--kd-bg:rgba(14,17,30,.96);--kd-bd:rgba(255,255,255,.14);--kd-band:rgba(10,12,24,.94);--kd-seg:rgba(255,255,255,.07);--kd-opt:rgba(255,255,255,.09);--kd-opt-on:rgba(139,92,246,.28);--kd-opt-on-ink:#fff;--kd-line:rgba(255,255,255,.10)}
 html[data-kumo-style=cinema] .kp-session-card{--ks-bg:rgba(14,17,30,.95);--ks-bd:rgba(255,255,255,.16);--ks-ink:#fff;--ks-kicker:#C9B8FF;--ks-muted:rgba(255,255,255,.68);--ks-bar:rgba(255,255,255,.15);box-shadow:0 30px 80px rgba(0,0,0,.65)}

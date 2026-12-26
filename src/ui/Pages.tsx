@@ -2039,47 +2039,66 @@ const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onWrong?: () => void; onClose: (
             {over && <><span>{t("Défiler")}<Glyph b="lt" /><Glyph b="rt" /></span><i className="kp-aboutc-sep" aria-hidden="true" /></>}
             <span className="kp-aboutc-x" onClick={close}>{t("Fermer")}<Glyph b="cancel" /></span>
           </span>
-          <Focusable ref={closeRef} className="kp-aboutc-foot" flow-children="row" noFocusRing>
-            <div className="kp-aboutc-pills">
-            {first && (
-              <span className="kp-aboutc-pill">{store && <span className="kp-aboutc-pi kp-aboutc-pi-mark"><ConsoleMark id={store} size={30} glyph={store === "steam" ? 18 : 20} /></span>}
-                {first}{ab.year && <Flag r={ab.region} size={16} />}</span>
-            )}
-            {ab.genre && (
-              <span className="kp-aboutc-pill"><span className="kp-aboutc-pi" style={{ color: "#E8407F" }}>{ab.genreKey ? <GenreIcon k={ab.genreKey} /> : <IcTag />}</span>{ab.genre}</span>
-            )}
-            {!pm && ab.modes && <span className="kp-aboutc-pill"><span className="kp-aboutc-pi" style={{ color: "#1FA85A" }}><IcPeople /></span>{ab.modes}</span>}
-            {pm > 0 && (
-              <span className="kp-aboutc-pill"><span className="kp-aboutc-pi" style={{ color: "#1FA85A" }}><IcPeople /></span>
-                {pm === 1 ? t("1 joueur") : t("jusqu'à {n} joueurs", { n: pm })}<Pads n={pm} /></span>
-            )}
-            {/* Avis Steam : le pourcentage dans une bulle de couleur (comme Metacritic), ou le logo Steam sans pourcentage. */}
-            {ab.score > 0 && (() => {
-              const c = reviewColor(ab.pct, ab.score);
-              const dark = c === "#F2C230";
-              return (
-                <span className="kp-aboutc-pill">
-                  <span className={`kp-aboutc-pi kp-aboutc-mc${dark ? " kp-mc-dark" : ""}`} style={{ background: c }}>
-                    {ab.pct > 0 ? ab.pct : <SrcLogo path={siSteam.path} size={17} />}
-                  </span>
-                  {ab.pct > 0 ? t("% positives") : REVIEW_WORDS[ab.score]}
-                </span>
-              );
-            })()}
-            {/* Metacritic : la note dans une bulle de couleur à gauche, même hauteur que les autres pastilles. */}
-            {ab.meta > 0 && (
-              <span className="kp-aboutc-pill">
-                <span className={`kp-aboutc-pi kp-aboutc-mc${ab.meta >= 60 && ab.meta < 75 ? " kp-mc-dark" : ""}`} style={{ background: metaColor(ab.meta) }}>{ab.meta}</span>Metacritic
-              </span>
-            )}
-            </div>
-            {(onWrong || ab.open) && (
-              <div className="kp-aboutc-acts">
-                {onWrong && <Press className="kp-tab kp-soft kp-aboutc-btn" autoFocus={!over && !ab.open} onPress={() => { close(); onWrong(); }}>{t("Pas le bon jeu ?")}</Press>}
-                {ab.open && <Press className="kp-tab kp-soft kp-aboutc-btn" autoFocus={!over} onPress={() => { close(); ab.open?.(); }}>{ab.act}</Press>}
+          <div className="kp-aboutc-foot">
+            {(first || ab.genre || (!pm && ab.modes) || pm > 0 || ab.score > 0 || ab.meta > 0) && (
+              <div className="kp-aboutc-meta">
+                <div className="kp-aboutc-facts">
+                  {first && (
+                    <span className="kp-aboutc-fact">
+                      {store && <span className="kp-aboutc-fi kp-aboutc-fi-mark"><ConsoleMark id={store} size={20} glyph={store === "steam" ? 12 : 14} /></span>}
+                      <span>{first}</span>{ab.year && <Flag r={ab.region} size={14} />}
+                    </span>
+                  )}
+                  {ab.genre && (
+                    <span className="kp-aboutc-fact">
+                      <span className="kp-aboutc-fi" style={{ color: "#E8407F" }}>{ab.genreKey ? <GenreIcon k={ab.genreKey} /> : <IcTag />}</span>
+                      <span>{ab.genre}</span>
+                    </span>
+                  )}
+                  {!pm && ab.modes && (
+                    <span className="kp-aboutc-fact">
+                      <span className="kp-aboutc-fi" style={{ color: "#1FA85A" }}><IcPeople /></span>
+                      <span>{ab.modes}</span>
+                    </span>
+                  )}
+                  {pm > 0 && (
+                    <span className="kp-aboutc-fact">
+                      <span className="kp-aboutc-fi" style={{ color: "#1FA85A" }}><IcPeople /></span>
+                      <span>{pm === 1 ? t("1 joueur") : t("jusqu'à {n} joueurs", { n: pm })}</span><Pads n={pm} />
+                    </span>
+                  )}
+                </div>
+                {(ab.score > 0 || ab.meta > 0) && (
+                  <div className="kp-aboutc-scores">
+                    {ab.score > 0 && (() => {
+                      const c = reviewColor(ab.pct, ab.score);
+                      const dark = c === "#F2C230";
+                      return (
+                        <span className="kp-aboutc-score">
+                          <span className={`kp-aboutc-mc${dark ? " kp-mc-dark" : ""}`} style={{ background: c }}>
+                            {ab.pct > 0 ? ab.pct : <SrcLogo path={siSteam.path} size={13} />}
+                          </span>
+                          <span>{ab.pct > 0 ? t("% positives") : REVIEW_WORDS[ab.score]}</span>
+                        </span>
+                      );
+                    })()}
+                    {ab.meta > 0 && (
+                      <span className="kp-aboutc-score">
+                        <span className={`kp-aboutc-mc${ab.meta >= 60 && ab.meta < 75 ? " kp-mc-dark" : ""}`} style={{ background: metaColor(ab.meta) }}>{ab.meta}</span>
+                        <span>Metacritic</span>
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
             )}
-          </Focusable>
+            {(onWrong || ab.open) && (
+              <Focusable ref={closeRef} className="kp-aboutc-acts" flow-children="row" noFocusRing>
+                {onWrong && <Press className="kp-tab kp-aboutc-btn kp-aboutc-btn-sec" autoFocus={!over && !ab.open} onPress={() => { close(); onWrong(); }}>{t("Pas le bon jeu ?")}</Press>}
+                {ab.open && <Press className="kp-tab kp-aboutc-btn kp-aboutc-btn-pri" autoFocus={!over} onPress={() => { close(); ab.open?.(); }}>{ab.act}</Press>}
+              </Focusable>
+            )}
+          </div>
         </Focusable>
       </div>
     </ModalRoot>
