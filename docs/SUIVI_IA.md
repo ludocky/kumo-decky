@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-26 (Antigravity, `v0.4.41` publiée automatiquement via GitHub Actions)
+> Dernière mise à jour : 2026-12-26 (Antigravity, `v0.4.42` publiée automatiquement via GitHub Actions)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.41` | [`v0.4.41`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.41) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.40 + logo Kumo dans l'en-tête Decky + défilement manette (`LT`/`RT`, Haut/Bas) et italiques dans les notes de version. |
+| **`main`** | `0.4.42` | [`v0.4.42`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.42) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.41 + correctif critique d'interblocage `_ss_lock` dans `_about_search` (`RLock` + test CI). |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,10 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### I. Dans `main` (`0.4.42` — correctif critique d'interblocage `_ss_lock`)
+- **`main.py`** : suppression du double `with _ss_lock:` dans `_about_search` (qui appelait `_ss_call`, déjà protégé par `_ss_lock`, provoquant un deadlock qui saturait le pool de threads `_bg` et gelait ScreenScraper, *À propos* et `update_check`). Passage de `_ss_lock` en `threading.RLock()` par sécurité.
+- **`tests/test_backend.py`** : test de non-régression vérifiant la réentrance de `_ss_lock`.
 
 ### H. Dans `main` (`0.4.41` — logo Decky & défilement des notes de version)
 - **En-tête Decky (`src/index.tsx`)** : `titleView` affiche le logo Kumo (`KumoMark` + `kumo` en Fredoka) sur une seule ligne au lieu de `Kumo · Breathe. Play.` sur deux lignes.

@@ -59,4 +59,9 @@ assert not M._wiki_bad_paren("Mario Kart Arcade GP (jeu vidéo)")
 for name in ("game_about", "about_search", "about_pick", "about_reset", "about_known", "life_get", "life_search", "life_pick", "life_reset", "life_known"):
     assert name in m_defs, f"Méthode manquante : {name}"
 
+# 8. _ss_lock réentrant (évite tout interblocage si une fonction imbriquée appelle _ss_call).
+with M._ss_lock:
+    assert M._ss_lock.acquire(blocking=False), "_ss_lock doit être réentrant (RLock)"
+    M._ss_lock.release()
+
 print("test_backend.py: ALL PASSED")

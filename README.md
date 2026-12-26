@@ -105,7 +105,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.41**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.42**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -117,6 +117,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.42** — **Correctif critique (blocage réseau)** : correction d'un interblocage sur `_ss_lock` déclenché par « Pas le bon jeu ? » sur les jeux émulés (qui bloquait ensuite ScreenScraper, *À propos* et la vérification de mise à jour).
 - **0.4.41** — **Finitions Decky & Nouveautés** : l'en-tête du menu Decky affiche le logo Kumo sur une ligne (au lieu de `Kumo · Breathe. Play.` coupé sur deux lignes) ; les notes de version défilent maintenant à la manette (Haut/Bas et `LT`/`RT` partout, avec repère `Défiler LT RT`) et affichent correctement les *italiques*.
 - **0.4.40** — **« Pas le bon jeu ? », filtres malins & Mes stats** : fenêtre de choix et de recherche manuelle pour corriger *À propos* (ScreenScraper / Wikipédia / Steam / IGDB) et *Durée de vie* (IGDB) avec mémorisation et réinitialisation ; **filtres malins** instantanés dans la Bibliothèque TV et Portable (*Jamais lancés · Coop / Multi · Courts < 5 h*) ; tableau de bord **Mes stats** (temps total, bibliothèque, émulation, top 6 des jeux les plus joués, répartition par plateforme et estimation du backlog) ; suite de tests automatiques intégrée à la CI GitHub Actions.
 - **0.4.39** — **Notifications d'amis fiables** : fini les fausses bulles « Message » vides sur les notifications d'amis contenant des `<span>` (connexion, lancement d'un jeu), détection *En ligne / En jeu* élargie et nettoyage automatique en cas de réutilisation de carte par Steam.

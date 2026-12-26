@@ -331,7 +331,7 @@ SS_USED = {t for ts in SS_KINDS.values() for t in ts} | {"box-2D-side"}
 SS_LANGS = ("fr", "en", "de", "es", "it", "pt", "nl", "ja")
 ABOUT_TTL = 90 * 24 * 3600  # résumés et fiches ScreenScraper : ils ne changent presque jamais
 SS_TTL = ABOUT_TTL
-_ss_lock = threading.Lock()  # un seul fil autorisé pour un compte de base
+_ss_lock = threading.RLock()  # un seul fil autorisé pour un compte de base (réentrant par sécurité)
 _ss_quota = {}
 _ss_dev_cache = []
 # Clé de déchiffrement des identifiants développeur : tirée au hasard à chaque construction de Kumo.zip et
@@ -1658,8 +1658,7 @@ def _about_search(query, lang, emulated, console=""):
     if emulated and console in SS_SYSTEMS and _ss_dev() and _load().get("ss_user"):
         try:
             sysid = SS_SYSTEMS[console]
-            with _ss_lock:
-                resp = _ss_call("jeuRecherche.php", {"systemeid": sysid, "recherche": q})
+            resp = _ss_call("jeuRecherche.php", {"systemeid": sysid, "recherche": q})
             jeux = (resp.get("response") or {}).get("jeux") or []
             for j in jeux[:6]:
                 g = _ss_pack(j)
