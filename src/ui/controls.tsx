@@ -54,70 +54,64 @@ const showHint = (el: HTMLElement, pad = false) => {
   foot.dataset.kumoHint = "";
 };
 const hideHint = (doc?: Document) => { doc?.querySelector<HTMLElement>("[data-kumo-hint]")?.removeAttribute("data-kumo-hint"); };
-// Source de navigation de Steam (vérifié dans son code) : gpfocus n'est posé que pour la manette ou le clavier,
-// Steam passe à la souris après ~500 px de mouvement et redessine alors tous les éléments (React réécrit leur
-// className, ce qui efface un gpfocus ajouté à la main).
+// Source de navigation de Steam : gpfocus n'est posé que pour la manette ou le clavier.
 const navSource = () => (window as any).FocusNavController?.NavigationSourceSupportsFocus;
-let navSub: { Unsubscribe(): void } | undefined;
-let stolen: HTMLElement | null = null; // vraie sélection manette dont on a masqué l'aspect pendant le survol
+// Zoom CSS du Portable (panneau) : ce Chromium donne la boîte avant réduction, la souris est dans l'espace de l'écran.
+export const zoomOf = (el: Element) => {
+  const html = el.ownerDocument.documentElement;
+  return html.hasAttribute("data-kumo-compact") && !("currentCSSZoom" in Element.prototype)
+    ? parseFloat(getComputedStyle(html).getPropertyValue("--kumo-z")) || 1 : 1;
+};
+const pointIn = (el: HTMLElement, x: number, y: number) => {
+  const r = el.getBoundingClientRect(), z = zoomOf(el);
+  return x / z >= r.left && x / z <= r.right && y / z >= r.top && y / z <= r.bottom;
+};
+// Survol simple : on ne touche jamais à la sélection de Steam. L'éteindre ou la surveiller faisait clignoter et
+// grossir/rétrécir « Jouer » : Steam la redessine chaque fois que la source bascule entre manette et souris.
+let moveWatch: (() => void) | null = null; // après une fausse sortie : la vraie position au mouvement suivant
 let hoverMo: MutationObserver | null = null;
-const hoverDocs: Document[] = []; // documents où le survol est branché (pages, panneau)
 const unhover = () => {
   hoverMo?.disconnect(); hoverMo = null;
+  moveWatch?.(); moveWatch = null;
   const el = hovered;
   hovered = null;
   if (el) { hideHint(el.ownerDocument); el.classList.remove("gpfocus"); }
-  // La vraie sélection manette retrouve son aspect (si la manette est la source).
-  if (stolen && stolen.isConnected && stolen === stolen.ownerDocument.activeElement && navSource()?.Value) stolen.classList.add("gpfocus");
-  stolen = null;
 };
 function hookDoc(doc: Document) {
   // Un seul écouteur par document, même après plusieurs rechargements du plugin (l'ancien est retiré).
   if ((doc as any).__kumoHoverMod === hookDoc) return;
   (doc as any).__kumoHoverOff?.();
-  // La manette (ou un clic ailleurs) reprend la main : l'aspect « survolé » s'en va.
-  const onIn = (ev: Event) => { if (hovered && ev.target !== hovered) unhover(); };
+  // La manette (ou un clic ailleurs) reprend la main : l'aspect « survolé » s'en va. Pas quand la souris est la
+  // source : Steam remet alors son focus sur le dernier élément, ce n'est pas un geste de l'utilisateur.
+  const onIn = (ev: Event) => { if (hovered && ev.target !== hovered && navSource()?.Value !== false) unhover(); };
   doc.addEventListener("focusin", onIn, true);
   (doc as any).__kumoHoverMod = hookDoc;
   (doc as any).__kumoHoverOff = () => { doc.removeEventListener("focusin", onIn, true); delete (doc as any).__kumoHoverMod; };
-  // Changement de source : retour à la manette → plus de survol simulé, la pastille manette revient sur la vitrine ;
-  // passage à la souris → la pastille « manette » s'en va (gpfocus retiré par Steam sans blur).
-  if (!hoverDocs.includes(doc)) hoverDocs.push(doc);
-  navSub ??= navSource()?.Subscribe?.((pad: boolean) => {
-    if (pad) unhover();
-    for (const d of hoverDocs) {
-      if (!d.defaultView) continue;
-      const act = d.activeElement as HTMLElement | null;
-      if (pad && act?.closest(".kp-hero")) d.defaultView.requestAnimationFrame(() => { if (act.classList.contains("gpfocus")) showHint(act, true); });
-      else if (!pad && !hovered && d.querySelector(".kp-hoverhint[data-src=pad]")) hideHint(d);
-    }
-  });
 }
-// À l'arrêt du plugin : écouteurs et abonnement retirés.
+// À l'arrêt du plugin : écouteurs retirés.
 export function stopHover(doc?: Document | null) {
   unhover();
-  navSub?.Unsubscribe(); navSub = undefined;
-  for (const d of [...hoverDocs, ...(doc ? [doc] : [])]) (d as any).__kumoHoverOff?.();
-  hoverDocs.length = 0;
+  (doc as any)?.__kumoHoverOff?.();
 }
 export const isHovering = () => !!hovered;
-// Survol simulé : seulement pour une vraie souris (un toucher envoie un mouseover de compatibilité, sans
-// mouseleave, et l'élément restait violet). Les éléments sélectionnés grandissent depuis le bas (styles) et
-// couvrent toujours leur place : le curseur ne sort plus de dessous, le survol ne clignote plus.
+// Diagnostic (lecture seule) : état du survol simulé.
+(window as any).__kumoHoverState = () => ({ hovered: hovered?.getAttribute("aria-label") ?? hovered?.className ?? null, gp: !!hovered?.classList.contains("gpfocus"), src: navSource()?.Value });
+// Survol : seulement pour une vraie souris (un toucher envoie un mouseover de compatibilité sans mouseleave).
+// Les éléments sélectionnés grandissent depuis le bas (styles) : le curseur ne sort plus de dessous.
 export const hoverIn = (e: any) => {
   const el: HTMLElement | undefined = e.currentTarget;
   if (!el || e.nativeEvent?.sourceCapabilities?.firesTouchEvents) return;
   const doc = el.ownerDocument;
   hookDoc(doc);
-  if (hovered !== el) unhover();
-  const act = doc.activeElement as HTMLElement | null;
-  if (act && act !== el && act.classList.contains("gpfocus")) { act.classList.remove("gpfocus"); stolen = act; }
+  if (hovered === el) { moveWatch?.(); moveWatch = null; return; }
+  unhover();
+  // On ne touche plus du tout à la sélection de Steam : l'éteindre la faisait clignoter et grossir/rétrécir à chaque
+  // jaquette survolée (Steam la redessine). À la souris, Steam n'en affiche pas ; à la manette, elle reste visible.
   hovered = el;
   el.classList.add("gpfocus");
   showHint(el);
-  // Un clic qui change la classe (Favori, musique, rubrique…) fait réécrire className par React : on remet
-  // l'aspect survolé et on relit le nom de l'action (« Couper » / « Remettre la musique »).
-  hoverMo?.disconnect();
+  // Un clic qui change la classe (Favori, musique…) fait réécrire className par React : l'aspect survolé revient
+  // et le nom de l'action est relu. Seulement sur l'élément survolé (jamais sur la sélection de Steam).
   hoverMo = new (doc.defaultView as any).MutationObserver(() => {
     if (hovered !== el) return;
     if (!el.classList.contains("gpfocus")) el.classList.add("gpfocus");
@@ -125,10 +119,26 @@ export const hoverIn = (e: any) => {
   });
   hoverMo!.observe(el, { attributes: true, attributeFilter: ["class", "aria-label"] });
 };
-export const hoverOut = (e: any) => { if (hovered === e.currentTarget) unhover(); };
+export const hoverOut = (e: any) => {
+  const el: HTMLElement | undefined = e.currentTarget;
+  if (!el || hovered !== el) return;
+  // En mode manette, Steam envoie à chaque mouvement une fausse sortie (aucune destination — React la remplace par
+  // la fenêtre — et position 0, 0) alors que le curseur est toujours dessus : on attend le prochain mouvement.
+  const rt = e.relatedTarget;
+  if ((!rt || rt.window === rt) && e.clientX === 0 && e.clientY === 0) {
+    if (!moveWatch) {
+      const doc = el.ownerDocument;
+      const onMove = (ev: MouseEvent) => { if (hovered !== el) { stop(); return; } if (!pointIn(el, ev.clientX, ev.clientY)) unhover(); };
+      const stop = () => { doc.removeEventListener("mousemove", onMove, true); if (moveWatch === stop) moveWatch = null; };
+      doc.addEventListener("mousemove", onMove, true);
+      moveWatch = stop;
+    }
+    return;
+  }
+  unhover();
+};
 // Manette : la sélection posée sur un bouton du dernier jeu joué montre aussi son action dans le pied de page.
-// Le focus du DOM peut aussi venir d'un clic, sans la classe gpfocus : on attend une image pour la lire et ne
-// garder que la manette (sinon la pastille resterait après un clic à la souris).
+// Le focus du DOM peut aussi venir d'un clic, sans la classe gpfocus : on attend une image pour la lire.
 export const padFocus = (e: any) => {
   const el: HTMLElement | undefined = e.currentTarget;
   if (!el || !el.closest(".kp-hero")) return;
@@ -194,10 +204,7 @@ export const SliderTile: FC<{
     const r = el.getBoundingClientRect();
     // Portable : le panneau est réduit par zoom CSS et ce Chromium (sans currentCSSZoom) donne la boîte avant
     // réduction ; la souris, elle, est dans l'espace de l'écran (vérifié : boîte × 0,666 = position réelle).
-    const html = el.ownerDocument.documentElement;
-    const z = html.hasAttribute("data-kumo-compact") && !("currentCSSZoom" in Element.prototype)
-      ? parseFloat(getComputedStyle(html).getPropertyValue("--kumo-z")) || 1 : 1;
-    set(((e.clientX / z - r.left) / r.width) * max);
+    set(((e.clientX / zoomOf(el) - r.left) / r.width) * max);
   };
   const toggle = useOnce(() => setEditing(!editRef.current));
   const props: any = {

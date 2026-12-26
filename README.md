@@ -105,7 +105,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.34**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.35**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -117,6 +117,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.35** — **Survol calme** : le survol à la souris ne touche plus à la sélection de la manette ; fini « Jouer » qui clignotait, grossissait et rétrécissait en survolant les jaquettes, et le survol qui sautait avec le pavé tactile du Deck.
 - **0.4.34** — **Conformité TV et Portable** : plus de clignotement au survol des tuiles à la souris (les éléments sélectionnés grandissent depuis le bas), le survol tient après un clic et ne reste plus au toucher ; pied de page stylé dès le changement de page ; contrastes et sélections corrigés en Clair et en Sombre ; en Portable, barre de volume réglée au bon endroit, nom qui défile lisible, onglets et filtres sélectionnés bien visibles, textes trop petits agrandis.
 - **0.4.33** — **Menus et aperçu d'image** : la sélection des menus de Steam (menu d'un ami, menus du volet) prend le même violet que le reste de Kumo, en Clair comme en Sombre, sans le halo gris autour du texte ; l'aperçu d'une image du chat se serre autour de l'image, avec « Image » à gauche et « Fermer » à droite, comme sur la maquette.
 - **0.4.32** — **Correctif Portable** : sur la petite tuile Durée de vie de la fiche, le titre reste sur une ligne et le nom du jeu défile dans la place restante, aligné avec lui.
