@@ -209,6 +209,9 @@ html[data-kumo-theme=dark] .kp-pcine .kp-cine-tile{box-shadow:none}
 .kp-pcine .kp-cine-life{flex:1.25 1 0}
 .kp-pcine .kp-cine-tl2{flex-direction:row;align-items:baseline;gap:5px}
 .kp-pcine .kp-cine-tl2 b{font-size:12px}
+/* Portable : titre et nom IGDB sur une ligne ; le titre ne se coupe jamais, le nom prend la place qui reste (et défile). */
+.kp-pcine .kp-cine-tl2 b{flex:none;white-space:nowrap}
+.kp-pcine .kp-cine-tl2>.kp-mq{flex:1 1 0;min-width:0;align-self:center}
 .kp-pcine .kp-cine-tl2 span{font-size:10px}
 .kp-pcine .kp-cine-hls{display:flex;gap:9px;font-size:11px;line-height:16px;white-space:nowrap;overflow:hidden}
 .kp-pcine .kp-cine-hls span{background:none!important}
