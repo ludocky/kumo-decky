@@ -17,6 +17,7 @@ import { themeDoc, unthemeDoc } from "./ui/theme";
 import { compactDoc, COMPACT_CSS, uncompactDoc } from "./compact";
 import { PORTABLE_CSS } from "./ui/Portable";
 import { CINE_CSS } from "./ui/cineCss";
+import { stopHover } from "./ui/controls";
 import { CollectionPage, CollectionsPage, GamePage, HomePage, KumoBand, LibraryPage, ROUTE_COLLECTION, ROUTE_COLLECTIONS } from "./ui/Pages";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -26,18 +27,22 @@ const FULL_CSS = PAGE_CSS + menuCss() + COMPACT_CSS + PORTABLE_CSS + CINE_CSS;
 const patches: [string, any][] = [];
 let styleTimer: (() => void) | undefined;
 
+// Empreinte du CSS (calculée une fois) : une feuille d'une version précédente de même longueur est bien remplacée.
+const cssHash = (s: string) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return `${s.length}:${(h >>> 0).toString(36)}`; };
+let FULL_HASH = "";
 function injectStyle() {
+  FULL_HASH ||= cssHash(FULL_CSS);
   const doc: Document | undefined = mainWindow()?.BrowserWindow?.document;
   if (!doc) return;
   themeDoc(doc);
   compactDoc(doc);
   const old = doc.getElementById(STYLE_ID);
   watchMenus(doc);
-  if (old && old.dataset.kumoLen === String(FULL_CSS.length)) return; // déjà là (sans relire 90 Ko de texte)
+  if (old && old.dataset.kumoLen === FULL_HASH) return; // déjà là (empreinte calculée une fois)
   old?.remove();
   const st = doc.createElement("style");
   st.id = STYLE_ID;
-  st.dataset.kumoLen = String(FULL_CSS.length);
+  st.dataset.kumoLen = FULL_HASH;
   st.textContent = FULL_CSS;
   doc.head.appendChild(st);
 }
@@ -68,6 +73,13 @@ let headerTimer: (() => void) | undefined;
 let hdrQueued = false;
 let hdrLast = 0;
 let hdrUnlisten: (() => void) | undefined;
+// Changement de page : Steam recrée ses barres pendant la transition. Si la recherche tombait au milieu, l'attente
+// de 5 s laissait le pied de page gris (style Steam) : on efface cette attente et on repasse après la transition.
+function afterRoute() {
+  hdrRetryAt = 0; footRetryAt = 0;
+  scheduleHeader();
+  for (const ms of [600, 1300]) window.setTimeout(() => { hdrRetryAt = 0; footRetryAt = 0; scheduleHeader(); }, ms);
+}
 function scheduleHeader() {
   if (hdrQueued) return;
   hdrQueued = true;
@@ -352,7 +364,7 @@ export function startPages() {
   // Pendant un jeu, les pages et l'en-tête sont cachés : ces vérifications se mettent en veille.
   styleTimer = every(3000, injectStyle);
   headerTimer = every(3000, scheduleHeader);
-  try { const h: any = mainWindow()?.m_history; const off = h?.listen?.(scheduleHeader); hdrUnlisten = typeof off === "function" ? off : undefined; } catch { /* pas d'historique */ }
+  try { const h: any = mainWindow()?.m_history; const off = h?.listen?.(afterRoute); hdrUnlisten = typeof off === "function" ? off : undefined; } catch { /* pas d'historique */ }
   // À l'ouverture de la recherche, on habille tout de suite (sans attendre le minuteur).
   const doc = mainWindow()?.BrowserWindow?.document as Document | undefined;
   if (doc) { focusDoc = doc; doc.addEventListener("focusin", onFocusIn, true); doc.addEventListener("focusout", onFocusIn, true); }
@@ -370,6 +382,7 @@ export function startPages() {
 }
 
 export function stopPages() {
+  try { stopHover(mainWindow()?.BrowserWindow?.document); } catch { /* fenêtre déjà fermée */ }
   styleTimer?.();
   styleTimer = undefined;
   headerTimer?.();

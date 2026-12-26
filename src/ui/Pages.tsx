@@ -22,7 +22,7 @@ import { EMU_STORES, STORES, StoreId, cleanTitle, consoleOrigin, emuInfo, instal
 import { LANG_NAME, STEAM_L, langChain, useAboutLang } from "../aboutLang";
 import * as I from "./icons";
 import { dec, locale, minutesText, pct as pctText, t, tn } from "../i18n";
-import { hoverIn, hoverOut, padBlur, padFocus, useOnce } from "./controls";
+import { hoverIn, hoverOut, isHovering, padBlur, padFocus, useOnce } from "./controls";
 import { Glyph } from "./glyphs";
 import { Bubble } from "./bubbles";
 import { openDice } from "./Dice";
@@ -98,6 +98,8 @@ export const Page: FC<{ underHeader?: boolean; fixed?: boolean; section?: Sectio
   useEffect(() => {
     const ids = [150, 450, 900, 1500].map((ms) =>
       setTimeout(() => {
+        // À la souris (ou pendant un survol), pas de sélection forcée : elle volait le survol et faisait défiler la page.
+        if ((window as any).FocusNavController?.NavigationSourceSupportsFocus?.Value === false || isHovering()) return;
         const root = ref.current;
         const active = root?.ownerDocument.activeElement as HTMLElement | null;
         // Au retour (Magasin, page Steam…), Steam remet la manette sur l'onglet qui avait servi à partir :
@@ -979,7 +981,7 @@ export const LibraryPage: FC<{ original: ReactNode }> = ({ original }) => {
 const SteamView: FC<{ original: ReactNode; onBack: () => void }> = ({ original, onBack }) => (
   <>
     {original}
-    <Focusable className="kp-back-kumo" noFocusRing onActivate={onBack} onClick={onBack}>
+    <Focusable className="kp-back-kumo" noFocusRing onActivate={onBack} onClick={onBack} onMouseEnter={hoverIn} onMouseLeave={hoverOut}>
       <I.KumoMark size={26} />{t("Revenir à Kumo")}
     </Focusable>
   </>
@@ -1921,7 +1923,7 @@ const SrcLogo: FC<{ path: string; size: number }> = ({ path, size }) => (
 );
 // Logo de la source (SS, Steam, Wikipédia) ; s = taille du rond qui le contient.
 const SrcGlyph: FC<{ ab: AboutInfo; s: number }> = ({ ab, s }) =>
-  ab.kind === "ss" ? <b className="kp-cine-ss-ic" style={{ fontSize: Math.round(s * 0.36) }}>SS</b>
+  ab.kind === "ss" ? <b className="kp-cine-ss-ic" style={{ fontSize: Math.max(8, Math.round(s * 0.36)) }}>SS</b>
     : ab.kind === "wiki" ? <SrcLogo path={siWikipedia.path} size={Math.round(s * 0.55)} />
     : <SrcLogo path={siSteam.path} size={Math.round(s * 0.5)} />;
 // Rond de la tuile À propos : l'icône du jeu quand elle existe, avec un petit badge pour la source ;

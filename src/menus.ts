@@ -27,7 +27,7 @@ ${[focused ? `${item}${focused} .kmn-ic` : "", `${item}.gpfocus .kmn-ic`, `${ite
 /* Quitter vers le bureau (Basculer vers le bureau, ou Quitter le mode Big Picture) : en rouge quand on le sélectionne */
 ${["desktop", "exitbp"].flatMap((k) => [focused ? `${item}${focused}[data-kmn=${k}]` : "", `${item}.gpfocus[data-kmn=${k}]`, `${item}[data-kmn=${k}]:hover`]).filter(Boolean).join(",")}{background:#E5484D!important;color:#fff!important}
 ${["desktop", "exitbp"].flatMap((k) => [focused ? `${item}${focused}[data-kmn=${k}] .kmn-ic` : "", `${item}.gpfocus[data-kmn=${k}] .kmn-ic`, `${item}[data-kmn=${k}]:hover .kmn-ic`]).filter(Boolean).join(",")}{color:#fff}
-${item}[data-kmn=cancel]:not(.gpfocus${focused ? `):not(${focused}` : ""}){color:var(--kmn-muted)!important}
+${item}[data-kmn=cancel]:not(.gpfocus${focused ? `):not(${focused}` : ""}):not(:hover){color:var(--kmn-muted)!important}
 ${sep ? `${sep}{height:1.5px!important;background:var(--kmn-line)!important;margin:7px 14px!important;border:none!important}` : ""}
 ${head ? `${head}[data-kmn-hidden]{visibility:hidden}` : ""}
 .kmn-head{display:flex;align-items:center;gap:11px;padding:4px 8px 12px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:21px;color:var(--kmn-ink)}

@@ -28,13 +28,19 @@ export function compactDoc(d: Document | null | undefined, width?: number): numb
   }
   if (width === undefined && !watched.has(win)) {
     watched.add(win);
-    win.addEventListener("resize", () => compactDoc(d));
+    // Un seul écouteur par fenêtre, même après plusieurs rechargements du plugin (l'ancien est retiré).
+    const w = win as any;
+    if (w.__kumoCompactResize) win.removeEventListener("resize", w.__kumoCompactResize);
+    w.__kumoCompactResize = () => compactDoc(d);
+    win.addEventListener("resize", w.__kumoCompactResize);
   }
   return z;
 }
 
 export function uncompactDoc(d: Document | null | undefined) {
   if (!d) return;
+  const w = d.defaultView as any;
+  if (w?.__kumoCompactResize) { w.removeEventListener("resize", w.__kumoCompactResize); delete w.__kumoCompactResize; watched.delete(w); }
   d.documentElement.removeAttribute("data-kumo-compact");
   d.documentElement.style.removeProperty("--kumo-z");
 }

@@ -278,12 +278,14 @@ export default definePlugin(() => {
     content: <Content />,
     icon: <KumoMark size={20} face={false} />,
     onDismount() {
-      (Object.keys(PARTS) as Part[]).forEach((p) => PARTS[p].stop());
-      stopPower();
-      stopSessions();
-      stopPadToasts();
-      stopAutoArt();
-      stopQamModal();
+      // Chaque arrêt isolé : une erreur dans l'un ne laisse plus les suivants (styles, minuteurs, écouteurs) actifs.
+      const safeStop = (name: string, f: () => void) => { try { f(); } catch (e) { console.error("[Kumo] arrêt", name, e); } };
+      (Object.keys(PARTS) as Part[]).forEach((p) => safeStop(p, () => PARTS[p].stop()));
+      safeStop("power", stopPower);
+      safeStop("sessions", stopSessions);
+      safeStop("padtoasts", stopPadToasts);
+      safeStop("autoart", stopAutoArt);
+      safeStop("qammodal", stopQamModal);
       window.clearTimeout(notifyTimer);
       releaseOwner();
     },

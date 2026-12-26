@@ -116,15 +116,15 @@ ${FOCUS_VARS}
 .kumo-gl{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 7px;border-radius:999px;background:var(--ink);color:#fff;font-size:13px}
 /* ---------- Animations du panneau ---------- */
 @keyframes kumo-fade{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
-.kumo-scroll>*{animation:kumo-fade .32s cubic-bezier(.2,.8,.2,1) both}
+.kumo-scroll>*{animation:kumo-fade .32s cubic-bezier(.2,.8,.2,1) backwards} /* backwards : à la fin, la transformation de sélection reprend la main */
 .kumo-scroll>*:nth-child(2){animation-delay:.04s}.kumo-scroll>*:nth-child(3){animation-delay:.08s}
 .kumo-scroll>*:nth-child(4){animation-delay:.12s}.kumo-scroll>*:nth-child(5){animation-delay:.16s}.kumo-scroll>*:nth-child(n+6){animation-delay:.2s}
 .kumo-tile,.kumo-btn,.kumo-nav,.kumo-list-item,.kumo-card{transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s cubic-bezier(.2,.8,.2,1),background-color .2s,color .2s,border-color .18s,outline-color .18s}
 .kumo-tile{outline:4px solid transparent;outline-offset:2px}
-.kumo-tile.gpfocus,html[data-kumo-theme=dark] .kumo-tile.gpfocus{transform:translateY(-2px) scale(1.03);border-color:#fff;box-shadow:0 0 0 4px #7B5CFF,0 14px 26px rgba(123,92,255,.38);outline-color:transparent;will-change:transform;
+.kumo-tile.gpfocus,html[data-kumo-theme=dark] .kumo-tile.gpfocus{transform:scale(1.03);transform-origin:50% 100%;border-color:#fff;box-shadow:0 0 0 4px var(--k-focus-ring),0 14px 26px rgba(123,92,255,.38);outline-color:transparent;will-change:transform;
   animation:kumo-beat 2.6s ease-in-out .3s infinite}
 /* Tuile choisie du panneau : double anneau signature blanc + violet et battement très doux. */
-@keyframes kumo-beat{0%,100%{transform:translateY(-2px) scale(1.03)}50%{transform:translateY(-3px) scale(1.045)}}
+@keyframes kumo-beat{0%,100%{transform:scale(1.03)}50%{transform:scale(1.045)}} /* grandir depuis le bas plutôt que monter : l'élément reste sous le curseur */
 .kumo-btn{outline:3px solid transparent;outline-offset:2px}
 .kumo-btn.gpfocus{transform:scale(1.06)}
 /* Boutons sélectionnés : ils changent de couleur au lieu d'être entourés. */
@@ -141,7 +141,7 @@ ${FOCUS_VARS}
 .kumo-nav svg{transition:transform .25s cubic-bezier(.2,.8,.2,1)}
 .kumo-nav.gpfocus svg,.kumo-nav.kumo-on svg{transform:scale(1.12)}
 .kumo-list-item{outline:3px solid transparent;outline-offset:2px}
-.kumo-list-item.gpfocus{transform:translateX(4px) scale(1.015);outline-color:transparent;box-shadow:0 0 0 3px #7B5CFF,0 10px 22px rgba(75,47,214,.26)}
+.kumo-list-item.gpfocus{transform:translateX(4px) scale(1.015);outline-color:transparent;box-shadow:0 0 0 3px var(--k-focus-ring),0 10px 22px rgba(75,47,214,.26)}
 .kumo-fill{transition:width .18s ease}.kumo-knob{transition:left .18s ease}
 .kumo-tile[role=slider]{position:relative;padding-bottom:24px}
 .kumo-tile .kumo-hint{display:flex;align-items:center;justify-content:center;gap:5px;bottom:5px}
@@ -149,7 +149,7 @@ ${FOCUS_VARS}
 .kumo-hint{position:absolute;left:14px;right:14px;bottom:3px;font-size:10px;font-weight:800;letter-spacing:.02em;text-align:center;opacity:0;transform:translateY(3px);transition:opacity .2s,transform .2s;pointer-events:none}
 .kumo-tile.gpfocus .kumo-hint{opacity:.85;transform:none}
 .kumo-knob{transition:left .18s ease,transform .2s cubic-bezier(.2,.8,.2,1),background-color .2s}
-.kumo-tile.kumo-editing,html[data-kumo-theme=dark] .kumo-tile.kumo-editing{border-color:#fff;box-shadow:0 0 0 5px #7B5CFF,0 0 0 9px rgba(123,92,255,.35),0 14px 26px rgba(60,40,120,.3)}
+.kumo-tile.kumo-editing,html[data-kumo-theme=dark] .kumo-tile.kumo-editing{border-color:#fff;box-shadow:0 0 0 5px var(--k-focus-ring),0 0 0 9px rgba(123,92,255,.35),0 14px 26px rgba(60,40,120,.3)}
 .kumo-tile.kumo-editing .kumo-knob{transform:scale(1.3);background:var(--violet,#7B5CFF);border-color:#fff}
 .kumo-tile.kumo-editing .kumo-track{background:#fff}
 .kumo-pill{animation:kumo-pop .4s cubic-bezier(.2,.8,.2,1) both}
@@ -202,6 +202,11 @@ html[data-kumo-theme=dark] .kumo-knob{border-color:#2A1F3D}
 html[data-kumo-theme=dark] .kumo-gl{background:#0E0B1E}
 html[data-kumo-theme=dark] .kg{box-shadow:0 0 0 1.5px #3A3160}
 html[data-kumo-theme=dark] .kumo-num[style*="rgb(75, 47, 214)"]{color:#B9A6FF!important}
+/* Statuts des amis (couleurs en ligne pensées pour le Clair) : plus clairs sur la carte sombre. */
+html[data-kumo-theme=dark] .kumo-t2[style*="rgb(31, 95, 191)"]{color:#8FB4FF!important}
+html[data-kumo-theme=dark] .kumo-t2[style*="rgb(168, 32, 74)"]{color:#FF9DBA!important}
+html[data-kumo-theme=dark] .kumo-t2[style*="rgb(138, 90, 0)"]{color:#FFD15A!important}
+html[data-kumo-theme=dark] .kumo-t2[style*="rgb(30, 122, 69)"]{color:#5BD18B!important}
 html[data-kumo-theme=dark] .kumo-num[style*="rgb(15, 111, 143)"]{color:#6FD3F2!important}
 html[data-kumo-theme=dark] .kumo-num[style*="rgb(168, 74, 10)"]{color:#FFB37A!important}
 ${nightOn(".kumo-root")}
@@ -240,7 +245,7 @@ ${FOCUS_VARS}
 .kp-hero-deck .kb{width:32px;height:32px}
 .kp-hero-info{position:relative;z-index:1;margin-left:auto;width:52%;min-width:0;box-sizing:border-box;padding:18px 16px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px}
 .kp-hero-logo{display:block;flex:0 1 auto;min-height:0;max-width:100%;max-height:108px;width:auto;height:auto;object-fit:contain}
-.kp-h1.kp-hero-title{text-align:center;font-size:34px;line-height:38px}
+.kp-h1.kp-hero-title{text-align:center;font-size:34px;line-height:42px}
 .kp-hero-act{display:flex;align-items:center;gap:10px;padding:6px;margin:2px -6px -6px}
 .kp-hero-act .kp-tab{height:42px;box-sizing:border-box}
 .kp-hero-act .kp-tab.kp-green{border:0;padding:0 20px 0 8px;font-size:17px}
@@ -265,7 +270,7 @@ html[data-kumo-theme=dark] .kp-hero-deck{box-shadow:0 0 0 3px #231D3D,0 4px 12px
 .kp-widgets{flex:0 1 436px;display:flex;flex-direction:column;gap:16px}
 .kp-widget{flex:1;padding:14px 18px;display:flex;align-items:center;gap:14px}
 .kp-widget-btn{cursor:pointer;transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s cubic-bezier(.2,.8,.2,1),border-color .18s}
-.kp-widget-btn.gpfocus,html[data-kumo-theme=dark] .kp-widget-btn.gpfocus{transform:translateY(-2px);border-color:#fff;box-shadow:0 0 0 4px #7B5CFF,0 12px 24px rgba(123,92,255,.38)}
+.kp-widget-btn.gpfocus,html[data-kumo-theme=dark] .kp-widget-btn.gpfocus{transform:scale(1.02);transform-origin:50% 100%;border-color:#fff;box-shadow:0 0 0 4px var(--k-focus-ring),0 12px 24px rgba(123,92,255,.38)}
 .kp-widget-go{margin-left:auto;flex:none;color:var(--muted);opacity:.65;display:flex;transition:transform .18s,color .18s,opacity .18s}
 .kp-widget-btn.gpfocus .kp-widget-go{color:var(--violet);opacity:1;transform:translateX(2px)}
 .kp-sec{margin:0;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:20px;line-height:24px;color:var(--muted)}
@@ -344,9 +349,9 @@ html[data-kumo-panel] .kp-legend{visibility:hidden!important}
 .kp-cchip i{font-style:normal;font-size:12px;opacity:.65}
 .kp-cchip .kp-pcmark{box-shadow:0 0 0 1.5px rgba(42,31,61,.15)}
 .kp-cchip.kp-on{background:var(--ink);border-color:var(--ink);color:#fff}
-.kp-cchip.gpfocus,html[data-kumo-theme=dark] .kp-cchip.gpfocus{background:var(--k-focus-bg);border-color:#fff;color:#fff;box-shadow:0 0 0 3px #7B5CFF,0 8px 16px rgba(123,92,255,.38);transform:scale(1.05)}
+.kp-cchip.gpfocus,html[data-kumo-theme=dark] .kp-cchip.gpfocus{background:var(--k-focus-bg);border-color:#fff;color:#fff;box-shadow:0 0 0 3px var(--k-focus-ring),0 8px 16px rgba(123,92,255,.38);transform:scale(1.05)}
 html[data-kumo-theme=dark] .kp-cchip{background:#231D3D;border-color:#2D2650;color:#EEEAFB;box-shadow:0 4px 10px rgba(0,0,0,.35)}
-html[data-kumo-theme=dark] .kp-cchip.kp-on{background:#EEEAFB;border-color:#EEEAFB;color:#15112A}
+html[data-kumo-theme=dark] .kp-cchip.kp-on:not(.gpfocus){background:#EEEAFB;border-color:#EEEAFB;color:#15112A}
 .kp-gl{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 7px;border-radius:999px;background:var(--ink);color:#fff;font-size:13px}
 /* Défilement : rien ne se tasse, et le cadre de sélection a la place de s'afficher. */
 .kp-page>*{flex-shrink:0}
@@ -415,7 +420,7 @@ html[data-kumo-onpage] [data-kumo-hdr=bar],html[data-kumo-search] [data-kumo-hdr
 [data-kumo-sr=card]{color:#625B78!important;border-radius:18px;transition:transform .24s cubic-bezier(.2,.8,.2,1)}
 [data-kumo-cardbox] *,[data-kumo-sr=card] *{color:#625B78!important;font-family:"Kumo Fredoka",sans-serif!important;letter-spacing:.02em!important}
 [data-kumo-cardbox] svg,[data-kumo-sr=card] svg{fill:#8E6BFF!important}
-[data-kumo-sr=card].gpfocus{transform:translateY(-3px) scale(1.03)}
+[data-kumo-sr=card].gpfocus{transform:scale(1.03);transform-origin:50% 100%}
 /* Sélection : léger grossissement et ombre plus marquée, sans cadre. */
 [data-kumo-sr=card].gpfocus{outline:none!important}
 /* Ombre et contour de Steam retirés de la carte : seul son visuel (arrondi 16 px) porte liseré et ombre. */
@@ -482,6 +487,8 @@ html[data-kumo-theme=dark] .kp-dice{--kd-bg:#231D3D;--kd-bd:#3A3160;--kd-band:#1
 .kp-dice-scope-chip small{font-size:11px;opacity:.7;font-weight:700}
 .kp-dice-count b{color:var(--kd-count);font-size:17px}
 .kp-dice-close{display:flex;align-items:center;gap:6px;opacity:.85;cursor:pointer}
+/* Portable (zoom 0,666) : zone de clic de « Fermer » agrandie sans rien déplacer. */
+html[data-kumo-compact] :is(.kp-h-close,.kp-dice-close,.kp-shotv-close){padding:12px;margin:-12px}
 .kp-dice-close .kg{width:19px!important;height:19px!important;min-width:0!important;font-size:9px!important}
 .kp-dice-filters{display:flex;align-items:flex-start;gap:14px;margin:14px 29px 0;padding-bottom:14px;border-bottom:1.5px solid var(--kd-line)}
 .kp-dice-group{display:flex;flex-direction:column;gap:7px}
@@ -597,7 +604,7 @@ html[data-kumo-theme=dark] .kp-h-brag b{color:#FFC531}
 .kp-h-rows{flex:1;min-height:0;display:flex;flex-direction:column;gap:7px;overflow-y:auto;scrollbar-width:none;padding:4px;margin:-4px}
 .kp-h-row{flex:none;min-height:50px;box-sizing:border-box;display:flex;align-items:center;gap:11px;padding:6px 11px;border-radius:15px;background:var(--kh-row);border:2px solid transparent;overflow:hidden;cursor:pointer;transition:background .12s,border-color .12s,box-shadow .12s}
 .kp-h-row.kp-h-sel{border-color:rgba(123,92,255,.38)}
-.kp-h-row.gpfocus{background:var(--kh-focus);border-color:#fff;box-shadow:0 0 0 3px #7B5CFF}
+.kp-h-row.gpfocus{background:var(--kh-focus);border-color:#fff;box-shadow:0 0 0 3px var(--k-focus-ring)}
 .kp-h-row img{width:38px;height:38px;border-radius:9px;flex:none;object-fit:cover}
 .kp-h-row img.kp-h-lock,.kp-h-detail img.kp-h-lock{filter:grayscale(1) brightness(.6)}
 .kp-h-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
@@ -676,7 +683,7 @@ html[data-kumo-theme=dark] .kp-box-shadow{background:rgba(0,0,0,.6)}
 .kp-aboutc-ic{width:78px;height:78px;flex:none;border-radius:50%;background:#fff;padding:4px;box-sizing:border-box;box-shadow:0 6px 16px rgba(0,0,0,.3),0 0 0 3px var(--kc-ring);display:flex;align-items:center;justify-content:center;color:#5A3FD0}
 .kp-aboutc-ic img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
 .kp-aboutc-titles{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0}
-.kp-aboutc-title{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:30px;line-height:1.08;color:var(--kc-ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.kp-aboutc-title{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:30px;line-height:1.18;color:var(--kc-ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .kp-aboutc-src{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 14px 0 4px;border-radius:999px;background:var(--kc-chip);color:var(--kc-chipink);font-weight:800;font-size:13px;white-space:nowrap}
 .kp-aboutc-src-ic{width:22px;height:22px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;color:#6C4CF1}
 .kp-aboutc-src-ic .kp-cine-ss-ic{color:#6C4CF1}
@@ -763,7 +770,7 @@ html[data-kumo-panel] .kp-hoverhint,html[data-kumo-compact] .kp-hoverhint{displa
 .kp-empty{padding:26px;text-align:center;color:var(--muted);font-size:16px}
 /* ---------- Animations des pages ---------- */
 @keyframes kp-in{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
-.kp-page>*{animation:kp-in .42s cubic-bezier(.2,.8,.2,1) both}
+.kp-page>*{animation:kp-in .42s cubic-bezier(.2,.8,.2,1) backwards} /* backwards : ne gèle pas la transformation des éléments une fois entrés */
 .kp-page>*:nth-child(2){animation-delay:.05s}.kp-page>*:nth-child(3){animation-delay:.1s}.kp-page>*:nth-child(4){animation-delay:.15s}
 .kp-page>*:nth-child(5){animation-delay:.2s}.kp-page>*:nth-child(n+6){animation-delay:.25s}
 .kp-tab,.kp-coll,.kp-cover,.kp-back-kumo,.kp-sel{transition:transform .24s cubic-bezier(.2,.8,.2,1),box-shadow .24s cubic-bezier(.2,.8,.2,1),background-color .2s,color .2s,border-color .18s,outline-color .18s}
@@ -773,12 +780,12 @@ html[data-kumo-panel] .kp-hoverhint,html[data-kumo-compact] .kp-hoverhint{displa
 .kp-tab.gpfocus,.kp-tab.kp-on.gpfocus,.kp-tab.kp-soft.gpfocus{background:var(--k-focus-bg);color:#fff;outline-color:transparent;box-shadow:0 8px 18px rgba(75,47,214,.35)}
 .kp-tab.kp-green.gpfocus{background:#17A352;color:#fff;box-shadow:0 8px 18px rgba(23,163,82,.4)}
 .kp-tab.gpfocus .kp-gl{background:#fff;color:var(--violet)}
-.kp-coll.gpfocus,html[data-kumo-theme=dark] .kp-coll.gpfocus{transform:translateY(-3px) scale(1.04);border-color:#fff;box-shadow:0 0 0 4px #7B5CFF,0 16px 28px rgba(123,92,255,.42);outline:none;will-change:transform;
+.kp-coll.gpfocus,html[data-kumo-theme=dark] .kp-coll.gpfocus{transform:scale(1.04);transform-origin:50% 100%;border-color:#fff;box-shadow:0 0 0 4px var(--k-focus-ring),0 16px 28px rgba(123,92,255,.42);outline:none;will-change:transform;
   animation:kp-coll-beat 2.6s ease-in-out .3s infinite}
 /* Tuile de collection sélectionnée : double anneau signature blanc + violet et battement très doux. */
-@keyframes kp-coll-beat{0%,100%{transform:translateY(-3px) scale(1.04)}50%{transform:translateY(-4px) scale(1.055)}}
+@keyframes kp-coll-beat{0%,100%{transform:scale(1.04)}50%{transform:scale(1.055)}}
 .kp-cover{outline:none}
-.kp-game.gpfocus .kp-cover,html[data-kumo-theme=dark] .kp-game.gpfocus .kp-cover{transform:translateY(-2px) scale(1.025);border-color:#fff;box-shadow:0 0 0 2px #fff,0 0 0 5px #7B5CFF,0 18px 32px rgba(123,92,255,.42)}
+.kp-game.gpfocus .kp-cover,html[data-kumo-theme=dark] .kp-game.gpfocus .kp-cover{transform:translateY(-2px) scale(1.025);border-color:#fff;box-shadow:0 0 0 2px #fff,0 0 0 5px var(--k-focus-ring),0 18px 32px rgba(123,92,255,.42)}
 .kp-cover img{transition:transform .5s cubic-bezier(.2,.8,.2,1)}
 .kp-game.gpfocus .kp-cover img{transform:scale(1.05)}
 /* Titre des jaquettes : pastille discrète, qui s'allume en violet quand la jaquette est choisie. */
@@ -852,7 +859,7 @@ html:not([data-kumo-theme=dark]) .kp-session-logo.kp-logo-light{filter:drop-shad
 .kp-launch-kicker{font-size:14px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:#C9B8FF}
 .kp-launch-logo{height:70px;max-width:100%;object-fit:contain;object-position:left center;filter:drop-shadow(0 4px 14px rgba(0,0,0,.45))}
 .kp-launch-logo.kp-logo-dark,html[data-kumo-theme=dark] .kp-session-logo.kp-logo-dark{filter:drop-shadow(0 0 1px rgba(238,234,251,.9)) drop-shadow(0 0 1px rgba(238,234,251,.9)) drop-shadow(0 4px 14px rgba(0,0,0,.45))}
-.kp-launch-name{font-size:34px;font-weight:700;line-height:1.1;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.kp-launch-name{font-size:34px;font-weight:700;line-height:1.2;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .kp-launch-step{display:flex;align-items:center;gap:12px;font-size:18px;font-weight:500;color:rgba(255,255,255,.9);min-height:26px}
 .kp-launch-time{margin-left:auto;font-family:"Kumo Nunito",Nunito,sans-serif;font-weight:800;font-size:15px;color:#C9B8FF;font-variant-numeric:tabular-nums;white-space:nowrap}
 .kp-launch-spin{width:20px;height:20px;border-radius:50%;border:3px solid rgba(255,255,255,.22);border-top-color:#8FB4FF;animation:kp-spin .8s linear infinite;flex:none;box-sizing:border-box}
@@ -892,7 +899,7 @@ html[data-kumo-theme=dark] .kp-tab{background:#231D3D;border-color:#2D2650;color
 html[data-kumo-theme=dark] .kp-tab.kp-on{background:#EEEAFB;color:#15112A}
 html[data-kumo-theme=dark] .kp-tab.kp-green{background:#3FD07A;color:#14301F}
 html[data-kumo-theme=dark] .kp-tab.kp-soft{background:#33295F;color:#D9CCFF}
-html[data-kumo-theme=dark] .kp-tab.gpfocus,html[data-kumo-theme=dark] .kp-tab.kp-on.gpfocus,html[data-kumo-theme=dark] .kp-tab.kp-soft.gpfocus{background:var(--k-focus-bg);color:#fff}
+html[data-kumo-theme=dark] .kp-tab.gpfocus,html[data-kumo-theme=dark] .kp-tab.kp-on.gpfocus,html[data-kumo-theme=dark] .kp-tab.kp-soft.gpfocus{background:var(--k-focus-bg);color:#fff;border-color:#fff;box-shadow:0 8px 18px rgba(108,76,241,.45)}
 html[data-kumo-theme=dark] .kp-tab.kp-green.gpfocus{background:#17A352;color:#fff}
 html[data-kumo-theme=dark] :is(.kp-card,.kp-sel){background:#231D3D;box-shadow:0 6px 16px rgba(0,0,0,.35)}
 html[data-kumo-theme=dark] :is(.kp-cover,.kp-coll,.kp-stat,.kp-banner,.kp-pill,.kp-banner-title,.kp-card,.kp-sel){border-color:#2D2650}
@@ -958,7 +965,7 @@ html[data-kumo-theme=dark] [data-kumo-hdr=search]:is([data-kumo-open],:focus-wit
 .kp-art-logo .kp-art-img img{object-fit:contain;padding:12px;box-sizing:border-box}
 .kp-art-icon .kp-art-img{aspect-ratio:1;background:linear-gradient(150deg,#3B2A7A,#8A5CFF 60%,#E36C8E)}
 .kp-art-icon .kp-art-img img{object-fit:contain;padding:14px;box-sizing:border-box}
-.kp-art-item.gpfocus .kp-art-img,html[data-kumo-theme=dark] .kp-art-item.gpfocus .kp-art-img{transform:translateY(-3px) scale(1.04);border-color:#fff;box-shadow:0 0 0 4px #7B5CFF,0 18px 32px rgba(123,92,255,.42)}
+.kp-art-item.gpfocus .kp-art-img,html[data-kumo-theme=dark] .kp-art-item.gpfocus .kp-art-img{transform:translateY(-3px) scale(1.04);border-color:#fff;box-shadow:0 0 0 4px var(--k-focus-ring),0 18px 32px rgba(123,92,255,.42)}
 .kp-art-on .kp-art-img,html[data-kumo-theme=dark] .kp-art-on .kp-art-img{border-color:#3FD07A}
 .kp-art-on .kp-art-img::after{content:"✓";position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;background:#3FD07A;color:#fff;
   display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;box-shadow:0 3px 8px rgba(20,10,60,.3)}

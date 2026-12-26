@@ -410,7 +410,7 @@ export const PortableCollections: FC = () => {
 export const PORTABLE_CSS = `
 /* Pages Portable : dessinées pour le petit écran, donc jamais réduites. */
 html[data-kumo-compact] .kp-page.kp-portable{zoom:1}
-.kp-page.kp-portable{--pv-card:#fff;--pv-edge:#fff;padding:0 0 40px!important;gap:0!important;scroll-padding:0}
+.kp-page.kp-portable{--pv-card:#fff;--pv-edge:#fff;padding:0 0 44px!important;gap:0!important;scroll-padding:0}
 html[data-kumo-theme=dark] .kp-page.kp-portable{--pv-card:#231D3D;--pv-edge:#2D2650}
 html[data-kumo-portable] [data-kumo-hdr=time]{visibility:visible!important}
 html[data-kumo-portable] [data-kumo-hdr=bar]{transform:translateY(2px)}
@@ -420,8 +420,8 @@ html[data-kumo-portable] [data-kumo-hdr=bar]{transform:translateY(2px)}
 .kp-pnav-bump.kg.kg-bump{min-width:26px;height:20px;padding:0 5px;font-size:10px;background:rgba(20,14,45,.55)!important;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35)!important;flex:none}
 .kp-ptab{height:28px;padding:0 10px;border-radius:999px;color:#fff;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13.5px;display:flex;align-items:center;white-space:nowrap;transition:background .15s,transform .15s}
 .kp-ptab.kp-on{background:#fff;color:#2A1F3D;padding:0 12px}
-.kp-ptab.gpfocus{background:rgba(255,255,255,.28);transform:scale(1.06)}
-.kp-ptab.kp-on.gpfocus{background:#fff;box-shadow:0 0 0 3px #7B5CFF,0 6px 14px rgba(123,92,255,.45)}
+.kp-ptab.gpfocus{background:rgba(255,255,255,.28);box-shadow:0 0 0 2px #fff;transform:scale(1.06)}
+.kp-ptab.kp-on.gpfocus{background:#fff;color:#4B2FD6;box-shadow:0 0 0 3px #fff,0 0 0 6px rgba(20,14,45,.45)} /* anneau blanc + sombre : le violet se perdait sur le dégradé du bandeau */
 /* Vitrine */
 .kp-pvit{margin:12px 24px 0;height:200px;flex:none;position:relative;border-radius:22px;border:4px solid var(--pv-edge);overflow:hidden;background:var(--pv-card);box-sizing:border-box}
 .kp-pvit-pic{position:absolute;left:0;top:0;bottom:0;width:58%;clip-path:polygon(0 0,100% 0,72% 100%,0 100%)}
@@ -441,8 +441,8 @@ html[data-kumo-theme=dark] .kp-pvit-logo.kp-logo-dark{filter:drop-shadow(0 0 1px
 .kp-pmini{width:42px;height:42px;box-sizing:border-box;border-radius:50%;border:2px solid color-mix(in srgb,var(--ink) 25%,transparent);color:var(--ink);display:flex;align-items:center;justify-content:center;transition:transform .15s,box-shadow .15s}
 .kp-pmini.kp-on-music{background:#3FD07A;border-color:#fff}
 .kp-pmini-dice{background:linear-gradient(135deg,#4F7BFF,#8A5CFF);border-color:transparent;color:#fff}
-:is(.kp-pplay,.kp-pmini).gpfocus{box-shadow:0 0 0 4px #7B5CFF,0 8px 18px rgba(123,92,255,.45);transform:scale(1.05)}
-.kp-pmini.gpfocus{background:#7B5CFF;border-color:#7B5CFF;color:#fff}
+:is(.kp-pplay,.kp-pmini).gpfocus{box-shadow:0 0 0 4px var(--k-focus-ring),0 8px 18px rgba(123,92,255,.45);transform:scale(1.05)}
+.kp-pmini.gpfocus{background:var(--k-focus-bg);border-color:var(--k-focus-bg);color:#fff}
 /* Séparateur et rangée des jeux récents */
 .kp-psep{margin:14px 24px 0;height:1px;flex:none;background:color-mix(in srgb,var(--ink) 14%,transparent)}
 .kp-page .kp-prow{display:flex;gap:12px;padding:14px 24px 12px!important;margin:0!important;overflow-x:auto;scrollbar-width:none}
@@ -452,7 +452,7 @@ html[data-kumo-theme=dark] .kp-pvit-logo.kp-logo-dark{filter:drop-shadow(0 0 1px
 .kp-pcover{position:relative;display:block;aspect-ratio:2/3;border-radius:20px;border:3px solid var(--pv-edge);overflow:hidden;box-sizing:border-box;background:linear-gradient(150deg,#3B2A7A,#E36C8E 65%,#FFB37A);transition:transform .15s,box-shadow .15s}
 .kp-pcover>img{display:block;width:100%;height:100%;object-fit:cover}
 .kp-pcover-name{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:10px;text-align:center;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:14px;color:#fff}
-.kp-pcover.gpfocus{border:4px solid #fff;box-shadow:0 0 0 4px #7B5CFF,0 12px 26px rgba(123,92,255,.45)}
+.kp-pcover.gpfocus{border:4px solid #fff;box-shadow:0 0 0 4px var(--k-focus-ring),0 6px 14px rgba(123,92,255,.45)} /* ombre courte : la rangée la coupait */
 .kp-pcover::after{content:"";position:absolute;top:-10%;bottom:-10%;left:0;width:60%;z-index:3;pointer-events:none;opacity:0;
   background:linear-gradient(105deg,transparent 0%,rgba(255,255,255,.12) 32%,rgba(255,255,255,.42) 50%,rgba(255,255,255,.12) 68%,transparent 100%);transform:translate3d(-110%,0,0)}
 .kp-pcover.gpfocus::after{animation:kp-shine .95s cubic-bezier(.4,0,.2,1) .1s 1 both}
@@ -465,14 +465,14 @@ html[data-kumo-theme=dark] .kp-pvit-logo.kp-logo-dark{filter:drop-shadow(0 0 1px
 .kp-plib{display:flex;gap:16px;padding:12px 24px 0 16px;flex:1 1 0;min-height:0}
 .kp-prail{width:64px;flex:none;display:flex;flex-direction:column;align-items:center;gap:9px;padding-top:4px;position:relative;z-index:5}
 .kp-pfilter{width:48px;height:48px;flex:none;box-sizing:border-box;border-radius:50%;border:3px solid var(--pv-edge);display:flex;align-items:center;justify-content:center;transition:transform .15s,box-shadow .15s}
-.kp-pfilter.kp-on{border-color:#fff;box-shadow:0 0 0 3px #7B5CFF}
-.kp-pfilter.gpfocus{box-shadow:0 0 0 3px #7B5CFF,0 8px 18px rgba(123,92,255,.45);transform:scale(1.08)}
+.kp-pfilter.kp-on{border-color:#fff;box-shadow:0 0 0 3px var(--k-focus-ring)}
+.kp-pfilter.gpfocus{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--k-focus-ring),0 8px 18px rgba(123,92,255,.45);transform:scale(1.08)} /* double anneau : se distingue du filtre choisi (kp-on) */
 .kp-psteam{width:38px;height:38px;margin-top:auto;margin-bottom:4px;flex:none;box-sizing:border-box;border-radius:50%;background:var(--pv-card);border:2px solid var(--pv-edge);color:var(--muted);
   display:flex;align-items:center;justify-content:center;transition:transform .15s,box-shadow .15s,background .15s,color .15s}
-.kp-psteam.gpfocus{background:#7B5CFF;border-color:#fff;color:#fff;box-shadow:0 0 0 3px #7B5CFF,0 8px 16px rgba(123,92,255,.45);transform:scale(1.08)}
+.kp-psteam.gpfocus{background:var(--k-focus-bg);border-color:#fff;color:#fff;box-shadow:0 0 0 3px var(--k-focus-ring),0 8px 16px rgba(123,92,255,.45);transform:scale(1.08)}
 .kp-psteam .kp-ptip-txt{left:48px}
 .kp-psort-tag{position:absolute;bottom:-7px;left:50%;transform:translateX(-50%);padding:1px 6px;border-radius:999px;background:#14101F;color:#fff;
-  font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:9.5px;line-height:12px;white-space:nowrap;box-shadow:0 0 0 1.5px var(--pv-edge)}
+  font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:10px;line-height:12px;white-space:nowrap;box-shadow:0 0 0 1.5px var(--pv-edge)}
 .kp-pf-yellow{background:#FFC531}.kp-pf-green{background:#3FD07A}.kp-pf-cyan{background:#34C3EE}.kp-pf-pink{background:#E8407F}.kp-pf-orange{background:#FF9A4A}
 .kp-pcount{display:flex;flex-direction:column;align-items:center;margin-top:2px}
 .kp-pcount b{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:18px;line-height:22px;color:var(--ink)}
@@ -485,7 +485,7 @@ html[data-kumo-theme=dark] .kp-pvit-logo.kp-logo-dark{filter:drop-shadow(0 0 1px
 .kp-pcolls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .kp-pcoll{position:relative;height:190px;border-radius:22px;border:3px solid var(--pv-edge);box-sizing:border-box;overflow:hidden;
   background-image:radial-gradient(rgba(255,255,255,.2) 1.6px,transparent 1.8px);background-size:14px 14px;transition:transform .15s,box-shadow .15s}
-.kp-pcoll.gpfocus{border:4px solid #fff;box-shadow:0 0 0 4px #7B5CFF,0 12px 26px rgba(123,92,255,.45)}
+.kp-pcoll.gpfocus{border:4px solid #fff;box-shadow:0 0 0 4px var(--k-focus-ring),0 6px 14px rgba(123,92,255,.45)}
 .kp-pcoll-ic{position:absolute;left:14px;top:14px;display:flex}
 .kp-pcoll-ic svg{width:24px;height:24px}
 .kp-pcoll-fan img{position:absolute;width:66px;height:99px;border-radius:10px;border:2px solid rgba(255,255,255,.85);object-fit:cover;box-sizing:border-box;box-shadow:0 6px 14px rgba(20,16,31,.35);transition:transform .2s}
@@ -504,7 +504,7 @@ html[data-kumo-theme=dark] .kp-pvit-logo.kp-logo-dark{filter:drop-shadow(0 0 1px
 /* Fiche du jeu */
 .kp-pf-violet{background:#8B5CF6}
 .kp-ptip{position:relative}
-.kp-ptip-txt{display:none;position:absolute;left:58px;top:50%;transform:translateY(-50%);z-index:6;white-space:nowrap;padding:5px 11px;border-radius:999px;background:#14101F;color:#fff;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13px;box-shadow:0 6px 14px rgba(0,0,0,.3)}
+.kp-ptip-txt{pointer-events:none;display:none;position:absolute;left:58px;top:50%;transform:translateY(-50%);z-index:6;white-space:nowrap;padding:5px 11px;border-radius:999px;background:#14101F;color:#fff;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13px;box-shadow:0 6px 14px rgba(0,0,0,.3)}
 .kp-ptip.gpfocus .kp-ptip-txt{display:block}
 /* Consoles des jeux émulés */
 .kp-pcmark{flex:none;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
@@ -521,5 +521,11 @@ html[data-kumo-theme=dark] .kp-pvit-logo.kp-logo-dark{filter:drop-shadow(0 0 1px
 /* Clair : la puce choisie était aussi blanche que les autres ; elle est remplie à l'encre, comme les pastilles de la TV. */
 html:not([data-kumo-theme=dark]) .kp-pchip.kp-on{background:#2A1F3D;border-color:#2A1F3D;color:#fff}
 html:not([data-kumo-theme=dark]) .kp-pchip.kp-on .kp-pcmark{box-shadow:0 0 0 1.5px rgba(255,255,255,.35)}
-.kp-pchip.gpfocus{box-shadow:0 0 0 3px #7B5CFF,0 6px 14px rgba(123,92,255,.4);transform:scale(1.05)}
+.kp-pchip.gpfocus{background:var(--k-focus-bg);border-color:#fff;color:#fff;box-shadow:0 0 0 3px var(--k-focus-ring),0 6px 14px rgba(123,92,255,.4);transform:scale(1.05)}
+/* Conformité Portable (audit 0.4.34) */
+.kp-pmini{flex:none}
+.kp-pplay{white-space:nowrap;flex:none}
+.kp-pvit:has(.kp-pvit-bat) .kp-pvit-info{top:32px}
+html[data-kumo-portable] [data-kumo-hdr=bar] > [data-kumo-hdr=me]::before{max-width:96px}
+.kp-pgrid-scroll{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 16px),transparent)}
 `;

@@ -15,6 +15,7 @@ import { Panel } from "./ui/Panel";
 import { Safe } from "./ui/Safe";
 import { themeDoc, unthemeDoc } from "./ui/theme";
 import { compactDoc, COMPACT_CSS, uncompactDoc } from "./compact";
+import { stopHover } from "./ui/controls";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -77,12 +78,16 @@ const isMenuContent = (f: any) =>
   typeof f.type === "function" && f.memoizedProps && "loggedIn" in f.memoizedProps && "menuOpen" in f.memoizedProps;
 
 const PANEL_CSS = KUMO_CSS + COMPACT_CSS;
+// Empreinte du CSS (calculée une fois) : une feuille d'une version précédente de même longueur est bien remplacée.
+const cssHash = (s: string) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return `${s.length}:${(h >>> 0).toString(36)}`; };
+let PANEL_HASH = "";
 function injectStyle(doc: Document) {
+  PANEL_HASH ||= cssHash(PANEL_CSS);
   const old = doc.getElementById(STYLE_ID) as HTMLElement | null;
-  if (old && old.dataset.kumoLen === String(PANEL_CSS.length)) return;
+  if (old && old.dataset.kumoLen === PANEL_HASH) return;
   old?.remove(); // feuille d'une version précédente
   const st = doc.createElement("style");
-  st.dataset.kumoLen = String(PANEL_CSS.length);
+  st.dataset.kumoLen = PANEL_HASH;
   st.id = STYLE_ID;
   st.textContent = PANEL_CSS;
   doc.head.appendChild(st);
@@ -182,6 +187,7 @@ export function stopPatcher() {
     widened = null;
   }
   const md = menuTree()?.m_Root?.m_element?.ownerDocument;
+  try { stopHover(md); } catch { /* fenêtre déjà fermée */ }
   md?.getElementById(STYLE_ID)?.remove();
   unthemeDoc(md);
   uncompactDoc(md);

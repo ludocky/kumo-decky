@@ -74,6 +74,8 @@ ${VARS}
 [class*="tab_"] .DialogButton:is(.gpfocus,:hover):not([data-kumo-qam-sec] .DialogButton):not([data-kumo-qam-title] .DialogButton){background:${VIOLET}!important;color:#fff!important}
 [class*="tab_"] .DialogButton:is(.gpfocus,:hover):not([data-kumo-qam-sec] .DialogButton):not([data-kumo-qam-title] .DialogButton) *{color:#fff!important}
 [data-kumo-qam-sec] .DialogButton:hover:not(.gpfocus){background:${VIOLET}!important;color:#fff!important}
+/* Leurs libellés et icônes portent une couleur en ligne (encre) : au survol, en blanc aussi (sinon encre sur violet). */
+[data-kumo-qam-sec] .DialogButton:hover:not(.gpfocus) *{color:#fff!important}
 .friendlist.GamepadMode{margin:10px 18px 10px 0!important;height:calc(100% - 20px)!important;width:auto!important;border:none!important;border-radius:22px;box-shadow:0 6px 16px var(--kq-shadow);overflow:hidden}
 /* Liste d'amis / conversations : titre qui respire, séparateurs discrets, textes coupés proprement (…). */
 .friendlist .TabPanelHeader{padding-top:12px!important;font-family:"Kumo Fredoka",sans-serif!important;font-weight:700!important;font-size:20px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -413,6 +415,7 @@ const schedule = () => {
   (doc?.defaultView ?? window).requestAnimationFrame(paint);
 };
 
+const QAM_BUILD = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); // propre à ce chargement du plugin
 function attach() {
   const tree = getGamepadNavigationTrees().find((t: any) => /^QuickAccess/.test(t?.m_ID ?? ""));
   const d: Document | undefined = tree?.m_Root?.m_element?.ownerDocument;
@@ -421,9 +424,13 @@ function attach() {
   clean(d);
   doc = d;
   themeDoc(d);
+  // Feuille laissée par un chargement précédent du plugin (arrêt raté) : remplacée par celle de ce chargement.
+  const stale = d.getElementById(STYLE_ID) as HTMLElement | null;
+  if (stale && stale.dataset.kumoBuild !== QAM_BUILD) stale.remove();
   if (!d.getElementById(STYLE_ID)) {
     const st = d.createElement("style");
     st.id = STYLE_ID;
+    st.dataset.kumoBuild = QAM_BUILD;
     // Classes de Steam connues de Decky (elles changent à chaque mise à jour).
     const C: any = quickAccessControlsClasses ?? {};
     const G: any = gamepadDialogClasses ?? {};
