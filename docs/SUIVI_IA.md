@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-26 (Antigravity, `0.4.36` fusionnée et poussée sur `main` ; brouillon release `v0.4.36` prêt à recevoir `Kumo.zip` compilé sur le Deck avec les clés dev)
+> Dernière mise à jour : 2026-12-26 (Antigravity, `v0.4.36` publiée + workflow GitHub Actions `.github/workflows/release.yml`)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.36` | `v0.4.36` (brouillon prêt pour `Kumo.zip` du Deck) | Poussée sur `main` | 0.4.0 à 0.4.35 + audit complet 0.4.35 (Lots A, B, C). |
+| **`main`** | `0.4.36` | [`v0.4.36`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.36) (**Latest**) | Publiée (avec `Kumo.zip`) | 0.4.0 à 0.4.35 + audit complet 0.4.35 (Lots A, B, C) + workflow release CI. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
 
@@ -124,6 +124,7 @@ Détail complet dans [`docs/plan_ameliorations_ui_ux.md`](./plan_ameliorations_u
 
 ## 4. Conventions & points de vigilance techniques
 
+- **Release automatique (GitHub Actions)** : [`.github/workflows/release.yml`](../.github/workflows/release.yml) se déclenche sur chaque push de tag `v*` (ou manuellement via `workflow_dispatch`). Il vérifie que `package.json` correspond au tag, exécute `py_compile` + `tsc --noEmit`, injecte les secrets GitHub `SCREENSCRAPER_DEV_JSON` et `IGDB_DEV_JSON` dans `~/.config/kumo-dev/`, construit et vérifie `out/Kumo.zip` (avec `ssdev.dat` et `igdbdev.dat`), puis crée ou publie la release GitHub (pré-release automatique si le tag contient `-`, sinon Latest). Si un brouillon existe déjà pour le tag, ses notes FR/EN sont conservées.
 - **Build & vérif obligatoires** : `npm run build && npx tsc --noEmit && bash tools/package.sh` → génère `out/Kumo.zip`.
 - **Nom de l'asset GitHub Release** : doit impérativement s'appeler **`Kumo.zip`** (`main.py` filtre sur `name.lower() == "kumo.zip"`).
 - **Pre-releases** : toujours utiliser le format SemVer `X.Y.Z-beta.N` et cocher *Set as a pre-release* sur GitHub (ne pas cocher *latest*).

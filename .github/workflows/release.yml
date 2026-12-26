@@ -1,0 +1,132 @@
+name: Release Kumo
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag à construire et publier (ex. v0.4.37 ou v0.4.37-beta.1)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Configurer Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Installer les dépendances
+        run: npm ci --no-audit --no-fund
+
+      - name: Vérifier la version, Python et TypeScript
+        env:
+          TAG_NAME: ${{ inputs.tag || github.ref_name }}
+        run: |
+          EXPECTED="${TAG_NAME#v}"
+          ACTUAL=$(node -p 'require("./package.json").version')
+          if [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo "::error::package.json ($ACTUAL) ne correspond pas au tag ($TAG_NAME)"
+            exit 1
+          fi
+          python3 -m py_compile main.py
+          npx tsc --noEmit
+
+      - name: Préparer les clés développeur (ScreenScraper & IGDB)
+        env:
+          SCREENSCRAPER_DEV_JSON: ${{ secrets.SCREENSCRAPER_DEV_JSON }}
+          IGDB_DEV_JSON: ${{ secrets.IGDB_DEV_JSON }}
+        run: |
+          mkdir -p "$HOME/.config/kumo-dev"
+          chmod 700 "$HOME/.config/kumo-dev"
+          umask 077
+          python3 -I - <<'PY'
+          import json, os, sys
+          out = os.path.expanduser("~/.config/kumo-dev")
+          checks = [
+              ("SCREENSCRAPER_DEV_JSON", "screenscraper.json", ("devid", "devpassword")),
+              ("IGDB_DEV_JSON", "igdb.json", ("client_id", "client_secret")),
+          ]
+          missing = []
+          for env_key, filename, fields in checks:
+              raw = os.environ.get(env_key, "").strip()
+              if not raw:
+                  missing.append(env_key)
+                  continue
+              try:
+                  data = json.loads(raw)
+              except Exception:
+                  print(f"::error::Secret {env_key} invalide (JSON illisible)")
+                  sys.exit(1)
+              if not all(isinstance(data.get(f), str) and data[f] for f in fields):
+                  print(f"::error::Secret {env_key} incomplet (champs attendus : {', '.join(fields)})")
+                  sys.exit(1)
+              with open(os.path.join(out, filename), "w", encoding="utf-8") as fh:
+                  json.dump({f: data[f] for f in fields}, fh)
+          if missing:
+              print(f"::error::Secrets GitHub manquants : {', '.join(missing)}")
+              sys.exit(1)
+          print("Clés développeur vérifiées (ScreenScraper + IGDB).")
+          PY
+
+      - name: Construire et vérifier out/Kumo.zip
+        run: |
+          bash tools/package.sh
+          python3 -I - <<'PY'
+          import sys, zipfile
+          with zipfile.ZipFile("out/Kumo.zip") as zf:
+              names = set(zf.namelist())
+          required = {"Kumo/dist/index.js", "Kumo/main.py", "Kumo/package.json", "Kumo/plugin.json", "Kumo/ssdev.dat", "Kumo/igdbdev.dat"}
+          missing = sorted(required - names)
+          if missing:
+              print(f"::error::Fichiers manquants dans Kumo.zip : {', '.join(missing)}")
+              sys.exit(1)
+          print("Archive out/Kumo.zip vérifiée (bundle + ssdev.dat + igdbdev.dat).")
+          PY
+
+      - name: Publier la release GitHub
+        env:
+          TAG_NAME: ${{ inputs.tag || github.ref_name }}
+        run: |
+          VER="${TAG_NAME#v}"
+          IS_PRE=false
+          if [[ "$VER" == *-* ]]; then
+            IS_PRE=true
+          fi
+
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            echo "Release (ou brouillon) existante détectée pour $TAG_NAME : ajout de Kumo.zip et publication."
+            gh release upload "$TAG_NAME" out/Kumo.zip --clobber
+            if [ "$IS_PRE" = "true" ]; then
+              gh release edit "$TAG_NAME" --draft=false --prerelease
+            else
+              gh release edit "$TAG_NAME" --draft=false --prerelease=false --latest
+            fi
+          else
+            echo "Création de la release $TAG_NAME avec Kumo.zip."
+            if [ "$IS_PRE" = "true" ]; then
+              gh release create "$TAG_NAME" out/Kumo.zip --title "Kumo $VER" --prerelease --generate-notes
+            else
+              gh release create "$TAG_NAME" out/Kumo.zip --title "Kumo $VER" --latest --generate-notes
+            fi
+          fi
+
+      - name: Nettoyer les clés temporaires
+        if: always()
+        run: rm -rf "$HOME/.config/kumo-dev"
