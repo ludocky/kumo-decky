@@ -13,8 +13,8 @@ export function menuCss(): string {
   if (!box || !item) return "";
   const foc = [focused ? `${item}${focused}` : "", `${item}.gpfocus`, `${item}:hover`].filter(Boolean).join(",");
   return `
-:root{--kmn-card:#FFFFFF;--kmn-line:#E4DDF5;--kmn-ink:#2A1F3D;--kmn-muted:#7A7092;--kmn-ic:#8A7FB0;--kmn-fbg:#6C4CF1;--kmn-fink:#FFFFFF;--kmn-fic:#FFFFFF}
-html[data-kumo-theme=dark]{--kmn-card:#231D3D;--kmn-line:#3A3160;--kmn-ink:#E2DCF5;--kmn-muted:#A9A1C6;--kmn-ic:#A9A1C6;--kmn-fbg:#FFFFFF;--kmn-fink:#4B2FD6;--kmn-fic:#6C4CF1}
+:root{--kmn-card:#FFFFFF;--kmn-line:#E4DDF5;--kmn-ink:#2A1F3D;--kmn-muted:#7A7092;--kmn-ic:#8A7FB0;--kmn-fbg:var(--k-focus-bg,#4B2FD6);--kmn-fink:#FFFFFF;--kmn-fic:#FFFFFF}
+html[data-kumo-theme=dark]{--kmn-card:#231D3D;--kmn-line:#3A3160;--kmn-ink:#E2DCF5;--kmn-muted:#A9A1C6;--kmn-ic:#A9A1C6;--kmn-fbg:var(--k-focus-bg,#6C4CF1);--kmn-fink:#FFFFFF;--kmn-fic:#FFFFFF}
 ${box}{display:flex!important;flex-direction:column!important;align-items:stretch!important;background:var(--kmn-card)!important;border:3px solid var(--kmn-line)!important;border-radius:28px!important;padding:12px!important;box-sizing:border-box;min-width:400px;
   box-shadow:0 22px 56px rgba(0,0,0,.5)!important;overflow:hidden}
 ${box} > *{background:transparent!important;width:100%!important;max-width:none!important;box-sizing:border-box}
@@ -47,8 +47,11 @@ ${head ? `${head}[data-kmn-hidden]{visibility:hidden}` : ""}
 .GenericConfirmDialog:is([data-kmn-dlg=desktop],[data-kmn-dlg=danger]) .DialogButton.Primary:is(.gpfocus,:hover){box-shadow:0 0 0 3px var(--kmn-card),0 0 0 6px #E5484D!important}
 /* Menus de l'interface des amis (chat du volet de droite) : mêmes cartes et lignes que les menus Kumo. */
 .contextMenuContents{background:var(--kmn-card)!important;border:3px solid var(--kmn-line)!important;border-radius:22px!important;padding:8px!important;box-shadow:0 18px 44px rgba(0,0,0,.45)!important;box-sizing:border-box}
+/* Menu d'un ami : Steam pose un drop-shadow sur le bloc transparent des lignes, qui faisait un halo gris autour du texte
+   (la carte autour a déjà son ombre). */
+.friendsContextMenu{filter:none!important}
 .contextMenuContents .contextMenuItem{display:flex!important;align-items:center;gap:12px;min-height:44px;margin:1px 0!important;padding:0 16px!important;border-radius:999px!important;border:none!important;
-  background:transparent!important;color:var(--kmn-ink)!important;font-family:"Kumo Fredoka",sans-serif!important;font-weight:600!important;font-size:16px!important;text-transform:none!important;letter-spacing:0!important;box-shadow:none!important}
+  background:transparent!important;color:var(--kmn-ink)!important;font-family:"Kumo Fredoka",sans-serif!important;font-weight:600!important;font-size:16px!important;text-transform:none!important;letter-spacing:0!important;box-shadow:none!important;text-shadow:none!important}
 .contextMenuContents .contextMenuItem:is(.gpfocus,:hover){background:var(--kmn-fbg)!important;color:var(--kmn-fink)!important}
 .contextMenuContents .contextMenuItem.Destructive{color:#E5484D!important}
 .contextMenuContents .contextMenuItem.Destructive:is(.gpfocus,:hover){background:#E5484D!important;color:#fff!important}

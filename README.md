@@ -105,7 +105,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.32**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.33**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -117,6 +117,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.33** — **Menus et aperçu d'image** : la sélection des menus de Steam (menu d'un ami, menus du volet) prend le même violet que le reste de Kumo, en Clair comme en Sombre, sans le halo gris autour du texte ; l'aperçu d'une image du chat se serre autour de l'image, avec « Image » à gauche et « Fermer » à droite, comme sur la maquette.
 - **0.4.32** — **Correctif Portable** : sur la petite tuile Durée de vie de la fiche, le titre reste sur une ligne et le nom du jeu défile dans la place restante, aligné avec lui.
 - **0.4.31** — **Manette et finitions** : à la manette aussi, la sélection sur les boutons du dernier jeu joué affiche leur action dans le pied de page (avec une icône de manette) ; plus de ligne blanche furtive à l'ouverture d'une fiche en Sombre ; sur la tuile Durée de vie, un nom de jeu trop long défile en boucle.
 - **0.4.30** — **Sélection et survol** : la sélection a le même violet partout (fini les écarts entre écrans, Clair comme Sombre), l'option choisie garde son anneau sous la manette, « Reprendre » et « Pause » des téléchargements retrouvent leur ton foncé en Sombre ; à la souris, les boutons du panneau s'éclairent au survol et ceux du dernier jeu joué affichent leur action dans le pied de page ; tuiles de la fiche centrées sous l'image ; plus de contour noir autour de la jaquette en boîte 3D.

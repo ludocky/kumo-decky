@@ -37,8 +37,11 @@ const APX_CSS = `${GLYPH_CSS}
 html:not([data-kumo-theme=dark]) .FullModalOverlay:has([data-kumo-apx]) .ModalOverlayBackground{background:rgba(239,234,255,.78)!important}
 [data-kumo-apx]{display:flex!important;flex-direction:column;gap:14px;box-sizing:border-box;padding:16px 18px 18px!important;border-radius:28px!important;
   background:var(--kq-card)!important;border:4px solid var(--kq-border)!important;box-shadow:0 20px 54px rgba(0,0,0,.45)!important;overflow:hidden}
-[data-kumo-apx]>img{display:block;flex:1 1 auto;min-height:0;max-width:100%;object-fit:contain;border-radius:18px}
-.kumo-apx-head{flex:none;display:flex;align-items:center;gap:10px;min-width:0}
+/* Maquette W-A : la carte se serre autour de l'image (Steam lui donnait tout l'écran, l'image flottait au milieu d'un grand vide)
+   et l'en-tête prend toute la largeur (« Image » à gauche, « Fermer » à droite). */
+[data-kumo-apx]{margin:auto!important;width:auto!important;height:auto!important;max-width:100%!important;max-height:100%!important}
+[data-kumo-apx]>img{display:block;flex:0 1 auto!important;width:auto!important;height:auto!important;max-width:100%!important;max-height:calc(100vh - 150px)!important;align-self:center;object-fit:contain;border-radius:18px}
+.kumo-apx-head{flex:none;align-self:stretch;display:flex;align-items:center;gap:10px;min-width:0}
 .kumo-apx-ic{flex:none;width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#8F6BFF,#4B2FD6);display:flex;align-items:center;justify-content:center}
 .kumo-apx-t{font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:18px;color:var(--kq-ink)}
 .kumo-apx-sub{font-family:"Kumo Nunito",sans-serif;font-weight:700;font-size:12.5px;color:var(--kq-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
