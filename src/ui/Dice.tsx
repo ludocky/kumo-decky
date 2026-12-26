@@ -122,7 +122,7 @@ async function draw(f: Filters, games: L.Game[], avoid: Set<number>): Promise<{ 
 // Message quand rien ne passe : dit quel filtre bloque, plutôt qu'un simple « élargis les filtres ».
 function noneText(f: Filters, count: number, tried: number): string {
   if (!count) return t("Aucun jeu ne passe ces filtres : décoche une option.");
-  const strict = [f.time !== "any" ? t("la durée") : "", f.proton ? "ProtonDB Or+" : ""].filter(Boolean);
+  const strict = [f.time !== "any" ? t("la durée") : "", f.proton ? t("ProtonDB Or+") : ""].filter(Boolean);
   if (!strict.length) return t("Aucun jeu ne correspond : élargis les filtres.");
   return t("Aucun des {n} jeux essayés ne passe {f} : essaie un autre réglage.", { n: tried, f: strict.join(t(" et ")) });
 }

@@ -195,7 +195,7 @@ html[data-kumo-theme=dark] .friendlist .FriendsListTab:not(.Active),html[data-ku
 .chatWindow .ChatMessageBlock>.msg>div:not(.msgText):not(.msg) svg *{fill:${MUTED}!important}
 /* Sélection à la manette : sur la bulle, pas sur toute la rangée. */
 .chatWindow .ChatMessageBlock.gpfocus{background:none!important;box-shadow:none!important;outline:none!important}
-.chatWindow .ChatMessageBlock.gpfocus>.msg:not(:has(>.voiceChannelInvite)),.chatWindow .ChatMessageBlock>.msg.gpfocus{box-shadow:0 0 0 3px #6C4CF1!important}
+.chatWindow .ChatMessageBlock.gpfocus>.msg:not(:has(>.voiceChannelInvite)):not(:has(.BBCodeAlreadyCollapsed)),.chatWindow .ChatMessageBlock>.msg.gpfocus:not(:has(.BBCodeAlreadyCollapsed)){box-shadow:0 0 0 3px #6C4CF1!important}
 /* Séparateur de date : centré, traits fins, libellé en Fredoka. */
 .chatWindow .timeDivision{display:flex!important;align-items:center;gap:12px;margin:20px 0 8px!important;padding:0!important;width:auto!important}
 .chatWindow .timeDivision :is(.preHorizDivider,.horizDivider){flex:1 1 0!important;width:auto!important;min-width:0;height:1.5px!important;margin:0!important;border:0!important;background:${TRACK}!important}
@@ -236,9 +236,9 @@ ${nightOn("[data-kumo-qam-root]")}
 [data-kumo-badge],.FriendMessageCount,.FriendChatHeaderUnreadCount{background:#E8304F!important;color:#fff!important;border-radius:999px!important;min-width:18px;padding:0 6px!important;height:auto!important;min-height:18px;line-height:18px!important;font-size:12px!important;display:inline-flex!important;align-items:center;justify-content:center;
   box-sizing:border-box;text-align:center;font-weight:800!important;box-shadow:0 2px 6px rgba(232,48,79,.45)!important;text-shadow:none!important}
 [data-kumo-badge] *{color:#fff!important}
-/* Discussion : la ligne choisie (ou survolée) passe en lavande, le texte reste lisible. */
-[data-kumo-qam-root] .msg.gpfocus,[data-kumo-qam-root] .msg:hover,[data-kumo-qam-root] .gpfocus .msg div.ChatMessageOpenGraph,[data-kumo-qam-root] .ChatMessageInvite.gpfocus{background:${LAV}!important;border-radius:12px}
-[data-kumo-qam-root] .msg.gpfocus *,[data-kumo-qam-root] .msg:hover *{color:${INK}!important}
+/* Discussion : cartes OpenGraph et invitations sélectionnées/survolées en lavande, sans toucher aux bulles de texte. */
+[data-kumo-qam-root] .gpfocus .msg div.ChatMessageOpenGraph,[data-kumo-qam-root] .ChatMessageInvite.gpfocus,[data-kumo-qam-root] .ChatMessageInvite:hover{background:${LAV}!important;border-radius:12px}
+[data-kumo-qam-root] .ChatMessageInvite.gpfocus *,[data-kumo-qam-root] .ChatMessageInvite:hover *{color:${INK}!important}
 /* Notifications : une carte blanche par notification, décollée du bord de l'écran, sans traits de séparation,
    texte encre/gris lisible ; la notification choisie passe en lavande cernée de violet (pas de gris sombre). */
 [class*=tab_Notifications] *::before{display:none!important}
@@ -457,7 +457,7 @@ function clean(d: Document) {
     delete e.dataset.kumoOb; delete e.dataset.kumoOc; delete e.dataset.kumoObi;
   });
   d.querySelectorAll<HTMLElement>("[data-kumo-qam-root]").forEach((e) => e.style.removeProperty("background-color"));
-  for (const a of ["data-kumo-qam-card", "data-kumo-qam-sec", "data-kumo-qam-head", "data-kumo-qam-row", "data-kumo-qam-sep", "data-kumo-qam-surface", "data-kumo-qam-focus", "data-kumo-qam-tab", "data-kumo-qam-title", "data-kumo-qam-root", "data-kumo-qam-rail", "data-kumo-on"]) {
+  for (const a of ["data-kumo-qam-card", "data-kumo-qam-sec", "data-kumo-qam-head", "data-kumo-qam-row", "data-kumo-qam-sep", "data-kumo-qam-surface", "data-kumo-qam-focus", "data-kumo-qam-tab", "data-kumo-qam-title", "data-kumo-qam-root", "data-kumo-qam-rail", "data-kumo-on", "data-kumo-badge", "data-kumo-blue"]) {
     d.querySelectorAll(`[${a}]`).forEach((e) => e.removeAttribute(a));
   }
 }
@@ -465,6 +465,7 @@ function clean(d: Document) {
 function detach() {
   observer?.disconnect();
   observer = null;
+  pending = false;
   saved = new WeakMap();
   if (doc) {
     clean(doc);

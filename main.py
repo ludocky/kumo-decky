@@ -377,11 +377,16 @@ def _ss_soft():
         return "Kumo"
 
 
-def _ss_auth(user=True):
+def _ss_auth(user=True, creds=None):
     dev = _ss_dev()
     if not dev:
         raise SSError("nodev")
     q = {"devid": dev["devid"], "devpassword": dev["devpassword"], "softname": _ss_soft()}
+    if creds is not None:
+        if creds[0]:
+            q["ssid"] = creds[0]
+            q["sspassword"] = creds[1]
+        return q
     d = _load()
     if user and d.get("ss_user"):
         q["ssid"] = d["ss_user"]
@@ -392,19 +397,20 @@ def _ss_auth(user=True):
 SS_HTTP = {400: "url", 401: "closed", 403: "login", 404: "notfound", 423: "closed", 426: "soft", 429: "threads", 430: "quota", 431: "quotako"}
 
 
-def _ss_call(endpoint, params):
-    q = _ss_auth()
+def _ss_call(endpoint, params, creds=None, skip_quota=False):
+    q = _ss_auth(creds=creds)
     # Jamais de demande sans le compte de l'utilisateur : chaque demande compte sur son propre quota,
     # et des identifiants développeur extraits de Kumo ne servent à rien seuls.
     if not q.get("ssid"):
         raise SSError("nouser")
     q.update({"output": "json", **params})
     today = time.strftime("%Y-%m-%d")
-    if _ss_quota.get("max") and _ss_quota.get("today", 0) >= _ss_quota["max"] and _ss_quota.get("day") == today:
-        raise SSError("quota")
-    # Quota du jour épuisé (430 / 431) : plus aucune demande avant le lendemain (chaque refus compte aussi).
-    if _ss_quota.get("stop") == today:
-        raise SSError("quota")
+    if not skip_quota:
+        if _ss_quota.get("max") and _ss_quota.get("today", 0) >= _ss_quota["max"] and _ss_quota.get("day") == today:
+            raise SSError("quota")
+        # Quota du jour épuisé (430 / 431) : plus aucune demande avant le lendemain (chaque refus compte aussi).
+        if _ss_quota.get("stop") == today:
+            raise SSError("quota")
     with _ss_lock:
         for attempt in (0, 1):
             try:
@@ -412,7 +418,7 @@ def _ss_call(endpoint, params):
                 break
             except urllib.error.HTTPError as e:
                 code = SS_HTTP.get(e.code, "net")
-                if code in ("quota", "quotako"):
+                if code in ("quota", "quotako") and not skip_quota:
                     _ss_quota["stop"] = today
                 # Trop de fils en même temps (429) : une seconde chance après une courte pause.
                 if code == "threads" and attempt == 0:
@@ -424,7 +430,8 @@ def _ss_call(endpoint, params):
         low = txt.lower()
         raise SSError("login" if "login" in low or "identifiant" in low else "notfound" if "trouv" in low else "net")
     resp = json.loads(txt).get("response") or {}
-    _ss_note_user(resp.get("ssuser"))
+    if creds is None:
+        _ss_note_user(resp.get("ssuser"))
     return resp
 
 
@@ -1378,8 +1385,8 @@ def _igdb_token(refresh=False):
 def _igdb_q(endpoint, query):
     """Requête Apicalypse sur IGDB : 4 par seconde au plus (une à la fois, 0,3 s d'écart)."""
     for attempt in range(2):
-        cid, tok = _igdb_token(refresh=attempt > 0)
         with _igdb_lock:
+            cid, tok = _igdb_token(refresh=attempt > 0)
             wait = _igdb["last"] + 0.3 - time.time()
             if wait > 0:
                 time.sleep(wait)
@@ -1662,7 +1669,7 @@ class Plugin:
                 _update(lambda d, c=c: d.__setitem__("update", c))
             except Exception as e:
                 decky.logger.warning(f"vérification des mises à jour : {e}")
-                if not c.get("latest") and not (beta and c.get("beta")):
+                if force or (beta and not c.get("hasBeta")) or (not c.get("latest") and not (beta and c.get("beta"))):
                     return {"current": current, "currentBeta": _is_prerelease(current), "error": "net"}
 
         stable_ver = c.get("latest") or ""
@@ -1711,44 +1718,50 @@ class Plugin:
     async def _main(self):
         decky.logger.info("Kumo démarré")
         # Réglages (mots de passe, clés) et caches : lisibles par ce compte seul.
-        try:
-            for f in glob.glob(os.path.join(os.path.dirname(_settings_path()), "*.json")):
-                if os.stat(f).st_mode & 0o077:
-                    os.chmod(f, 0o600)
-        except Exception:
-            pass
-        # Ménage : images ScreenScraper de plus de 30 jours, boîtes 3D de plus de 90 jours, téléchargements YouTube
-        # interrompus (dossiers dl-* de plus d'une heure).
-        for d, ttl in ((_ss_media_dir(), SS_MEDIA_TTL), (_box_dir(), SS_TTL)):
+        def _boot_cleanup():
             try:
-                for f in os.scandir(d):
-                    if f.is_file() and time.time() - f.stat().st_mtime > ttl:
-                        os.remove(f.path)
+                for f in glob.glob(os.path.join(os.path.dirname(_settings_path()), "*.json")):
+                    if os.stat(f).st_mode & 0o077:
+                        os.chmod(f, 0o600)
+            except Exception:
+                pass
+            # Ménage : images ScreenScraper de plus de 30 jours, boîtes 3D de plus de 90 jours, téléchargements YouTube
+            # interrompus (dossiers dl-* de plus d'une heure).
+            for d, ttl in ((_ss_media_dir(), SS_MEDIA_TTL), (_box_dir(), SS_TTL)):
+                try:
+                    for f in os.scandir(d):
+                        if f.is_file() and time.time() - f.stat().st_mtime > ttl:
+                            os.remove(f.path)
+                except Exception:
+                    pass
+            try:
+                for f in os.scandir(_yt_dir()):
+                    if f.is_dir() and f.name.startswith("dl-") and time.time() - f.stat().st_mtime > 3600:
+                        shutil.rmtree(f.path, ignore_errors=True)
+            except Exception:
+                pass
+            _ss_migrate()
+            try:
+                if "hltb" in _load():
+                    _update(lambda d: d.pop("hltb", None))
+                old = os.path.join(os.path.dirname(_settings_path()), "hltb.json")
+                if os.path.exists(old):
+                    os.remove(old)
             except Exception:
                 pass
         try:
-            for f in os.scandir(_yt_dir()):
-                if f.is_dir() and f.name.startswith("dl-") and time.time() - f.stat().st_mtime > 3600:
-                    shutil.rmtree(f.path, ignore_errors=True)
-        except Exception:
-            pass
-        # Cache ScreenScraper : ancienne version allégée, fiches au nom douteux oubliées (0.4.24).
-        try:
-            await _bg(_ss_migrate)
+            await _bg(_boot_cleanup)
         except Exception as e:
-            decky.logger.warning(f"cache ScreenScraper : {type(e).__name__}")
-        # Ancienne place du cache HowLongToBeat (dans kumo.json) : on la libère.
-        try:
-            if "hltb" in _load():
-                _update(lambda d: d.pop("hltb", None))
-            # Ancien cache HowLongToBeat (remplacé par IGDB en 0.4.18).
-            old = os.path.join(os.path.dirname(_settings_path()), "hltb.json")
-            if os.path.exists(old):
-                os.remove(old)
-        except Exception:
-            pass
+            decky.logger.warning(f"ménage au démarrage : {type(e).__name__}")
 
     async def _unload(self):
+        global _FILE_POOL
+        if _FILE_POOL is not None:
+            try:
+                _FILE_POOL.shutdown(wait=False)
+            except Exception:
+                pass
+            _FILE_POOL = None
         decky.logger.info("Kumo arrêté")
 
     # Mesure d'écran envoyée par l'interface (taille réelle en mode Jeu, échelle de Steam) : une ligne de journal.
@@ -1784,10 +1797,22 @@ class Plugin:
     async def file_link(self, old: str = "", new: str = ""):
         try:
             old, new = str(old), str(new)
-            if "/roms/" not in old or "/roms/" not in new or os.path.lexists(old) or not os.path.isfile(new):
+            old_dir = os.path.realpath(os.path.dirname(old))
+            old_name = os.path.basename(old)
+            new_real = os.path.realpath(new)
+            if not old_name or old_name in (".", "..") or os.sep in old_name:
                 return {"ok": False}
-            os.symlink(os.path.relpath(new, os.path.dirname(old)), old)
-            decky.logger.info(f"lien créé : {old} → {new}")
+            old_real = os.path.join(old_dir, old_name)
+            if not (_in_home(old_dir) and _in_home(new_real)):
+                return {"ok": False}
+            m1 = re.search(r"/roms/([^/]+)/", (old_dir + "/").lower())
+            m2 = re.search(r"/roms/([^/]+)/", new_real.lower())
+            if not (m1 and m2 and m1.group(1) == m2.group(1)):
+                return {"ok": False}
+            if os.path.lexists(old_real) or not os.path.isfile(new_real):
+                return {"ok": False}
+            os.symlink(os.path.relpath(new_real, old_dir), old_real)
+            decky.logger.info(f"lien créé : {old_real} → {new_real}")
             return {"ok": True}
         except Exception as e:
             decky.logger.warning(f"lien vers le fichier du jeu : {e}")
@@ -1898,15 +1923,16 @@ class Plugin:
         if not _ss_dev():
             return "ScreenScraper n'est pas disponible dans cette version de Kumo"
         old = _load()
-        _update(lambda d: d.update({"ss_user": user, "ss_pass": str(password)}))
         try:
-            resp = await _bg(_ss_call, "ssuserInfos.php", {})
+            resp = await _bg(_ss_call, "ssuserInfos.php", {}, (user, str(password)), True)
             if not resp.get("ssuser"):
                 raise SSError("login")
+            if old.get("ss_user") != user:
+                _ss_quota.clear()
+            _ss_note_user(resp.get("ssuser"))
+            _update(lambda d: d.update({"ss_user": user, "ss_pass": str(password)}))
             return ""
         except SSError as e:
-            _update(lambda d: (d.pop("ss_user", None), d.pop("ss_pass", None),
-                               d.update({k: old[k] for k in ("ss_user", "ss_pass") if k in old})))
             return {"login": "Identifiant ou mot de passe refusé par ScreenScraper", "closed": "ScreenScraper est fermé pour le moment, réessaie plus tard",
                     "quota": "Quota du jour atteint sur ScreenScraper"}.get(str(e), "ScreenScraper injoignable : vérifie la connexion")
         except Exception as e:
@@ -2172,9 +2198,12 @@ class Plugin:
             if not await _bg(_sha_ok, data, YTDLP_SUMS, "yt-dlp"):
                 decky.logger.warning("yt-dlp : empreinte différente de celle publiée, fichier refusé")
                 return "Téléchargement refusé : fichier différent de celui publié"
-            with open(os.path.join(d, "yt-dlp.tmp"), "wb") as f:
-                f.write(data)
-            os.replace(os.path.join(d, "yt-dlp.tmp"), os.path.join(d, "yt-dlp"))
+            def _write_ytdlp():
+                tmp = os.path.join(d, "yt-dlp.tmp")
+                with open(tmp, "wb") as f:
+                    f.write(data)
+                os.replace(tmp, os.path.join(d, "yt-dlp"))
+            await _bg(_write_ytdlp)
             if not _js_runtime():
                 import io
                 import zipfile
@@ -2182,10 +2211,14 @@ class Plugin:
                 if not await _bg(_sha_ok, z, DENO_URL + ".sha256sum", "deno-x86_64-unknown-linux-gnu.zip"):
                     decky.logger.warning("Deno : empreinte différente de celle publiée, fichier refusé")
                     return "Téléchargement refusé : fichier différent de celui publié"
-                with zipfile.ZipFile(io.BytesIO(z)) as zf:
-                    with zf.open("deno") as src, open(os.path.join(d, "deno"), "wb") as dst:
-                        shutil.copyfileobj(src, dst)
-                os.chmod(os.path.join(d, "deno"), 0o755)
+                def _extract_deno():
+                    tmp = os.path.join(d, "deno.tmp")
+                    with zipfile.ZipFile(io.BytesIO(z)) as zf:
+                        with zf.open("deno") as src, open(tmp, "wb") as dst:
+                            shutil.copyfileobj(src, dst)
+                    os.chmod(tmp, 0o755)
+                    os.replace(tmp, os.path.join(d, "deno"))
+                await _bg(_extract_deno)
             return ""
         except Exception as e:
             decky.logger.warning(f"installation de l'outil YouTube : {e}")
@@ -2331,11 +2364,13 @@ class Plugin:
                 if not lst:
                     out["error"] = "net"
                     return out
-        # Candidats : nom du raccourci, puis nom du fichier de la ROM.
+        # Candidats : nom du raccourci, puis nom du fichier de la ROM (sans tronquer sur les apostrophes).
         rom = ""
         if m:
+            before = launch[:m.start()]
+            q = '"' if before.rfind('"') > before.rfind("'") and before.count('"') % 2 == 1 else ("'" if before.count("'") % 2 == 1 else "")
             rest = launch[m.end():]
-            rom = rest.split('"')[0].split("'")[0].strip()
+            rom = (rest.split(q)[0] if q else (rest.split()[0] if rest.split() else "")).strip()
         wanted = [w for w in {_ra_norm(name), _ra_norm(rom)} if w]
         scored = []
         for gid, title, n in lst["games"]:
@@ -2375,7 +2410,7 @@ class Plugin:
                 info = await _bg(_ra_call, "API_GetGameInfoAndUserProgress.php", key, g=gid, u=user)
             except Exception as e:
                 decky.logger.warning(f"progression RetroAchievements : {e}")
-                if not c:
+                if not c or "list" not in c:
                     out["error"] = "net"
                     return out
                 info = None

@@ -18,7 +18,7 @@ import { GenreIcon, STEAM_GENRE, genreKeyFromEn } from "./genres";
 import { hidePatch, loadPatch, markSeen, patchOf, showBadge, showCard, usePatches } from "../patches";
 import * as S from "../steam";
 import { cachedTier, loadTier, TIERS } from "../protondb";
-import { EMU_STORES, STORES, StoreId, cleanTitle, consoleOrigin, emuInfo, installedOverride, onSourcesChange, romFile, storeOf } from "../stores";
+import { EMU_STORES, STORES, StoreId, cleanTitle, consoleOrigin, emuInfo, installedOverride, onSourcesChange, romFile, shortcutsReady, storeOf } from "../stores";
 import { LANG_NAME, STEAM_L, langChain, useAboutLang } from "../aboutLang";
 import * as I from "./icons";
 import { dec, locale, minutesText, pct as pctText, t, tn } from "../i18n";
@@ -1089,14 +1089,17 @@ const ssBox = callable<[console: string, rom: string, name: string, lang: string
 function useGameAbout(g: L.Game | null): GameAbout | null {
   const [r, setR] = useState<GameAbout | null>(null);
   const lang = useAboutLang();
+  useSources();
+  const ready = shortcutsReady();
+  const emuId = g ? (emuInfo(g.raw)?.id ?? "") : "";
+  const isEmu = g ? EMU_STORES.has(storeOf(g.raw) as any) : false;
   useEffect(() => {
     setR(null);
-    if (!g || g.raw?.app_type !== SHORTCUT_TYPE) return;
+    if (!g || g.raw?.app_type !== SHORTCUT_TYPE || !ready) return;
     let on = true;
-    const emu = EMU_STORES.has(storeOf(g.raw) as any);
-    gameAbout(g.appid, g.name, langChain(lang), emu, emuInfo(g.raw)?.id ?? "", romFile(g.appid)).then((x) => on && setR(x)).catch(() => on && setR({ error: "net" }));
+    gameAbout(g.appid, g.name, langChain(lang), isEmu, emuId, romFile(g.appid)).then((x) => on && setR(x)).catch(() => on && setR({ error: "net" }));
     return () => { on = false; };
-  }, [g?.appid, lang]);
+  }, [g?.appid, lang, ready, isEmu, emuId]);
   return r;
 }
 // Boutique d'un jeu hors Steam (Epic, GOG, Amazon…), pour la fiche ; null pour un jeu Steam ou émulé.
@@ -1341,9 +1344,13 @@ const sameGame = (a: string, b: string) => gameKey(a) === gameKey(b);
 function useLife(g: L.Game) {
   const [r, setR] = useState<{ items?: LifeItem[]; pick?: number; error?: string } | null>(null);
   const cur = useRef(g.appid); cur.current = g.appid;
+  useSources();
+  const isSc = g.raw?.app_type === SHORTCUT_TYPE;
+  const ready = !isSc || shortcutsReady();
+  const emuId = emuInfo(g.raw)?.id ?? "";
   // Une réponse arrivée après un changement de jeu est ignorée.
-  const load = (other = 0) => { const id = g.appid; lifeGet(id, g.name, other, emuInfo(g.raw)?.id ?? "").then((x) => cur.current === id && setR(x)).catch(() => cur.current === id && setR({ error: "net" })); };
-  useEffect(() => { setR(null); load(); }, [g.appid]);
+  const load = (other = 0) => { const id = g.appid; lifeGet(id, g.name, other, emuId).then((x) => cur.current === id && setR(x)).catch(() => cur.current === id && setR({ error: "net" })); };
+  useEffect(() => { setR(null); if (ready) load(); }, [g.appid, ready, emuId]);
   const n = r?.items?.length ?? 0;
   return { done: !!r, it: r?.items?.[r.pick ?? 0] ?? null, many: n > 1, pos: (r?.pick ?? 0) + 1, n, other: () => load(1) };
 }
@@ -1442,13 +1449,16 @@ interface Rating { ss?: number; igdb?: number; votes?: number }
 const ratingGet = callable<[appid: number, name: string, console: string, rom: string], Rating>("rating_get");
 function useRating(g: L.Game, emu: ReturnType<typeof emuInfo>): Rating | null {
   const [r, setR] = useState<Rating | null>(null);
+  useSources();
+  const ready = shortcutsReady();
+  const emuId = emu?.id ?? "";
   useEffect(() => {
     setR(null);
-    if (g.raw?.app_type !== SHORTCUT_TYPE) return;
+    if (g.raw?.app_type !== SHORTCUT_TYPE || !ready) return;
     let on = true;
-    ratingGet(g.appid, g.name, emu?.id ?? "", emu ? romFile(g.appid) : "").then((x) => on && setR(x)).catch(() => {});
+    ratingGet(g.appid, g.name, emuId, emuId ? romFile(g.appid) : "").then((x) => on && setR(x)).catch(() => {});
     return () => { on = false; };
-  }, [g.appid]);
+  }, [g.appid, ready, emuId]);
   return r;
 }
 const IcStar: FC<{ size: number }> = ({ size }) => (

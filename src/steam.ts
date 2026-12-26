@@ -191,8 +191,11 @@ export interface RunningGame { appid: number; name: string; startedAt: number }
 const firstSeen = new Map<number, number>();
 export function runningGame(): RunningGame | null {
   const app = safe(() => mainWindow()?.MainRunningApp ?? w.SteamUIStore?.MainRunningApp, null as any);
-  if (!app?.appid) return null;
+  if (!app?.appid) { firstSeen.clear(); return null; }
   const appid = Number(app.appid);
+  const active = new Set<number>(safe(() => (w.SteamUIStore?.RunningApps ?? []).map((a: any) => Number(a.appid)), [appid]));
+  active.add(appid);
+  for (const id of firstSeen.keys()) if (!active.has(id)) firstSeen.delete(id);
   if (!firstSeen.has(appid)) firstSeen.set(appid, Date.now());
   return { appid, name: app.display_name ?? appName(appid), startedAt: firstSeen.get(appid)! };
 }

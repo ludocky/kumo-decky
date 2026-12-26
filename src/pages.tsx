@@ -71,20 +71,28 @@ let headerTimer: (() => void) | undefined;
 // L'en-tête est revu quand la page change (nouvelle route, éléments ajoutés ou retirés), au plus 4 fois
 // par seconde, au lieu de toutes les 0,7 s. Une vérification de secours passe encore toutes les 3 s.
 let hdrQueued = false;
+let hdrTimer: number | undefined;
+let routeTimers: number[] = [];
 let hdrLast = 0;
 let hdrUnlisten: (() => void) | undefined;
 // Changement de page : Steam recrée ses barres pendant la transition. Si la recherche tombait au milieu, l'attente
 // de 5 s laissait le pied de page gris (style Steam) : on efface cette attente et on repasse après la transition.
+function clearRouteTimers() {
+  for (const id of routeTimers) window.clearTimeout(id);
+  routeTimers = [];
+}
 function afterRoute() {
+  clearRouteTimers();
   hdrRetryAt = 0; footRetryAt = 0;
   scheduleHeader();
-  for (const ms of [600, 1300]) window.setTimeout(() => { hdrRetryAt = 0; footRetryAt = 0; scheduleHeader(); }, ms);
+  for (const ms of [600, 1300]) routeTimers.push(window.setTimeout(() => { hdrRetryAt = 0; footRetryAt = 0; scheduleHeader(); }, ms));
 }
 function scheduleHeader() {
   if (hdrQueued) return;
   hdrQueued = true;
-  window.setTimeout(() => {
+  hdrTimer = window.setTimeout(() => {
     hdrQueued = false;
+    hdrTimer = undefined;
     if (playing()) return;
     hdrLast = Date.now();
     try { tuneHeader(); } catch { /* fenêtre en cours de changement */ }
@@ -385,6 +393,8 @@ export function startPages() {
 
 export function stopPages() {
   try { stopHover(mainWindow()?.BrowserWindow?.document); } catch { /* fenêtre déjà fermée */ }
+  clearRouteTimers();
+  window.clearTimeout(hdrTimer); hdrTimer = undefined; hdrQueued = false;
   styleTimer?.();
   styleTimer = undefined;
   headerTimer?.();

@@ -2,16 +2,17 @@
 // (le calcul et le stockage sont dans le backend). L'accueil en tire le temps de jeu restant.
 import { callable } from "@decky/api";
 import { useEffect, useState } from "react";
+import { every } from "./playing";
 import * as S from "./steam";
 
 export interface PowerEstimate { battery: boolean; samples?: number; watts?: number; minutes?: number }
 const sample = callable<[appid: number], { ok: boolean }>("power_sample");
 const estimate = callable<[appid: number], PowerEstimate>("power_estimate");
 
-let timer: ReturnType<typeof setInterval> | null = null;
+let stopTimer: (() => void) | null = null;
 export function startPower() {
-  if (timer) return;
-  timer = setInterval(() => {
+  if (stopTimer) return;
+  stopTimer = every(60_000, () => {
     const b = S.battery();
     if (!b.present || b.plugged) return;
     const g = S.runningGame();
@@ -19,8 +20,8 @@ export function startPower() {
   }, 60_000);
 }
 export function stopPower() {
-  if (timer) clearInterval(timer);
-  timer = null;
+  stopTimer?.();
+  stopTimer = null;
 }
 
 // Estimation pour un jeu, relue chaque minute (la charge baisse, la moyenne bouge).
