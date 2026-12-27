@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-27 (Claude, `v0.4.43-beta.5` publiée en pré-version via GitHub Actions : jeu d'icônes « Arcade néon » ; stable = `v0.4.42`)
+> Dernière mise à jour : 2026-12-27 (Claude, `v0.4.43-beta.6` publiée en pré-version via GitHub Actions : écrans d'icônes restants vérifiés, pastille « Annuler » agrandie ; stable = `v0.4.42`)
 
 ---
 
@@ -19,6 +19,11 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### L. En bêta (`0.4.43-beta.6` — vérification des écrans d'icônes restants)
+- **Rendu hors écran** (navigateur sans fenêtre, à partir des vrais modules `iconset`, `glyphs`, `menus` et de la feuille de style des bulles lue sur le Deck), Clair et Sombre : barre d'aide de Steam pour Xbox, PlayStation, Nintendo et Steam Deck ; touches des pages (LT/RT en arche, LB/RB en bumper) ; menu Marche/arrêt décoré par `decorateMenus` ; bulles de notification (manette branchée/débranchée, prêt à jouer, succès, ami en ligne) ; 29 genres. Tout est conforme.
+- **`menus.ts`** : pastille « Annuler » du menu Marche/arrêt, symbole agrandi de 9 à 12 px (lettre 12 px) ; le rond PlayStation était presque invisible. Pastille toujours de 20 px pour rester alignée sur les icônes du menu. Validé par Ludovic sur le Deck.
+- **Non vu** : micro du chat (volet de droite, laissé fermé).
 
 ### K. En bêta (`0.4.43-beta.5` — jeu d'icônes « Arcade néon », branche `feat/icones-arcade-neon` fusionnée dans `main`)
 - **Recensement** (2 agents) : 316 icônes (175 d'interface, 141 système/marques), ~60 doublons, 11 épaisseurs de trait. **Pistes** (3 agents) A Arcade néon, B Bonbon 3D, C Rétro pixel : maquette Z de la toile ; Ludovic a choisi **A**. **Création** (3 agents) : 130 icônes, maquette Z2, validée.

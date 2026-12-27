@@ -61,8 +61,8 @@ html[data-kumo-theme=dark] .contextMenuContents .contextMenuItem.Destructive{col
 .kmn-dlg-ic{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;color:#fff;background:linear-gradient(135deg,#4F7BFF,#8A5CFF)}
 .kmn-dlg-ic svg{width:22px;height:22px}
 .GenericConfirmDialog[data-kmn-dlg=desktop] .kmn-dlg-ic{background:#E5484D}
-.kmn-b{flex:none;width:20px;height:20px;border-radius:50%;background:#14101F;display:flex;align-items:center;justify-content:center;font-family:"Kumo Fredoka",sans-serif;font-size:10px;font-weight:700;color:#E85A5E}
-.kmn-b svg{width:9px;height:9px}
+.kmn-b{flex:none;width:20px;height:20px;border-radius:50%;background:#14101F;display:flex;align-items:center;justify-content:center;font-family:"Kumo Fredoka",sans-serif;font-size:12px;font-weight:700;color:#E85A5E}
+.kmn-b svg{width:12px;height:12px}
 `;
 }
 
