@@ -9,7 +9,7 @@
 import { every } from "./playing";
 import { getGamepadNavigationTrees } from "@decky/ui";
 import { cloneElement, createElement } from "react";
-import { mainWindow } from "./steam";
+import { mainWindow, menuStore } from "./steam";
 import { KUMO_CSS, PANEL_WIDTH } from "./styles";
 import { Panel } from "./ui/Panel";
 import { Safe } from "./ui/Safe";
@@ -120,6 +120,46 @@ function widenMenuView(z: number) {
   }
 }
 
+// Fenêtre du menu plus étroite que le panneau : Steam la redimensionne en retard (changement de résolution ou
+// d'échelle de la TV, journal du 27/12 : fenêtre de 241 px pour un panneau de 640). Le panneau se réduit pour
+// tenir en entier au lieu d'être coupé (variable --kumo-fit), et la largeur de la vue est relancée pour que
+// Steam recalcule tout de suite sa fenêtre.
+let fitZ = 1;
+let nudgedAt = 0;
+function fitPanel(doc: Document) {
+  const win = doc.defaultView;
+  if (!win) return;
+  const need = PANEL_WIDTH * fitZ;
+  const w = win.innerWidth;
+  const fit = w > 40 && w < need - 2 ? Math.max(0.3, Math.round((w / need) * 1000) / 1000) : 1;
+  const html = doc.documentElement;
+  if (fit < 1) {
+    if (html.style.getPropertyValue("--kumo-fit") !== String(fit)) html.style.setProperty("--kumo-fit", String(fit));
+    const menuOpen = (() => { try { return menuStore()?.m_eOpenSideMenu === 1; } catch { return false; } })();
+    if (menuOpen && widened?.isConnected && Date.now() - nudgedAt > 1500) {
+      nudgedAt = Date.now();
+      const px = widened.style.width;
+      widened.style.width = `${parseFloat(px) + 1}px`;
+      win.requestAnimationFrame(() => { if (widened) widened.style.width = px; });
+    }
+  } else if (html.style.getPropertyValue("--kumo-fit")) html.style.removeProperty("--kumo-fit");
+}
+function watchPanelFit(doc: Document, z: number) {
+  fitZ = z;
+  const win = doc.defaultView as any;
+  if (!win) return;
+  if (!win.__kumoPanelFit) {
+    win.__kumoPanelFit = () => fitPanel(doc);
+    win.addEventListener("resize", win.__kumoPanelFit);
+  }
+  fitPanel(doc);
+}
+function unwatchPanelFit(doc: Document | undefined) {
+  const win = doc?.defaultView as any;
+  if (win?.__kumoPanelFit) { win.removeEventListener("resize", win.__kumoPanelFit); delete win.__kumoPanelFit; }
+  doc?.documentElement.style.removeProperty("--kumo-fit");
+}
+
 function patchOnce() {
   const tree = menuTree();
   const rootEl: HTMLElement | undefined = tree?.m_Root?.m_element;
@@ -130,6 +170,7 @@ function patchOnce() {
   const mainW: number | undefined = mainWindow()?.BrowserWindow?.innerWidth;
   const z = compactDoc(rootEl.ownerDocument, mainW || rootEl.ownerDocument.defaultView?.screen?.width || undefined);
   widenMenuView(z);
+  watchPanelFit(rootEl.ownerDocument, z);
 
   const fiber = findFiberDown(fiberOf(rootEl), isMenuContent);
   if (!fiber) return;
@@ -191,4 +232,5 @@ export function stopPatcher() {
   md?.getElementById(STYLE_ID)?.remove();
   unthemeDoc(md);
   uncompactDoc(md);
+  unwatchPanelFit(md);
 }

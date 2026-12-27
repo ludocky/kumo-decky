@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-27 (Antigravity, **`v0.4.49` publiée en stable** via GitHub Actions : logos consoles en cache data-URI, genres pré-cuits sans filtre GPU, icônes de filtres malins, tokens modaux unifiés, README à jour)
+> Dernière mise à jour : 2026-12-27 (Claude, **`v0.4.50` publiée en stable** via GitHub Actions : logos de console réparés, panneau adapté à une fenêtre étroite)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.49` | [`v0.4.49`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.49) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.48 + cache data-URI `ConsoleMark`, `genreArt` sans `feMorphology`, icônes filtres malins, tokens modaux unifiés (section W). |
+| **`main`** | `0.4.50` | [`v0.4.50`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.50) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.49 + logos de console réparés, panneau adapté à une fenêtre étroite (section X). |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,12 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### X. Stable `0.4.50` — logos de console réparés, panneau jamais coupé
+- ⚠️ **À l'attention des agents** : `src/consoleLogos.ts` (et tout dessin SVG en chaîne : `iconset.tsx`, `genreArt.ts`) ne doit **pas** être « minifié » à la main. En 0.4.48/0.4.49, la suppression d'espaces avait collé les balises à leurs attributs (`<pathd=`, `<gtransform=`, `scale(1.4)translate(`) : les 49 logos étaient des SVG invalides (rond blanc vide, image cassée). Fichier restauré depuis `7895bd4` (0.4.47). Vérification conseillée : passer chaque dessin dans un analyseur XML (177 dessins valides au 27/12).
+- **`ConsoleMark`** (`src/ui/Portable.tsx`) : retour au SVG dans la page (`ownIds` + `<g dangerouslySetInnerHTML>`), comme en 0.4.47. La version `<img>` data-URI de la 0.4.49 était repositionnée par les règles des jaquettes (`.kp-game img` : logo en bas à gauche, minuscule) et rognait les logos larges (`overflow:visible` impossible dans une image).
+- **Panneau dans une fenêtre trop étroite** (`src/patcher.ts` `fitPanel`/`watchPanelFit`, `src/compact.ts`) : Steam laisse parfois la fenêtre du menu à 241 px (sa taille repliée) après un changement d'échelle de la TV (journal du 27/12, 22 h 34). `--kumo-fit` réduit `.kumo-root` pour qu'il tienne en entier (zoom et hauteur combinés avec `--kumo-z`) ; menu ouvert, la vue est élargie d'un pixel puis remise (1,5 s mini entre deux) pour que Steam recalcule sa fenêtre. Nettoyé dans `stopPatcher`.
+- Contexte du 27/12 au soir : le Deck a redémarré sur la partition SteamOS B (3.9.8) ; montage du NAS EmuDeck recréé par `emulation/repare-nas.sh` (hors dépôt Kumo). Le lancement inopiné de Street Fighter 6 ne venait pas de Kumo (journal de lancement vide).
 
 ### W. Stable `0.4.49` — Finitions GPU, logos en cache & icônes de filtres malins
 - **Logos consoles** (`src/ui/Portable.tsx` `ConsoleMark`, `src/consoleLogos.ts`) : rendu des logos multi-couleurs en `<img>` sur data-URI mis en cache (un seul décodage navigateur au lieu de dupliquer des milliers de nœuds SVG dans le DOM), suppression de `ownIds()`, et compactage des chemins SVG (−5,5 Ko supplémentaires).

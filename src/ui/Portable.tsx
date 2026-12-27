@@ -28,34 +28,26 @@ const Check: FC<{ size: number; color: string }> = ({ size, color }) => (
   <span style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: iconSvg("compat-verifie-signe", size, color === "currentColor" ? "" : `color="${color}"`) }} />
 );
 export const PCheck = Check;
-// Logos consoles mis en cache en data-URI : le navigateur les rastérise une seule fois au lieu de dupliquer
-// des dizaines de Ko de nœuds SVG dans le DOM sur chaque jaquette de la grille.
-const logoUriCache = new Map<StoreId, string>();
-const consoleLogoUri = (id: StoreId): string => {
-  const hit = logoUriCache.get(id);
-  if (hit) return hit;
-  const st = STORES[id];
-  const inner = (st.inner ?? "").replace(/currentColor/g, st.fg);
-  const vb = st.viewBox ?? "0 0 24 24";
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}"${st.wide ? ' overflow="visible"' : ""}>${inner}</svg>`;
-  const uri = `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
-  logoUriCache.set(id, uri);
-  return uri;
+// Identifiants d'un logo (dégradés, découpes) rendus uniques par jaquette : sinon deux logos dans la même page se
+// partageaient le premier dégradé trouvé. Le logo reste un SVG dans la page (pas une image) : les logos larges
+// débordent un peu du rond, et les règles des jaquettes (qui visent leurs <img>) ne le déplacent pas.
+let logoSeq = 0;
+const ownIds = (svg: string): string => {
+  if (!svg.includes('id="')) return svg;
+  const n = ++logoSeq;
+  return svg.replace(/id="([^"]+)"/g, `id="$1-k${n}"`).replace(/url\(#([^)]+)\)/g, `url(#$1-k${n})`).replace(/href="#([^"]+)"/g, `href="#$1-k${n}"`);
 };
 // Console d'un jeu émulé, ou boutique d'un jeu hors Steam : un rond blanc avec son logo en couleurs
 // (les plus larges débordent un peu du carré ; fond de la marque pour les logos clairs, Game Jolt…).
 export const ConsoleMark: FC<{ id: StoreId; size: number; glyph?: number; cls?: string }> = ({ id, size, glyph, cls = "" }) => {
   const st = STORES[id];
   const g = glyph ?? Math.round(size * 0.6);
+  const inner = useMemo(() => (st.inner ? ownIds(st.inner) : ""), [st.inner]);
   return (
     <span className={`kp-pcmark ${cls}`} style={{ width: size, height: size, background: st.bg }} role="img" aria-label={st.label}>
-      {st.inner ? (
-        <img src={consoleLogoUri(id)} width={g} height={g} alt="" aria-hidden="true" draggable={false} style={{ display: "block", width: g, height: g, objectFit: "contain" }} />
-      ) : (
-        <svg aria-hidden="true" width={g} height={g} viewBox={st.viewBox ?? "0 0 24 24"} style={{ color: st.fg, overflow: st.wide ? "visible" : undefined }}>
-          <path d={st.path} fill={st.fg} fillRule={st.evenodd ? "evenodd" : undefined} />
-        </svg>
-      )}
+      <svg aria-hidden="true" width={g} height={g} viewBox={st.viewBox ?? "0 0 24 24"} style={{ color: st.fg, overflow: st.wide ? "visible" : undefined }}>
+        {inner ? <g dangerouslySetInnerHTML={{ __html: inner }} /> : <path d={st.path} fill={st.fg} fillRule={st.evenodd ? "evenodd" : undefined} />}
+      </svg>
     </span>
   );
 };

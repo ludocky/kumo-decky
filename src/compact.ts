@@ -51,7 +51,8 @@ html[data-kumo-compact] .kp-legend{display:none!important}
 html[data-kumo-compact] .kp-band:not(.kp-band-nav) .kp-clock{left:36%}
 html[data-kumo-compact] .kp-band-nav .kp-band-logo span{display:none}
 html[data-kumo-compact] .kp-band-nav .kp-clock{left:54%}
-html[data-kumo-compact] .kumo-root{zoom:var(--kumo-z);height:calc(100vh / var(--kumo-z))}
+.kumo-root{zoom:var(--kumo-fit,1);height:calc(100vh / var(--kumo-fit,1))}
+html[data-kumo-compact] .kumo-root{zoom:calc(var(--kumo-z) * var(--kumo-fit,1));height:calc(100vh / (var(--kumo-z) * var(--kumo-fit,1)))}
 html[data-kumo-compact] .kumo-root:not(.kumo-in-game) .kumo-status-row{display:none}
 /* Fenêtres de Kumo (tirage au sort, chasse aux succès, captures, à propos, stats, choix de jeu) : même réduction, tailles de l'écran de 1280×800. */
 html[data-kumo-compact] :is(.kp-dice,.kp-hunt,.kp-shotv,.kp-aboutm,.kp-stats,.kp-pickm){zoom:var(--kumo-z)}
