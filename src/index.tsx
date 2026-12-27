@@ -22,6 +22,7 @@ import { homeMusicOn, setHomeMusicOn } from "./music";
 import { BUBBLE_KINDS, bubbleOn, setBubbleOn, startPadToasts, stopPadToasts } from "./padtoasts";
 import { ABOUT_LANGS, setAboutLang, useAboutLang } from "./aboutLang";
 import { box3dOn, setBox3dOn } from "./ui/box3d";
+import { settleAfterReload, showReloadVeil, stopReload } from "./reload";
 
 // ScreenScraper : le compte de l'utilisateur (quota par jour et par compte) ; les identifiants développeur
 // sont fournis avec Kumo. Le mot de passe n'est jamais réaffiché.
@@ -276,6 +277,7 @@ export default definePlugin(() => {
   startSessions(); // début et fin des parties, pour le résumé « Partie terminée »
   startPadToasts(); // manette connectée / déconnectée façon succès (si le réglage est actif)
   startQamModal(); // Échap ferme l'aperçu d'une image du chat
+  settleAfterReload(); // après une mise à jour : pas de volet ouvert, page rouverte, voile effacé
   const notifyTimer = window.setTimeout(() => { notifyUpdate(); }, 15000); // après le démarrage de Steam, sans le ralentir
   return {
     name: "Kumo",
@@ -292,6 +294,8 @@ export default definePlugin(() => {
     onDismount() {
       // Chaque arrêt isolé : une erreur dans l'un ne laisse plus les suivants (styles, minuteurs, écouteurs) actifs.
       const safeStop = (name: string, f: () => void) => { try { f(); } catch (e) { console.error("[Kumo] arrêt", name, e); } };
+      safeStop("voile", showReloadVeil); // avant de retirer les styles : pas d'éléments nus à l'écran pendant le rechargement
+      safeStop("reload", stopReload);
       (Object.keys(PARTS) as Part[]).forEach((p) => safeStop(p, () => PARTS[p].stop()));
       safeStop("power", stopPower);
       safeStop("sessions", stopSessions);

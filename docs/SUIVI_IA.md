@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-27 (Claude, `v0.4.43-beta.6` publiée en pré-version via GitHub Actions : écrans d'icônes restants vérifiés, pastille « Annuler » agrandie ; stable = `v0.4.42`)
+> Dernière mise à jour : 2026-12-27 (Claude, `v0.4.43-beta.7` publiée en pré-version via GitHub Actions : mise à jour propre — voile, volets fermés, page et musique rouvertes ; stable = `v0.4.42`)
 
 ---
 
@@ -19,6 +19,12 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### M. En bêta (`0.4.43-beta.7` — mise à jour de Kumo sans volet ouvert ni écran nu)
+- **Constats** (observés sur le Deck pendant une installation, sans saisie simulée) : la fenêtre d'installation de Decky (`PluginInstallModal`) appelle `Navigation.OpenQuickAccessMenu(QuickAccessTab.Decky)` 250 ms après l'installation ; Decky décharge et recharge Kumo **deux fois** par installation (~1 à 5 s d'écart) ; entre les deux, les éléments de Kumo restaient à l'écran sans feuille de style (gros textes sur fond noir) ; une page déjà affichée n'était pas remontée par le nouveau code (musique de la fiche coupée).
+- **`src/reload.ts`** (nouveau) : `showReloadVeil()` en tête de `onDismount` (voile plein écran en styles en ligne + polices, Clair/Sombre, « Un instant… », 15 s au plus ; à chaque départ, `MenuStore.SetSuppressMenus()` retient les volets jusqu'au retour, 10 s au plus, relâche via `window.__kumoMenuHold`) ; `settleAfterReload()` au démarrage, si départ récent (`kumo:reload-at`) ou chargement > 2 min après le démarrage de Steam : volets retenus 5 s, page rouverte par `Navigate(…, true)` (accueil, ou fiche via l'accueil), voile effacé. `stopReload()` dans `onDismount`.
+- **Piège** : `MenuStore.OpenQuickAccessMenu` est une propriété propre non modifiable (MobX) : ni affectation ni `defineProperty` ; passer par `SetSuppressMenus` (compteur de Steam, qui ferme aussi les volets).
+- **Limite** : la première mise à jour depuis une version sans ce code n'a pas le voile (l'ancien `onDismount` s'exécute) ; le nouveau Kumo ferme quand même le volet et rouvre la page. Voile en Clair non vu à l'écran.
 
 ### L. En bêta (`0.4.43-beta.6` — vérification des écrans d'icônes restants)
 - **Rendu hors écran** (navigateur sans fenêtre, à partir des vrais modules `iconset`, `glyphs`, `menus` et de la feuille de style des bulles lue sur le Deck), Clair et Sombre : barre d'aide de Steam pour Xbox, PlayStation, Nintendo et Steam Deck ; touches des pages (LT/RT en arche, LB/RB en bumper) ; menu Marche/arrêt décoré par `decorateMenus` ; bulles de notification (manette branchée/débranchée, prêt à jouer, succès, ami en ligne) ; 29 genres. Tout est conforme.
