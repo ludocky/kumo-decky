@@ -1898,6 +1898,21 @@ const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onWrong?: () => void; onClose: (
   const title = emu ? cleanTitle(g.name) : g.name;
   const pm = playersMax(ab.players);
   const first = [consoleName, ab.year].filter(Boolean).join(" · ");
+  // Notes (maquette AA) : avis Steam, Metacritic, IGDB (sur 100) et ScreenScraper (sur 20), quelle que soit la
+  // provenance du texte. Sous la boîte 3D, centrées ; sans boîte, dans le pied comme avant.
+  const rt = useRating(g, emu);
+  const pill = (key: string, c: string, v: ReactNode, label: ReactNode) => (
+    <span key={key} className="kp-aboutc-score">
+      <span className={`kp-aboutc-mc${c === "#F2C230" ? " kp-mc-dark" : ""}`} style={{ background: c }}>{v}</span>
+      <span>{label}</span>
+    </span>
+  );
+  const scores: ReactNode[] = [];
+  if (ab.score > 0) scores.push(pill("rv", reviewColor(ab.pct, ab.score), ab.pct > 0 ? ab.pct : <SrcLogo path={siSteam.path} size={13} />,
+    ab.pct > 0 ? t("% positives") : REVIEW_WORDS[ab.score]));
+  if (ab.meta > 0) scores.push(pill("mc", metaColor(ab.meta), ab.meta, "Metacritic"));
+  if (rt?.igdb) scores.push(pill("ig", reviewColor(rt.igdb, 0), rt.igdb, t("% IGDB")));
+  if (rt?.ss) scores.push(pill("ss", reviewColor(rt.ss * 5, 0), rt.ss, t("/20 ScreenScraper")));
   // Boîte 3D (maquette R) : jeu émulé → face et tranche de ScreenScraper si elles existent (R3), sinon la jaquette
   // de Steam avec une tranche dessinée (R1). On attend ScreenScraper 2,5 s au plus avant d'afficher la boîte.
   const lang = useAboutLang();
@@ -1970,6 +1985,7 @@ const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onWrong?: () => void; onClose: (
     const b = evt?.detail?.button;
     if (b === 7 || b === 8) scrollText(b === 7 ? -260 : 260);
   };
+  const notesBelow = scores.length > 0 && box3d && !!((cover && !bad.c) || ssFront);
   return (
     <ModalRoot bAllowFullSize bHideCloseIcon onCancel={close} closeModal={close} modalClassName="kp-dice-modal">
       <div className={`kp-aboutc ${(cover && !bad.c) || ssFront ? "" : "kp-aboutc-nocover"}`}>
@@ -1977,8 +1993,8 @@ const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onWrong?: () => void; onClose: (
           <div className="kp-aboutc-art" aria-hidden="true">
             {hero && !bad.h && <img className="kp-aboutc-bg" src={hero} alt="" onError={() => setBad((b) => ({ ...b, h: true }))} />}
             {box3d ? (ssb && (ssFront
-              ? <Box3D key="ss" front={ssFront.front!} side={ssFront.side} title={title} store={store} onError={() => setBad((b) => ({ ...b, s: true }))} />
-              : <Box3D key="kumo" front={cover!} title={title} store={store} onError={() => setBad((b) => ({ ...b, c: true }))} />)) : (
+              ? <Box3D key="ss" front={ssFront.front!} side={ssFront.side} title={title} store={store} onError={() => setBad((b) => ({ ...b, s: true }))} below={notesBelow ? scores : undefined} />
+              : <Box3D key="kumo" front={cover!} title={title} store={store} onError={() => setBad((b) => ({ ...b, c: true }))} below={notesBelow ? scores : undefined} />)) : (
             <span className="kp-aboutc-card">
               <img src={cover ?? undefined} alt="" onError={() => setBad((b) => ({ ...b, c: true }))} />
               <i className="kp-aboutc-shine" />
@@ -2035,8 +2051,8 @@ const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onWrong?: () => void; onClose: (
                   <span>{pm === 1 ? t("1 joueur") : t("jusqu'à {n} joueurs", { n: pm })}</span><Pads n={pm} />
                 </span>
               );
-              const hasScores = ab.score > 0 || ab.meta > 0;
-              if (!facts.length && !hasScores) return null;
+              const footScores = notesBelow ? [] : scores;
+              if (!facts.length && !footScores.length) return null;
               return (
                 <div className="kp-aboutc-meta">
                   {facts.length > 0 && (
@@ -2044,28 +2060,7 @@ const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onWrong?: () => void; onClose: (
                       {facts.flatMap((f, i) => (i > 0 ? [<span key={`d${i}`} className="kp-aboutc-dot" aria-hidden="true">·</span>, f] : [f]))}
                     </div>
                   )}
-                  {hasScores && (
-                    <div className="kp-aboutc-scores">
-                      {ab.score > 0 && (() => {
-                        const c = reviewColor(ab.pct, ab.score);
-                        const dark = c === "#F2C230";
-                        return (
-                          <span className="kp-aboutc-score">
-                            <span className={`kp-aboutc-mc${dark ? " kp-mc-dark" : ""}`} style={{ background: c }}>
-                              {ab.pct > 0 ? ab.pct : <SrcLogo path={siSteam.path} size={13} />}
-                            </span>
-                            <span>{ab.pct > 0 ? t("% positives") : REVIEW_WORDS[ab.score]}</span>
-                          </span>
-                        );
-                      })()}
-                      {ab.meta > 0 && (
-                        <span className="kp-aboutc-score">
-                          <span className={`kp-aboutc-mc${ab.meta >= 60 && ab.meta < 75 ? " kp-mc-dark" : ""}`} style={{ background: metaColor(ab.meta) }}>{ab.meta}</span>
-                          <span>Metacritic</span>
-                        </span>
-                      )}
-                    </div>
-                  )}
+                  {footScores.length > 0 && <div className="kp-aboutc-scores">{footScores}</div>}
                 </div>
               );
             })()}

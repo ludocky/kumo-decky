@@ -1,7 +1,7 @@
 // Jaquette en boîte 3D pour la fenêtre À propos en TV (maquette R) : la jaquette en face avant, la tranche à gauche.
 // R3 : jeu émulé avec la vraie tranche de ScreenScraper ; R1 : tranche dessinée par Kumo (couleur sombre et
 // couleur vive prises dans la jaquette, nom du jeu de bas en haut, logo de la source en haut).
-import { CSSProperties, FC, useEffect, useState } from "react";
+import { CSSProperties, FC, ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { StoreId } from "../stores";
 import { ConsoleMark } from "./Portable";
 
@@ -85,13 +85,37 @@ function useTones(url: string, want: boolean): Tones {
 // Épaisseur de la tranche (part de la hauteur) : tranche dessinée un peu plus large pour que le nom se lise.
 const DEPTH_GEN = 0.113, DEPTH_SS = 0.094;
 
-export const Box3D: FC<{ front: string; side?: string; title: string; store: StoreId | null; onError?: () => void }> = ({ front, side, title, store, onError }) => {
+// below : les notes du jeu (maquette AA), sous la boîte ; la boîte et les notes forment un bloc centré en hauteur.
+const BELOW_GAP = 26; // px entre le bas de la boîte et les notes
+// La pastille de la boutique dépasse en haut de la boîte et la perspective grandit le bord avant : sans ce décalage,
+// le bloc paraît trop haut alors qu'il est centré au pixel près.
+const OPTICAL = 14;
+export const Box3D: FC<{ front: string; side?: string; title: string; store: StoreId | null; onError?: () => void; below?: ReactNode }> = ({ front, side, title, store, onError, below }) => {
   const [ar, setAr] = useState(2 / 3);
   const t = useTones(front, !side);
   const depth = ((side ? DEPTH_SS : DEPTH_GEN) / ar) * 100;
-  const h = Math.min(70, 50.8 / ar); // % de la hauteur de la fenêtre ; 70 % jusqu'à un rapport de 0,73
-  const style = { aspectRatio: String(ar), height: `${h.toFixed(1)}%`, top: `${(12.2 + (70 - h) / 2).toFixed(1)}%`, "--kd": `${depth.toFixed(2)}%` } as CSSProperties;
+  // Hauteur des notes (une ou deux lignes selon leur nombre et la largeur), mesurée pour centrer le bloc.
+  const belowRef = useRef<HTMLDivElement>(null);
+  const [bh, setBh] = useState(below ? 30 : 0);
+  useLayoutEffect(() => {
+    const el = belowRef.current;
+    if (!el) { setBh(0); return; }
+    const m = () => setBh(el.offsetHeight);
+    m();
+    const RO = (el.ownerDocument.defaultView as any)?.ResizeObserver ?? (window as any).ResizeObserver;
+    if (!RO) return;
+    const ro = new RO(m);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [!!below]);
+  // % de la hauteur de la fenêtre : 70 % (64 % avec les notes) jusqu'à un rapport de 0,73 ; plus large, moins haute.
+  const h = Math.min(below ? 64 : 70, 50.8 / ar);
+  const extra = below ? bh + BELOW_GAP : 0;
+  const top = `calc((100% - ${h.toFixed(1)}% - ${extra}px) / 2 + ${OPTICAL}px)`;
+  const style = { aspectRatio: String(ar), height: `${h.toFixed(1)}%`, top, "--kd": `${depth.toFixed(2)}%` } as CSSProperties;
   return (
+    <>
+    {below && <div ref={belowRef} className="kp-box-below" style={{ top: `calc((100% - ${h.toFixed(1)}% - ${extra}px) / 2 + ${h.toFixed(1)}% + ${BELOW_GAP + OPTICAL}px)` }}>{below}</div>}
     <span className="kp-box" style={style}>
       <i className="kp-box-shadow" />
       <span className="kp-box-3d">
@@ -113,5 +137,6 @@ export const Box3D: FC<{ front: string; side?: string; title: string; store: Sto
       </span>
       {store && <span className="kp-aboutc-stk"><ConsoleMark id={store} size={64} glyph={store === "steam" ? 36 : 40} /></span>}
     </span>
+    </>
   );
 };

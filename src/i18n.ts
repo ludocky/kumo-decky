@@ -204,6 +204,8 @@ const EN: Record<string, string> = {
   "RetroAchievements injoignable : vérifie la connexion": "Can't reach RetroAchievements: check your connection",
   "Chargement…": "Loading…",
   "Un instant…": "One moment…",
+  "% IGDB": "% IGDB",
+  "/20 ScreenScraper": "/20 ScreenScraper",
   "Boutique Steam": "Steam store",
   "Voir sur la boutique": "View in store",
   "Pas de description sur la boutique.": "No description on the store.",

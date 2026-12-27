@@ -730,6 +730,11 @@ html[data-kumo-theme=dark] .kp-aboutc{--kc-bg:linear-gradient(160deg,#2A2350 0%,
 .kp-aboutc-shine{position:absolute;inset:7px;border-radius:15px;background:linear-gradient(115deg,rgba(255,255,255,.28) 0%,rgba(255,255,255,0) 38%);pointer-events:none}
 .kp-aboutc-stk{position:absolute;right:-22px;top:-22px;transform:rotate(11deg);border-radius:50%;box-shadow:0 8px 18px rgba(0,0,0,.35),0 0 0 5px #fff;display:flex}
 .kp-box{position:absolute;z-index:1;left:22.2%;top:12.2%;height:70%;perspective:1500px}
+/* Notes sous la boîte 3D (maquette AA) : centrées dans la colonne, sur une ou deux lignes ; la boîte et les notes
+   forment un bloc centré en hauteur (positions calculées par Box3D). */
+.kp-box-below{position:absolute;z-index:2;left:6%;right:6%;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;animation:kp-box-in .35s ease-out both}
+.kp-aboutc .kp-box-below .kp-aboutc-score{box-shadow:0 6px 14px rgba(40,24,90,.18)}
+html[data-kumo-theme=dark] .kp-aboutc .kp-box-below .kp-aboutc-score{background:rgba(20,15,46,.72)!important;box-shadow:0 6px 14px rgba(0,0,0,.35)}
 .kp-box-3d{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateZ(-5deg) rotateY(34deg)}
 .kp-box-front{position:absolute;inset:0;border-radius:4px 9px 9px 4px;overflow:hidden;background:#120E28}
 /* Pas de liseré sur la face avant ; avec une image, pas de fond sombre non plus (il apparaissait en contour noir

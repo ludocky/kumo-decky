@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-27 (Claude, `v0.4.43-beta.8` publiée en pré-version via GitHub Actions : jeux Epic/GOG/Amazon/Ubisoft reliés à leur numéro Steam par le cache d'Unifideck ; stable = `v0.4.42`)
+> Dernière mise à jour : 2026-12-27 (Claude, **`v0.4.43` publiée en stable** via GitHub Actions : bêtas 0.4.43-beta.1 à beta.8 + notes sous la boîte 3D)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.42` | [`v0.4.42`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.42) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.41 + correctif critique d'interblocage `_ss_lock` dans `_about_search` (`RLock` + test CI). |
+| **`main`** | `0.4.43` | [`v0.4.43`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.43) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | Stable reprenant les bêtas 0.4.43-beta.1 à beta.8 (Style Cinéma, pied *À propos*, icônes « Arcade néon », pastille « Annuler », mise à jour propre, lien Unifideck) + notes sous la boîte 3D (section O). |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,11 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### O. Stable `0.4.43` (bêtas 1 à 8 + notes sous la boîte 3D, maquette AA)
+- **Passage en stable** à la demande de Ludovic le 27/12 : README à jour (« actuellement 0.4.43 », entrée Nouveautés).
+- **Notes sous la boîte** (`src/ui/box3d.tsx`, `Pages.tsx` `AboutCard`, `styles.ts` `.kp-box-below`) : `Box3D` reçoit `below` (les pastilles) ; la boîte (64 % de haut avec notes, 70 % sans) et les notes forment un bloc centré en hauteur (`calc`), hauteur des notes mesurée (ResizeObserver), décalage optique de 14 px (pastille de la boutique qui dépasse, perspective). Notes de toutes provenances : avis Steam, Metacritic (`ab`), IGDB et ScreenScraper (`useRating`). Sans boîte 3D ou sans jaquette : notes dans le pied, comme avant. Fenêtre *À propos* du Portable inchangée.
+- Vérifié sur le Deck (TV, Sombre et Clair) : Counter-Strike (Steam), Crazy Taxi (GameCube, IGDB + ScreenScraper), Bread and Fred (Epic, IGDB).
 
 ### N. En bêta (`0.4.43-beta.8` — jeux des boutiques PC reliés à Steam par Unifideck)
 - **Constat** : un raccourci Epic nommé autrement que sur Steam (« Bread and Fred » / « Bread & Fred ») n'avait ni *À propos* ni ProtonDB (recherche Steam par nom exact).
