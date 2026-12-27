@@ -37,7 +37,8 @@ ${head ? `${head}[data-kmn-hidden]{visibility:hidden}` : ""}
 /* Fenêtres de confirmation de Steam (passage au bureau, etc.) : même carte que les menus Kumo. */
 .GenericConfirmDialog{background:var(--kmn-card)!important;border:3px solid var(--kmn-line)!important;border-radius:28px!important;box-shadow:0 22px 56px rgba(0,0,0,.5)!important;padding:26px 30px 24px!important;overflow:hidden}
 .GenericConfirmDialog .DialogHeader{display:flex!important;align-items:center;gap:12px;font-family:"Kumo Fredoka",sans-serif!important;font-weight:600!important;font-size:24px!important;color:var(--kmn-ink)!important;text-transform:none!important;letter-spacing:0!important}
-.GenericConfirmDialog :is(.DialogBodyText,.DialogBody){color:var(--kmn-muted)!important;font-family:"Kumo Nunito",sans-serif!important;font-weight:700!important;font-size:17px!important}
+.GenericConfirmDialog .DialogBody{color:var(--kmn-ink)!important;font-family:"Kumo Nunito",sans-serif!important;font-weight:700!important;font-size:17px!important}
+.GenericConfirmDialog .DialogBodyText{color:var(--kmn-muted)!important;font-family:"Kumo Nunito",sans-serif!important;font-weight:700!important;font-size:17px!important}
 .GenericConfirmDialog .DialogFooter{margin-top:22px!important}
 .GenericConfirmDialog .DialogButton{min-height:50px;border:none!important;border-radius:999px!important;font-family:"Kumo Fredoka",sans-serif!important;font-weight:600!important;font-size:18px!important;
   box-shadow:none!important;transition:transform .15s,box-shadow .15s,background-color .15s!important}

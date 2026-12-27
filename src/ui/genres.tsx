@@ -1,40 +1,6 @@
 // Icônes de genres : une par genre principal de ScreenScraper et pour les genres de Steam.
-// Dessins « genre-<clé> » du jeu « Arcade néon » (iconset.tsx), une couleur par genre.
 import { FC } from "react";
-import { IconId, iconSvg } from "./iconset";
 import { genreArtSvg } from "./genreArt";
-
-const GENRES: Record<string, string> = {
-  action: "#E8407F",
-  aventure: "#1F8A4A",
-  plateforme: "#E8A11A",
-  course: "#E8401F",
-  sport: "#1FA85A",
-  combat: "#C2185B",
-  beatemall: "#D84315",
-  tir: "#5B3FD6",
-  shmup: "#3A63F0",
-  lightgun: "#6A4FD8",
-  rpg: "#8F3FD6",
-  strategie: "#0B6E8E",
-  simulation: "#00897B",
-  reflexion: "#F2A900",
-  puzzle: "#7B5CFF",
-  musique: "#E8407F",
-  party: "#FF7A00",
-  quiz: "#3A63F0",
-  cartes: "#C62828",
-  societe: "#6D4C41",
-  casino: "#2E7D32",
-  flipper: "#AD1457",
-  chasse: "#558B2F",
-  animaux: "#8D6E63",
-  educatif: "#1565C0",
-  casual: "#00ACC1",
-  mmo: "#3949AB",
-  compil: "#546E7A",
-  adulte: "#B71C1C",
-};
 
 // Genre principal → icône. ScreenScraper : nom anglais du genre principal (« Sports / Skiing » → sport).
 const SS_EN: [RegExp, string][] = [
@@ -52,11 +18,8 @@ export const genreKeyFromEn = (en?: string): string => {
 // Genres de la boutique Steam (identifiants) ; Indépendant, Free-to-play, Accès anticipé… ne sont pas des genres.
 export const STEAM_GENRE: Record<number, string> = { 1: "action", 2: "strategie", 3: "rpg", 4: "casual", 9: "course", 18: "sport", 25: "aventure", 28: "simulation", 29: "mmo" };
 
-// Icône en couleur « Autocollant » (maquette AC2) ; à défaut, le dessin « Arcade néon » teinté du genre.
+// Icône en couleur « Autocollant » (maquette AC2).
 export const GenreIcon: FC<{ k?: string; size?: number }> = ({ k, size = 22 }) => {
   const art = k ? genreArtSvg(k, size) : null;
-  if (art) return <span style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: art }} />;
-  const c = k ? GENRES[k] : undefined;
-  if (!c) return null;
-  return <span style={{ display: "contents", color: c }} dangerouslySetInnerHTML={{ __html: iconSvg(`genre-${k}` as IconId, size) }} />;
+  return art ? <span style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: art }} /> : null;
 };

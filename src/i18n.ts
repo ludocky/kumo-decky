@@ -675,5 +675,7 @@ const EN: Record<string, string> = {
   "Les plus joués": "Most played",
   "Aucun temps de jeu enregistré.": "No playtime recorded yet.",
   "Plateformes & consoles": "Platforms & consoles",
+  "Options & manette": "Options & controller",
+  "Mises à jour": "Updates",
   // FIN
 };

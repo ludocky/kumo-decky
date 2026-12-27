@@ -118,7 +118,9 @@ function scheduleHeader() {
   }, Math.max(16, 250 - (Date.now() - hdrLast)));
 }
 let hdrRetryAt = 0, footRetryAt = 0; // barres introuvables : prochain essai (5 s)
+let hadSearchResults = false;
 const badgeSeen = new WeakSet<Element>();
+const searchBgSeen = new WeakSet<Element>();
 function tuneHeader() {
   const win: Window | undefined = mainWindow()?.BrowserWindow;
   const doc = win?.document;
@@ -131,8 +133,9 @@ function tuneHeader() {
   const onSearch = /\/search(\/|$)/.test(window.location?.pathname ?? "");
   doc.documentElement.toggleAttribute("data-kumo-onpage", onKumo);
   doc.documentElement.toggleAttribute("data-kumo-search", onSearch);
-  if (!onKumo && !onSearch) { restoreHeader(doc); return; }
-  if (!onSearch) clearSearchResults(doc);
+  if (!onKumo && !onSearch) { if (hadSearchResults) { clearSearchResults(doc); hadSearchResults = false; } restoreHeader(doc); return; }
+  if (onSearch) hadSearchResults = true;
+  else if (hadSearchResults) { clearSearchResults(doc); hadSearchResults = false; }
   const W = win!.innerWidth;
   // Repérage de la barre du haut : une seule fois (elementFromPoint force un recalcul de la page).
   const known = doc.querySelector<HTMLElement>("[data-kumo-hdr=bar]");
@@ -213,7 +216,8 @@ function tuneHeader() {
   // Recherche ouverte : Steam ajoute un fond blanc sur toute la largeur ; on le marque pour en faire
   // une pastille dans le bandeau, entre le logo et l'horloge.
   doc.querySelectorAll<HTMLElement>("[data-kumo-hdr=search] > div").forEach((d) => {
-    if (d.dataset.kumoHdr === "searchbg") return;
+    if (d.dataset.kumoHdr === "searchbg" || searchBgSeen.has(d)) return;
+    searchBgSeen.add(d);
     const cs = win!.getComputedStyle(d);
     // Fond du champ (blanc quand il a la main, gris sinon) : bloc absolu presque aussi large que la barre.
     const wide = d.getBoundingClientRect().width > (d.parentElement?.getBoundingClientRect().width ?? 0) * 0.8;

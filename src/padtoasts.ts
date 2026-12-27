@@ -50,7 +50,7 @@ const CSS = `${FONT_CSS}
 .kumo-pad .kpd{display:flex;justify-content:flex-end;align-items:center;width:100%;height:64px;margin-right:-4px}
 .kumo-pad .kpd *{font-family:"Kumo Nunito",sans-serif!important}
 .kumo-pad .kpd-p{position:relative;display:flex;align-items:center;height:60px;box-sizing:border-box;border-radius:30px;background-color:#FFFFFF!important;border:3px solid #6C4CF1;
-  box-shadow:0 8px 18px rgba(60,40,120,.25);overflow:hidden;width:60px;animation:kpd-pill 6.4s cubic-bezier(.2,.8,.2,1) forwards}
+  box-shadow:0 8px 18px rgba(60,40,120,.25);overflow:visible;width:60px;animation:kpd-pill 6.4s cubic-bezier(.2,.8,.2,1) forwards}
 html[data-kumo-theme=dark] .kumo-pad .kpd-p{background-color:#1C1738!important;box-shadow:0 8px 18px rgba(0,0,0,.5)}
 .kumo-pad .kpd-r{position:relative;width:60px;height:60px;margin:-3px 0 -3px -3px;flex:none;border-radius:50%;background-color:#6C4CF1!important;background-image:linear-gradient(140deg,#8F6BFF,#5B3FD6)!important;
   box-shadow:0 0 0 3px rgba(255,255,255,.95),0 0 18px rgba(143,107,255,.7);display:flex;align-items:center;justify-content:center;animation:kpd-ring 6.4s cubic-bezier(.2,.8,.2,1) forwards}
@@ -58,12 +58,12 @@ html[data-kumo-theme=dark] .kumo-pad .kpd-p{background-color:#1C1738!important;b
 .kumo-pad .kpd-r::after{border-width:2px;animation-delay:.3s}
 /* « Réduire les animations » : plus d'ondes autour du rond (la bulle elle-même s'ouvre et se ferme toujours). */
 @media (prefers-reduced-motion: reduce){.kumo-pad .kpd-r::before,.kumo-pad .kpd-r::after{animation:none!important;opacity:0!important}}
-.kumo-pad .kpd-t{display:flex;flex-direction:column;gap:2px;min-width:0;padding:0 24px 0 10px;opacity:0;animation:kpd-txt 6.4s ease-out forwards}
-.kumo-pad .kpd-t b{font-family:"Kumo Fredoka",sans-serif!important;font-weight:700;font-size:13.5px;line-height:1.15;color:#2A1F3D!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.kumo-pad .kpd-t{display:flex;flex-direction:column;gap:2px;min-width:0;overflow:hidden;padding:0 24px 0 10px;opacity:0;animation:kpd-txt 6.4s ease-out forwards}
+.kumo-pad .kpd-t b{font-family:"Kumo Fredoka",sans-serif!important;font-weight:700;font-size:14.5px;line-height:1.15;color:#2A1F3D!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 html[data-kumo-theme=dark] .kumo-pad .kpd-t b{color:#EEEAFB!important}
-.kumo-pad .kpd-s{display:flex;align-items:center;gap:6px;font-weight:800;font-size:11px;color:#7A6F9C!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kumo-pad .kpd-s{display:flex;align-items:center;gap:6px;font-weight:800;font-size:12px;color:#625B78!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html[data-kumo-theme=dark] .kumo-pad .kpd-s{color:#A99FC9!important}
-.kumo-pad .kpd-pt{display:inline-flex;align-items:center;gap:3px;height:17px;padding:0 7px;border-radius:999px;background-color:#EEE8FF!important;color:#5B3FD6!important;font-family:"Kumo Fredoka",sans-serif!important;font-weight:700;font-size:10.5px;flex:none}
+.kumo-pad .kpd-pt{display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 7px;border-radius:999px;background-color:#EEE8FF!important;color:#5B3FD6!important;font-family:"Kumo Fredoka",sans-serif!important;font-weight:700;font-size:11px;flex:none}
 html[data-kumo-theme=dark] .kumo-pad .kpd-pt{background-color:#33295F!important;color:#C9B8FF!important}
 .kumo-pad .kpd-dot{position:absolute;right:10px;top:8px;width:6px;height:6px;border-radius:50%;background-color:#3FD07A!important}
 .kumo-pad .kpd-off .kpd-p{border-color:#E8407F}
@@ -79,7 +79,7 @@ html[data-kumo-theme=dark] .kumo-pad .kpd-off .kpd-pt{background-color:#3E1E30!i
 .kumo-pad .kpd-pt svg{flex:none}
 .kumo-pad .kpd-two .kpd-l{display:flex;align-items:center;gap:6px;min-width:0}
 .kumo-pad .kpd-two .kpd-l b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-line-clamp:1}
-.kumo-pad .kpd-m{font-weight:700;font-size:11.5px;line-height:1.2;color:#7A6F9C!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.kumo-pad .kpd-m{font-weight:700;font-size:12px;line-height:1.2;color:#625B78!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 html[data-kumo-theme=dark] .kumo-pad .kpd-m{color:#A99FC9!important}
 .kumo-pad .kpd-k-on .kpd-p{border-color:#1FA85A}.kumo-pad .kpd-k-on .kpd-r{background-image:linear-gradient(140deg,#3FD07A,#178A48)!important;box-shadow:0 0 0 3px rgba(255,255,255,.95),0 0 16px rgba(63,208,122,.6)}
 .kumo-pad .kpd-k-on .kpd-pt{background-color:#DDF7E8!important;color:#178A48!important}html[data-kumo-theme=dark] .kumo-pad .kpd-k-on .kpd-pt{background-color:#173D2A!important;color:#7FE3A8!important}

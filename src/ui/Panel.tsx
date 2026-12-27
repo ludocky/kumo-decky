@@ -133,7 +133,7 @@ export const Panel: FC<{ open: boolean; steamMenu: ReactNode }> = ({ open, steam
             {bat.present && (
               <>
                 <span className="kumo-sep" />
-                <span className="kumo-row" style={{ gap: 6 }}><I.BatteryIcon level={bat.level} charging={bat.charging} />{pct(bat.level)}</span>
+                <span className="kumo-row" style={{ gap: 6 }}><I.BatteryIcon level={bat.level} charging={bat.charging} size={21} />{pct(bat.level)}</span>
               </>
             )}
           </div>

@@ -11,7 +11,7 @@ import { logScreen } from "../diag";
 import { useCompact } from "../compact";
 import { gridFirst, gridRecall, gridRemember, refocusRecalled } from "./gridMemory";
 import { SessionOverlay } from "./Session";
-import { ConsoleMark, PBand, PortableCollections, PortableHome, PortableLibrary, useSources } from "./Portable";
+import { ConsoleMark, PBand, PortableCollection, PortableCollections, PortableHome, PortableLibrary, useSources } from "./Portable";
 import { Flag } from "./flags";
 import { Box3D, box3dOn } from "./box3d";
 import { GenreIcon, STEAM_GENRE, genreKeyFromEn } from "./genres";
@@ -25,7 +25,6 @@ import { dec, locale, minutesText, pct as pctText, t, tn } from "../i18n";
 import { SMART_DEFS, SmartFilter, applySmart, smartCounts, useSmartMeta } from "../smartFilters";
 import { hoverIn, hoverOut, isHovering, padBlur, padFocus, useOnce } from "./controls";
 import { Glyph } from "./glyphs";
-import { Bubble } from "./bubbles";
 import { openDice } from "./Dice";
 import { openStats } from "./Stats";
 import { openShots, Shot, shotsFor } from "./Shots";
@@ -58,12 +57,12 @@ const scrollToFocus = (e: FocusEvent<HTMLElement>) => {
   const el = e.target as HTMLElement;
   const page = e.currentTarget as HTMLElement;
   const box = (el.closest(".kp-grid-scroll") as HTMLElement | null) ?? page;
-  const row = el.closest(".kp-row") as HTMLElement | null;
+  const row = el.closest(".kp-row,.kp-pchips,.kp-cchips") as HTMLElement | null;
   const inGrid = box !== page;
   const fix = (smooth: boolean) => {
     try {
       const behavior: ScrollBehavior = smooth ? "smooth" : "auto";
-      // Rangées horizontales (jeux récents, collections) : l'élément choisi reste entier,
+      // Rangées horizontales (jeux récents, collections, puces) : l'élément choisi reste entier,
       // avec 40 px d'air de chaque côté pour son cadre et son badge.
       if (row) {
         const r = el.getBoundingClientRect(), p = row.getBoundingClientRect();
@@ -114,7 +113,7 @@ export const Page: FC<{ underHeader?: boolean; fixed?: boolean; section?: Sectio
         const active = root?.ownerDocument.activeElement as HTMLElement | null;
         // Au retour (Magasin, page Steam…), Steam remet la manette sur l'onglet qui avait servi à partir :
         // on la ramène sur l'élément principal de la page.
-        const onLeftTab = !!active?.closest(".kp-top,.kp-band-tabs") && (active.classList.contains("kp-tab") || active.classList.contains("kp-btab")) && !active.classList.contains("kp-on");
+        const onLeftTab = !!active?.closest(".kp-top,.kp-band-tabs,.kp-ptabs") && (active.classList.contains("kp-tab") || active.classList.contains("kp-btab") || active.classList.contains("kp-ptab")) && !active.classList.contains("kp-on");
         if (!root || (root.contains(active) && !onLeftTab)) return;
         root.querySelector<HTMLElement>("[data-kumo-autofocus]")?.focus();
       }, ms)
@@ -547,7 +546,10 @@ const CoverInner: FC<{ g: L.Game; onFocus?: () => void; autoFocus?: boolean; pla
   );
 };
 // Une jaquette ne se redessine que si son jeu change (pas à chaque déplacement de la manette dans la grille).
-const Cover = memo(CoverInner, (a, b) => a.g === b.g && a.autoFocus === b.autoFocus && a.play === b.play);
+const Cover = memo(
+  CoverInner,
+  (a, b) => a.g.appid === b.g.appid && a.g.installed === b.g.installed && a.g.name === b.g.name && a.g.minutes === b.g.minutes && a.autoFocus === b.autoFocus && a.play === b.play,
+);
 
 const COLORS = [
   { bg: "#FFC531", light: false }, { bg: "#8E6BFF", light: true }, { bg: "#34C3EE", light: false },
@@ -655,11 +657,14 @@ export function useHomeMusic(g: L.Game) {
 }
 const IcMusicOff: FC<{ size?: number }> = ({ size = 20 }) => <KIcon n="musique-coupee" size={size} />;
 // Bouton rond de la vitrine : vert avec un égaliseur quand la musique joue, note barrée quand elle est coupée.
-export const MusicButton: FC<{ className: string; on: boolean; toggle: () => void }> = ({ className, on, toggle }) => (
-  <Press className={`${className} kp-music-btn${on ? " kp-on-music" : ""}`} label={on ? t("Couper la musique") : t("Remettre la musique")} onPress={toggle}>
-    {on ? <span className="kp-music-eq" aria-hidden="true"><i /><i /><i /><i /></span> : <IcMusicOff />}
-  </Press>
-);
+export const MusicButton: FC<{ className: string; on: boolean; toggle: () => void }> = ({ className, on, toggle }) => {
+  const lbl = on ? t("Couper la musique") : t("Remettre la musique");
+  return (
+    <Press className={`${className} kp-music-btn${on ? " kp-on-music" : ""}`} label={lbl} okLabel={lbl} onPress={toggle}>
+      {on ? <span className="kp-music-eq" aria-hidden="true"><i /><i /><i /><i /></span> : <IcMusicOff />}
+    </Press>
+  );
+};
 
 // Image coupée en biais (vitrine de l'Accueil) : object-fit:cover centrait l'image dans tout son cadre, mais
 // la diagonale en cache la droite, et le centre de l'image tombait en partie dessous. On recale l'image pour
@@ -707,7 +712,7 @@ const ResumeTile: FC<{ g: L.Game }> = ({ g }) => {
         {!heroBroken && hero ? <img className="kp-hero-img" src={hero} alt="" ref={aimed.ref} onLoad={aimed.onLoad} onError={() => setHeroBroken(true)} />
           : <div className="kp-hero-img" aria-hidden="true" />}
       </div>
-      {verified && <span className="kp-hero-deck" role="img" aria-label={t("Vérifié Steam Deck")}><Bubble k="verifie" c="ink" /></span>}
+      {verified && <span className="kp-hero-deck" role="img" aria-label={t("Vérifié Steam Deck")}><KIcon n="compat-verifie-signe" size={18} /></span>}
       <Focusable className="kp-hero-info" flow-children="column" noFocusRing>
         {logo && !logoBroken ? <img className={`kp-hero-logo${tone ? ` kp-logo-${tone}` : ""}`} src={logo} alt={g.name} onError={() => setLogoBroken(true)} />
           : <h1 className="kp-h1 kp-hero-title">{g.name}</h1>}
@@ -873,11 +878,12 @@ const GameGrid: FC<{ games: L.Game[]; header: ReactNode; sub?: ReactNode; sectio
     el.addEventListener("scroll", onScroll, { passive: true });
     return () => el.removeEventListener("scroll", onScroll);
   }, []);
-  const shown = games.slice(0, limit);
+  const shown = useMemo(() => games.slice(0, limit), [games, limit]);
+  const shownIdx = useMemo(() => new Map(shown.map((y, idx) => [y.appid, idx])), [shown]);
   // Les jaquettes gardent la fonction du premier dessin (memo) : leur place dans la liste se lit ici,
   // au moment du focus, sinon une jaquette déjà vue dans un autre onglet garderait son ancienne place.
-  const shownRef = useRef(shown);
-  shownRef.current = shown;
+  const shownIdxRef = useRef(shownIdx);
+  shownIdxRef.current = shownIdx;
   const landed = useRef(false); // la manette est arrivée sur le jeu retrouvé
   const lastFocus = useRef<number | null>(null);
   const onCoverFocus = (appid: number) => {
@@ -886,11 +892,11 @@ const GameGrid: FC<{ games: L.Game[]; header: ReactNode; sub?: ReactNode; sectio
     lastFocus.current = appid;
     if (appid === recalled) landed.current = true;
     gridRemember(memKeyRef.current, appid);
-    const i = shownRef.current.findIndex((y) => y.appid === appid);
+    const i = shownIdxRef.current.get(appid) ?? -1;
     const l = limitRef.current;
     if (i > l - 24 && l < total.current) setLimit(l + 60);
   };
-  const start = recalled != null && shown.some((x) => x.appid === recalled) ? recalled : shown[0]?.appid;
+  const start = recalled != null && shownIdx.has(recalled) ? recalled : shown[0]?.appid;
   useEffect(() => (recalled != null ? refocusRecalled(scrollRef.current, () => landed.current && lastFocus.current !== recalled) : undefined), []);
   return (
     <Page underHeader fixed section={section} triggers={triggers}>
@@ -948,8 +954,10 @@ const collSort = new Map<string, L.Sort>();
 export const CollectionPage: FC = () => {
   const [sort, setSortState] = useState<L.Sort>(() => collSort.get(currentCollection) ?? "recent");
   const setSort = (s: L.Sort) => { collSort.set(currentCollection, s); setSortState(s); };
-  useSources();
-  const { name, games } = L.collectionGames(currentCollection, sort);
+  const compact = useCompact();
+  const srcVer = useSources();
+  const { name, games } = useMemo(() => L.collectionGames(currentCollection, sort), [currentCollection, sort, srcVer]);
+  if (compact) return <PortableCollection id={currentCollection} name={name} games={games} sort={sort} setSort={setSort} />;
   const stepSort = (dir: -1 | 1, evt?: any) => {
     const i = (SORTS.findIndex(([k]) => k === sort) + dir + SORTS.length) % SORTS.length;
     setSort(SORTS[i][0]);
@@ -985,23 +993,27 @@ export const LibraryPage: FC<{ original: ReactNode }> = ({ original }) => {
   const setSmart = (f: SmartFilter | null) => { lastTvSmart = f; setSmartState(f); };
   const compact = useCompact();
   const sm = useSmartMeta();
-  useSources(); // jeux Unifideck : « installé » connu une fois sa liste reçue
-  if (steamView) return <SteamView original={original} onBack={() => setSteamView(false)} />;
-  const allGames = L.shelfGames(shelf, sort);
-  if (compact) return <PortableLibrary games={allGames} shelf={shelf} setShelf={setShelf} sort={sort} setSort={setSort} onSteam={() => setSteamView(true)} />;
+  const srcVer = useSources(); // jeux Unifideck : « installé » connu une fois sa liste reçue
+  const allGames = useMemo(() => (steamView ? [] : L.shelfGames(shelf, sort)), [steamView, shelf, sort, srcVer]);
   // Sous-filtres par console (mode TV) : même logique que PortableLibrary, avec une option « Toutes ».
-  const groups = shelf === "consoles" ? (() => {
+  const groups = useMemo(() => {
+    if (steamView || compact || shelf !== "consoles") return [];
     const m = new Map<StoreId, number>();
     for (const g of allGames) { const e = emuInfo(g.raw); if (e) m.set(e.id, (m.get(e.id) ?? 0) + 1); }
     return [...m.entries()].sort((x, y) => STORES[x[0]].label.localeCompare(STORES[y[0]].label, "fr", { sensitivity: "base" }));
-  })() : [];
+  }, [steamView, compact, shelf, allGames]);
   const pick = shelf === "consoles" && cons && groups.some(([id]) => id === cons) ? cons : null;
-  const scounts = shelf !== "consoles" ? smartCounts(allGames, sm) : null;
-  const smartChips = scounts ? SMART_DEFS.filter((d) => scounts[d.k] > 0 || smart === d.k) : [];
+  const scounts = useMemo(() => (!steamView && !compact && shelf !== "consoles" ? smartCounts(allGames, sm) : null), [steamView, compact, shelf, allGames, sm]);
+  const smartChips = useMemo(() => (scounts ? SMART_DEFS.filter((d) => scounts[d.k] > 0 || smart === d.k) : []), [scounts, smart]);
   const activeSmart = shelf !== "consoles" && smart && smartChips.some((d) => d.k === smart) ? smart : null;
-  const games = shelf === "consoles"
-    ? (pick ? allGames.filter((g) => emuInfo(g.raw)?.id === pick) : allGames)
-    : applySmart(allGames, activeSmart, sm);
+  const games = useMemo(() => {
+    if (steamView || compact) return allGames;
+    return shelf === "consoles"
+      ? (pick ? allGames.filter((g) => emuInfo(g.raw)?.id === pick) : allGames)
+      : applySmart(allGames, activeSmart, sm);
+  }, [steamView, compact, shelf, pick, allGames, activeSmart, sm]);
+  if (steamView) return <SteamView original={original} onBack={() => setSteamView(false)} />;
+  if (compact) return <PortableLibrary games={allGames} shelf={shelf} setShelf={setShelf} sort={sort} setSort={setSort} onSteam={() => setSteamView(true)} />;
   const stepShelf = (dir: -1 | 1, evt?: any) => {
     const i = (SHELVES.findIndex(([k]) => k === shelf) + dir + SHELVES.length) % SHELVES.length;
     setShelf(SHELVES[i][0]);
@@ -1838,7 +1850,7 @@ const AboutModal: FC<{ g: L.Game; ab: AboutInfo; onWrong?: () => void; onClose: 
     <ModalRoot bAllowFullSize bHideCloseIcon onCancel={close} closeModal={close} modalClassName="kp-dice-modal">
       <Focusable className="kp-aboutm" flow-children="column" noFocusRing onButtonDown={onTrig}>
         <div className="kp-aboutm-head">
-          <span className="kp-aboutm-ic">{ab.kind === "wiki" ? "W" : ab.kind === "igdb" ? <span style={{ fontSize: 11, letterSpacing: "-.03em" }}>IGDB</span> : <Ci n="book" size={20} />}</span>
+          <span className="kp-aboutm-ic"><SrcGlyph ab={ab} s={36} /></span>
           <div className="kp-aboutm-titles">
             <span className="kp-aboutm-title">{emuInfo(g.raw) ? cleanTitle(g.name) : g.name}</span>
             <span className="kp-aboutm-src">{t("À propos")} · {ab.src}</span>
@@ -2010,6 +2022,12 @@ const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onWrong?: () => void; onClose: (
               <span className="kp-aboutc-title">{title}</span>
               <span className="kp-aboutc-src"><span className="kp-aboutc-src-ic"><SrcGlyph ab={ab} s={22} /></span>{ab.src}</span>
             </div>
+            {/* Aides discrètes en haut à droite : défiler (texte long) et fermer (B, ou toucher). */}
+            <span className="kp-aboutc-hints">
+              {/* Texte puis boutons, comme « Fermer B » ; un trait sépare les deux aides. */}
+              {over && <><span>{t("Défiler")}<Glyph b="lt" /><Glyph b="rt" /></span><i className="kp-aboutc-sep" aria-hidden="true" /></>}
+              <span className="kp-aboutc-x" onClick={close}>{t("Fermer")}<Glyph b="cancel" /></span>
+            </span>
           </div>
           <div className="kp-aboutc-bodywrap">
           <Focusable ref={bodyRef} className={`kp-aboutc-body ${over ? "kp-aboutc-over" : ""} ${over && !end ? "kp-aboutc-more" : ""}`}
@@ -2018,12 +2036,6 @@ const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onWrong?: () => void; onClose: (
           </Focusable>
           {over && <span className="kp-aboutc-rail" aria-hidden="true"><span ref={thumbRef} className="kp-aboutc-thumb" /></span>}
           </div>
-          {/* Aides discrètes en haut à droite : défiler (texte long) et fermer (B, ou toucher). */}
-          <span className="kp-aboutc-hints">
-            {/* Texte puis boutons, comme « Fermer B » ; un trait sépare les deux aides. */}
-            {over && <><span>{t("Défiler")}<Glyph b="lt" /><Glyph b="rt" /></span><i className="kp-aboutc-sep" aria-hidden="true" /></>}
-            <span className="kp-aboutc-x" onClick={close}>{t("Fermer")}<Glyph b="cancel" /></span>
-          </span>
           <div className="kp-aboutc-foot">
             {(() => {
               const facts: ReactNode[] = [];
@@ -2174,7 +2186,7 @@ const SrcLogo: FC<{ path: string; size: number }> = ({ path, size }) => (
 // Logo de la source (SS, IGDB, Steam, Wikipédia) ; s = taille du rond qui le contient.
 const SrcGlyph: FC<{ ab: AboutInfo; s: number }> = ({ ab, s }) =>
   ab.kind === "ss" ? <b className="kp-cine-ss-ic" style={{ fontSize: Math.max(8, Math.round(s * 0.36)) }}>SS</b>
-    : ab.kind === "igdb" ? <b className="kp-cine-ss-ic" style={{ fontSize: Math.max(6, Math.round(s * 0.24)), letterSpacing: "-.04em" }}>IGDB</b>
+    : ab.kind === "igdb" ? <b className="kp-cine-ss-ic" style={{ fontSize: Math.max(7.5, Math.round(s * 0.26)), letterSpacing: "-.05em" }}>IGDB</b>
     : ab.kind === "wiki" ? <SrcLogo path={siWikipedia.path} size={Math.round(s * 0.55)} />
     : <SrcLogo path={siSteam.path} size={Math.round(s * 0.5)} />;
 // Rond de la tuile À propos : l'icône du jeu quand elle existe, avec un petit badge pour la source ;

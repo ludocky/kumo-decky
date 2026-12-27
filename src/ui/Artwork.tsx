@@ -337,6 +337,14 @@ export const ArtworkPage: FC = () => {
     if (doc && tabs.includes(doc.activeElement as HTMLElement)) tabs[i]?.focus();
   };
 
+  const focusKindTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => { if (focusKindTimer.current) window.clearTimeout(focusKindTimer.current); }, []);
+  const pickKind = (k: Kind, delay = 0) => {
+    if (focusKindTimer.current) window.clearTimeout(focusKindTimer.current);
+    if (!delay) { setKind(k); return; }
+    focusKindTimer.current = window.setTimeout(() => setKind(k), delay);
+  };
+
   return (
     <Page underHeader className="kp-art" triggers={availSrcs.length > 1 ? stepSrc : undefined}>
       <TopBar />
@@ -347,8 +355,8 @@ export const ArtworkPage: FC = () => {
       <Focusable className="kp-art-tools" flow-children="row" noFocusRing onButtonDown={onButtonDown}>
         <Press className="kp-tab" onPress={() => S.navigate(`/library/app/${g.appid}`)} label={t("Retour au jeu")}><KIcon n="retour" size={18} />{backText(t("‹ Retour"))}</Press>
         {KINDS.map((x) => (
-          // Croix sur un onglet = cet onglet affiché (la sélection et l'onglet actif ne se séparent plus).
-          <Press key={x.k} className={`kp-tab kp-art-kind ${kind === x.k ? "kp-on" : ""}`} onPress={() => setKind(x.k)} onFocus={() => setKind(x.k)} preferred={kind === x.k} autoFocus={x.k === "capsule"}>{x.label}</Press>
+          // Croix sur un onglet = cet onglet affiché (débouncé 150 ms pour ne pas lancer d'appels en traversant les onglets).
+          <Press key={x.k} className={`kp-tab kp-art-kind ${kind === x.k ? "kp-on" : ""}`} onPress={() => pickKind(x.k)} onFocus={() => pickKind(x.k, 150)} preferred={kind === x.k} autoFocus={x.k === "capsule"}>{x.label}</Press>
         ))}
         <span className="kp-art-gap" />
         <Press className="kp-tab" onPress={fromFile}><I.IcDisk size={18} />{t("Depuis un fichier")}</Press>

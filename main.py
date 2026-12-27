@@ -310,19 +310,34 @@ def _settings_path():
     return os.path.join(d, "kumo.json")
 
 
+_settings_lock = threading.Lock()
+_settings_mem = None  # (path, (st_mtime_ns, st_size), data)
+
+
 def _load():
+    global _settings_mem
+    p = _settings_path()
     try:
-        with open(_settings_path(), encoding="utf-8") as f:
-            return json.load(f)
+        st = os.stat(p)
+        sig = (st.st_mtime_ns, st.st_size)
+        if _settings_mem and _settings_mem[0] == p and _settings_mem[1] == sig:
+            return dict(_settings_mem[2])
+        with open(p, encoding="utf-8") as f:
+            data = json.load(f)
+        if isinstance(data, dict):
+            _settings_mem = (p, sig, data)
+            return dict(data)
+        return {}
     except Exception:
         return {}
 
 
 def _update(fn):
-    data = _load()
-    out = fn(data)
-    _save(data)
-    return out
+    with _settings_lock:
+        data = _load()
+        out = fn(data)
+        _save(data)
+        return out
 
 
 # Écriture d'un fichier JSON : fichier temporaire unique (deux écritures en même temps ne se mélangent pas),
@@ -1150,8 +1165,13 @@ def _json_store(name, key, value, cap):
         cache[key] = value
         if len(cache) > cap:
             cache = dict(sorted(cache.items(), key=lambda kv: kv[1].get("at", 0))[-cap:])
-        _write_json(os.path.join(os.path.dirname(_settings_path()), name), cache)
-        _json_mem.pop(name, None)
+        p = os.path.join(os.path.dirname(_settings_path()), name)
+        _write_json(p, cache)
+        try:
+            st = os.stat(p)
+            _json_mem[name] = ((st.st_mtime_ns, st.st_size), cache)
+        except Exception:
+            _json_mem.pop(name, None)
 
 
 def _json_delete(name, key):
@@ -1159,8 +1179,13 @@ def _json_delete(name, key):
         cache = dict(_json_file(name))
         if key in cache:
             cache.pop(key, None)
-            _write_json(os.path.join(os.path.dirname(_settings_path()), name), cache)
-            _json_mem.pop(name, None)
+            p = os.path.join(os.path.dirname(_settings_path()), name)
+            _write_json(p, cache)
+            try:
+                st = os.stat(p)
+                _json_mem[name] = ((st.st_mtime_ns, st.st_size), cache)
+            except Exception:
+                _json_mem.pop(name, None)
 
 
 _PDB_GATE = None
@@ -2355,11 +2380,17 @@ class Plugin:
             decky.logger.warning(f"lien vers le fichier du jeu : {e}")
             return {"ok": False}
 
+    _sc_cache = None  # (path, (st_mtime_ns, st_size), out)
+
     async def shortcut_sources(self, account: str = ""):
         path = _shortcuts_file("".join(c for c in str(account) if c.isdigit()))
         if not path:
             return {}
         try:
+            st = os.stat(path)
+            sig = (st.st_mtime_ns, st.st_size)
+            if self._sc_cache and self._sc_cache[0] == path and self._sc_cache[1] == sig:
+                return self._sc_cache[2]
             with open(path, "rb") as f:
                 root = _read_vdf(f.read())
         except Exception as e:  # fichier illisible : pas de logos, rien de plus
@@ -2375,6 +2406,7 @@ class Plugin:
             exe = sc.get("Exe") or sc.get("exe") or ""
             opts = sc.get("LaunchOptions") or sc.get("launchoptions") or ""
             out[str(appid & 0xFFFFFFFF)] = [exe, opts]
+        self._sc_cache = (path, sig, out)
         return out
 
     # --- Illustrations ---

@@ -46,7 +46,7 @@ html:not([data-kumo-theme=dark]) .FullModalOverlay:has([data-kumo-apx]) .ModalOv
 .kumo-apx-head{flex:none;align-self:stretch;display:flex;align-items:center;gap:10px;min-width:0}
 .kumo-apx-ic{flex:none;width:34px;height:34px;border-radius:50%;color:#fff;background:linear-gradient(135deg,#8F6BFF,#4B2FD6);display:flex;align-items:center;justify-content:center}
 .kumo-apx-t{font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:18px;color:var(--kq-ink,#2A1F3D)}
-.kumo-apx-sub{font-family:"Kumo Nunito",sans-serif;font-weight:700;font-size:12.5px;color:var(--kq-muted,#625B78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kumo-apx-sub{min-width:0;font-family:"Kumo Nunito",sans-serif;font-weight:700;font-size:12.5px;color:var(--kq-muted,#625B78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kumo-apx-close{margin-left:auto;flex:none;display:flex;align-items:center;gap:6px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13px;color:var(--kq-muted,#625B78);cursor:pointer}
 .kumo-apx-close .kg{width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;line-height:1}
 `;

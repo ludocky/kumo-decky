@@ -51,18 +51,25 @@ export const ConsoleMark: FC<{ id: StoreId; size: number; glyph?: number; cls?: 
   );
 };
 // Redessine quand Kumo a fini de lire les raccourcis (boutiques, consoles).
-export function useSources() {
-  const [, bump] = useState(0);
+export function useSources(): number {
+  const [v, bump] = useState(0);
   useEffect(() => onSourcesChange(() => bump((n) => n + 1)), []);
+  return v;
 }
 
 // Tant qu'une page Portable est affichée, la fenêtre le sait (heure de Steam visible, barre recalée).
+// Compteur partagé : passer d'une page Portable à une autre ne retire plus l'attribut pendant la transition.
+let portableRefs = 0;
 function usePortableDoc(ref: { current: HTMLElement | null }) {
   useEffect(() => {
     const html = ref.current?.ownerDocument?.documentElement;
     if (!html) return;
+    portableRefs++;
     html.setAttribute("data-kumo-portable", "");
-    return () => html.removeAttribute("data-kumo-portable");
+    return () => {
+      portableRefs = Math.max(0, portableRefs - 1);
+      if (portableRefs === 0) html.removeAttribute("data-kumo-portable");
+    };
   }, []);
 }
 
@@ -108,7 +115,10 @@ const PCoverInner: FC<{ g: L.Game; info?: boolean; autoFocus?: boolean; onFocus?
     </Press>
   );
 };
-const PCover = memo(PCoverInner, (a, b) => a.g === b.g && a.autoFocus === b.autoFocus && a.info === b.info);
+const PCover = memo(
+  PCoverInner,
+  (a, b) => a.g.appid === b.g.appid && a.g.installed === b.g.installed && a.g.name === b.g.name && a.g.minutes === b.g.minutes && a.autoFocus === b.autoFocus && a.info === b.info,
+);
 
 // Vitrine : le jeu à reprendre en grand, image coupée en biais, logo et boutons à droite.
 const hm = minutesText;
@@ -226,12 +236,15 @@ export const PortableLibrary: FC<{ games: L.Game[]; shelf: L.Shelf; setShelf: (s
   const [smart, setSmartState] = useState<SmartFilter | null>(lastPortableSmart);
   const setSmart = (f: SmartFilter | null) => { lastPortableSmart = f; setSmartState(f); };
   const pick = groups.find(([id]) => id === cons)?.[0] ?? groups[0]?.[0] ?? null;
-  const scounts = shelf !== "consoles" ? smartCounts(all, sm) : null;
-  const smartChips = scounts ? SMART_DEFS.filter((d) => scounts[d.k] > 0 || smart === d.k) : [];
+  const scounts = useMemo(() => (shelf !== "consoles" ? smartCounts(all, sm) : null), [all, shelf, sm]);
+  const smartChips = useMemo(() => (scounts ? SMART_DEFS.filter((d) => scounts[d.k] > 0 || smart === d.k) : []), [scounts, smart]);
   const activeSmart = shelf !== "consoles" && smart && smartChips.some((d) => d.k === smart) ? smart : null;
-  const games = shelf === "consoles"
-    ? (pick ? all.filter((g) => emuInfo(g.raw)?.id === pick) : all)
-    : applySmart(all, activeSmart, sm);
+  const games = useMemo(
+    () => (shelf === "consoles"
+      ? (pick ? all.filter((g) => emuInfo(g.raw)?.id === pick) : all)
+      : applySmart(all, activeSmart, sm)),
+    [all, shelf, pick, activeSmart, sm],
+  );
   // Retour sur la page : le jeu quitté est retrouvé (voir gridMemory).
   const memKey = `plib:${shelf}:${pick ?? activeSmart ?? ""}:${sort}`;
   // Les jaquettes gardent la fonction du premier dessin : la clé est lue dans une référence (après « A → Z » puis
@@ -249,13 +262,14 @@ export const PortableLibrary: FC<{ games: L.Game[]; shelf: L.Shelf; setShelf: (s
     // Autre étagère, console, filtre ou tri : Y ne vise plus le jeu d'avant (il n'est peut-être plus affiché).
     if (listSeen.current !== k) { listSeen.current = k; setLimit(24); sel.current = null; setYInst(true); }
   }, [sort, shelf, pick, activeSmart]);
-  const shown = games.slice(0, limit);
+  const shown = useMemo(() => games.slice(0, limit), [games, limit]);
+  const shownIdx = useMemo(() => new Map(shown.map((y, idx) => [y.appid, idx])), [shown]);
   const sel = useRef<number | null>(recalled);
   const [yInst, setYInst] = useState(true);
   const landed = useRef(false); // la manette est arrivée sur le jeu retrouvé
   // Place de la jaquette lue au moment du focus (les jaquettes gardent la fonction du premier dessin).
-  const shownRef = useRef(shown);
-  shownRef.current = shown;
+  const shownIdxRef = useRef(shownIdx);
+  shownIdxRef.current = shownIdx;
   const total = useRef(games.length);
   total.current = games.length;
   const onCoverFocus = (appid: number) => {
@@ -264,11 +278,11 @@ export const PortableLibrary: FC<{ games: L.Game[]; shelf: L.Shelf; setShelf: (s
     setYInst(!!x && isInst(x));
     if (appid === recalled) landed.current = true;
     gridRemember(memKeyRef.current, appid);
-    const i = shownRef.current.findIndex((y) => y.appid === appid);
+    const i = shownIdxRef.current.get(appid) ?? -1;
     const l = limitRef.current;
     if (i > l - 16 && l < total.current) setLimit(l + 40);
   };
-  const start = recalled != null && shown.some((x) => x.appid === recalled) ? recalled : shown[0]?.appid;
+  const start = recalled != null && shownIdx.has(recalled) ? recalled : shown[0]?.appid;
   // Défilement sans déplacer la sélection (joystick droit, écran tactile) : la suite arrive aussi près du bas.
   const scrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -324,7 +338,7 @@ export const PortableLibrary: FC<{ games: L.Game[]; shelf: L.Shelf; setShelf: (s
         </Focusable>
         <div className="kp-plibmain">
         {shelf === "consoles" && groups.length > 0 && (
-          <Focusable className="kp-pchips" flow-children="row" noFocusRing>
+          <Focusable className="kp-pchips" flow-children="row" noFocusRing onWheel={wheelX}>
             {groups.map(([id, n]) => (
               <Press key={id} className={`kp-pchip ${id === pick ? "kp-on" : ""}`} label={STORES[id].label} onPress={() => setCons(id)}>
                 <ConsoleMark id={id} size={26} glyph={16} />{STORES[id].label}<i>{n}</i>
@@ -333,7 +347,7 @@ export const PortableLibrary: FC<{ games: L.Game[]; shelf: L.Shelf; setShelf: (s
           </Focusable>
         )}
         {shelf !== "consoles" && smartChips.length > 0 && (
-          <Focusable className="kp-pchips" flow-children="row" noFocusRing>
+          <Focusable className="kp-pchips" flow-children="row" noFocusRing onWheel={wheelX}>
             <Press className={`kp-pchip ${!activeSmart ? "kp-on" : ""}`} onPress={() => setSmart(null)}>
               {t("Tous")}<i>{all.length}</i>
             </Press>
@@ -441,9 +455,93 @@ export const PortableCollections: FC = () => {
       {pages > 1 && (
         <div className="kp-pdots">
           <Glyph b="lt" cls="kp-gl kp-trig kp-ptrig" onClick={() => stepPage(-1)} />
-          {Array.from({ length: pages }, (_, k) => <i key={k} className={k === page ? "kp-on" : ""} aria-hidden="true" />)}
+          {Array.from({ length: pages }, (_, k) => (
+            <i key={k} className={k === page ? "kp-on" : ""} role="button" aria-label={`Page ${k + 1}`}
+              onClick={() => { show(k * PER_PAGE); box.current?.querySelectorAll<HTMLElement>(".kp-pcoll")[k * PER_PAGE]?.focus(); }} />
+          ))}
           <Glyph b="rt" cls="kp-gl kp-trig kp-ptrig" onClick={() => stepPage(1)} />
         </div>
+      )}
+    </Page>
+  );
+};
+
+// Vue native d'une collection en mode Portable : même bandeau et grille 4 colonnes que PortableLibrary.
+export const PortableCollection: FC<{ id: string; name: string; games: L.Game[]; sort: L.Sort; setSort: (s: L.Sort) => void }> = ({ id, name, games, sort, setSort }) => {
+  const memKey = `pcoll:${id}:${sort}`;
+  const memKeyRef = useRef(memKey);
+  memKeyRef.current = memKey;
+  const [recalled] = useState(() => gridRecall(memKey));
+  const [limit, setLimit] = useState(() => gridFirst(games, recalled, 24, 16));
+  const limitRef = useRef(limit);
+  limitRef.current = limit;
+  const listSeen = useRef(`${id}|${sort}`);
+  useEffect(() => {
+    const k = `${id}|${sort}`;
+    if (listSeen.current !== k) { listSeen.current = k; setLimit(24); sel.current = null; setYInst(true); }
+  }, [id, sort]);
+  const shown = useMemo(() => games.slice(0, limit), [games, limit]);
+  const shownIdx = useMemo(() => new Map(shown.map((y, idx) => [y.appid, idx])), [shown]);
+  const shownIdxRef = useRef(shownIdx);
+  shownIdxRef.current = shownIdx;
+  const total = useRef(games.length);
+  total.current = games.length;
+  const sel = useRef<number | null>(recalled);
+  const [yInst, setYInst] = useState(true);
+  const landed = useRef(false);
+  const onCoverFocus = (appid: number) => {
+    sel.current = appid;
+    const x = L.gameById(appid);
+    setYInst(!!x && isInst(x));
+    if (appid === recalled) landed.current = true;
+    gridRemember(memKeyRef.current, appid);
+    const i = shownIdxRef.current.get(appid) ?? -1;
+    const l = limitRef.current;
+    if (i > l - 16 && l < total.current) setLimit(l + 40);
+  };
+  const start = recalled != null && shownIdx.has(recalled) ? recalled : shown[0]?.appid;
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const onScroll = () => {
+      const l = limitRef.current;
+      if (l < total.current && el.scrollTop + el.clientHeight > el.scrollHeight - 600) setLimit(l + 40);
+    };
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => el.removeEventListener("scroll", onScroll);
+  }, [shown.length === 0]);
+  useEffect(() => (recalled != null ? refocusRecalled(scrollRef.current, () => landed.current && sel.current !== recalled) : undefined), []);
+  const jouer = () => {
+    const gid = sel.current != null && games.some((x) => x.appid === sel.current) ? sel.current : shown[0]?.appid;
+    const x = gid ? L.gameById(gid) : null; if (x && isInst(x)) L.playGame(x); else if (gid) openGame(gid);
+  };
+  const stepSort = (dir: -1 | 1) => {
+    const order: L.Sort[] = ["alpha", "recent", "installed"];
+    setSort(order[(order.indexOf(sort) + dir + order.length) % order.length]);
+  };
+  return (
+    <Page underHeader fixed section="collections" className="kp-portable kp-pcollview" triggers={stepSort}
+      top={shown.length ? { label: yInst ? t("Jouer") : t("Installer"), run: jouer } : undefined}>
+      <PBand on="collections" />
+      <Focusable className="kp-pcoll-bar" flow-children="row" noFocusRing>
+        <Press className="kp-pchip" onPress={() => S.navigate(ROUTE_COLLECTIONS)} label={t("Retour aux collections")}>
+          <KIcon n="retour" size={16} />{t("Collections")}
+        </Press>
+        <span className="kp-pcoll-head">{collIcon(id)}<b>{name}</b><i>{tn(games.length, "{n} jeu", "{n} jeux")}</i></span>
+        <span style={{ flex: 1 }} />
+        <Press className="kp-pchip" label={t("Trier : {s}", { s: SORT_LABEL[sort] })} onPress={() => setSort(SORT_NEXT[sort])}>
+          <KIcon n="tri" size={16} />{SORT_LABEL[sort]}
+        </Press>
+      </Focusable>
+      {shown.length === 0 ? <div className="kp-card kp-empty" style={{ margin: "12px 24px 0" }}>{t("Aucun jeu ici")}</div> : (
+        <Focusable ref={scrollRef} className="kp-grid-scroll kp-pgrid-scroll kp-pcoll-grid" flow-children="column" noFocusRing>
+          <Focusable className="kp-pgrid" flow-children="grid" noFocusRing>
+            {shown.map((x) => (
+              <PCover key={x.appid} g={x} info autoFocus={x.appid === start} onFocus={() => onCoverFocus(x.appid)} />
+            ))}
+          </Focusable>
+        </Focusable>
       )}
     </Page>
   );
@@ -456,16 +554,18 @@ html[data-kumo-compact] .kp-page.kp-portable{zoom:1}
 html[data-kumo-theme=dark] .kp-page.kp-portable{--pv-card:#231D3D;--pv-edge:#2D2650}
 html[data-kumo-portable] [data-kumo-hdr=time]{visibility:visible!important}
 html[data-kumo-portable] [data-kumo-hdr=bar]{transform:translateY(2px)}
+html[data-kumo-portable] [data-kumo-hdr=search]:is([data-kumo-open],:focus-within){padding-left:396px!important}
+html[data-kumo-portable] [data-kumo-hdr=search]:is([data-kumo-open],:focus-within) > [data-kumo-hdr=searchbg]{left:380px!important}
 .kp-page.kp-portable>.kp-pband{position:relative;top:0;margin:0;height:44px;padding:0 18px;gap:8px;border-radius:0 0 18px 18px}
 .kp-pband-logo{display:flex;position:relative;z-index:1;margin-right:4px}
-.kp-ptabs{display:flex;align-items:center;gap:6px;position:relative;z-index:1}
+.kp-ptabs{display:flex;align-items:center;gap:8px;position:relative;z-index:1}
 .kp-pnav-bump.kg.kg-bump{min-width:26px;height:20px;padding:0 5px;font-size:10px;background:rgba(20,14,45,.55)!important;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35)!important;flex:none}
 .kp-ptab{height:28px;padding:0 10px;border-radius:999px;color:#fff;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13.5px;display:flex;align-items:center;white-space:nowrap;transition:background .15s,transform .15s}
 .kp-ptab.kp-on{background:#fff;color:#2A1F3D;padding:0 12px}
 .kp-ptab.gpfocus{background:rgba(255,255,255,.28);box-shadow:0 0 0 2px #fff;transform:scale(1.06)}
-.kp-ptab.kp-on.gpfocus{background:#fff;color:#4B2FD6;box-shadow:0 0 0 3px #fff,0 0 0 6px rgba(20,14,45,.45)} /* anneau blanc + sombre : le violet se perdait sur le dégradé du bandeau */
+.kp-ptab.kp-on.gpfocus{background:#fff;color:#4B2FD6;box-shadow:0 0 0 2.5px #fff,0 0 0 5px rgba(20,14,45,.45)} /* anneau blanc + sombre : le violet se perdait sur le dégradé du bandeau */
 /* Vitrine */
-.kp-pvit{margin:12px 24px 0;height:200px;flex:none;position:relative;border-radius:22px;border:4px solid var(--pv-edge);overflow:hidden;background:var(--pv-card);box-sizing:border-box}
+.kp-pvit{margin:12px 24px 0;height:196px;flex:none;position:relative;border-radius:22px;border:4px solid var(--pv-edge);overflow:hidden;background:var(--pv-card);box-sizing:border-box}
 .kp-pvit-pic{position:absolute;left:0;top:0;bottom:0;width:58%;clip-path:polygon(0 0,100% 0,72% 100%,0 100%)}
 .kp-pvit-pic>*{display:block;width:100%;height:100%;object-fit:cover;object-position:64% 50%;background:linear-gradient(150deg,#3B2A7A,#E36C8E 65%,#FFB37A)}
 .kp-pvit-deck{position:absolute;z-index:2;left:12px;top:12px;width:28px;height:28px;border-radius:50%;background:#2A1F3D;color:#fff;box-shadow:0 0 0 3px #fff;display:flex;align-items:center;justify-content:center}
@@ -473,43 +573,44 @@ html[data-kumo-theme=dark] .kp-pvit-deck{background:#EEEAFB;color:#231D3D;box-sh
 .kp-pvit-bat{position:absolute;z-index:2;right:12px;top:10px;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;background:var(--lav);color:var(--violet);
   font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:12px;line-height:16px}
 html[data-kumo-theme=dark] .kp-pvit-bat{background:#33295F;color:#C9B8FF}
-.kp-pvit-info{position:absolute;right:0;top:0;bottom:0;width:48%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:1}
-.kp-pvit-logo{display:block;max-width:88%;max-height:100px;width:auto;height:auto;object-fit:contain}
+.kp-pvit-info{position:absolute;right:0;top:0;bottom:0;width:48%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:1}
+.kp-pvit-logo{display:block;max-width:88%;max-height:96px;width:auto;height:auto;object-fit:contain}
 html:not([data-kumo-theme=dark]) .kp-pvit-logo.kp-logo-light{filter:drop-shadow(0 0 1px rgba(42,31,61,.95)) drop-shadow(0 0 1px rgba(42,31,61,.95)) drop-shadow(0 3px 8px rgba(42,31,61,.35))}
 html[data-kumo-theme=dark] .kp-pvit-logo.kp-logo-dark{filter:drop-shadow(0 0 1px rgba(238,234,251,.9)) drop-shadow(0 0 1px rgba(238,234,251,.9)) drop-shadow(0 3px 8px rgba(0,0,0,.4))}
-.kp-pvit-title{margin:0;padding:0 14px;font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:28px;line-height:32px;text-align:center;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.kp-pvit-act{display:flex;align-items:center;gap:10px;padding:6px;margin:-6px}
-.kp-pplay{height:42px;box-sizing:border-box;padding:0 20px 0 8px;border-radius:999px;background:#17A352;color:#fff;display:flex;align-items:center;gap:9px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:17px;transition:transform .15s,box-shadow .15s}
-.kp-pmini{width:42px;height:42px;box-sizing:border-box;border-radius:50%;border:2px solid color-mix(in srgb,var(--ink) 25%,transparent);color:var(--ink);display:flex;align-items:center;justify-content:center;transition:transform .15s,box-shadow .15s}
-.kp-pmini.kp-on-music{background:#3FD07A;border-color:#fff}
+.kp-pvit-title{margin:0;padding:0 14px;font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:27px;line-height:31px;text-align:center;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.kp-pvit-act{display:flex;align-items:center;gap:9px;padding:6px;margin:-6px}
+.kp-pplay{height:42px;max-width:168px;box-sizing:border-box;padding:0 18px 0 8px;border-radius:999px;background:#17A352;color:#fff;display:flex;align-items:center;gap:8px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:17px;overflow:hidden;text-overflow:ellipsis;transition:transform .15s,box-shadow .15s}
+.kp-pmini{width:40px;height:40px;box-sizing:border-box;border-radius:50%;border:2px solid color-mix(in srgb,var(--ink) 25%,transparent);color:var(--ink);display:flex;align-items:center;justify-content:center;transition:transform .15s,box-shadow .15s}
+.kp-pmini.kp-on-music{background:#3FD07A;border-color:var(--pv-edge);color:#14301F}
 .kp-pmini-dice{background:linear-gradient(135deg,#4F7BFF,#8A5CFF);border-color:transparent;color:#fff}
+.kp-pmini-stats{background:linear-gradient(135deg,#1FA85A,#0EA5C6);border-color:transparent;color:#fff}
 :is(.kp-pplay,.kp-pmini).gpfocus{box-shadow:0 0 0 4px var(--k-focus-ring),0 8px 18px rgba(123,92,255,.45);transform:scale(1.05)}
 .kp-pmini.gpfocus{background:var(--k-focus-bg);border-color:var(--k-focus-bg);color:#fff}
-.kp-pmini.kp-on-music.gpfocus{background:#3FD07A;border-color:#fff}
+.kp-pmini.kp-on-music.gpfocus{background:#3FD07A;border-color:#fff;color:#14301F}
 /* Séparateur et rangée des jeux récents */
-.kp-psep{margin:14px 24px 0;height:1px;flex:none;background:color-mix(in srgb,var(--ink) 14%,transparent)}
-.kp-page .kp-prow{display:flex;gap:12px;padding:14px 24px 12px!important;margin:0!important;overflow-x:auto;scrollbar-width:none}
+.kp-psep{margin:12px 24px 0;height:1px;flex:none;background:color-mix(in srgb,var(--ink) 14%,transparent)}
+.kp-page .kp-prow{display:flex;flex:1 1 0;min-height:0;align-items:center;gap:12px;padding:12px 24px 12px!important;margin:0!important;overflow-x:auto;scrollbar-width:none}
 .kp-prow::-webkit-scrollbar{display:none}
-.kp-prow>.kp-pcover{flex:none;width:calc((100vw - 108px) / 6);border-radius:16px}
+.kp-prow>.kp-pcover{flex:none;width:calc((100vw - 108px) / 6);max-height:100%;border-radius:16px}
 /* Jaquettes */
-.kp-pcover{position:relative;display:block;aspect-ratio:2/3;border-radius:20px;border:3px solid var(--pv-edge);overflow:hidden;box-sizing:border-box;background:linear-gradient(150deg,#3B2A7A,#E36C8E 65%,#FFB37A);transition:transform .15s,box-shadow .15s}
+.kp-pcover{position:relative;display:block;aspect-ratio:2/3;border-radius:20px;border:3px solid var(--pv-edge);overflow:hidden;box-sizing:border-box;background:linear-gradient(150deg,#3B2A7A,#E36C8E 65%,#FFB37A);transition:transform .15s,box-shadow .15s,border-color .15s}
 .kp-pcover>img{display:block;width:100%;height:100%;object-fit:cover}
 .kp-pcover-name{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:10px;text-align:center;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:14px;color:#fff}
-.kp-pcover.gpfocus{border:4px solid #fff;box-shadow:0 0 0 4px var(--k-focus-ring),0 6px 14px rgba(123,92,255,.45)} /* ombre courte : la rangée la coupait */
-.kp-pcover::after{content:"";position:absolute;top:-10%;bottom:-10%;left:0;width:60%;z-index:3;pointer-events:none;opacity:0;
+.kp-pcover.gpfocus{border-color:#fff;box-shadow:0 0 0 1px #fff,0 0 0 4.5px var(--k-focus-ring),0 6px 14px rgba(123,92,255,.45);will-change:transform} /* bordure fixe : pas de saut de mise en page */
+.kp-pcover::after{content:"";position:absolute;top:-10%;bottom:-10%;left:0;width:60%;z-index:3;pointer-events:none;opacity:0;backface-visibility:hidden;
   background:linear-gradient(105deg,transparent 0%,rgba(255,255,255,.12) 32%,rgba(255,255,255,.42) 50%,rgba(255,255,255,.12) 68%,transparent 100%);transform:translate3d(-110%,0,0)}
 .kp-pcover.gpfocus::after{animation:kp-shine .95s cubic-bezier(.4,0,.2,1) .1s 1 both}
 .kp-pdeck{position:absolute;z-index:2;left:8px;top:8px;width:22px;height:22px;border-radius:50%;background:#17A352;display:none;align-items:center;justify-content:center}
-.kp-pcap{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:8px 10px 9px;background:rgba(12,9,24,.9);display:none;flex-direction:column;gap:1px}
-.kp-pcap b{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:15px;line-height:19px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kp-pcap>span{font-size:11px;line-height:14px;color:#A9A1C6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kp-pcap{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:8px 10px 9px;background:rgba(12,9,24,.9);display:none;flex-direction:column;gap:2px}
+.kp-pcap b{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:14.5px;line-height:18px;color:#fff;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.kp-pcap>span{font-size:11.5px;line-height:14px;color:#B8B0D4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kp-pcover.gpfocus :is(.kp-pdeck,.kp-pcap){display:flex}
 /* Bibliothèque */
 .kp-plib{display:flex;gap:16px;padding:10px 24px 0 16px;flex:1 1 0;min-height:0}
-.kp-prail{width:64px;flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:0;position:relative;z-index:5}
+.kp-prail{width:64px;flex:none;display:flex;flex-direction:column;align-items:center;gap:5px;padding-top:0;position:relative;z-index:5}
 .kp-ptrig.kg.kg-bump{min-width:26px;height:18px;padding:0 5px;font-size:9.5px}
-.kp-pfilter{width:42px;height:42px;flex:none;box-sizing:border-box;border-radius:50%;border:3px solid var(--pv-edge);color:#fff;display:flex;align-items:center;justify-content:center;transition:transform .15s,box-shadow .15s}
-.kp-pfilter svg{width:23px;height:23px}
+.kp-pfilter{width:39px;height:39px;flex:none;box-sizing:border-box;border-radius:50%;border:3px solid var(--pv-edge);color:#fff;display:flex;align-items:center;justify-content:center;transition:transform .15s,box-shadow .15s}
+.kp-pfilter svg{width:22px;height:22px}
 .kp-pfilter.kp-on{border-color:#fff;box-shadow:0 0 0 3px var(--k-focus-ring)}
 .kp-pfilter.gpfocus{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--k-focus-ring),0 8px 18px rgba(123,92,255,.45);transform:scale(1.08)} /* double anneau : se distingue du filtre choisi (kp-on) */
 .kp-psteam{width:36px;height:36px;margin-top:auto;margin-bottom:4px;flex:none;box-sizing:border-box;border-radius:50%;background:var(--pv-card);border:2px solid var(--pv-edge);color:var(--muted);
@@ -518,19 +619,19 @@ html[data-kumo-theme=dark] .kp-pvit-logo.kp-logo-dark{filter:drop-shadow(0 0 1px
 .kp-psteam .kp-ptip-txt{left:48px}
 .kp-psort-tag{position:absolute;bottom:-7px;left:50%;transform:translateX(-50%);padding:1px 6px;border-radius:999px;background:#14101F;color:#fff;
   font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:10px;line-height:12px;white-space:nowrap;box-shadow:0 0 0 1.5px var(--pv-edge)}
-.kp-pf-yellow{background:#FFC531;color:#3A2600}.kp-pf-green{background:#3FD07A}.kp-pf-cyan{background:#34C3EE}.kp-pf-pink{background:#E8407F}.kp-pf-orange{background:#FF9A4A;color:#3A1A00}
-.kp-pcount{display:flex;flex-direction:column;align-items:center;margin-top:2px}
-.kp-pcount b{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:18px;line-height:22px;color:var(--ink)}
+.kp-pf-yellow{background:#FFC531;color:#3A2600}.kp-pf-green{background:#3FD07A;color:#14301F}.kp-pf-cyan{background:#34C3EE;color:#08303D}.kp-pf-pink{background:#E8407F}.kp-pf-orange{background:#FF9A4A;color:#3A1A00}
+.kp-pcount{display:flex;flex-direction:column;align-items:center;margin-top:8px}
+.kp-pcount b{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:18px;line-height:22px;color:var(--ink);font-variant-numeric:tabular-nums}
 .kp-pcount span{font-size:11.5px;line-height:15px;color:var(--muted)}
-.kp-page .kp-pgrid-scroll{flex:1 1 0;min-width:0;overflow-y:auto;scrollbar-width:none;padding:8px 8px 16px;margin:-8px -8px 0}
+.kp-page .kp-pgrid-scroll{flex:1 1 0;min-width:0;overflow-y:auto;scrollbar-width:none;padding:8px 8px 20px;margin:-8px -8px 0}
 .kp-pgrid-scroll::-webkit-scrollbar{display:none}
 .kp-pgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 /* Collections */
 .kp-page .kp-pcolls-box{flex:none;height:410px;overflow:hidden;padding:8px 16px;margin:4px 8px 0}
 .kp-pcolls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .kp-pcoll{position:relative;height:190px;border-radius:22px;border:3px solid var(--pv-edge);box-sizing:border-box;overflow:hidden;
-  background-image:radial-gradient(rgba(255,255,255,.2) 1.6px,transparent 1.8px);background-size:14px 14px;transition:transform .15s,box-shadow .15s}
-.kp-pcoll.gpfocus{border:4px solid #fff;box-shadow:0 0 0 4px var(--k-focus-ring),0 6px 14px rgba(123,92,255,.45)}
+  background-image:radial-gradient(rgba(255,255,255,.2) 1.6px,transparent 1.8px);background-size:14px 14px;transition:transform .15s,box-shadow .15s,border-color .15s}
+.kp-pcoll.gpfocus{border-color:#fff;box-shadow:0 0 0 1px #fff,0 0 0 4.5px var(--k-focus-ring),0 6px 14px rgba(123,92,255,.45);will-change:transform}
 .kp-pcoll-ic{position:absolute;left:14px;top:14px;display:flex}
 .kp-pcoll-ic svg{width:24px;height:24px}
 .kp-pcoll-fan img{position:absolute;width:66px;height:99px;border-radius:10px;border:2px solid rgba(255,255,255,.85);object-fit:cover;box-sizing:border-box;box-shadow:0 6px 14px rgba(20,16,31,.35);transition:transform .2s}
@@ -539,30 +640,39 @@ html[data-kumo-theme=dark] .kp-pvit-logo.kp-logo-dark{filter:drop-shadow(0 0 1px
 .kp-pcoll-fan .f2{right:26px;top:24px;transform:rotate(12deg)}
 .kp-pcoll.gpfocus .kp-pcoll-fan .f0{transform:rotate(-16deg) translateX(-4px)}
 .kp-pcoll.gpfocus .kp-pcoll-fan .f2{transform:rotate(16deg) translateX(4px)}
-.kp-pcoll-txt{position:absolute;left:16px;right:16px;bottom:14px;display:flex;flex-direction:column;gap:1px}
+.kp-pcoll-txt{position:absolute;left:16px;right:16px;bottom:14px;display:flex;flex-direction:column;gap:2px}
 .kp-pcoll-txt b{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:19px;line-height:23px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kp-pcoll-txt>span{font-size:12.5px;line-height:16px;opacity:.78;display:flex;align-items:center;gap:6px}
-.kp-pcoll-txt i{font-style:normal;font-size:10.5px;padding:1px 7px;border-radius:999px;background:rgba(255,255,255,.55);color:#2A1F3D}
-.kp-pdots{display:flex;justify-content:center;align-items:center;gap:8px;padding-top:4px}
-.kp-pdots i{width:8px;height:8px;border-radius:999px;background:color-mix(in srgb,var(--ink) 30%,transparent);transition:width .2s}
-.kp-pdots i.kp-on{width:22px;background:var(--ink)}
+.kp-pcoll-txt>span{font-size:12.5px;line-height:16px;display:flex;align-items:center;gap:6px;color:color-mix(in srgb,currentColor 85%,transparent)}
+.kp-pcoll-txt i{font-style:normal;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:999px;background:rgba(255,255,255,.62);color:#2A1F3D}
+.kp-pdots{display:flex;justify-content:center;align-items:center;gap:4px;padding-top:2px}
+.kp-pdots i{width:8px;height:8px;padding:8px 4px;background-clip:content-box;border-radius:999px;background-color:color-mix(in srgb,var(--ink) 30%,transparent);cursor:pointer;transition:width .2s}
+.kp-pdots i.kp-on{width:22px;background-color:var(--ink)}
+.kp-pcoll-bar{display:flex;align-items:center;gap:10px;padding:10px 24px 0;flex:none;min-width:0}
+.kp-pcoll-head{display:inline-flex;align-items:center;gap:8px;min-width:0;font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:17px;color:var(--ink)}
+.kp-pcoll-head svg{width:20px;height:20px;flex:none;color:var(--violet)}
+.kp-pcoll-head b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kp-pcoll-head i{font-style:normal;font-size:12.5px;font-weight:600;color:var(--muted);flex:none}
+.kp-page .kp-pcoll-grid{padding:12px 24px 20px;margin:0}
 /* Fiche du jeu */
 .kp-pf-violet{background:#8B5CF6}
 .kp-ptip{position:relative}
-.kp-ptip-txt{pointer-events:none;display:none;position:absolute;left:58px;top:50%;transform:translateY(-50%);z-index:6;white-space:nowrap;padding:5px 11px;border-radius:999px;background:#14101F;color:#fff;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13px;box-shadow:0 6px 14px rgba(0,0,0,.3)}
+.kp-ptip-txt{pointer-events:none;display:none;position:absolute;left:56px;top:50%;transform:translateY(-50%);z-index:6;white-space:nowrap;padding:5px 11px;border-radius:999px;background:#14101F;color:#fff;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13px;box-shadow:0 6px 14px rgba(0,0,0,.3)}
+html[data-kumo-theme=dark] .kp-ptip-txt{background:#2D2650;box-shadow:0 0 0 1.5px #4B3C8A,0 6px 14px rgba(0,0,0,.5)}
 .kp-ptip.gpfocus .kp-ptip-txt{display:block}
 /* Consoles des jeux émulés */
 .kp-pcmark{flex:none;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
 .kp-pcover .kp-pcmark-cover{width:26px;height:26px;background:#fff;left:7px;top:7px;display:none}
 .kp-pcover.gpfocus .kp-pcmark-cover{display:flex}
 .kp-plibmain{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:12px;min-height:0}
-.kp-pchips{display:flex;gap:8px;flex:none;overflow-x:auto;scrollbar-width:none;padding:4px;margin:-4px}
+.kp-pchips{display:flex;gap:8px;flex:none;overflow-x:auto;scrollbar-width:none;padding:6px 8px;margin:-6px -8px}
 .kp-pchips::-webkit-scrollbar{display:none}
-.kp-pchip{height:36px;flex:none;padding:0 12px 0 5px;border-radius:999px;background:var(--pv-card);border:2px solid var(--pv-edge);box-sizing:border-box;display:flex;align-items:center;gap:7px;
+.kp-pchip{height:36px;flex:none;padding:0 12px;border-radius:999px;background:var(--pv-card);border:2px solid var(--pv-edge);box-sizing:border-box;display:flex;align-items:center;gap:7px;
   font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13.5px;color:var(--ink);white-space:nowrap;transition:transform .15s,box-shadow .15s}
-.kp-pchip i{font-style:normal;font-size:11.5px;opacity:.65}
+.kp-pchip:has(.kp-pcmark){padding-left:5px}
+.kp-pchip i{font-style:normal;font-size:11.5px;opacity:.68}
 .kp-pchip .kp-pcmark{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--ink) 15%,transparent)}
 .kp-pchip.kp-on{background:#fff;border-color:#fff;color:#2A1F3D}
+html[data-kumo-theme=dark] .kp-pchip.kp-on:not(.gpfocus) .kp-pcmark{box-shadow:0 0 0 1.5px rgba(42,31,61,.2)}
 /* Clair : la puce choisie était aussi blanche que les autres ; elle est remplie à l'encre, comme les pastilles de la TV. */
 html:not([data-kumo-theme=dark]) .kp-pchip.kp-on:not(.gpfocus){background:#2A1F3D;border-color:#2A1F3D;color:#fff}
 html:not([data-kumo-theme=dark]) .kp-pchip.kp-on:not(.gpfocus) .kp-pcmark{box-shadow:0 0 0 1.5px rgba(255,255,255,.35)}
@@ -573,6 +683,7 @@ html:not([data-kumo-theme=dark]) .kp-pchip.kp-on:not(.gpfocus) .kp-pcmark{box-sh
 .kp-pvit:has(.kp-pvit-bat) .kp-pvit-info{top:28px;gap:10px}
 .kp-pvit:has(.kp-pvit-bat) .kp-pvit-logo{max-height:82px}
 .kp-pvit-act:has(.kp-music-btn){gap:7px}
+.kp-pvit-act:has(.kp-music-btn) .kp-pmini{width:38px;height:38px}
 .kp-pcover-uninst>img{filter:saturate(.35) brightness(.72)}
 html[data-kumo-portable] [data-kumo-hdr=bar] > [data-kumo-hdr=me]::before{max-width:96px}
 html[data-kumo-portable] [data-kumo-hdr=bar] > [data-kumo-hdr=voice] .friendsui-container>div{height:30px;padding:0 10px 0 5px;gap:5px}

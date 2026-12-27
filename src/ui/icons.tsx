@@ -1,4 +1,4 @@
-import { FC } from "react";
+import { FC, useState } from "react";
 import { IconId, iconSvg } from "./iconset";
 
 // Icônes de l'interface : jeu « Arcade néon » de iconset.tsx (currentColor). Les noms et props restent ceux d'avant.
@@ -37,46 +37,46 @@ export const IcCalendar = make("calendrier");
 export const IcTrophy = make("trophee");
 export const IcStats = make("statistiques");
 export const IcHourglass = make("duree");
-export const IcBook = make("histoire");
 export const IcSparkle = make("nouveau");
 export const IcSheet = make("fiche");
 export const IcGear = make("options");
 export const IcInfo = make("info");
-export const IcThumb = make("avis");
 export const IcStar = make("note-vide");
-export const IcUser = make("profil");
 export const IcDeck = make("steam-deck");
-export const IcLayers = make("emulateur");
 export const IcDice = make("de");
 export const IcCamera = make("captures");
 export const IcCheck = make("coche");
 export const IcPad = make("manette");
 
 // Batterie : trois segments selon le niveau, éclair quand elle charge ; rose sous 20 % (sinon couleur du texte).
-export const BatteryIcon: FC<{ level: number; charging: boolean }> = ({ level, charging }) => {
+export const BatteryIcon: FC<{ level: number; charging: boolean; size?: number }> = ({ level, charging, size = 26 }) => {
   const n: IconId = charging ? "batterie-charge" : level < 0.2 ? "batterie-faible" : level < 0.7 ? "batterie-moyenne" : "batterie-pleine";
-  return <Ic n={n} size={26} color={level < 0.2 ? "#E8407F" : undefined} />;
+  return <Ic n={n} size={size} color={level < 0.2 ? "#E8407F" : undefined} />;
 };
 
 // Logo Kumo : le petit nuage dans sa tuile.
-export const KumoMark: FC<{ size?: number; face?: boolean }> = ({ size = 32, face = true }) => (
-  <svg aria-hidden="true" width={size} height={size} viewBox="0 0 120 120">
-    <defs>
-      <linearGradient id="kumo-g" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stopColor="#4F7BFF" />
-        <stop offset="1" stopColor="#8A5CFF" />
-      </linearGradient>
-    </defs>
-    <rect x="4" y="4" width="112" height="112" rx="34" fill="url(#kumo-g)" />
-    <g fill="#FFFFFF">
-      <circle cx="42" cy="66" r="17" /><circle cx="60" cy="52" r="22" /><circle cx="79" cy="66" r="16" />
-      <rect x="34" y="62" width="54" height="20" rx="10" />
-    </g>
-    {face && (
-      <>
-        <circle cx="52" cy="63" r="4.5" fill="#2A1F3D" /><circle cx="70" cy="63" r="4.5" fill="#2A1F3D" />
-      </>
-    )}
-  </svg>
-);
+let kumoMarkSeq = 0;
+export const KumoMark: FC<{ size?: number; face?: boolean }> = ({ size = 32, face = true }) => {
+  const [gid] = useState(() => `kumo-g-${++kumoMarkSeq}`);
+  return (
+    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 120 120">
+      <defs>
+        <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#4F7BFF" />
+          <stop offset="1" stopColor="#8A5CFF" />
+        </linearGradient>
+      </defs>
+      <rect x="4" y="4" width="112" height="112" rx="34" fill={`url(#${gid})`} />
+      <g fill="#FFFFFF">
+        <circle cx="42" cy="66" r="17" /><circle cx="60" cy="52" r="22" /><circle cx="79" cy="66" r="16" />
+        <rect x="34" y="62" width="54" height="20" rx="10" />
+      </g>
+      {face && (
+        <>
+          <circle cx="52" cy="63" r="4.5" fill="#2A1F3D" /><circle cx="70" cy="63" r="4.5" fill="#2A1F3D" />
+        </>
+      )}
+    </svg>
+  );
+};
 

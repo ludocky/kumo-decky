@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-27 (Claude, **`v0.4.47` publiée en stable** via GitHub Actions : style Cinéma retiré, icônes de genre « Autocollant »)
+> Dernière mise à jour : 2026-12-27 (Antigravity, **`v0.4.48` publiée en stable** via GitHub Actions : audit complet + optimisations performances/bundle/QAM + polissage UI/UX TV & Portable)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.47` | [`v0.4.47`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.47) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.46 + style Cinéma retiré + icônes de genre « Autocollant » (sections T et U). |
+| **`main`** | `0.4.48` | [`v0.4.48`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.48) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.47 + optimisations perf/bundle/QAM + polissage UI/UX TV & Portable (section V). |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,12 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### V. Stable `0.4.48` — Audit complet, fluidité & polissage UI/UX (TV + Portable)
+- **Performances & Fluidité** : `useMemo` sur `LibraryPage`, `PortableLibrary`, `CollectionPage`, `GameGrid` + `useSources(): number` + comparateur par valeur sur `Cover`/`PCover` (`Pages.tsx`, `Portable.tsx`) ; `quickaccess.ts` bascule `.gpfocus` en CSS pur et retire `attributes: true` du `MutationObserver` ; `pages.tsx` évite les scans `clearSearchResults` et reflows répétés sur `searchbg` ; suppression des `backdrop-filter: blur` sur `.kp-coll-art`, `.kp-cine-mark`, `.kp-cine-chip` ; bordure fixe (`3px`) sur `.kp-pcover`/`.kp-pcoll` ; caches `(mtime, taille)` + `threading.Lock` dans `main.py` (`_load`/`_update`, `_json_store`, `shortcut_sources`).
+- **Bundle allégé** : 42 icônes mortes retirées + wrapper `<svg>` factorisé dans `iconset.tsx` (−29,6 Ko), flottants arrondis dans `consoleLogos.ts` (−10,6 Ko), `bubbles.tsx` supprimé (−5 Ko, dernier usage remplacé par `KIcon`), `ShotsFan`, `GENRES` fallback et exports morts retirés.
+- **Portable & Compact** : vue native `PortableCollection` (`PBand` + grille 4 colonnes), zoom compact ajouté sur `.kp-stats`, `.kp-pickm`, `.kp-back-kumo`, compteur de référence sur `usePortableDoc`, recherche recalée à gauche des icônes Steam, retour focus depuis le Magasin corrigé, contrastes WCAG sur filtres vert/cyan et tooltips Sombre, rail gauche aéré, puces symétriques + `onWheel`, points `.kp-pdots` cliquables, micro-typos `.kp-pcine` rehaussées.
+- **TV & Modales** : contrastes Sombre sur tuile Batterie (`.kp-bat-gname`/`.kp-bat-plug`), `DiceModal` focus aligné sur `--k-focus-bg`, bordure blanche sur boutons ronds Sombre, `GenericConfirmDialog` `.DialogBody` en `var(--kmn-ink)`, `.kp-hero-info` à `48 %`, `.kp-aboutc-hints` aligné dans `.kp-aboutc-head`, `AboutModal` avec `<SrcGlyph>` et anneau de focus, `MusicPage` padding focus + `.kp-yt-on`, `padtoasts.ts` ondes non rognées, `Artwork.tsx` focus débouncé 150 ms, `Dice.tsx` boutons grisés si 0 jeu, `Stats.tsx` focus vide corrigé, menu Decky découpé en 3 sections (`Kumo`, `Options & manette`, `Mises à jour`), IDs de dégradés SVG uniques (`KumoMark`, `Ring`).
 
 ### U. Stable `0.4.47` (2/2) — icônes de genre « Autocollant » (maquettes AC et AC2)
 - **Pistes** : AC (Autocollant, Pâte à modeler 3D, Bande dessinée) ; Ludovic a choisi **A · Autocollant** ; AC2 : les 29 genres, validés.

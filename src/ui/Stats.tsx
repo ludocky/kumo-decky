@@ -86,7 +86,7 @@ const StatsModal: FC<{ onClose: () => void; closeModal?: () => void }> = ({ onCl
         </div>
 
         <div className="kp-stats-cols">
-          <Focusable className="kp-stats-box" flow-children="column" noFocusRing>
+          <Focusable className="kp-stats-box" flow-children="column" noFocusRing {...(data.topPlayed.length === 0 ? { focusable: true, autoFocus: true } as any : {})}>
             <span className="kp-stats-h">{t("Les plus joués")}</span>
             {data.topPlayed.length === 0 && <p className="kp-pickm-empty">{t("Aucun temps de jeu enregistré.")}</p>}
             {data.topPlayed.map((g, idx) => {

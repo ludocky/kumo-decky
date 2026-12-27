@@ -253,6 +253,7 @@ function Content() {
   const showRollback = !!(upd?.currentBeta && stableRel?.url && stableRel.latest && !stableRel.newer);
   return (
     <>
+    <style>{UPD_CSS}</style>
     <PanelSection title="Kumo">
       {(Object.keys(PARTS) as Part[]).map((p) => (
         <PanelSectionRow key={p}>
@@ -260,6 +261,13 @@ function Content() {
             onChange={(v) => { setState({ ...state, [p]: v }); setOn(p, v); }} />
         </PanelSectionRow>
       ))}
+      <PanelSectionRow>
+        <ButtonItem layout="below" disabled={!state.menu} onClick={() => { menuStore()?.CloseSideMenus(); setTimeout(() => menuStore()?.OpenMainMenu(), 150); }}>
+          {t("Ouvrir le panneau Kumo")}
+        </ButtonItem>
+      </PanelSectionRow>
+    </PanelSection>
+    <PanelSection title={t("Options & manette")}>
       <PanelSectionRow>
         <ToggleField label={t("Pastille « Nouveau patch »")} description={t("Sur les jeux installés mis à jour cette semaine, d'après les actualités Steam.")}
           checked={patches} onChange={(v) => { setPatches(v); setPatchesOn(v); }} />
@@ -290,15 +298,11 @@ function Content() {
         <DropdownItem label={t("Boutons affichés")} description={t("Selon ta manette. Xbox par défaut.")}
           rgOptions={GLYPH_STYLES} selectedOption={glyphs} onChange={(o) => setGlyphStyle(o.data as GlyphStyle)} />
       </PanelSectionRow>
-      <PanelSectionRow>
-        <ButtonItem layout="below" disabled={!state.menu} onClick={() => { menuStore()?.CloseSideMenus(); setTimeout(() => menuStore()?.OpenMainMenu(), 150); }}>
-          {t("Ouvrir le panneau Kumo")}
-        </ButtonItem>
-      </PanelSectionRow>
+    </PanelSection>
+    <PanelSection title={t("Mises à jour")}>
       {stableRel?.newer && (
         <PanelSectionRow>
           <div data-kumo-upd="" style={{ width: "100%" }}>
-            <style>{UPD_CSS}</style>
             <ButtonItem layout="below" description={t("Decky va télécharger la nouvelle version et te demander de confirmer.")}
               onClick={async () => { if (!(await installUpdate(stableRel))) setUpdMsg(t("La mise à jour n'a pas pu démarrer.")); }}>
               <UpdLabel main={t("Mettre à jour")} ver={t("vers {v}", { v: stableRel.latest })} />
@@ -326,7 +330,6 @@ function Content() {
       {betaRel?.newer && (
         <PanelSectionRow>
           <div data-kumo-upd="" style={{ width: "100%" }}>
-            <style>{UPD_CSS}</style>
             <ButtonItem layout="below" description={t("Version test — tu pourras revenir en stable à tout moment.")}
               onClick={async () => { if (!(await installUpdate(betaRel))) setBetaMsg(t("La mise à jour n'a pas pu démarrer.")); }}>
               <UpdLabel main={t("Installer la bêta")} ver={betaRel.latest} />

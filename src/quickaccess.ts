@@ -52,6 +52,7 @@ ${VARS}
 [data-kumo-qam-title] .DialogButton:is(.gpfocus,:hover){background-color:#fff!important;transform:scale(1.08)}
 [data-kumo-qam-title] .DialogButton:is(.gpfocus,:hover) *{color:#6C4CF1!important}
 [data-kumo-qam-surface]{border-radius:14px}
+[data-kumo-qam-root] :is([data-kumo-qam-surface],[data-kumo-qam-focusable]).gpfocus{background-color:${LAV}!important}
 [data-kumo-qam-sec]{box-sizing:border-box;margin:0 22px 14px 10px!important;padding:12px 14px 10px!important;background:${WHITE};border-radius:22px;
   box-shadow:0 6px 16px var(--kq-shadow);animation:kumo-qam-in .38s cubic-bezier(.2,.8,.2,1) both}
 [data-kumo-qam-sec]:nth-child(2){animation-delay:.05s}[data-kumo-qam-sec]:nth-child(3){animation-delay:.1s}[data-kumo-qam-sec]:nth-child(n+4){animation-delay:.15s}
@@ -70,7 +71,7 @@ ${VARS}
 [data-kumo-qam-sec] .DialogButton.gpfocus{background:${VIOLET}!important;color:#fff!important;transform:scale(1.02)}
 [data-kumo-qam-sec] .DialogButton.gpfocus *{color:#fff!important}
 [data-kumo-qam-sec] .DialogButton>div:has(>svg),[data-kumo-qam-sec] .DialogButton>div:has(>img){justify-content:flex-start!important;gap:14px;width:100%}
-[data-kumo-qam-row] .SliderControl+.Panel div div{font-size:9px!important;letter-spacing:0!important}
+[data-kumo-qam-row] .SliderControl+.Panel div div{font-size:10.5px!important;letter-spacing:0!important}
 [class*="tab_"] .DialogButton:not([data-kumo-qam-sec] .DialogButton):not([data-kumo-qam-title] .DialogButton){margin-right:22px!important;width:auto!important;border-radius:14px!important;background:${WHITE}!important;color:${INK}!important;box-shadow:0 4px 12px var(--kq-shadow)}
 /* Sélection / survol : même poids que la règle « fond blanc » ci-dessus (sinon le fond restait blanc et le texte, blanc aussi, disparaissait). */
 [class*="tab_"] .DialogButton:is(.gpfocus,:hover):not([data-kumo-qam-sec] .DialogButton):not([data-kumo-qam-title] .DialogButton){background:${VIOLET}!important;color:#fff!important}
@@ -369,25 +370,20 @@ function paintInner() {
     el.dataset.kumoOc = el.style.color;
     if (title) el.dataset.kumoQamTitle = "";
     saved.set(el, st);
-  }
-  for (const el of els) {
-    const s = saved.get(el);
-    if (!s || s.kind === "none" && s.textKind === "none" && !s.grad) continue;
-    const focused = el.classList.contains("gpfocus");
+    if (st.kind === "none" && st.textKind === "none" && !st.grad) continue;
     const set = (k: "backgroundColor" | "backgroundImage" | "color", v: string) => { if (el.style[k] !== v) el.style[k] = v; };
-    if (s.grad) set("backgroundImage", "none");
-    if (s.kind === "surface") {
-      set("backgroundColor", focused ? LAV : s.thin ? "transparent" : s.small ? TRACK : WHITE);
+    if (st.grad) set("backgroundImage", "none");
+    if (st.kind === "surface") {
+      set("backgroundColor", st.thin ? "transparent" : st.small ? TRACK : WHITE);
       el.toggleAttribute("data-kumo-qam-surface", true);
-      el.toggleAttribute("data-kumo-qam-focus", focused);
-    } else if (s.kind === "glass") {
+    } else if (st.kind === "glass") {
       set("backgroundColor", TRACK);
-    } else if (s.kind === "focus") {
-      set("backgroundColor", focused ? LAV : s.bg);
-      el.toggleAttribute("data-kumo-qam-focus", focused);
+    } else if (st.kind === "focus") {
+      set("backgroundColor", st.bg);
+      el.toggleAttribute("data-kumo-qam-focusable", true);
     }
-    if (s.textKind === "ink") set("color", INK);
-    else if (s.textKind === "muted") set("color", MUTED);
+    if (st.textKind === "ink") set("color", INK);
+    else if (st.textKind === "muted") set("color", MUTED);
   }
   root.style.backgroundColor = PEARL;
 }
@@ -402,6 +398,7 @@ function markLayout(root: HTMLElement) {
     for (const sec of Array.from(root.querySelectorAll<HTMLElement>(`.${C.PanelSection}`))) {
       sec.toggleAttribute("data-kumo-qam-sec", true);
       for (const k of Array.from(sec.children) as HTMLElement[]) {
+        if (k.hasAttribute("data-kumo-qam-head") || k.hasAttribute("data-kumo-qam-row") || k.hasAttribute("data-kumo-qam-sep")) continue;
         if (C.PanelSectionTitle && k.classList.contains(C.PanelSectionTitle)) k.toggleAttribute("data-kumo-qam-head", true);
         else if (C.PanelSectionRow && k.classList.contains(C.PanelSectionRow)) {
           if (k.getBoundingClientRect().height > 0) k.toggleAttribute("data-kumo-qam-row", true);
@@ -451,7 +448,7 @@ function attach() {
     d.head.appendChild(st);
   }
   observer = new MutationObserver(schedule);
-  observer.observe(d.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
+  observer.observe(d.body, { subtree: true, childList: true });
   schedule();
 }
 

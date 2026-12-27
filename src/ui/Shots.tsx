@@ -51,22 +51,6 @@ const when = (sec: number) => {
   return `${d.toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" })} · ${d.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })}`;
 };
 
-// Éventail de la bannière : rien tant que le jeu n'a pas de capture.
-export const ShotsFan: FC<{ g: L.Game }> = ({ g }) => {
-  const [shots, setShots] = useState<Shot[]>([]);
-  useEffect(() => { let on = true; setShots([]); shotsFor(g).then((s) => on && setShots(s)); return () => { on = false; }; }, [g.appid]);
-  if (!shots.length) return null;
-  const three = shots.slice(0, 3);
-  return (
-    <Press className="kp-shots" label={t("Captures")} onPress={() => openShots(g, shots, 0)}>
-      <span className="kp-shots-fan" aria-hidden="true">
-        {three.map((s, i) => <img key={s.handle} className={`f${three.length === 1 ? 1 : i === 0 ? 1 : i === 1 ? 2 : 0}`} src={s.thumb} alt="" />)}
-      </span>
-      <span className="kp-shots-cap"><I.IcCamera size={18} />{t("Captures")}<b>{shots.length}</b></span>
-    </Press>
-  );
-};
-
 const Viewer: FC<{ g: L.Game; shots: Shot[]; start: number; onClose: () => void; closeModal?: () => void }> = ({ g, shots, start, onClose, closeModal }) => {
   const [i, setI] = useState(start);
   const n = shots.length;

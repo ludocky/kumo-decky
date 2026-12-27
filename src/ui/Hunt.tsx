@@ -56,13 +56,15 @@ const Row: FC<{ a: Ach; selected: boolean; revealed: boolean; onFocus: () => voi
   );
 };
 
+let ringSeq = 0;
 const Ring: FC<{ done: number; total: number }> = ({ done, total }) => {
+  const [gid] = useState(() => `kp-h-g-${++ringSeq}`);
   const r = 42, c = 2 * Math.PI * r, f = total ? done / total : 0;
   return (
     <svg className="kp-h-ring" viewBox="0 0 100 100" aria-hidden="true">
-      <defs><linearGradient id="kp-h-g"><stop offset="0" stopColor="#FFC531" /><stop offset="1" stopColor="#FF9A4D" /></linearGradient></defs>
+      <defs><linearGradient id={gid}><stop offset="0" stopColor="#FFC531" /><stop offset="1" stopColor="#FF9A4D" /></linearGradient></defs>
       <circle cx="50" cy="50" r={r} fill="none" stroke="var(--kh-track)" strokeWidth="10" />
-      {f > 0 && <circle cx="50" cy="50" r={r} fill="none" stroke="url(#kp-h-g)" strokeWidth="10" strokeLinecap="round" strokeDasharray={`${(c * f).toFixed(1)} 400`} transform="rotate(-90 50 50)" />}
+      {f > 0 && <circle cx="50" cy="50" r={r} fill="none" stroke={`url(#${gid})`} strokeWidth="10" strokeLinecap="round" strokeDasharray={`${(c * f).toFixed(1)} 400`} transform="rotate(-90 50 50)" />}
       <text x="50" y="50" textAnchor="middle" className="kp-h-big">{Math.round(f * 100)} %</text>
       <text x="50" y="64" textAnchor="middle" className="kp-h-small">{t("{a} sur {b}", { a: done, b: total })}</text>
     </svg>
