@@ -70,7 +70,7 @@ ${VARS}
 [data-kumo-qam-sec] .DialogButton:not(.gpfocus){background:var(--kq-btn)!important;color:${INK}!important}
 [data-kumo-qam-sec] .DialogButton.gpfocus{background:${VIOLET}!important;color:#fff!important;transform:scale(1.02)}
 [data-kumo-qam-sec] .DialogButton.gpfocus *{color:#fff!important}
-[data-kumo-qam-sec] .DialogButton>div:has(>svg),[data-kumo-qam-sec] .DialogButton>div:has(>img){justify-content:flex-start!important;gap:14px;width:100%}
+[data-kumo-qam-sec] .DialogButton>div:has(>svg),[data-kumo-qam-sec] .DialogButton>div:has(>img),[data-kumo-qam-sec] .DialogButton>div:has(>span:first-child>svg){justify-content:flex-start!important;gap:14px;width:100%}
 [data-kumo-qam-row] .SliderControl+.Panel div div{font-size:10.5px!important;letter-spacing:0!important}
 [class*="tab_"] .DialogButton:not([data-kumo-qam-sec] .DialogButton):not([data-kumo-qam-title] .DialogButton){margin-right:22px!important;width:auto!important;border-radius:14px!important;background:${WHITE}!important;color:${INK}!important;box-shadow:0 4px 12px var(--kq-shadow)}
 /* Sélection / survol : même poids que la règle « fond blanc » ci-dessus (sinon le fond restait blanc et le texte, blanc aussi, disparaissait). */

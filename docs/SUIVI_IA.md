@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-28 (Claude, **`v0.4.51` publiée en stable** via GitHub Actions : Mes stats façon vitrine, maquette AD2)
+> Dernière mise à jour : 2026-12-28 (Claude, **`v0.4.52` publiée en stable** via GitHub Actions : Kumo aligné dans la liste Decky)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.51` | [`v0.4.51`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.51) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.50 + « Mes stats » façon vitrine (maquette AD2). |
+| **`main`** | `0.4.52` | [`v0.4.52`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.52) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.51 + Kumo aligné dans la liste des plugins Decky. |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,9 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### Z. Stable `0.4.52` — Kumo aligné dans la liste Decky
+- **`src/quickaccess.ts`** : la règle qui colle le nom des plugins à leur icône (`justify-content:flex-start`, `gap:14px`) ne visait que `div:has(>svg)` / `div:has(>img)`. Depuis `KumoListIcon` (0.4.45, icône dans un `<span>` pour la pastille de mise à jour), Kumo n'était plus visé et Decky (`space-between`) poussait son nom à droite. Ajout de `div:has(>span:first-child>svg)`.
 
 ### Y. Stable `0.4.51` — « Mes stats » façon vitrine (maquette AD2)
 - **`src/ui/Stats.tsx`** réécrit d'après la maquette AD2 (canevas `QCPhB3qieECnSrvA6xaPqd`) : fenêtre dans le cadre de la chasse aux succès (`kp-hunt kp-st`, classes `kp-h-*` réutilisées). Bannière du jeu le plus joué (image de héros, petite boîte 3D `kp-st-box` avec les faces de `Box3D`, heures et jours, temps des deux dernières semaines, succès du jeu), 4 chiffres clés en verre, puis 3 cartes : derniers succès (5, au plus 2 par jeu, rareté via `achRarity`, détail du succès sélectionné en bas, A ouvre `openHunt`), top 5 des plus joués + « Je joue à quoi ce soir ? » (ouvre le dé ; la phrase suit son réglage Jamais lancés / Peu joués / Tous), derniers ajoutés (6 jaquettes avec date).
