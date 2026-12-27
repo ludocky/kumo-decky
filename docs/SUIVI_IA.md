@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-27 (Claude, `v0.4.43-beta.7` publiée en pré-version via GitHub Actions : mise à jour propre — voile, volets fermés, page et musique rouvertes ; stable = `v0.4.42`)
+> Dernière mise à jour : 2026-12-27 (Claude, `v0.4.43-beta.8` publiée en pré-version via GitHub Actions : jeux Epic/GOG/Amazon/Ubisoft reliés à leur numéro Steam par le cache d'Unifideck ; stable = `v0.4.42`)
 
 ---
 
@@ -19,6 +19,12 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### N. En bêta (`0.4.43-beta.8` — jeux des boutiques PC reliés à Steam par Unifideck)
+- **Constat** : un raccourci Epic nommé autrement que sur Steam (« Bread and Fred » / « Bread & Fred ») n'avait ni *À propos* ni ProtonDB (recherche Steam par nom exact).
+- **`main.py`** : `_store_steam_id(appid)` lit l'option de lancement du raccourci (`epic:<id>`, `gog:`, `amazon:`, `ubisoft:` posées par Unifideck) puis `~/homebrew/data/Unifideck/cache/metadata_cache.json` → `data[clé].steam_appid` (PCGamingWiki). Lecture seule, mémorisée par signature de fichier (`_ufd_cached`) ; format inattendu = pas de lien (recherche par nom inchangée). 898 / 1 091 raccourcis reliés sur le Deck de Ludovic.
+- Utilisé par `game_about` (`_steam_about_by_name(…, sid=)`), `protondb_get`, `life_get` (`_life_find` par numéro Steam) et `rating_get` (`_igdb_rating`). Champ `ufd` dans les caches : un résultat gardé sans ce lien est refait une fois ; choix manuels conservés.
+- **Tests** : `tests/test_backend.py` §9 (VDF binaire minimal, cache valide/invalide/abîmé, jeu Steam ignoré).
 
 ### M. En bêta (`0.4.43-beta.7` — mise à jour de Kumo sans volet ouvert ni écran nu)
 - **Constats** (observés sur le Deck pendant une installation, sans saisie simulée) : la fenêtre d'installation de Decky (`PluginInstallModal`) appelle `Navigation.OpenQuickAccessMenu(QuickAccessTab.Decky)` 250 ms après l'installation ; Decky décharge et recharge Kumo **deux fois** par installation (~1 à 5 s d'écart) ; entre les deux, les éléments de Kumo restaient à l'écran sans feuille de style (gros textes sur fond noir) ; une page déjà affichée n'était pas remontée par le nouveau code (musique de la fiche coupée).

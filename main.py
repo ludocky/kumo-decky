@@ -219,6 +219,79 @@ def _shortcut_launch(vdf, appid):
     return ""
 
 
+# ---------- Jeux des boutiques PC ajoutés par Unifideck (Epic, GOG, Amazon, Ubisoft) ----------
+# Unifideck lance ses raccourcis avec « epic:<id> », « gog:<id> »… et garde pour chacun, dans son cache, le numéro
+# Steam du même jeu (trouvé par PCGamingWiki). Ce lien est plus sûr que la recherche par nom (« Bread and Fred »
+# chez Epic, « Bread & Fred » chez Steam). Fichier d'un autre plugin, lu sans y toucher : s'il manque ou change de
+# format, pas de lien, et Kumo garde la recherche par nom.
+_UFD_STORES = ("epic", "gog", "amazon", "ubisoft")
+_ufd_mem = {}
+
+
+def _ufd_cached(tag, path, build):
+    """Résultat de build(path), recalculé seulement si le fichier a changé."""
+    try:
+        st = os.stat(path)
+    except OSError:
+        return {}
+    sig = (st.st_mtime_ns, st.st_size)
+    hit = _ufd_mem.get(tag)
+    if hit and hit[0] == (path, sig):
+        return hit[1]
+    try:
+        val = build(path)
+    except Exception as e:
+        decky.logger.info(f"Unifideck ({tag}) illisible : {type(e).__name__}")
+        val = {}
+    _ufd_mem[tag] = ((path, sig), val)
+    return val
+
+
+def _ufd_steam_ids(path):
+    with open(path, encoding="utf-8") as f:
+        data = (json.load(f) or {}).get("data") or {}
+    out = {}
+    for k, v in data.items():
+        sid = v.get("steam_appid") if isinstance(v, dict) else None
+        if isinstance(sid, int) and 0 < sid < 0x80000000:
+            out[str(k)] = sid
+        elif isinstance(sid, str) and sid.isdigit() and 0 < int(sid) < 0x80000000:
+            out[str(k)] = int(sid)
+    return out
+
+
+def _ufd_launch_keys(path):
+    """Raccourci (numéro) → « boutique:identifiant » d'après ses options de lancement."""
+    with open(path, "rb") as f:
+        root = _read_vdf(f.read())
+    out = {}
+    for sc in (root.get("shortcuts") or {}).values():
+        if not isinstance(sc, dict):
+            continue
+        appid = sc.get("appid") or sc.get("AppID")
+        opts = str(sc.get("LaunchOptions") or sc.get("launchoptions") or "").strip()
+        m = re.match(r"^(epic|gog|amazon|ubisoft):(\S+)", opts)
+        if appid is not None and m:
+            out[appid & 0xFFFFFFFF] = f"{m.group(1)}:{m.group(2)}"
+    return out
+
+
+def _store_steam_id(appid):
+    """Numéro Steam d'un jeu Epic, GOG… ajouté par Unifideck, ou 0."""
+    appid = int(appid or 0) & 0xFFFFFFFF
+    if appid < 0x80000000:  # vrai jeu Steam : rien à chercher
+        return 0
+    home = getattr(decky, "DECKY_USER_HOME", None) or os.path.expanduser("~")
+    vdf = _shortcuts_file("")
+    if not vdf:
+        return 0
+    key = _ufd_cached("launch", vdf, _ufd_launch_keys).get(appid)
+    if not key:
+        return 0
+    meta = os.path.join(home, "homebrew", "data", "Unifideck", "cache", "metadata_cache.json")
+    return int(_ufd_cached("meta", meta, _ufd_steam_ids).get(key) or 0)
+
+
 def _ra_console(launch):
     import re
     low = launch.lower()
@@ -1441,9 +1514,10 @@ def _ss_box(console, rom, name, lang):
     return out
 
 
-def _steam_about_by_name(name, lang, allow_tails=True, allow_sub=True):
+def _steam_about_by_name(name, lang, allow_tails=True, allow_sub=True, sid=0):
+    """sid : numéro Steam déjà connu (lien Unifideck) ; sinon recherche par le nom."""
     try:
-        sid = _steam_id_by_name(name, allow_tails=allow_tails, allow_sub=allow_sub)
+        sid = str(int(sid)) if sid else _steam_id_by_name(name, allow_tails=allow_tails, allow_sub=allow_sub)
     except Exception:
         return None
     if not sid:
@@ -1589,13 +1663,14 @@ def _igdb_about(name, console=""):
     return None
 
 
-def _game_about(name, lang, emulated, console="", rom=""):
+def _game_about(name, lang, emulated, console="", rom="", sid=0):
     # « de|fr » : la langue choisie, puis l'anglais, puis celle de Steam.
     order = list(dict.fromkeys([lang.split("|")[0], "en"] + lang.split("|")[1:]))
     lang = order[0]
-    # 1. Jeu PC hors Steam : Boutique Steam → Wikipédia → IGDB.
+    # 1. Jeu PC hors Steam : Boutique Steam (numéro donné par Unifideck, sinon par le nom) → Wikipédia → IGDB.
     if not emulated:
-        st = _steam_about_by_name(name, lang, allow_tails=True, allow_sub=True)
+        st = _steam_about_by_name(name, lang, allow_tails=True, allow_sub=True, sid=sid) if sid else None
+        st = st or _steam_about_by_name(name, lang, allow_tails=True, allow_sub=True)
         if st:
             return st
         wk = _wiki_about(name, order, allow_tails=True)
@@ -2956,16 +3031,20 @@ class Plugin:
         # Choix manuel (« Pas le bon jeu ? ») : toujours conservé jusqu'à réinitialisation.
         if c and c.get("manual"):
             return c
+        # Jeu Epic, GOG… : numéro Steam donné par Unifideck (un résultat gardé sans ce lien est refait une fois).
+        sid = 0 if emulated else await _bg(_store_steam_id, appid)
         # v12 : correspondance stricte anti-mauvais jeu + repli complet ScreenScraper → Wikipédia → Steam → IGDB.
-        if c and c.get("v") == 12 and time.time() - c.get("at", 0) < (ABOUT_TTL if c.get("src") and not c.get("retry") else 24 * 3600):
+        if c and c.get("v") == 12 and int(c.get("ufd") or 0) == sid and time.time() - c.get("at", 0) < (ABOUT_TTL if c.get("src") and not c.get("retry") else 24 * 3600):
             return c
         try:
-            out = await _bg(_game_about, str(name), lang, bool(emulated), str(console), str(rom)[:200])
+            out = await _bg(_game_about, str(name), lang, bool(emulated), str(console), str(rom)[:200], sid)
         except Exception as e:
             decky.logger.warning(f"À propos « {name} » : {e}")
             return c or {"error": "net"}
         out["at"] = time.time()
         out["v"] = 12
+        if sid:
+            out["ufd"] = sid
         _json_store("about.json", key, out, 1500)
         return out
 
@@ -3030,22 +3109,25 @@ class Plugin:
         key = str(int(appid))
         cache = _json_file("protondb.json")
         c = cache.get(key)
-        if c and time.time() - c.get("at", 0) < (3 if c.get("tier") else 1) * 24 * 3600:
+        ufd = 0 if steam else await _bg(_store_steam_id, int(key))  # jeu Epic, GOG… : numéro Steam donné par Unifideck
+        if c and int(c.get("ufd") or 0) == ufd and time.time() - c.get("at", 0) < (3 if c.get("tier") else 1) * 24 * 3600:
             return c
         async with _pdb_gate():
-            return await self._protondb_fetch(key, name, steam, c)
+            out = await self._protondb_fetch(key, name, steam, c, ufd)
+        return out
 
-    async def _protondb_fetch(self, key, name, steam, c):
+    async def _protondb_fetch(self, key, name, steam, c, ufd=0):
         import time
         sid = key
         if not steam:
             try:
-                sid = await _bg(_steam_id_by_name, name)
+                sid = str(ufd) if ufd else await _bg(_steam_id_by_name, name)
             except Exception as e:
                 decky.logger.warning(f"recherche Steam « {name} » : {e}")
                 return c or {"error": "net"}
             if not sid:
                 out = {"tier": "", "total": 0, "at": time.time()}
+                out.update({"ufd": ufd} if ufd else {})
                 _json_store("protondb.json", key, out, 3000)
                 return out
         try:
@@ -3059,6 +3141,8 @@ class Plugin:
         except Exception as e:
             decky.logger.warning(f"ProtonDB {key} : {e}")
             return c or {"error": "net"}
+        if ufd:
+            out["ufd"] = ufd
         _json_store("protondb.json", key, out, 3000)
         return out
 
@@ -3073,13 +3157,15 @@ class Plugin:
         # Choix manuel (« Pas le bon jeu ? ») : toujours conservé jusqu'à réinitialisation.
         if c and not other and c.get("manual"):
             return c
+        # Jeu Epic, GOG… : IGDB interrogé par le numéro Steam donné par Unifideck.
+        sid = 0 if console else await _bg(_store_steam_id, appid)
         # v3 : filtrage strict anti-suites numérotées (ex. Mario Kart Arcade GP ≠ Mario Kart Arcade GP 2).
-        if c and not other and c.get("v") == 3 and time.time() - c.get("at", 0) < (LIFE_TTL if c.get("items") else 24 * 3600) and c.get("name") == name:
+        if c and not other and c.get("v") == 3 and int(c.get("ufd") or 0) == sid and time.time() - c.get("at", 0) < (LIFE_TTL if c.get("items") else 24 * 3600) and c.get("name") == name:
             return c
         if not _igdb_dev():
             return c or {"error": "nodev"}
         try:
-            items = await _bg(_life_find, appid, str(name)[:200], str(console))
+            items = await _bg(_life_find, sid or appid, str(name)[:200], str(console))
         except IGDBError as e:
             decky.logger.warning(f"IGDB « {name} » : {e}")
             return c or {"error": "net"}
@@ -3087,6 +3173,8 @@ class Plugin:
             decky.logger.warning(f"IGDB « {name} » : {type(e).__name__}")
             return c or {"error": "net"}
         out = {"name": name, "items": [], "pick": 0, "at": time.time(), "v": 3}
+        if sid:
+            out["ufd"] = sid
         if items:
             n = _norm(_title_from_rom(name))
             exact = [i for i, it in enumerate(items) if _norm(it["name"]) == n]
@@ -3145,9 +3233,12 @@ class Plugin:
         appid = int(appid) & 0xFFFFFFFF
         key = str(appid)
         c = _json_file("rating.json").get(key)
-        if c and c.get("name") == name and time.time() - c.get("at", 0) < (LIFE_TTL if (c.get("ss") or c.get("igdb")) and not c.get("retry") else 24 * 3600):
+        sid = 0 if console else await _bg(_store_steam_id, appid)  # jeu Epic, GOG… : numéro Steam donné par Unifideck
+        if c and c.get("name") == name and int(c.get("ufd") or 0) == sid and time.time() - c.get("at", 0) < (LIFE_TTL if (c.get("ss") or c.get("igdb")) and not c.get("retry") else 24 * 3600):
             return c
         out = {"name": name, "ss": 0, "igdb": 0, "votes": 0, "at": time.time()}
+        if sid:
+            out["ufd"] = sid
         fail = False
         if console in SS_SYSTEMS and _ss_dev() and _load().get("ss_user"):
             try:
@@ -3160,7 +3251,7 @@ class Plugin:
                 decky.logger.warning(f"note ScreenScraper « {name} » : {type(e).__name__}")
         if _igdb_dev():
             try:
-                out["igdb"], out["votes"] = await _bg(_igdb_rating, appid, str(name)[:200], str(console))
+                out["igdb"], out["votes"] = await _bg(_igdb_rating, sid or appid, str(name)[:200], str(console))
                 out["igdb"] = out["igdb"] or 0
             except IGDBError as e:
                 fail = True

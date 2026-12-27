@@ -64,4 +64,34 @@ with M._ss_lock:
     assert M._ss_lock.acquire(blocking=False), "_ss_lock doit être réentrant (RLock)"
     M._ss_lock.release()
 
+# 9. Lien Unifideck (jeu Epic, GOG… → numéro Steam) : options de lancement lues dans shortcuts.vdf, cache lu
+#    sans erreur même mal formé, numéros invalides ignorés.
+import json as _json  # noqa: E402
+import struct as _struct  # noqa: E402
+import tempfile as _tmp  # noqa: E402
+
+
+def _vdf_shortcut(idx, appid, name, opts):
+    s = lambda k, v: b"\x01" + k.encode() + b"\x00" + v.encode() + b"\x00"
+    return (b"\x00" + str(idx).encode() + b"\x00" + b"\x02appid\x00" + _struct.pack("<i", appid)
+            + s("AppName", name) + s("Exe", "/x/unifideck-launcher") + s("LaunchOptions", opts) + b"\x08")
+
+
+with _tmp.TemporaryDirectory() as d:
+    vdf = os.path.join(d, "shortcuts.vdf")
+    with open(vdf, "wb") as f:
+        f.write(b"\x00shortcuts\x00" + _vdf_shortcut(0, -265147, "Bread and Fred", "epic:2a86")
+                + _vdf_shortcut(1, -1000, "Jeu émulé", "-L core.so rom.iso") + b"\x08\x08")
+    keys = M._ufd_launch_keys(vdf)
+    assert keys == {(-265147) & 0xFFFFFFFF: "epic:2a86"}, keys
+    meta = os.path.join(d, "metadata_cache.json")
+    with open(meta, "w") as f:
+        _json.dump({"data": {"epic:2a86": {"steam_appid": 1607680}, "gog:1": {"steam_appid": None},
+                             "gog:2": {"steam_appid": "42"}, "gog:3": {"steam_appid": -5}, "gog:4": "x"}}, f)
+    assert M._ufd_steam_ids(meta) == {"epic:2a86": 1607680, "gog:2": 42}
+    with open(meta, "w") as f:
+        f.write("{pas du json")
+    assert M._ufd_cached("t-meta", meta, M._ufd_steam_ids) == {}
+assert M._store_steam_id(367520) == 0  # vrai jeu Steam : pas de recherche
+
 print("test_backend.py: ALL PASSED")
