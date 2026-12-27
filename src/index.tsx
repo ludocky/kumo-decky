@@ -8,7 +8,7 @@ import { startQuickAccessTheme, stopQuickAccessTheme } from "./quickaccess";
 import { startToastTheme, stopToastTheme } from "./toasts";
 import { menuStore } from "./steam";
 import { KumoMark } from "./ui/icons";
-import { betaChannelOn, checkUpdate, installUpdate, notifyUpdate, setBetaChannelOn, UpdateInfo } from "./update";
+import { betaChannelOn, checkUpdate, installUpdate, notifyUpdate, onUpdatePending, setBetaChannelOn, UpdateInfo, updatePending } from "./update";
 import { showNotes, showUpdatePrompt } from "./ui/Notes";
 import { startSessions, stopSessions } from "./session";
 import { autoArtOn, autoArtState, missingCounts, onAutoArt, runAutoArt, setAutoArtOn, startAutoArt, stopAutoArt } from "./autoart";
@@ -65,23 +65,40 @@ const SsWelcome = ({ user, today, max, nf }: { user: string; today?: number; max
 
 // Mise à jour disponible (maquette AB) : la tuile passe en vert, comme « Jouer », avec une pastille « Nouveau ».
 // Sélectionnée à la manette, elle reste verte (anneau blanc et vert) au lieu du violet des autres boutons.
-const UPD_CSS = `[data-kumo-upd] .DialogButton{background:linear-gradient(135deg,#3FD07A,#1FA85A)!important;color:#0E3B22!important;
-  box-shadow:0 6px 16px rgba(31,168,90,.35)!important;min-height:50px!important;padding:0 12px!important;transition:transform .2s,box-shadow .2s!important}
-[data-kumo-upd] .DialogButton *{color:#0E3B22!important}
-[data-kumo-upd] .DialogButton:is(.gpfocus,:hover){background:linear-gradient(135deg,#4BDD86,#22B463)!important;transform:scale(1.02);
+const UB = ":is([data-kumo-qam-sec],[data-kumo-upd]) [data-kumo-upd][data-kumo-upd] .DialogButton"; // passe devant l'habillage du volet
+const UPD_CSS = `${UB},${UB}:not(.gpfocus){background:linear-gradient(135deg,#3FD07A,#1FA85A)!important;color:#0E3B22!important;
+  box-shadow:0 6px 16px rgba(31,168,90,.30)!important;min-height:56px!important;padding:6px 12px!important;transform:none;transition:transform .2s,box-shadow .2s!important}
+${UB}:is(.gpfocus,:hover){background:linear-gradient(135deg,#4BDD86,#22B463)!important;color:#0E3B22!important;transform:scale(1.02);
   box-shadow:0 0 0 3px #fff,0 0 0 6px #3FD07A!important}
-[data-kumo-upd] .DialogButton:is(.gpfocus,:hover) *{color:#0E3B22!important}
-[data-kumo-upd] .kumo-upd-ic{width:30px;height:30px;border-radius:50%;background:#0E3B22;display:flex;align-items:center;justify-content:center;flex:none}
-[data-kumo-upd] .kumo-upd-ic,[data-kumo-upd] .kumo-upd-ic *{color:#3FD07A!important}
-[data-kumo-upd] .kumo-upd-new{font-weight:800;font-size:11px;background:#0E3B22;border-radius:99px;padding:3px 8px;flex:none}
-[data-kumo-upd] .kumo-upd-new,[data-kumo-upd] .DialogButton .kumo-upd-new{color:#7FE3A8!important}`;
-const UpdLabel = ({ text }: { text: string }) => (
-  <span data-kumo-own="" style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", textAlign: "left" }}>
+${UB} *,${UB}:is(.gpfocus,:hover) *{color:#0E3B22!important}
+${UB} .kumo-upd-main{font-family:"Kumo Fredoka",sans-serif!important;font-weight:600;font-size:16px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+${UB} .kumo-upd-ver,${UB}:is(.gpfocus,:hover) .kumo-upd-ver{font-weight:800;font-size:12.5px;line-height:1.2;color:#14532F!important;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+${UB} .kumo-upd-ic{width:32px;height:32px;border-radius:50%;background:#0E3B22!important;display:flex;align-items:center;justify-content:center;flex:none}
+${UB} .kumo-upd-ic,${UB} .kumo-upd-ic *,${UB}:is(.gpfocus,:hover) .kumo-upd-ic *{color:#3FD07A!important}
+${UB} .kumo-upd-new,${UB}:is(.gpfocus,:hover) .kumo-upd-new{font-weight:800;font-size:11px;background:#0E3B22!important;color:#7FE3A8!important;border-radius:99px;padding:3px 8px;flex:none;line-height:1.4}`;
+// Deux lignes (maquette AB2) : l'action, puis la version (« Installer la bêta 0.4.45-beta.1 » tenait sur trois lignes).
+const UpdLabel = ({ main, ver }: { main: string; ver: string }) => (
+  <span data-kumo-own="" style={{ display: "flex", alignItems: "center", gap: 11, width: "100%", textAlign: "left" }}>
     <span className="kumo-upd-ic"><KIcon n="telechargement" size={18} /></span>
-    <span style={{ flex: 1, fontFamily: '"Kumo Fredoka",sans-serif', fontWeight: 600 }}>{text}</span>
+    <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 1 }}>
+      <span className="kumo-upd-main">{main}</span>
+      <span className="kumo-upd-ver">{ver}</span>
+    </span>
     <span className="kumo-upd-new">{t("Nouveau")}</span>
   </span>
 );
+// Icône de Kumo dans la liste des plugins de Decky : pastille verte tant qu'une mise à jour attend (maquette AB2).
+const KumoListIcon = () => {
+  const [on, setOn] = useState(updatePending());
+  useEffect(() => onUpdatePending(setOn), []);
+  return (
+    <span style={{ position: "relative", display: "inline-flex" }}>
+      <KumoMark size={20} face={false} />
+      {on && <span data-kumo-own="" style={{ position: "absolute", right: -4, top: -4, width: 10, height: 10, borderRadius: "50%", background: "#3FD07A",
+        boxShadow: "0 0 0 2px var(--kq-btn,#2D2650)" }} />}
+    </span>
+  );
+};
 
 function ScreenScraperSection() {
   const lang = useAboutLang();
@@ -274,7 +291,7 @@ function Content() {
             <style>{UPD_CSS}</style>
             <ButtonItem layout="below" description={t("Decky va télécharger la nouvelle version et te demander de confirmer.")}
               onClick={async () => { if (!(await installUpdate(stableRel))) setUpdMsg(t("La mise à jour n'a pas pu démarrer.")); }}>
-              <UpdLabel text={t("Mettre à jour vers {v}", { v: stableRel.latest })} />
+              <UpdLabel main={t("Mettre à jour")} ver={t("vers {v}", { v: stableRel.latest })} />
             </ButtonItem>
           </div>
         </PanelSectionRow>
@@ -302,7 +319,7 @@ function Content() {
             <style>{UPD_CSS}</style>
             <ButtonItem layout="below" description={t("Version test — tu pourras revenir en stable à tout moment.")}
               onClick={async () => { if (!(await installUpdate(betaRel))) setBetaMsg(t("La mise à jour n'a pas pu démarrer.")); }}>
-              <UpdLabel text={t("Installer la bêta {v}", { v: betaRel.latest })} />
+              <UpdLabel main={t("Installer la bêta")} ver={betaRel.latest} />
             </ButtonItem>
           </div>
         </PanelSectionRow>
@@ -365,7 +382,7 @@ export default definePlugin(() => {
       </div>
     ),
     content: <Content />,
-    icon: <KumoMark size={20} face={false} />,
+    icon: <KumoListIcon />,
     onDismount() {
       // Chaque arrêt isolé : une erreur dans l'un ne laisse plus les suivants (styles, minuteurs, écouteurs) actifs.
       const safeStop = (name: string, f: () => void) => { try { f(); } catch (e) { console.error("[Kumo] arrêt", name, e); } };

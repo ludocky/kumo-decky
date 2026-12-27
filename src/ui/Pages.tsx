@@ -1911,7 +1911,7 @@ const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onWrong?: () => void; onClose: (
   if (ab.score > 0) scores.push(pill("rv", reviewColor(ab.pct, ab.score), ab.pct > 0 ? ab.pct : <SrcLogo path={siSteam.path} size={13} />,
     ab.pct > 0 ? t("% positives") : REVIEW_WORDS[ab.score]));
   if (ab.meta > 0) scores.push(pill("mc", metaColor(ab.meta), ab.meta, "Metacritic"));
-  if (rt?.igdb) scores.push(pill("ig", reviewColor(rt.igdb, 0), rt.igdb, t("% IGDB")));
+  if (rt?.igdb) scores.push(pill("ig", reviewColor(rt.igdb, 0), rt.igdb, "IGDB")); // sur 100 : le % se devine
   if (rt?.ss) scores.push(pill("ss", reviewColor(rt.ss * 5, 0), rt.ss, t("/20 ScreenScraper")));
   // Boîte 3D (maquette R) : jeu émulé → face et tranche de ScreenScraper si elles existent (R3), sinon la jaquette
   // de Steam avec une tranche dessinée (R1). On attend ScreenScraper 2,5 s au plus avant d'afficher la boîte.

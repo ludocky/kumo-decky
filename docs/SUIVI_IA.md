@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-27 (Claude, `v0.4.45-beta.1` publiée en pré-version : volet Decky « Bienvenue » ScreenScraper, mise à jour en vert ; stable = `v0.4.44`)
+> Dernière mise à jour : 2026-12-27 (Claude, **`v0.4.45` publiée en stable** via GitHub Actions : menu Decky « Bienvenue », pastille et tuile de mise à jour)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.44` | [`v0.4.44`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.44) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.43 + correctifs du retour Reddit (section P). |
+| **`main`** | `0.4.45` | [`v0.4.45`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.45) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.44 + menu Decky (sections Q et R). |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,12 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### R. Stable `0.4.45` (0.4.45-beta.1 + maquette AB2 + retouche AA)
+- **Tuile de mise à jour** (`src/index.tsx` `UPD_CSS`, sélecteur `UB` = `:is([data-kumo-qam-sec],[data-kumo-upd]) [data-kumo-upd][data-kumo-upd] .DialogButton`) : en 0.4.45-beta.1, l'habillage du volet (`[data-kumo-qam-sec] .DialogButton:not(.gpfocus)`) écrasait le vert (texte vert foncé sur fond sombre). Libellé sur deux lignes (`UpdLabel main/ver` : « Installer la bêta » / version).
+- **Pastille** : `src/update.ts` tient `updatePending` (stable plus récente, ou bêta si canal actif), recalculé à chaque `checkUpdate` ; `KumoListIcon` (icône du plugin dans la liste Decky) affiche un point vert.
+- **À propos** : « IGDB » sans % ; `BELOW_GAP` 46 px (la perspective allonge le bas de la boîte). Maquette AA mise à jour.
+- Test local : build étiqueté 0.4.44 pour que la bêta publiée soit proposée (tuile et pastille validées par Ludovic).
 
 ### Q. En bêta (`0.4.45-beta.1` — volet Decky de Kumo, maquette AB)
 - **ScreenScraper connecté** (`src/index.tsx` `SsWelcome`) : carte « Bienvenue <pseudo> », « Connecté à screenscraper.fr », quota du jour avec barre (rose > 90 %), bouton « Changer de compte » (champs + Enregistrer + Annuler). Non connecté : écran inchangé.

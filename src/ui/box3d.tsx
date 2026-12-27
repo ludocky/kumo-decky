@@ -86,7 +86,7 @@ function useTones(url: string, want: boolean): Tones {
 const DEPTH_GEN = 0.113, DEPTH_SS = 0.094;
 
 // below : les notes du jeu (maquette AA), sous la boîte ; la boîte et les notes forment un bloc centré en hauteur.
-const BELOW_GAP = 26; // px entre le bas de la boîte et les notes
+const BELOW_GAP = 46; // px entre le bas de la boîte et les notes (la perspective allonge le bas de la boîte)
 // La pastille de la boutique dépasse en haut de la boîte et la perspective grandit le bord avant : sans ce décalage,
 // le bloc paraît trop haut alors qu'il est centré au pixel près.
 const OPTICAL = 14;

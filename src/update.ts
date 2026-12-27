@@ -44,8 +44,19 @@ export const setBetaChannelOn = (on: boolean) => {
 const check = callable<[force: boolean, beta: boolean], UpdateInfo>("update_check");
 const UPDATE = 2; // InstallType.UPDATE de Decky
 
+// Mise à jour en attente (stable, ou bêta si le canal est activé) : pastille sur l'icône de Kumo dans Decky
+// (maquette AB2). Recalculée à chaque vérification, quelle qu'en soit l'origine.
+let pending = false;
+const pendingListeners = new Set<(v: boolean) => void>();
+export const updatePending = () => pending;
+export const onUpdatePending = (l: (v: boolean) => void) => { pendingListeners.add(l); return () => { pendingListeners.delete(l); }; };
+const setPending = (v: boolean) => { if (v === pending) return; pending = v; pendingListeners.forEach((l) => l(v)); };
+
 export const checkUpdate = (force = false, beta = betaChannelOn()): Promise<UpdateInfo | null> =>
-  check(force, beta).catch(() => null);
+  check(force, beta).then((r) => {
+    if (r && !r.error) setPending(!!(r.stable?.newer || (beta && r.beta?.newer)));
+    return r;
+  }).catch(() => null);
 
 // L'empreinte sha256 publiée par GitHub est transmise à Decky, qui refuse un zip différent.
 export async function installUpdate(info: { url?: string | null; latest?: string; sha256?: string } | null | undefined): Promise<boolean> {
