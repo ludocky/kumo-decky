@@ -55,7 +55,7 @@ html[data-kumo-compact] .kp-band-nav .kp-clock{left:54%}
 html[data-kumo-compact] .kumo-root{zoom:calc(var(--kumo-z) * var(--kumo-fit,1));height:calc(100vh / (var(--kumo-z) * var(--kumo-fit,1)))}
 html[data-kumo-compact] .kumo-root:not(.kumo-in-game) .kumo-status-row{display:none}
 /* Fenêtres de Kumo (tirage au sort, chasse aux succès, captures, à propos, stats, choix de jeu) : même réduction, tailles de l'écran de 1280×800. */
-html[data-kumo-compact] :is(.kp-dice,.kp-hunt,.kp-shotv,.kp-aboutm,.kp-stats,.kp-pickm){zoom:var(--kumo-z)}
+html[data-kumo-compact] :is(.kp-dice,.kp-hunt,.kp-shotv,.kp-aboutm,.kp-pickm){zoom:var(--kumo-z)}
 html[data-kumo-compact] .kp-back-kumo{zoom:var(--kumo-z)}
 html[data-kumo-compact] .kp-dice{width:1000px;height:653px}
 html[data-kumo-compact] .kp-dice-cover:is(.s0,.s4){height:150px}
@@ -63,7 +63,7 @@ html[data-kumo-compact] .kp-dice-cover:is(.s1,.s3){height:180px}
 html[data-kumo-compact] .kp-dice-cover.s2{height:255px}
 html[data-kumo-compact] .kp-hunt{width:1080px;height:620px}
 html[data-kumo-compact] .kp-aboutm{width:760px;max-height:560px}
-html[data-kumo-compact] .kp-stats{width:960px;max-height:610px}
+html[data-kumo-compact] .kp-hunt.kp-st{width:1230px;height:680px;zoom:calc(var(--kumo-z) * .9)} /* barres de Steam : environ 615 px de haut utiles */
 html[data-kumo-compact] .kp-pickm{width:820px;height:580px}
 html[data-kumo-compact] .kp-shotv{width:1280px;height:670px}
 html[data-kumo-compact] .kp-shotv-big{height:min(100%,461px)}

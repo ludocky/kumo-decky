@@ -105,7 +105,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.50**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.51**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -117,6 +117,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.51** — **Mes stats façon vitrine** : la fenêtre Mes stats reprend le cadre de la fenêtre Succès, avec une bannière de ton jeu le plus joué (jaquette en 3D, heures, succès), quatre chiffres clés (jeux, temps de jeu, succès débloqués, jeux émulés), tes derniers succès avec leur rareté, ton top 5 des jeux les plus joués, une invitation à jouer au hasard et tes derniers jeux ajoutés.
 - **0.4.50** — **Logos de console réparés, panneau jamais coupé** : les logos de console et de boutique s'affichent de nouveau dans leur rond sur les jaquettes (ils étaient vides ou décalés en 0.4.48 et 0.4.49) ; le panneau Kumo se réduit pour tenir en entier quand Steam lui donne une fenêtre trop étroite (après un changement de résolution de la TV) au lieu d'être coupé.
 - **0.4.49** — **Finitions GPU, logos en cache & icônes de filtres malins** : logos de consoles mis en cache en data-URI `<img>` dans `ConsoleMark` (plus de duplication SVG sur chaque jaquette) et chemins compactés ; contour blanc des 29 genres « Autocollant » pré-cuit dans les SVG (zéro filtre GPU `feMorphology`, zéro ID dupliqué) ; barre de téléchargement YouTube en `transform` GPU ; icônes dédiées « Arcade néon » sur les filtres malins (*Jamais lancés*, *Coop / Multi*, *Courts < 5 h*) en TV et Portable ; jetons CSS modaux unifiés et `README.md` mis à jour.
 - **0.4.48** — **Plus fluide, plus lisible (TV & Portable)** : mémoïsation de la Bibliothèque et des jaquettes, suppression des parcours DOM au mouvement manette dans le volet Decky/Amis, cache backend (`shortcuts.vdf` et réglages), bundle allégé (~45 Ko retirés) ; vue Collection native en mode Portable, zoom compact corrigé pour *Mes stats* et *Pas le bon jeu ?*, contrastes Sombre/WCAG renforcés (tuile Batterie, filtres, modales Dé et Confirmations), alignements TV/Portable et menu Decky découpé en 3 sections.

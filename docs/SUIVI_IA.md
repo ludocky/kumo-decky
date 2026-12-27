@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-27 (Claude, **`v0.4.50` publiée en stable** via GitHub Actions : logos de console réparés, panneau adapté à une fenêtre étroite)
+> Dernière mise à jour : 2026-12-28 (Claude, **`v0.4.51` publiée en stable** via GitHub Actions : Mes stats façon vitrine, maquette AD2)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.50` | [`v0.4.50`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.50) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.49 + logos de console réparés, panneau adapté à une fenêtre étroite (section X). |
+| **`main`** | `0.4.51` | [`v0.4.51`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.51) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.50 + « Mes stats » façon vitrine (maquette AD2). |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,11 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### Y. Stable `0.4.51` — « Mes stats » façon vitrine (maquette AD2)
+- **`src/ui/Stats.tsx`** réécrit d'après la maquette AD2 (canevas `QCPhB3qieECnSrvA6xaPqd`) : fenêtre dans le cadre de la chasse aux succès (`kp-hunt kp-st`, classes `kp-h-*` réutilisées). Bannière du jeu le plus joué (image de héros, petite boîte 3D `kp-st-box` avec les faces de `Box3D`, heures et jours, temps des deux dernières semaines, succès du jeu), 4 chiffres clés en verre, puis 3 cartes : derniers succès (5, au plus 2 par jeu, rareté via `achRarity`, détail du succès sélectionné en bas, A ouvre `openHunt`), top 5 des plus joués + « Je joue à quoi ce soir ? » (ouvre le dé ; la phrase suit son réglage Jamais lancés / Peu joués / Tous), derniers ajoutés (6 jaquettes avec date).
+- **`src/achStats.ts`** (nouveau) : lecture des succès Steam des jeux déjà lancés (`GetMyAchievementsForApp`, 4 en parallèle, les derniers joués d'abord), gardée dans `localStorage` `kumo:achstats` ; à l'ouverture suivante, seuls les jeux dont la dernière partie a changé sont relus (~30 s la première fois pour 56 jeux). Date d'ajout : `rt_purchased_time` pour Steam ; pour les raccourcis hors Steam, première apparition notée dans `kumo:firstseen` (ceux présents au premier passage ou dans ses 10 minutes restent sans date).
+- Focus manette posé sur le premier succès à l'ouverture (réessais à 60/250/600/1200 ms, comme le dé). Portable : `zoom: calc(var(--kumo-z) * .9)` pour tenir entre les barres de Steam. Anciennes règles `.kp-stats-*` / `.kp-sk-*` supprimées.
 
 ### X. Stable `0.4.50` — logos de console réparés, panneau jamais coupé
 - ⚠️ **À l'attention des agents** : `src/consoleLogos.ts` (et tout dessin SVG en chaîne : `iconset.tsx`, `genreArt.ts`) ne doit **pas** être « minifié » à la main. En 0.4.48/0.4.49, la suppression d'espaces avait collé les balises à leurs attributs (`<pathd=`, `<gtransform=`, `scale(1.4)translate(`) : les 49 logos étaient des SVG invalides (rond blanc vide, image cassée). Fichier restauré depuis `7895bd4` (0.4.47). Vérification conseillée : passer chaque dessin dans un analyseur XML (177 dessins valides au 27/12).
