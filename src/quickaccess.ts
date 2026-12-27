@@ -444,7 +444,10 @@ function attach() {
       + (G.HighlightOnFocus ? `[data-kumo-qam-root] .${G.HighlightOnFocus}.gpfocuswithin:has(.DialogButton.gpfocus){background:transparent!important}
 [data-kumo-qam-root] .${G.HighlightOnFocus}.gpfocuswithin:has(.DialogButton.gpfocus)::after{opacity:0!important}` : "")
       // Ligne sélectionnée (interrupteur, liste…) : la lavande de Kumo plutôt que le voile gris de Steam.
-      + (G.Field ? `[data-kumo-qam-sec] .${G.Field}:is(.gpfocus,.gpfocuswithin):not(:has(.DialogButton.gpfocus)){background-color:${LAV}!important}` : "");
+      + (G.Field ? `[data-kumo-qam-sec] .${G.Field}:is(.gpfocus,.gpfocuswithin):not(:has(.DialogButton.gpfocus)){background-color:${LAV}!important;border-radius:16px!important}` : "")
+      // Toutes les zones sélectionnées ou survolées ont les coins arrondis (seules certaines lignes l'étaient).
+      + (G.HighlightOnFocus ? `[data-kumo-qam-sec] .${G.HighlightOnFocus}:is(.gpfocus,.gpfocuswithin,:hover),[data-kumo-qam-sec] .${G.HighlightOnFocus}:is(.gpfocus,.gpfocuswithin,:hover)::after{border-radius:16px!important}` : "")
+      + (G.Field ? `[data-kumo-qam-sec] .${G.Field}:hover{border-radius:16px!important}` : "");
     d.head.appendChild(st);
   }
   observer = new MutationObserver(schedule);

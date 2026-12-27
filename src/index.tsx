@@ -1,7 +1,7 @@
 import { locale, t } from "./i18n";
 import { ButtonItem, DropdownItem, PanelSection, PanelSectionRow, staticClasses, TextField, ToggleField } from "@decky/ui";
 import { callable, definePlugin } from "@decky/api";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { startPages, stopPages } from "./pages";
 import { startPatcher, stopPatcher } from "./patcher";
 import { startQuickAccessTheme, stopQuickAccessTheme } from "./quickaccess";
@@ -98,6 +98,21 @@ const KumoListIcon = () => {
         boxShadow: "0 0 0 2px var(--kq-btn,#2D2650)" }} />}
     </span>
   );
+};
+
+// Barre de titre de Decky sur la page Kumo (flèche de retour + nom du plugin) : masquée. Elle restait collée en haut
+// pendant le défilement et répétait le nom qu'on vient de choisir dans la liste ; B ramène à la liste des plugins.
+// Rétablie dès qu'on quitte la page Kumo (la barre est partagée avec les autres plugins).
+const HiddenTitle = () => {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const bar = ref.current?.closest<HTMLElement>(`.${staticClasses.Title}`);
+    if (!bar) return;
+    const prev = bar.style.display;
+    bar.style.display = "none";
+    return () => { bar.style.display = prev; };
+  }, []);
+  return <span ref={ref} style={{ display: "none" }} />;
 };
 
 function ScreenScraperSection() {
@@ -373,14 +388,7 @@ export default definePlugin(() => {
   const notifyTimer = window.setTimeout(() => { notifyUpdate(); }, 15000); // après le démarrage de Steam, sans le ralentir
   return {
     name: "Kumo",
-    titleView: (
-      <div className={staticClasses.Title} style={{ display: "flex", alignItems: "center", gap: 9 }}>
-        <span style={{ display: "inline-flex", borderRadius: 9, boxShadow: "0 0 0 2px rgba(255,255,255,.35)" }}>
-          <KumoMark size={26} />
-        </span>
-        <span style={{ fontFamily: '"Kumo Fredoka",sans-serif', fontWeight: 700, letterSpacing: "-.02em" }}>kumo</span>
-      </div>
-    ),
+    titleView: <HiddenTitle />,
     content: <Content />,
     icon: <KumoListIcon />,
     onDismount() {

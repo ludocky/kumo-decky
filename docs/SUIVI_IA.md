@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-27 (Claude, **`v0.4.45` publiée en stable** via GitHub Actions : menu Decky « Bienvenue », pastille et tuile de mise à jour)
+> Dernière mise à jour : 2026-12-27 (Claude, **`v0.4.46` publiée en stable** via GitHub Actions : finitions du menu Decky)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.45` | [`v0.4.45`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.45) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.44 + menu Decky (sections Q et R). |
+| **`main`** | `0.4.46` | [`v0.4.46`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.46) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.45 + finitions du menu Decky (section S). |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,10 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### S. Stable `0.4.46` (finitions du menu Decky)
+- **Coins arrondis** (`src/quickaccess.ts`) : lignes `Field` sélectionnées/survolées et `HighlightOnFocus` (y compris `::after`) en `border-radius:16px` ; avant, seule la dernière ligne d'une section paraissait arrondie (arrondi de la carte).
+- **Barre de titre masquée** (`src/index.tsx` `HiddenTitle`) : `titleView` est un composant qui masque la barre `staticClasses.Title` de Decky (flèche + nom) tant que la page Kumo est montée, et la rétablit au démontage. Retour à la liste : B (`onCancelButton: closeActivePlugin` de Decky) ; plus de flèche au toucher.
 
 ### R. Stable `0.4.45` (0.4.45-beta.1 + maquette AB2 + retouche AA)
 - **Tuile de mise à jour** (`src/index.tsx` `UPD_CSS`, sélecteur `UB` = `:is([data-kumo-qam-sec],[data-kumo-upd]) [data-kumo-upd][data-kumo-upd] .DialogButton`) : en 0.4.45-beta.1, l'habillage du volet (`[data-kumo-qam-sec] .DialogButton:not(.gpfocus)`) écrasait le vert (texte vert foncé sur fond sombre). Libellé sur deux lignes (`UpdLabel main/ver` : « Installer la bêta » / version).

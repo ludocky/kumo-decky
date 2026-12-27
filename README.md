@@ -105,7 +105,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.45**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.46**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -117,6 +117,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.46** — **Finitions du menu Decky** : les lignes sélectionnées ou survolées ont toutes des coins arrondis, et la barre de titre (flèche et nom du plugin) ne reste plus collée en haut de la page Kumo (B ramène à la liste des plugins).
 - **0.4.45** — **Menu Decky plus clair** : compte ScreenScraper connecté affiché « Bienvenue *pseudo* » avec le quota du jour (plus de champ de mot de passe vide) et « Changer de compte » ; mise à jour disponible signalée par une pastille verte sur l'icône de Kumo et une tuile verte « Nouveau » ; après une mise à jour, la page Kumo de Decky affiche tout de suite la nouvelle version ; plus de rectangle lavande figé sur une ligne du menu ; dans *À propos*, notes un peu plus détachées de la boîte 3D et « IGDB » sans %.
 - **0.4.44** — **Correctifs signalés sur Reddit** : Proton et les autres outils de Steam n'apparaissent plus dans « Récemment joués » ; les touches PlayStation du pied de page sont les bonnes (✕ pour sélectionner) ; dans le panneau, Droite ne replie plus le menu Steam ; « Revenir à Kumo » passe en haut à gauche et ne couvre plus le bouton Jouer de la page Steam ; Kumo retire au démarrage les pages laissées par une ancienne instance (la Vue Steam pouvait montrer une ancienne fiche Kumo).
 - **0.4.43** — **Style Cinéma, icônes « Arcade néon » et mises à jour propres** : nouveau style d'interface au choix *Classique* / *Cinéma* (façon Plex : fiche plein écran, résumé direct, ruban en verre dépoli) ; jeu d'icônes entièrement redessiné dans un même style gaming (130 icônes au lieu de 316), couleurs de touches par manette et symboles PlayStation partout ; fenêtre *À propos* refaite, avec **toutes les notes (avis Steam, Metacritic, IGDB, ScreenScraper) sous la boîte 3D** ; jeux **Epic, GOG, Amazon et Ubisoft** ajoutés par Unifideck reliés directement à leur fiche Steam (*À propos*, ProtonDB, note, durée de vie) ; **mise à jour propre** : écran « Un instant… », plus de volet de droite ouvert ni d'accueil flouté après une installation, et la page affichée revient avec sa musique.
