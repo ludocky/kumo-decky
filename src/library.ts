@@ -31,8 +31,12 @@ function safe<T>(fn: () => T, fallback: T): T {
   try { return fn() ?? fallback; } catch { return fallback; }
 }
 
+// Outils de Steam lancés en même temps qu'un jeu (Proton, Steam Linux Runtime…), pilotes, configurations, plugins :
+// la liste « récents » de Steam les contient, mais ce ne sont pas des jeux (l'accueil de Steam les masque aussi).
+const NOT_GAMES = new Set([4, 128, 256, 4096]); // EAppType : Tool, Driver, Config, Plugin
+export const isPlayable = (o: any) => !NOT_GAMES.has(Number(o?.app_type));
 export const recentGames = (n = 12): Game[] =>
-  safe(() => (w.collectionStore.recentAppsCollection.allApps as any[]).slice(0, n).map(toGame), []);
+  safe(() => (w.collectionStore.recentAppsCollection.allApps as any[]).filter(isPlayable).slice(0, n).map(toGame), []);
 
 // Collections de l'utilisateur (Favoris, Installés, les siennes…), dans l'ordre de Steam.
 export const collections = (): Collection[] =>

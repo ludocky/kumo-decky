@@ -375,7 +375,8 @@ html[data-kumo-theme=dark] .kp-cchip.kp-on:not(.gpfocus){background:#EEEAFB;bord
 .kp-row{padding:14px 32px!important;margin:-14px -32px!important;scroll-behavior:auto}
 .kp-grid,.kp-collgrid{padding:8px;margin:-8px}
 .kp-tab.kp-soft{background:var(--lav,#EFEAFF);color:var(--violet,#4B2FD6)}
-.kp-back-kumo{position:fixed;left:24px;bottom:64px;z-index:50;display:flex;align-items:center;gap:8px;height:46px;padding:0 18px 0 12px;border:3px solid #fff;border-radius:999px;
+/* En haut à gauche : en bas, elle couvrait le bouton « Jouer » de la page Steam en portable (retour Reddit). */
+.kp-back-kumo{position:fixed;left:24px;top:16px;z-index:50;display:flex;align-items:center;gap:8px;height:46px;padding:0 18px 0 12px;border:3px solid #fff;border-radius:999px;
   background:#F6F4FB;color:#4B2FD6;font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:17px;box-shadow:0 6px 18px rgba(20,10,50,.4)}
 .kp-back-kumo.gpfocus{background:var(--k-focus-bg);color:#fff}
 .kp-cyan{background-color:#34C3EE}.kp-green{background-color:#3FD07A}

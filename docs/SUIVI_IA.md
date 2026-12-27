@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-27 (Claude, **`v0.4.43` publiée en stable** via GitHub Actions : bêtas 0.4.43-beta.1 à beta.8 + notes sous la boîte 3D)
+> Dernière mise à jour : 2026-12-27 (Claude, **`v0.4.44` publiée en stable** via GitHub Actions : correctifs du retour Reddit + nettoyage des patches de page orphelins)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.43` | [`v0.4.43`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.43) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | Stable reprenant les bêtas 0.4.43-beta.1 à beta.8 (Style Cinéma, pied *À propos*, icônes « Arcade néon », pastille « Annuler », mise à jour propre, lien Unifideck) + notes sous la boîte 3D (section O). |
+| **`main`** | `0.4.44` | [`v0.4.44`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.44) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.43 + correctifs du retour Reddit (section P). |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,13 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### P. Stable `0.4.44` (retour Reddit du 27/12)
+- **Récemment joués** (`src/library.ts`) : `recentAppsCollection.allApps` contient les outils (Proton, Steam Linux Runtime) ; filtrés par `isPlayable` (EAppType 4 Tool, 128 Driver, 256 Config, 4096 Plugin exclus).
+- **Touches PlayStation du pied** (`src/pages.tsx` `glyphOf`) : Steam nomme `ps_button_x` (croix = bas, eInput 12), `_circle` (droite, 10), `_square` (gauche, 11), `_triangle` (haut, 9), aussi en `ps_color_` / `ps_outlined_` ; table `PS_FACE` testée avant les lettres Xbox (« button_x » = gauche chez Xbox). Les lettres `shared_button_a/b/x/y` restent lues comme Xbox (une manette Nintendo inverserait A/B et X/Y : non traité).
+- **Menu Steam dans le panneau** (`src/ui/Panel.tsx` `SteamTab`) : le menu d'origine a trois colonnes (`xF` Menu 0, NavEntries 1, Controller 2) ; Droite envoyait vers NavEntries (absente du panneau) → menu replié (`L2t` = colonne ≠ 0) et sélection coincée. Écouteur `vgp_onbuttondown` en capture qui ignore `DIR_RIGHT`, et `MainMenuStore.SetFocusedColumn(0)` au focus. À confirmer par Ludovic à la manette.
+- **« Revenir à Kumo »** (`styles.ts` `.kp-back-kumo`) : `top:16px` au lieu de `bottom:64px` (couvrait « Jouer » de la page Steam en portable). Vérifié TV + Portable émulé.
+- **Patches de page orphelins** (`src/pages.tsx` `purgeStalePatches`) : une instance dont `definePlugin` plante après `startPages` n'est jamais démontée et ses `routerHook` patches restent (5 empilés constatés sur le Deck après les builds de test de la 0.4.43-beta.7). Au démarrage, retrait des patches marqués `__kumoPatch` ou de même texte que `patchFn` (Unifideck / TabMaster intacts).
 
 ### O. Stable `0.4.43` (bêtas 1 à 8 + notes sous la boîte 3D, maquette AA)
 - **Passage en stable** à la demande de Ludovic le 27/12 : README à jour (« actuellement 0.4.43 », entrée Nouveautés).

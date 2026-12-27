@@ -105,7 +105,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.43**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.44**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -117,6 +117,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.44** — **Correctifs signalés sur Reddit** : Proton et les autres outils de Steam n'apparaissent plus dans « Récemment joués » ; les touches PlayStation du pied de page sont les bonnes (✕ pour sélectionner) ; dans le panneau, Droite ne replie plus le menu Steam ; « Revenir à Kumo » passe en haut à gauche et ne couvre plus le bouton Jouer de la page Steam ; Kumo retire au démarrage les pages laissées par une ancienne instance (la Vue Steam pouvait montrer une ancienne fiche Kumo).
 - **0.4.43** — **Style Cinéma, icônes « Arcade néon » et mises à jour propres** : nouveau style d'interface au choix *Classique* / *Cinéma* (façon Plex : fiche plein écran, résumé direct, ruban en verre dépoli) ; jeu d'icônes entièrement redessiné dans un même style gaming (130 icônes au lieu de 316), couleurs de touches par manette et symboles PlayStation partout ; fenêtre *À propos* refaite, avec **toutes les notes (avis Steam, Metacritic, IGDB, ScreenScraper) sous la boîte 3D** ; jeux **Epic, GOG, Amazon et Ubisoft** ajoutés par Unifideck reliés directement à leur fiche Steam (*À propos*, ProtonDB, note, durée de vie) ; **mise à jour propre** : écran « Un instant… », plus de volet de droite ouvert ni d'accueil flouté après une installation, et la page affichée revient avec sa musique.
 - **0.4.42** — **Correctif critique (blocage réseau)** : correction d'un interblocage sur `_ss_lock` déclenché par « Pas le bon jeu ? » sur les jeux émulés (qui bloquait ensuite ScreenScraper, *À propos* et la vérification de mise à jour).
 - **0.4.41** — **Finitions Decky & Nouveautés** : l'en-tête du menu Decky affiche le logo Kumo sur une ligne (au lieu de `Kumo · Breathe. Play.` coupé sur deux lignes) ; les notes de version défilent maintenant à la manette (Haut/Bas et `LT`/`RT` partout, avec repère `Défiler LT RT`) et affichent correctement les *italiques*.

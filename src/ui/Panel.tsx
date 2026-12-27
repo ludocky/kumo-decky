@@ -254,7 +254,23 @@ const SteamTab: FC<{ steamMenu: ReactNode; runningName: string | null }> = ({ st
     clean();
     const mo = new MutationObserver(clean);
     mo.observe(box, { childList: true, subtree: true });
+    // Le menu de Steam a trois colonnes (Menu, sous-rubriques, manette) ; seule la 1re est dans le panneau Kumo.
+    // Droite envoyait la manette dans la colonne des sous-rubriques, invisible ici : Steam repliait alors son menu
+    // (libellés effacés) et la sélection restait coincée. Droite est donc ignorée dans ce menu (rien à droite dans
+    // le panneau), et la colonne Menu est remise si elle a changé quand même (souris, autre chemin).
+    const onBtn = (e: any) => {
+      if (e?.detail?.button !== GamepadButton.DIR_RIGHT) return;
+      e.stopPropagation();
+      e.preventDefault();
+    };
+    const toMenu = () => {
+      try { const mm = S.mainWindow()?.MenuStore?.MainMenuStore; if (mm && mm.GetFocusedColumn?.() !== 0) mm.SetFocusedColumn?.(0); } catch { /* rien */ }
+    };
+    box.addEventListener("vgp_onbuttondown", onBtn, true);
+    box.addEventListener("focusin", toMenu);
     return () => {
+      box.removeEventListener("vgp_onbuttondown", onBtn, true);
+      box.removeEventListener("focusin", toMenu);
       mo.disconnect();
       box.querySelectorAll<HTMLElement>("[data-kumo-running-dup]").forEach((el) => el.removeAttribute("data-kumo-running-dup"));
     };

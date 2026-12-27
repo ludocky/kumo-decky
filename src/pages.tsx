@@ -61,9 +61,27 @@ function watchMenus(doc: Document) {
   menuObs!.observe(doc.body, { childList: true, subtree: true });
 }
 
+const patchFn = (render: (original: any) => any) => (props: any) => ({ ...props, children: render(props.children) });
+const PATCH_SRC = String(patchFn(() => null)); // texte de la fonction, identique pour toutes les versions de Kumo
 function patch(path: string, render: (original: any) => any) {
-  const p = routerHook.addPatch(path, (props: any) => ({ ...props, children: render(props.children) }));
+  const f: any = patchFn(render);
+  f.__kumoPatch = true;
+  const p = routerHook.addPatch(path, f);
   patches.push([path, p]);
+}
+// Patches de pages laissés par une ancienne instance de Kumo (démarrage interrompu, rechargement raté) : Decky les
+// garde et chaque page Kumo s'empilait sur la précédente (la Vue Steam d'une fiche montrait une ancienne fiche Kumo).
+// Ils sont retirés avant d'ajouter les nôtres ; ceux des autres plugins (Unifideck, TabMaster…) ne sont pas touchés.
+function purgeStalePatches() {
+  try {
+    const rp: Map<string, Set<any>> | undefined = (window as any).DeckyPluginLoader?.routerHook?.routerState?._routePatches;
+    if (!rp || typeof rp.forEach !== "function") return;
+    const mine = new Set(patches.map(([, p]) => p));
+    const stale: [string, any][] = [];
+    rp.forEach((set, path) => set.forEach((f) => { if (!mine.has(f) && (f?.__kumoPatch || String(f) === PATCH_SRC)) stale.push([path, f]); }));
+    for (const [path, f] of stale) routerHook.removePatch(path, f);
+    if (stale.length) console.info(`[Kumo] ${stale.length} patch(s) de page d'une ancienne instance retiré(s)`);
+  } catch { /* état interne de Decky différent : rien à nettoyer */ }
 }
 
 // Barre du haut de Steam au-dessus des pages Kumo : son champ de recherche voilé de blanc devient
@@ -301,8 +319,15 @@ const barEl0 = (doc: Document) => doc.querySelector<HTMLElement>("[data-kumo-hdr
 
 // Touches de Steam (images /steaminputglyphs/…) → dessin Kumo de la manette choisie.
 type Btn = "south" | "east" | "west" | "north" | "guide" | "start" | "select" | "lb" | "rb";
+// Touches PlayStation (images ps_button_x, _circle, _square, _triangle, en gris ou en couleur) : d'après la table
+// de Steam, la croix est en bas, le rond à droite, le carré à gauche, le triangle en haut. À tester avant les
+// lettres Xbox : « ps_button_x » est la croix (en bas), pas le X de Xbox (à gauche).
+const PS_FACE: [RegExp, Btn][] = [[/ps_(color_)?(outlined_)?button_x\b/, "south"], [/ps_(color_)?(outlined_)?button_circle/, "east"],
+  [/ps_(color_)?(outlined_)?button_square/, "west"], [/ps_(color_)?(outlined_)?button_triangle/, "north"]];
 const glyphOf = (src: string): Btn | null => {
   const f = src.toLowerCase().split("/").pop() ?? "";
+  const ps = PS_FACE.find(([re]) => re.test(f));
+  if (ps) return ps[1];
   if (/buttons?_s\b|_a\b|button_a/.test(f)) return "south";
   if (/buttons?_e\b|_b\b|button_b/.test(f)) return "east";
   if (/buttons?_w\b|button_x/.test(f)) return "west";
@@ -376,6 +401,7 @@ const onFocusIn = (e: Event) => {
 
 export function startPages() {
   stopPages();
+  purgeStalePatches();
   injectStyle();
   startStores();
   // La fenêtre principale peut être recréée (passage bureau / mode Jeu) : on vérifie le style régulièrement.
