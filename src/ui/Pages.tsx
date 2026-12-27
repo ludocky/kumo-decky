@@ -33,6 +33,14 @@ import { Ach, HuntBody, HuntShell, openHunt } from "./Hunt";
 import { useKumoStyle, useLegendOn } from "./theme";
 import { useFocusReturn } from "./focus";
 import { siSteam, siWikipedia } from "simple-icons";
+import { IconId, iconSvg, KIcon } from "./iconset";
+
+// Icône du jeu « Arcade néon » avec des attributs en plus (couleur, alignement) : se comporte comme un <svg> enfant direct.
+const Ico: FC<{ n: IconId; size?: number; attrs?: string }> = ({ n, size, attrs }) => (
+  <span style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: iconSvg(n, size, attrs) }} />
+);
+// « ‹ Retour » → icône retour + « Retour » (même traduction, sans le chevron écrit).
+export const backText = (s: string) => s.replace(/^‹\s*/, "");
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -216,7 +224,7 @@ const LaunchOverlay: FC = () => {
             <div className="kp-launch-step">{!launch.failed && <span className="kp-launch-spin" />}{launch.step}
               {!launch.failed && <span className="kp-launch-time">{t("depuis {t}", { t: mmss(elapsed) })}</span>}</div>
             <div className="kp-launch-bar"><i /></div>
-            {launch.done.length > 0 && <div className="kp-launch-done">{launch.done.slice(-3).map((x) => <span key={x}>{x.replace(/…$/, "")} ✓</span>)}</div>}
+            {launch.done.length > 0 && <div className="kp-launch-done">{launch.done.slice(-3).map((x) => <span key={x}>{x.replace(/…$/, "")} <Ico n="coche" size={13} attrs='style="vertical-align:-2px"' /></span>)}</div>}
           </div>
         </Focusable>
         {!launch.failed && shown.length > 0 && <div key={page} className="kp-launch-tiles" style={{ gridTemplateColumns: `repeat(${shown.length}, minmax(0, 1fr))` }}>{shown}</div>}
@@ -321,10 +329,10 @@ const Clock: FC = () => {
 const SHORTCUT_TYPE = 1073741824; // app_type d'un raccourci hors Steam
 // Compatibilité Steam Deck (donnée de Steam) : pastille ronde en bas à gauche, en face de la boutique.
 // Vérifié ✓ vert, Jouable i jaune, Non pris en charge ⊘ gris ; rien si inconnue ou jeu hors Steam.
-const DECK_MARKS: Record<number, { cls: string; label: string; path: string }> = {
-  3: { cls: "kp-deck-ok", label: t("Vérifié"), path: "M5 12.5l4.5 4.5L19 7.5" },
-  2: { cls: "kp-deck-play", label: t("Jouable"), path: "M12 11v7M12 6v.5" },
-  1: { cls: "kp-deck-no", label: t("Non pris en charge"), path: "M6.5 17.5l11-11" },
+const DECK_MARKS: Record<number, { cls: string; label: string; ic: IconId }> = {
+  3: { cls: "kp-deck-ok", label: t("Vérifié"), ic: "compat-verifie-signe" },
+  2: { cls: "kp-deck-play", label: t("Jouable"), ic: "compat-jouable-signe" },
+  1: { cls: "kp-deck-no", label: t("Non pris en charge"), ic: "compat-non-signe" },
 };
 const DeckMark: FC<{ g: L.Game }> = ({ g }) => {
   if (g.raw?.app_type === SHORTCUT_TYPE) return null;
@@ -332,9 +340,7 @@ const DeckMark: FC<{ g: L.Game }> = ({ g }) => {
   if (!m) return null;
   return (
     <span className={`kp-deck ${m.cls}`} aria-label={`Steam Deck : ${m.label}`}>
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round">
-        {m.cls === "kp-deck-no" && <circle cx="12" cy="12" r="8" />}<path d={m.path} />
-      </svg>
+      <KIcon n={m.ic} />
     </span>
   );
 };
@@ -444,7 +450,7 @@ const CoverLegendInner: FC = () => {
 const LegendItems: FC = () => (
   <div className="kp-legend" aria-hidden="true">
     <span><i className="kp-lg-pdb kp-pdb-platinum"><b />{TIERS.platinum}</i>ProtonDB</span>
-    <span><i className="kp-lg-deck"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#fff" /></svg></i>{t("Vérifié Steam Deck")}</span>
+    <span><i className="kp-lg-deck"><Ico n="compat-verifie-signe" attrs='style="color:#fff"' /></i>{t("Vérifié Steam Deck")}</span>
     <span><i className="kp-lg-store"><svg viewBox="0 0 24 24"><path d={STORES.steam.path} /></svg></i>{t("Boutique d'origine")}</span>
     <span><i className="kp-lg-patch" />{t("Nouveau patch")}</span>
     <span><i className="kp-lg-off" />{t("Non installé")}</span>
@@ -549,7 +555,7 @@ const COLORS = [
 ];
 export const collIcon = (id: string) =>
   id === "favorite" ? (
-    <svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" /></svg>
+    <KIcon n="favori" size={30} />
   ) : id === "local-install" ? <I.IcDownload size={30} /> : <I.IcGrid size={30} />;
 
 // « [Unifideck] Installé » → étiquette « Unifideck » + nom « Installé ».
@@ -647,11 +653,7 @@ export function useHomeMusic(g: L.Game) {
   const track = src ? trackOf(src) : null;
   return { track, on, toggle };
 }
-const IcMusicOff: FC<{ size?: number }> = ({ size = 20 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M9 17.5V6l10-2v11.5" /><circle cx="6.5" cy="17.5" r="2.5" /><circle cx="16.5" cy="15.5" r="2.5" /><path d="M4 4l16 16" strokeWidth={2.2} />
-  </svg>
-);
+const IcMusicOff: FC<{ size?: number }> = ({ size = 20 }) => <KIcon n="musique-coupee" size={size} />;
 // Bouton rond de la vitrine : vert avec un égaliseur quand la musique joue, note barrée quand elle est coupée.
 export const MusicButton: FC<{ className: string; on: boolean; toggle: () => void }> = ({ className, on, toggle }) => (
   <Press className={`${className} kp-music-btn${on ? " kp-on-music" : ""}`} label={on ? t("Couper la musique") : t("Remettre la musique")} onPress={toggle}>
@@ -957,7 +959,7 @@ export const CollectionPage: FC = () => {
   };
   const header = (
     <>
-      <Press className="kp-tab" onPress={() => S.navigate(ROUTE_COLLECTIONS)} label={t("Retour aux collections")}>{t("‹ Collections")}</Press>
+      <Press className="kp-tab" onPress={() => S.navigate(ROUTE_COLLECTIONS)} label={t("Retour aux collections")}><KIcon n="retour" size={18} />{backText(t("‹ Collections"))}</Press>
       <h1 className="kp-pill" style={{ background: "#FFC531" }}>{collIcon(currentCollection)}{name}</h1>
     </>
   );
@@ -1335,7 +1337,7 @@ function useMissingFile(g: L.Game | null): Missing | null {
 }
 const MissingCard: FC<{ m: Missing }> = ({ m }) => (
   <Focusable className="kp-card kp-missing" flow-children="row" noFocusRing>
-    <span className="kp-missing-ic" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 4l9 16H3z" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinejoin="round" /><path d="M12 10v4.5" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" /><circle cx="12" cy="17.4" r="1.4" fill="#fff" /></svg></span>
+    <span className="kp-missing-ic" aria-hidden="true"><Ico n="alerte" size={26} attrs='style="color:#fff"' /></span>
     <div className="kp-missing-txt">
       <b className="kp-f">{t("Fichier du jeu introuvable")}</b>
       <span>{t("Le raccourci cherche :")}</span>
@@ -1390,31 +1392,12 @@ export const GamePage: FC<{ original: ReactNode }> = ({ original }) => {
 // en haut à droite la console, la boutique ou la compatibilité Steam Deck ; les captures en éventail
 // dessous. Puis les tuiles : temps de jeu, dernière partie, durée de vie, à propos.
 // Chaque info n'apparaît qu'une fois.
-const CI: Record<string, string> = {
-  play: '<path d="M8.5 5.8v12.4c0 .8.9 1.3 1.6.8l9.3-6.2a1 1 0 0 0 0-1.6L10.1 5c-.7-.5-1.6 0-1.6.8z" fill="currentColor" stroke="none"/>',
-  gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.6M12 18.4V21M3 12h2.6M18.4 12H21M5.6 5.6l1.9 1.9M16.5 16.5l1.9 1.9M5.6 18.4l1.9-1.9M16.5 7.5l1.9-1.9"/>',
-  img: '<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4.5 18l5-5 4 4 2.5-2.5 4 4"/>',
-  music: '<path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>',
-  pad: '<path d="M7.5 8h9a4 4 0 0 1 3.9 3.2l.8 4.3a2.4 2.4 0 0 1-4.2 2L15.5 16h-7L7 17.5a2.4 2.4 0 0 1-4.2-2l.8-4.3A4 4 0 0 1 7.5 8z"/><path d="M8 10.8v3.4M6.3 12.5h3.4"/>',
-  sliders: '<path d="M4.5 7h9M18.5 7h1M4.5 17h1M10.5 17h9"/><circle cx="16" cy="7" r="2.3"/><circle cx="8" cy="17" r="2.3"/>',
-  win: '<rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M3.5 9.5h17M7 7.2h.01M9.5 7.2h.01"/>',
-  trophy: '<path d="M7.5 4.5h9v4a4.5 4.5 0 0 1-9 0zM7.5 6.5H5v1a3 3 0 0 0 3 3M16.5 6.5H19v1a3 3 0 0 1-3 3M12 13v3.5M8.5 19.5h7"/>',
-  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
-  cal: '<rect x="4" y="5.5" width="16" height="14" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
-  hour: '<path d="M7 4h10M7 20h10M8 4v2c0 3 4 4 4 6s-4 3-4 6v2M16 4v2c0 3-4 4-4 6s4 3 4 6v2"/>',
-  book: '<path d="M4 5.5c3-1 5.5-1 8 1 2.5-2 5-2 8-1V19c-3-1-5.5-1-8 1-2.5-2-5-2-8-1zM12 6.5V20"/>',
-  cam: '<rect x="3.5" y="7" width="17" height="12" rx="3"/><circle cx="12" cy="13" r="3.2"/><path d="M9 7l1.5-2.5h3L15 7"/>',
-  disk: '<ellipse cx="12" cy="7" rx="7.5" ry="3"/><path d="M4.5 7v10c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V7M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3"/>',
-  dl: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
-  person: '<circle cx="12" cy="8" r="4" fill="currentColor" stroke="none"/><path d="M4.5 20c.8-4 3.8-6 7.5-6s6.7 2 7.5 6z" fill="currentColor" stroke="none"/>',
-  layers: '<path d="M12 3l9 5-9 5-9-5z" fill="currentColor"/><path d="M3 12.5l9 5 9-5M3 16.5l9 5 9-5"/>',
-  folder: '<path d="M3 7.5a2 2 0 0 1 2-2h4l2 2.2h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="currentColor" stroke="none"/>',
-  spark: '<path d="M12 3l2.2 6.3L20.5 12l-6.3 2.2L12 20.5l-2.2-6.3L3.5 12l6.3-2.7z" fill="currentColor" stroke="none"/>',
-};
-const Ci: FC<{ n: keyof typeof CI; size: number; w?: number }> = ({ n, size, w = 2.4 }) => (
-  <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round"
-    dangerouslySetInnerHTML={{ __html: CI[n] }} />
-);
+const CI = {
+  play: "jouer", gear: "options", img: "illustrations", music: "musique", pad: "manette", sliders: "proprietes",
+  win: "vue-steam", trophy: "trophee", clock: "temps", cal: "calendrier", hour: "duree", book: "histoire",
+  cam: "captures", disk: "stockage", dl: "telechargement", person: "profil", layers: "emulateur", folder: "dossier", spark: "nouveau",
+} as const satisfies Record<string, IconId>;
+const Ci: FC<{ n: keyof typeof CI; size: number }> = ({ n, size }) => <KIcon n={CI[n]} size={size} />;
 
 // Durée de vie (IGDB) : la recherche du jeu, et « Pas le bon jeu ? » quand il y a plusieurs résultats.
 const gameKey = (s: string) => cleanTitle(s).normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\+/g, "plus").replace(/\b(the|edition)\b|[^a-z0-9]+/g, "");
@@ -1484,8 +1467,7 @@ const CineMark: FC<{ g: L.Game; emu: ReturnType<typeof emuInfo>; store: StoreId 
     sub = <><i className="kp-cine-mark-dot" style={{ background: DECK_DOT[c] }} />Steam Deck · {L.deckCompatText(g)}</>;
     if (c > 0) badge = (
       <span className="kp-cine-badge" style={{ background: DECK_DOT[c] }} aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke={c === 2 ? "#3A2600" : "#fff"} strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round">
-          <path d={c === 1 ? "M7.5 7.5l9 9M16.5 7.5l-9 9" : "M6 12.5l4 4 8-9"} /></svg>
+        <Ico n={c === 1 ? "compat-non-signe" : c === 2 ? "compat-jouable-signe" : "compat-verifie-signe"} attrs={`style="color:${c === 2 ? "#3A2600" : "#fff"}"`} />
       </span>
     );
   }
@@ -1495,25 +1477,15 @@ const CineMark: FC<{ g: L.Game; emu: ReturnType<typeof emuInfo>; store: StoreId 
 // Pastilles d'infos : studio, émulateur ou Proton, dossier des jeux ou note ProtonDB, place sur le disque.
 // Nombre de joueurs (ScreenScraper « 1 », « 2-4 »…) : on garde le maximum, puisque presque tous les jeux se jouent seul.
 const playersMax = (p?: string): number => Math.max(0, ...((p ?? "").match(/\d+/g) ?? []).map(Number));
-const PAD_D = "M7.2 7h9.6a5 5 0 0 1 4.8 6.3l-1 3.5a2.2 2.2 0 0 1-3.8.9L15 15.6H9l-1.8 2.1a2.2 2.2 0 0 1-3.8-.9l-1-3.5A5 5 0 0 1 7.2 7z";
 const Pads: FC<{ n: number; size?: number }> = ({ n, size = 19 }) => (
   <span className="kp-pads" aria-hidden="true">
     {Array.from({ length: Math.min(4, n) }, (_, i) => (
-      <svg key={i} width={size} height={size} viewBox="0 0 24 24"><path d={PAD_D} fill="#3FD07A" /><circle cx={16.4} cy={11} r={1.2} fill="#140F2E" />
-        <path d="M7.6 9.6v2.8M6.2 11h2.8" stroke="#140F2E" strokeWidth={1.4} strokeLinecap="round" /></svg>
+      <Ico key={i} n="joueurs" size={size} attrs='style="color:#3FD07A"' />
     ))}
   </span>
 );
-const IcPeople: FC<{ size?: number }> = ({ size = 17 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.3} strokeLinecap="round" aria-hidden="true">
-    <circle cx={9} cy={8} r={3.2} /><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5" /><circle cx={16.5} cy={9} r={2.6} /><path d="M15.5 14.2c2.6-.3 4.6 1.3 5.1 4.3" />
-  </svg>
-);
-const IcTag: FC<{ size?: number }> = ({ size = 17 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.3} strokeLinejoin="round" aria-hidden="true">
-    <path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1.5 1.5 0 0 1 0 2.1l-6.6 6.6a1.5 1.5 0 0 1-2.1 0z" /><circle cx={8} cy={8} r={1.6} fill="currentColor" />
-  </svg>
-);
+const IcPeople: FC<{ size?: number }> = ({ size = 17 }) => <KIcon n="amis" size={size} />;
+const IcTag: FC<{ size?: number }> = ({ size = 17 }) => <KIcon n="etiquette" size={size} />;
 const CineChip: FC<{ ic: ReactNode; cls?: string; children: ReactNode }> = ({ ic, cls = "", children }) => (
   <span className={`kp-cine-chip ${cls}`}><span className="kp-cine-mi">{ic}</span>{children}</span>
 );
@@ -1549,9 +1521,7 @@ function useRating(g: L.Game, emu: ReturnType<typeof emuInfo>): Rating | null {
   }, [g.appid, ready, emuId]);
   return r;
 }
-const IcStar: FC<{ size: number }> = ({ size }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.1 1.1 5.9L12 16.6l-5.3 2.9 1.1-5.9L3.4 9.5l6-.8z" /></svg>
-);
+const IcStar: FC<{ size: number }> = ({ size }) => <KIcon n="note" size={size} />;
 const CineChips: FC<{ g: L.Game; d: any; emu: ReturnType<typeof emuInfo>; patch?: import("../patches").Patch | null; players?: string; modes?: string }> = ({ g, d, emu, patch, players, modes }) => {
   const pm = playersMax(players);
   const rt = useRating(g, emu);
@@ -1564,7 +1534,7 @@ const CineChips: FC<{ g: L.Game; d: any; emu: ReturnType<typeof emuInfo>; patch?
     <div className="kp-cine-chips">
       {patch && <CineChip cls="kp-cine-chip-new" ic={<span className="kp-ci-pink"><Ci n="spark" size={14} /></span>}>{t("Mise à jour · {d}", { d: daysAgo(patch.date) })}</CineChip>}
       {dev && <CineChip ic={<span className="kp-ci-ink"><Ci n="person" size={15} /></span>}>{dev}</CineChip>}
-      {tool && <CineChip ic={<span className="kp-ci-vio"><Ci n="layers" size={16} w={2} /></span>}>{tool}</CineChip>}
+      {tool && <CineChip ic={<span className="kp-ci-vio"><Ci n="layers" size={16} /></span>}>{tool}</CineChip>}
       {emu?.folder ? <CineChip ic={<span className="kp-ci-orange"><Ci n="folder" size={15} /></span>}>roms/{emu.folder}</CineChip>
         : tier?.tier && <CineChip ic={<i className={`kp-cine-pdb kp-pdb-${tier.tier}`} />}>ProtonDB · {TIERS[tier.tier]}</CineChip>}
       {pm > 0 && <CineChip cls="kp-cine-chip-pl" ic={<span className="kp-ci-green"><IcPeople size={16} /></span>}>
@@ -1578,7 +1548,6 @@ const CineChips: FC<{ g: L.Game; d: any; emu: ReturnType<typeof emuInfo>; patch?
 };
 
 // Favori (maquette T) : la collection « Favoris » de Steam, la même que l'étagère Favoris de Kumo.
-const HEART = "M12 20.3s-7.6-4.5-9.4-9.1C1.4 7.9 3.6 4.6 7.1 4.6c2 0 3.7 1.1 4.9 2.8 1.2-1.7 2.9-2.8 4.9-2.8 3.5 0 5.7 3.3 4.5 6.6-1.8 4.6-9.4 9.1-9.4 9.1z";
 const favStore = () => (window as any).collectionStore;
 const isFav = (appid: number): boolean => { try { return !!favStore()?.BIsFavorite?.(appid); } catch { return false; } };
 const CineFav: FC<{ g: L.Game; ic: number }> = ({ g, ic }) => {
@@ -1595,7 +1564,7 @@ const CineFav: FC<{ g: L.Game; ic: number }> = ({ g, ic }) => {
   return (
     <Press className={`kp-cine-rb kp-cine-fav${on ? " kp-on" : ""}`} label={t("Favori")} onPress={toggle}>
       <span className="kp-cine-rb-c" style={{ color: on ? "#FF5FA2" : "#8C83AE" }}>
-        <svg width={ic} height={ic} viewBox="0 0 24 24" fill={on ? "currentColor" : "none"} stroke="currentColor" strokeWidth={2.3} strokeLinejoin="round" aria-hidden="true"><path d={HEART} /></svg>
+        <KIcon n={on ? "favori-plein" : "favori"} size={ic} />
       </span>
       <span className="kp-cine-rb-l">{t("Favori")}</span>
     </Press>
@@ -1637,7 +1606,7 @@ const CineDock: FC<{ g: L.Game; d: any; missing: Missing | null; onSteam: () => 
   const raOk = useRaSupported(g.appid, !!onRetro);
   useSigTick(3000, () => JSON.stringify(L.downloadOf(g.appid)));
   const dl = g.installed ? L.downloadOf(g.appid) : null;
-  const pc = <span className="kp-cine-pc"><Ci n={g.installed && !dl ? "play" : "dl"} size={Math.round(ic * 0.9)} w={2.6} /></span>;
+  const pc = <span className="kp-cine-pc"><Ci n={g.installed && !dl ? "play" : "dl"} size={Math.round(ic * 0.9)} /></span>;
   return (
     <Focusable className="kp-cine-dock" flow-children="row" noFocusRing>
       {!g.installed ? <Press className="kp-cine-play" onPress={onSteam} onMenu={menu} autoFocus>{pc}{t("Installer")}</Press>

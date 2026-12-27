@@ -13,6 +13,7 @@ import { hoverIn, hoverOut, isHovering, useOnce } from "./controls";
 import { Glyph } from "./glyphs";
 import * as I from "./icons";
 import { openGame, Press, splitName } from "./Pages";
+import { KIcon } from "./iconset";
 import { ConsoleMark } from "./Portable";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -285,7 +286,7 @@ const DiceModal: FC<{ closeModal?: () => void; onClose: () => void }> = ({ close
                   onPress={() => setScopeOpen((x) => !x)} label={t("Source : {s}", { s: activeScope.label })}>
                   {activeScope.storeId ? <ConsoleMark id={activeScope.storeId} size={18} glyph={11} /> : <I.IcGrid size={14} />}
                   <span>{activeScope.label}</span>
-                  <span className="kp-dice-caret" aria-hidden="true">{scopeOpen ? "▴" : "▾"}</span>
+                  <span className="kp-dice-caret" aria-hidden="true" style={{ display: "flex" }}><KIcon n={scopeOpen ? "chevron-haut" : "chevron-bas"} size={12} /></span>
                 </Press>
                 <Glyph b="rt" cls="kp-gl kp-trig kp-dice-trig" onClick={() => stepScope(1)} />
               </span>

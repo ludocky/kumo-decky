@@ -3,6 +3,7 @@
 // du menu Marche/arrêt reçoivent une icône, reconnue d'après leur libellé en français ou en anglais.
 import { gamepadContextMenuClasses } from "@decky/ui";
 import { getGlyphStyle } from "./ui/glyphs";
+import { IconId, iconSvg, PAD_COLORS } from "./ui/iconset";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const C: any = gamepadContextMenuClasses ?? {};
@@ -65,26 +66,26 @@ html[data-kumo-theme=dark] .contextMenuContents .contextMenuItem.Destructive{col
 `;
 }
 
-const svg = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
-const ICONS: [RegExp, string, string][] = [
-  [/veille|^sleep|suspend/i, "sleep", '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'],
-  [/^arrêter$|^éteindre|shut ?down|power off/i, "off", '<path d="M12 3v9M6.5 6.5a8 8 0 1 0 11 0"/>'],
-  [/redémarrer|restart|reboot/i, "restart", '<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/>'],
-  [/bureau|desktop/i, "desktop", '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'],
-  [/compte|account|switch user/i, "account", '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M17 8h4M19 6l2 2-2 2"/>'],
-  [/déconnexion|se déconnecter|sign out|log ?out/i, "logout", '<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 8l-4 4 4 4M5 12h11"/>'],
-  [/réduire|minimi/i, "minimize", '<path d="M5 19h14"/>'],
-  [/big picture/i, "exitbp", '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6M8 11h8"/>'],
-  [/quitter steam|exit steam|quit steam/i, "quit", '<path d="M6 6l12 12M18 6L6 18"/>'],
+// Dessins du jeu d'icônes (src/ui/iconset.tsx), en currentColor : la ligne décide de la couleur.
+const svg = (id: IconId) => iconSvg(id);
+const ICONS: [RegExp, string, IconId][] = [
+  [/veille|^sleep|suspend/i, "sleep", "nuit"],
+  [/^arrêter$|^éteindre|shut ?down|power off/i, "off", "alimentation"],
+  [/redémarrer|restart|reboot/i, "restart", "redemarrer"],
+  [/bureau|desktop/i, "desktop", "bureau"],
+  [/compte|account|switch user/i, "account", "changer-compte"],
+  [/déconnexion|se déconnecter|sign out|log ?out/i, "logout", "deconnexion"],
+  [/réduire|minimi/i, "minimize", "reduire"],
+  [/big picture/i, "exitbp", "quitter-bp"],
+  [/quitter steam|exit steam|quit steam/i, "quit", "fermer"],
 ];
-const POWER = '<path d="M12 3v9M6.5 6.5a8 8 0 1 0 11 0"/>';
+const POWER: IconId = "alimentation";
 const isCancel = (s: string) => /^(annuler|cancel)$/i.test(s);
-const B_LABEL: Record<string, string> = { xbox: "B", steam: "B", playstation: "", nintendo: "A" };
-const bGlyph = () => {
+// Touche Retour (east) de la plateforme choisie dans Kumo : lettre ou symbole, couleur de la table PAD_COLORS.
+const cancelKey = () => {
   const s = getGlyphStyle();
-  return s === "playstation"
-    ? '<svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.1" fill="none" stroke="currentColor" stroke-width="2"/></svg>'
-    : B_LABEL[s] ?? "B";
+  const k: { couleur: string; libelle?: string; symbole?: string } = PAD_COLORS[s === "steam" ? "steamdeck" : s]?.east ?? PAD_COLORS.xbox.east;
+  return { color: k.couleur, html: k.symbole ? iconSvg(k.symbole as IconId) : k.libelle ?? "B" };
 };
 
 // Ajoute icônes et en-tête aux menus ouverts (appelé quand la page change).
@@ -95,7 +96,8 @@ export function decorateMenus(doc: Document) {
     const label = (el.textContent ?? "").trim();
     if (isCancel(label)) {
       el.dataset.kmn = "cancel";
-      const b = doc.createElement("span"); b.className = "kmn-b"; b.innerHTML = bGlyph(); el.prepend(b);
+      const k = cancelKey();
+      const b = doc.createElement("span"); b.className = "kmn-b"; b.style.color = k.color; b.innerHTML = k.html; el.prepend(b);
       continue;
     }
     const hit = ICONS.find(([re]) => re.test(label));

@@ -10,7 +10,8 @@ import * as S from "../steam";
 import { zoomOf } from "./controls";
 import { Glyph } from "./glyphs";
 import * as I from "./icons";
-import { Page, Press, TopBar } from "./Pages";
+import { backText, Page, Press, TopBar } from "./Pages";
+import { KIcon } from "./iconset";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -150,7 +151,7 @@ export const MusicPage: FC = () => {
       </div>
 
       <Focusable className="kp-art-tools" flow-children="row" noFocusRing>
-        <Press className="kp-tab" onPress={() => S.navigate(`/library/app/${g.appid}`)} label={t("Retour au jeu")}>{t("‹ Retour")}</Press>
+        <Press className="kp-tab" onPress={() => S.navigate(`/library/app/${g.appid}`)} label={t("Retour au jeu")}><KIcon n="retour" size={18} />{backText(t("‹ Retour"))}</Press>
         <Press className="kp-tab kp-green" onPress={pick} autoFocus><I.IcDisk size={18} />{t("Choisir un fichier")}</Press>
         {track && <Press className="kp-tab" onPress={listen}><Glyph b="top" />{playing ? <><I.IcPause size={18} />{t("Arrêter")}</> : <><I.IcPlay size={16} />{t("Écouter")}</>}</Press>}
         {track && <Press className="kp-tab kp-soft" onPress={async () => { M.stopMusic(200); setPlaying(false); await M.musicRemove(g.appid); M.forgetMusic(g.appid); setMsg(t("Musique retirée.")); reload(); }}>{t("Retirer")}</Press>}
@@ -162,10 +163,10 @@ export const MusicPage: FC = () => {
         {track && (
           <Focusable className="kp-mus-vol" flow-children="row" noFocusRing>
             <span className="kp-muted">{t("Volume")}</span>
-            <Press className="kp-tab" onPress={() => setGameVolume(step(track.volume, -0.1))} label={t("Moins fort")}>−</Press>
+            <Press className="kp-tab" onPress={() => setGameVolume(step(track.volume, -0.1))} label={t("Moins fort")}><KIcon n="moins" size={18} /></Press>
             <VolBar value={track.volume} onSet={setGameVolume} />
             <span className="kp-mus-pct">{pct(track.volume)}</span>
-            <Press className="kp-tab" onPress={() => setGameVolume(step(track.volume, 0.1))} label={t("Plus fort")}>+</Press>
+            <Press className="kp-tab" onPress={() => setGameVolume(step(track.volume, 0.1))} label={t("Plus fort")}><KIcon n="plus" size={18} /></Press>
           </Focusable>
         )}
         {msg && <span className="kp-muted">{msg}</span>}
@@ -178,10 +179,10 @@ export const MusicPage: FC = () => {
         <Focusable className="kp-mus-vol" flow-children="row" noFocusRing>
           <Press className={`kp-tab ${on ? "kp-on" : ""}`} onPress={() => setGlobal(!on, st?.volume ?? 0.6)}>{on ? t("Musique activée") : t("Musique coupée")}</Press>
           <span className="kp-muted">{t("Volume général")}</span>
-          <Press className="kp-tab" onPress={() => setGlobal(on, step(st?.volume ?? 0.6, -0.1))} label={t("Moins fort")}>−</Press>
+          <Press className="kp-tab" onPress={() => setGlobal(on, step(st?.volume ?? 0.6, -0.1))} label={t("Moins fort")}><KIcon n="moins" size={18} /></Press>
           <VolBar value={st?.volume ?? 0.6} onSet={(v) => setGlobal(on, v)} />
           <span className="kp-mus-pct">{pct(st?.volume ?? 0.6)}</span>
-          <Press className="kp-tab" onPress={() => setGlobal(on, step(st?.volume ?? 0.6, 0.1))} label={t("Plus fort")}>+</Press>
+          <Press className="kp-tab" onPress={() => setGlobal(on, step(st?.volume ?? 0.6, 0.1))} label={t("Plus fort")}><KIcon n="plus" size={18} /></Press>
         </Focusable>
         <span className="kp-muted">{t("La musique joue sur la fiche d'un jeu, en fondu, et se coupe dès qu'un jeu se lance.")}</span>
       </div>

@@ -11,7 +11,8 @@ import * as S from "../steam";
 import { emuInfo, romFile, romStem } from "../stores";
 import { Glyph } from "./glyphs";
 import * as I from "./icons";
-import { Page, Press, TopBar } from "./Pages";
+import { backText, Page, Press, TopBar } from "./Pages";
+import { KIcon } from "./iconset";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -344,7 +345,7 @@ export const ArtworkPage: FC = () => {
         <span className="kp-art-game">{g.name}</span>
       </div>
       <Focusable className="kp-art-tools" flow-children="row" noFocusRing onButtonDown={onButtonDown}>
-        <Press className="kp-tab" onPress={() => S.navigate(`/library/app/${g.appid}`)} label={t("Retour au jeu")}>{t("‹ Retour")}</Press>
+        <Press className="kp-tab" onPress={() => S.navigate(`/library/app/${g.appid}`)} label={t("Retour au jeu")}><KIcon n="retour" size={18} />{backText(t("‹ Retour"))}</Press>
         {KINDS.map((x) => (
           // Croix sur un onglet = cet onglet affiché (la sélection et l'onglet actif ne se séparent plus).
           <Press key={x.k} className={`kp-tab kp-art-kind ${kind === x.k ? "kp-on" : ""}`} onPress={() => setKind(x.k)} onFocus={() => setKind(x.k)} preferred={kind === x.k} autoFocus={x.k === "capsule"}>{x.label}</Press>

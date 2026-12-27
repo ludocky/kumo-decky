@@ -12,6 +12,7 @@ import { RetroAccountPage, ROUTE_RA } from "./ui/Retro";
 import { MusicPage, ROUTE_MUSIC } from "./ui/Music";
 import { stopMusic } from "./music";
 import { getGlyphStyle } from "./ui/glyphs";
+import { iconSvg, IconId, PAD_COLORS } from "./ui/iconset";
 import { Safe, safeRoute } from "./ui/Safe";
 import { themeDoc, unthemeDoc } from "./ui/theme";
 import { compactDoc, COMPACT_CSS, uncompactDoc } from "./compact";
@@ -317,12 +318,13 @@ const svgUri = (path: string, w = 24) => `url("data:image/svg+xml,${encodeURICom
 const HOME = "M12 3 2.5 11h2.7v9h5.3v-6h3v6h5.3v-9h2.7z";
 const PS_LOGO = "M8.98 2.9v16.82l3.7 1.18V6.79c0-.66.29-1.1.76-.95.62.17.74.78.74 1.44v5.64c2.3 1.12 4.12 0 4.12-2.96 0-3.03-1.06-4.38-4.19-5.46-1.23-.42-3.52-1.12-5.13-1.6zM13.4 18.4l5.95-2.13c.67-.24.77-.58.22-.76-.54-.18-1.53-.13-2.2.11l-3.97 1.4v-2.24l.23-.08s1.15-.4 2.76-.58c1.61-.18 3.59.02 5.14.62 1.75.55 1.94 1.37 1.5 1.93-.45.56-1.54.96-1.54.96l-8.09 2.91zM2.06 18.18c-1.8-.5-2.1-1.56-1.28-2.17.76-.56 2.05-.98 2.05-.98l5.32-1.89v2.15l-3.83 1.37c-.68.24-.78.58-.23.76.55.18 1.54.13 2.21-.11l1.85-.67v1.93l-.37.06c-1.85.31-3.82.18-5.72-.45z";
 const STEAM = "M12 2a10 10 0 0 0-9.96 9.19l5.36 2.2a2.8 2.8 0 0 1 1.6-.5h.16l2.38-3.46v-.05a3.77 3.77 0 1 1 3.77 3.77h-.09l-3.4 2.43v.13a2.83 2.83 0 0 1-5.6.56L2.4 14.7A10 10 0 1 0 12 2zM8.28 17.17l-1.23-.5a2.13 2.13 0 1 0 1.17-2.93l1.27.53a1.57 1.57 0 1 1-1.21 2.9zm9.18-7.8a2.51 2.51 0 1 0-2.51 2.51 2.51 2.51 0 0 0 2.51-2.51zm-4.39 0a1.89 1.89 0 1 1 1.89 1.89 1.89 1.89 0 0 1-1.89-1.89z";
-const FACE: Record<string, Partial<Record<Btn, [string, string]>>> = {
-  xbox: { south: ["A", "#5BD18B"], east: ["B", "#E85A5E"], west: ["X", "#5AA9E6"], north: ["Y", "#F5C842"], start: ["≡", "#fff"], select: ["⧉", "#fff"], lb: ["LB", "#fff"], rb: ["RB", "#fff"] },
-  playstation: { south: ["✕", "#86AEF5"], east: ["○", "#F27A8A"], west: ["□", "#E58ACB"], north: ["△", "#4FD1A6"], start: ["≡", "#fff"], select: ["⧉", "#fff"], lb: ["L1", "#fff"], rb: ["R1", "#fff"] },
-  nintendo: { south: ["B", "#F7C948"], east: ["A", "#EE5050"], west: ["Y", "#4FD17A"], north: ["X", "#5AA9E6"], start: ["+", "#fff"], select: ["−", "#fff"], lb: ["L", "#fff"], rb: ["R", "#fff"] },
-  steam: { south: ["A", "#fff"], east: ["B", "#fff"], west: ["X", "#fff"], north: ["Y", "#fff"], start: ["≡", "#fff"], select: ["⧉", "#fff"], lb: ["L1", "#fff"], rb: ["R1", "#fff"] },
-};
+// Lettres et couleurs : table unique PAD_COLORS (iconset.tsx). Symboles (PlayStation, Menu, Vue, + et − de
+// Nintendo) : icônes SVG du jeu Kumo, colorées comme la touche et posées en image dans le rond.
+type PadKey = { couleur: string; libelle?: string; symbole?: IconId };
+const PAD_OF: Record<string, keyof typeof PAD_COLORS> = { xbox: "xbox", playstation: "playstation", nintendo: "nintendo", steam: "steamdeck" };
+const padKey = (style: string, b: Btn): PadKey | undefined =>
+  (PAD_COLORS[PAD_OF[style] ?? "xbox"] as unknown as Record<string, PadKey | undefined>)[b];
+const iconImg = (id: IconId, color: string) => `url("data:image/svg+xml,${encodeURIComponent(iconSvg(id).replace(/currentColor/g, color))}")`;
 const GUIDE: Record<string, string> = { xbox: "", playstation: PS_LOGO, nintendo: HOME, steam: STEAM };
 function restyleGlyph(img: HTMLImageElement) {
   const box = img.parentElement;
@@ -338,10 +340,16 @@ function restyleGlyph(img: HTMLImageElement) {
     box.style.setProperty("--kg-t", "\"\"");
     box.style.setProperty("--kg-img", svgUri(GUIDE[style]));
   } else {
-    const [t, c] = FACE[style]?.[b] ?? ["?", "#fff"];
-    box.style.setProperty("--kg-t", JSON.stringify(t));
+    const k = padKey(style, b);
+    const c = k?.couleur ?? "#fff";
     box.style.setProperty("--kg-c", c);
-    box.style.removeProperty("--kg-img");
+    if (k?.symbole) {
+      box.style.setProperty("--kg-t", "\"\"");
+      box.style.setProperty("--kg-img", iconImg(k.symbole, c));
+    } else {
+      box.style.setProperty("--kg-t", JSON.stringify(k?.libelle ?? "?"));
+      box.style.removeProperty("--kg-img");
+    }
   }
 }
 

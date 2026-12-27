@@ -6,6 +6,7 @@ import { t } from "./i18n";
 import { every } from "./playing";
 import { mainWindow } from "./steam";
 import { GLYPH_CSS, glyphHtml } from "./ui/glyphs";
+import { iconSvg } from "./ui/iconset";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 function qamDoc(): Document | undefined {
@@ -43,13 +44,13 @@ html:not([data-kumo-theme=dark]) .FullModalOverlay:has([data-kumo-apx]) .ModalOv
 [data-kumo-apx]{margin:auto!important;width:auto!important;height:auto!important;max-width:100%!important;max-height:100%!important}
 [data-kumo-apx]>img{display:block;flex:0 1 auto!important;width:auto!important;height:auto!important;max-width:100%!important;max-height:calc(100vh - 150px)!important;align-self:center;object-fit:contain;border-radius:18px}
 .kumo-apx-head{flex:none;align-self:stretch;display:flex;align-items:center;gap:10px;min-width:0}
-.kumo-apx-ic{flex:none;width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#8F6BFF,#4B2FD6);display:flex;align-items:center;justify-content:center}
+.kumo-apx-ic{flex:none;width:34px;height:34px;border-radius:50%;color:#fff;background:linear-gradient(135deg,#8F6BFF,#4B2FD6);display:flex;align-items:center;justify-content:center}
 .kumo-apx-t{font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:18px;color:var(--kq-ink,#2A1F3D)}
 .kumo-apx-sub{font-family:"Kumo Nunito",sans-serif;font-weight:700;font-size:12.5px;color:var(--kq-muted,#625B78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kumo-apx-close{margin-left:auto;flex:none;display:flex;align-items:center;gap:6px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13px;color:var(--kq-muted,#625B78);cursor:pointer}
 .kumo-apx-close .kg{width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;line-height:1}
 `;
-const IC = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>';
+const IC = iconSvg("illustrations", 18);
 const themed = () => { try { return localStorage.getItem("kumo:qam") !== "0"; } catch { return true; } };
 
 let obs: MutationObserver | null = null;

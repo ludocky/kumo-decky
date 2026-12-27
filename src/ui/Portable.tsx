@@ -8,10 +8,11 @@ import * as L from "../library";
 import * as S from "../steam";
 import { useLogoTone } from "../logotone";
 import { usePowerEstimate } from "../power";
-import { emuInfo, installedOverride, onSourcesChange, SNES, STORES, StoreId } from "../stores";
+import { emuInfo, installedOverride, onSourcesChange, STORES, StoreId } from "../stores";
 import { minutesText, t, tn } from "../i18n";
 import { SMART_DEFS, SmartFilter, applySmart, smartCounts, useSmartMeta } from "../smartFilters";
 import * as I from "./icons";
+import { iconSvg, KIcon } from "./iconset";
 import { Glyph } from "./glyphs";
 import { openDice } from "./Dice";
 import { openStats } from "./Stats";
@@ -22,8 +23,9 @@ const SHORTCUT_TYPE = 1073741824;
 const isInst = (g: L.Game) => installedOverride(g.appid) ?? g.installed;
 export const verified = (g: L.Game) =>
   g.raw?.app_type !== SHORTCUT_TYPE && ((Number(g.raw?.steam_hw_compat_category_packed) || 0) & 3) === 3;
+// « Vérifié Steam Deck » (compat-verifie du jeu d'icônes) ; la couleur donnée passe par l'attribut color du SVG.
 const Check: FC<{ size: number; color: string }> = ({ size, color }) => (
-  <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 12.5l4 4 8-9" /></svg>
+  <span style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: iconSvg("compat-verifie-signe", size, color === "currentColor" ? "" : `color="${color}"`) }} />
 );
 export const PCheck = Check;
 // Logo répété sur la page (jaquettes, puces) : ses dégradés et découpes reçoivent des noms à lui, sinon
@@ -188,30 +190,24 @@ const SORT_LABEL: Record<L.Sort, string> = { alpha: "A → Z", recent: t("Récen
 const SORT_SHORT: Record<L.Sort, string> = { alpha: "A–Z", recent: t("Réc."), installed: t("Inst.") };
 const FILTERS: { k: L.Shelf; cls: string; label: string; icon: ReactNode }[] = [
   { k: "all", cls: "kp-pf-yellow", label: t("Tous les jeux"), icon: (
-    <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24"><rect x="3" y="5" width="10" height="14" rx="3.2" transform="rotate(-14 8 12)" fill="#3A2600" fillOpacity=".35" /><rect x="10" y="4" width="11" height="15.5" rx="3.4" fill="#3A2600" /><path d="M15.5 8.2l1 2.1 2.2.3-1.6 1.6.4 2.2-2-1.1-2 1.1.4-2.2-1.6-1.6 2.2-.3z" fill="#FFC531" /></svg>
+    <KIcon n="filtre-tous" size={26} />
   ) },
   { k: "installed", cls: "kp-pf-green", label: t("Installés"), icon: (
-    <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24"><path d="M12 3v7" stroke="#14301F" strokeWidth="3.2" strokeLinecap="round" /><path d="M7.8 9.4h8.4L12 14.2z" fill="#14301F" stroke="#14301F" strokeWidth="1.6" strokeLinejoin="round" /><path d="M3 14.5h4.6l1.6 2.6h5.6l1.6-2.6H21v3.4a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z" fill="#14301F" /></svg>
+    <KIcon n="filtre-installes" size={28} />
   ) },
   { k: "nonsteam", cls: "kp-pf-cyan", label: t("Hors Steam"), icon: (
-    <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24"><path d="M3.5 8.8a1.6 1.6 0 0 1 1.6-1.6h3.6a2.6 2.6 0 1 1 5.2 0h2.6a1.6 1.6 0 0 1 1.6 1.6v2.5a2.6 2.6 0 1 1 0 5.2v2.6a1.6 1.6 0 0 1-1.6 1.6H5.1a1.6 1.6 0 0 1-1.6-1.6z" fill="#08303D" /><path d="M6.4 10.2a1.6 1.6 0 0 1 1.4-1" fill="none" stroke="#34C3EE" strokeWidth="1.6" strokeLinecap="round" /></svg>
+    <KIcon n="filtre-hors-steam" size={28} />
   ) },
   { k: "favorite", cls: "kp-pf-pink", label: t("Favoris"), icon: (
-    <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24"><path d="M12 20.5c-.4 0-8.8-4.9-8.8-10.8A4.7 4.7 0 0 1 12 7.2a4.7 4.7 0 0 1 8.8 2.5c0 5.9-8.4 10.8-8.8 10.8z" fill="#fff" /><path d="M6.6 10a2.2 2.2 0 0 1 2-2" fill="none" stroke="#E8407F" strokeWidth="1.8" strokeLinecap="round" /></svg>
+    <KIcon n="favori-plein" size={26} />
   ) },
   { k: "consoles", cls: "kp-pf-violet", label: t("Consoles"), icon: (
-    <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24"><path d={SNES} fill="#fff" fillRule="evenodd" /></svg>
+    <KIcon n="filtre-consoles" size={28} />
   ) },
 ];
-const SortIcon = () => (
-  <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="11" height="3.4" rx="1.7" fill="#3D1A00" /><rect x="2.5" y="10.3" width="8" height="3.4" rx="1.7" fill="#3D1A00" fillOpacity=".7" /><rect x="2.5" y="16.1" width="5" height="3.4" rx="1.7" fill="#3D1A00" fillOpacity=".45" /><path d="M18 4.5v10" stroke="#3D1A00" strokeWidth="2.8" strokeLinecap="round" /><path d="M14.4 14.2h7.2l-3 4.6a.7.7 0 0 1-1.2 0z" fill="#3D1A00" stroke="#3D1A00" strokeWidth="1.4" strokeLinejoin="round" /></svg>
-);
+const SortIcon = () => <KIcon n="tri" size={26} />;
 
-const SteamIcon = () => (
-  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
-    <rect x="3.5" y="5" width="17" height="14" rx="3" /><path d="M3.5 9.5h17M7 7.2h.01M9.5 7.2h.01" />
-  </svg>
-);
+const SteamIcon = () => <KIcon n="vue-steam" size={18} />;
 
 // Filtre Consoles : une pastille par machine (de la plus fournie à la moins fournie), avec son nombre de jeux.
 let lastConsole: StoreId | null = null;
@@ -512,7 +508,7 @@ html[data-kumo-theme=dark] .kp-pvit-logo.kp-logo-dark{filter:drop-shadow(0 0 1px
 .kp-plib{display:flex;gap:16px;padding:10px 24px 0 16px;flex:1 1 0;min-height:0}
 .kp-prail{width:64px;flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:0;position:relative;z-index:5}
 .kp-ptrig.kg.kg-bump{min-width:26px;height:18px;padding:0 5px;font-size:9.5px}
-.kp-pfilter{width:42px;height:42px;flex:none;box-sizing:border-box;border-radius:50%;border:3px solid var(--pv-edge);display:flex;align-items:center;justify-content:center;transition:transform .15s,box-shadow .15s}
+.kp-pfilter{width:42px;height:42px;flex:none;box-sizing:border-box;border-radius:50%;border:3px solid var(--pv-edge);color:#fff;display:flex;align-items:center;justify-content:center;transition:transform .15s,box-shadow .15s}
 .kp-pfilter svg{width:23px;height:23px}
 .kp-pfilter.kp-on{border-color:#fff;box-shadow:0 0 0 3px var(--k-focus-ring)}
 .kp-pfilter.gpfocus{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--k-focus-ring),0 8px 18px rgba(123,92,255,.45);transform:scale(1.08)} /* double anneau : se distingue du filtre choisi (kp-on) */
@@ -522,7 +518,7 @@ html[data-kumo-theme=dark] .kp-pvit-logo.kp-logo-dark{filter:drop-shadow(0 0 1px
 .kp-psteam .kp-ptip-txt{left:48px}
 .kp-psort-tag{position:absolute;bottom:-7px;left:50%;transform:translateX(-50%);padding:1px 6px;border-radius:999px;background:#14101F;color:#fff;
   font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:10px;line-height:12px;white-space:nowrap;box-shadow:0 0 0 1.5px var(--pv-edge)}
-.kp-pf-yellow{background:#FFC531}.kp-pf-green{background:#3FD07A}.kp-pf-cyan{background:#34C3EE}.kp-pf-pink{background:#E8407F}.kp-pf-orange{background:#FF9A4A}
+.kp-pf-yellow{background:#FFC531;color:#3A2600}.kp-pf-green{background:#3FD07A}.kp-pf-cyan{background:#34C3EE}.kp-pf-pink{background:#E8407F}.kp-pf-orange{background:#FF9A4A;color:#3A1A00}
 .kp-pcount{display:flex;flex-direction:column;align-items:center;margin-top:2px}
 .kp-pcount b{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:18px;line-height:22px;color:var(--ink)}
 .kp-pcount span{font-size:11.5px;line-height:15px;color:var(--muted)}

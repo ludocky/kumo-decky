@@ -1,6 +1,7 @@
 import { Focusable } from "@decky/ui";
 import { FC, ReactNode, useRef, useState } from "react";
 import { Glyph } from "./glyphs";
+import { iconSvg } from "./iconset";
 import { pct, t } from "../i18n";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -25,9 +26,9 @@ export function useOnce(fn?: () => void) {
 let hovered: HTMLElement | null = null;
 // Pied de page (maquette Y-A) : pendant le survol d'un bouton de la vitrine, la légende du centre laisse
 // la place à une pastille blanche « souris + nom de l'action » (le nom donné au bouton pour les lecteurs d'écran).
-const MOUSE_SVG = '<svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v4"/></svg>';
-// À la manette, une manette à la place de la souris (même dessin que IcPad).
-const PAD_SVG = '<svg viewBox="0 0 24 24"><path d="M7.5 8h9a4 4 0 0 1 3.9 3.2l.8 4.3a2.4 2.4 0 0 1-4.2 2L15.5 16h-7L7 17.5a2.4 2.4 0 0 1-4.2-2l.8-4.3A4 4 0 0 1 7.5 8z"/><path d="M8 10.8v3.4M6.3 12.5h3.4"/></svg>';
+const MOUSE_SVG = iconSvg("souris");
+// À la manette, une manette à la place de la souris.
+const PAD_SVG = iconSvg("manette");
 const hoverText = (el: HTMLElement) => {
   const lab = el.getAttribute("aria-label")?.trim();
   if (lab) return lab;

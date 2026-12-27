@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-26 (Antigravity, `v0.4.43-beta.4` publiée en pré-version via GitHub Actions ; stable = `v0.4.42`)
+> Dernière mise à jour : 2026-12-27 (Claude, `v0.4.43-beta.5` publiée en pré-version via GitHub Actions : jeu d'icônes « Arcade néon » ; stable = `v0.4.42`)
 
 ---
 
@@ -19,6 +19,12 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### K. En bêta (`0.4.43-beta.5` — jeu d'icônes « Arcade néon », branche `feat/icones-arcade-neon` fusionnée dans `main`)
+- **Recensement** (2 agents) : 316 icônes (175 d'interface, 141 système/marques), ~60 doublons, 11 épaisseurs de trait. **Pistes** (3 agents) A Arcade néon, B Bonbon 3D, C Rétro pixel : maquette Z de la toile ; Ludovic a choisi **A**. **Création** (3 agents) : 130 icônes, maquette Z2, validée.
+- **`src/ui/iconset.tsx`** (généré, ne pas éditer à la main ; générateur et SVG sources hors dépôt, dans le dossier de travail de la session) : `ICON_SVG` (136 icônes : les 130 + `statistiques` + `compat-*-signe` pour les pastilles déjà rondes), `iconSvg(id, size, attrs)` (classe `ki`, une classe passée dans attrs est fusionnée), `iconUri(id)`, `<KIcon n size/>`, `PAD_COLORS` (table unique des couleurs de touches par plateforme, contraste ≥ 5,78:1 sur #1A1530). Style : viewBox 24, trait 2,5 arrondi, une surface en `currentColor` à 22 %, étincelle réservée à trophée/favori/dé.
+- **Intégration** (4 agents, fichiers séparés) : `icons.tsx` (mêmes noms `Ic*`, nouveaux dessins ; `BatteryIcon` → 4 états), `genres.tsx` (29 genres), `bubbles.tsx`, `Pages.tsx` (jeu `Ci` de la fiche, compat Steam Deck, favori cœur, « ‹ Retour » / chevrons / − + / ✓ devenus icônes via `backText`), `Portable.tsx` (rail de filtres, tri, vue Steam), `menus.ts` (menu Marche/arrêt ; « Annuler » coloré par `PAD_COLORS`), `padtoasts.ts`, `quickaccess.ts` (micro en mask), `qammodal.ts`, `styles.ts` (croix de recherche, coche d'illustration ; `svg.ki{stroke-width:2.5px!important}` contre les anciennes règles), `controls.tsx` (pastille de survol), `glyphs.tsx` + `pages.tsx` (couleurs de touches et symboles PlayStation en SVG, LT/RT en arche), `consoleLogos.ts` (Saturn, Arcade, DOS, ScummVM, Émulation redessinés ; marques officielles inchangées).
+- **Vérifié à l'écran** (captures et navigation seulement) : accueil TV Clair/Sombre, fiche, panneau Réglages, bibliothèque Portable émulée. **Non vu** : menu Marche/arrêt, bulles de notification, micro du chat, fenêtre À propos (genres), barre d'aide en PlayStation. Collection Favoris : l'étoile devient un cœur (comme partout).
 
 ### J. En bêta (`0.4.43-beta.4` — Style Cinéma façon Plex + refonte pied de carte *À propos*)
 - **Réglage `kumo:style`** (`src/ui/theme.ts`, `Panel.tsx`, `index.tsx`) : choix *Classique* / *Cinéma* synchronisé sur `html[data-kumo-style]` depuis le Panneau Kumo (sous *Clair / Sombre*) et le menu Decky. En mode *Cinéma*, `data-kumo-theme="dark"` est forcé automatiquement tout en mémorisant la préférence Clair/Sombre Classique ; cliquer sur *Clair* repasse proprement en style *Classique*.

@@ -2,10 +2,13 @@ import { GLYPH_CSS } from "./ui/glyphs";
 import { BUBBLE_CSS } from "./ui/bubbles";
 import { FONT_CSS } from "./fonts.generated";
 import { NIGHT_CSS, nightOn } from "./ui/theme";
+import { iconSvg, iconUri } from "./ui/iconset";
 
 // Feuille de style du panneau, injectée dans la vue du menu Steam.
 // Toutes les classes commencent par « kumo- » pour ne jamais toucher au style de Steam.
 export const PANEL_WIDTH = 640;
+// Coche blanche en image de fond (sur une pastille de couleur : un masque effacerait la pastille).
+const COCHE_BLANCHE = `url("data:image/svg+xml;utf8,${encodeURIComponent(iconSvg("coche", undefined, 'color="#fff"'))}")`;
 
 /* Fond de la sélection manette, commun à tous les écrans (Dé et chasse aux succès gardent le leur, voir leurs maquettes).
    Déclaré dans les deux feuilles : le panneau et les pages vivent dans deux fenêtres de Steam différentes. */
@@ -317,6 +320,8 @@ html[data-kumo-panel] .kp-legend{visibility:hidden!important}
 .kp-lg-pdb b{width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,var(--c1),var(--c2))}
 .kp-deck-ok{background:#3FD07A;color:#fff}.kp-deck-play{background:#FFC531;color:#3A2600}.kp-deck-no{background:#8A8499;color:#fff}
 .kp-deck-no svg{stroke-width:3}
+/* Icônes « Arcade néon » (classe ki) : épaisseur du jeu, jamais celle des anciennes règles ci-dessus. */
+svg.ki{stroke-width:2.5px!important}
 .kp-coll{width:230px;height:140px;flex:none;border:4px solid #fff;border-radius:24px;box-shadow:0 8px 18px rgba(60,40,120,.16);padding:14px 16px;
   display:flex;flex-direction:column;justify-content:space-between;background-image:radial-gradient(rgba(255,255,255,.28) 1.5px,transparent 1.7px);background-size:14px 14px;color:var(--ink)}
 .kp-coll.kp-light{color:#fff}
@@ -407,7 +412,7 @@ html[data-kumo-onpage] [data-kumo-hdr=bar],html[data-kumo-search] [data-kumo-hdr
 [data-kumo-hdr=search]:is([data-kumo-open],:focus-within)>div{left:calc(50vw + 100px)!important;right:0!important;width:auto!important;top:3px!important;bottom:auto!important;height:34px!important;border-radius:999px!important;transform:none!important;opacity:1!important;
   background:rgba(255,255,255,.96)!important;box-shadow:0 6px 16px rgba(40,20,120,.28),inset 0 0 0 2px #C9B8FF!important;animation:kp-search-in .18s ease-out both}
 [data-kumo-hdr=search]:is([data-kumo-open],:focus-within) input{flex:1 1 auto!important;opacity:1!important;width:auto!important;min-width:0;font-family:"Kumo Fredoka",sans-serif!important;font-weight:500;font-size:15px!important;color:#2A1F5C!important;position:relative;z-index:1;animation:kp-search-fade .18s ease-out both}
-[data-kumo-hdr=search]:is([data-kumo-open],:focus-within) input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;width:20px;height:20px;margin:0 4px 0 8px;border-radius:50%;cursor:pointer;background:#6C4CF1 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M6.5 6.5l7 7M13.5 6.5l-7 7' stroke='white' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") center/20px no-repeat}
+[data-kumo-hdr=search]:is([data-kumo-open],:focus-within) input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;width:20px;height:20px;margin:0 4px 0 8px;cursor:pointer;background:#6C4CF1;-webkit-mask:${iconUri("effacer")} center/20px no-repeat;mask:${iconUri("effacer")} center/20px no-repeat}
 [data-kumo-hdr=search]:is([data-kumo-open],:focus-within) input::placeholder{color:#8F84BC!important;font-style:normal!important}
 [data-kumo-hdr=search]:is([data-kumo-open],:focus-within)>svg{z-index:1;color:#6C4CF1!important;fill:#6C4CF1!important;animation:kp-search-fade .18s ease-out both}
 [data-kumo-hdr=search]:is([data-kumo-open],:focus-within)>svg :is(path,circle,line){fill:#6C4CF1!important}
@@ -806,9 +811,9 @@ html[data-kumo-style=cinema] .kp-aboutc .kp-aboutc-acts .kp-tab.kp-aboutc-btn.gp
 .kp-hoverhint{position:absolute!important;left:0;right:0;top:0;bottom:0;margin:auto!important;width:max-content;height:30px;z-index:2;display:none;align-items:center;gap:8px;
   padding:0 16px 0 4px;border-radius:999px;background:#fff;box-shadow:0 4px 12px rgba(26,21,48,.25);box-sizing:border-box;
   font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:14px;color:#2A1F3D!important;white-space:nowrap;pointer-events:none}
-.kp-hoverhint i{display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#4B2FD6;flex:none}
-.kp-hoverhint svg{width:13px;height:13px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.kp-hoverhint[data-src=pad] svg{width:16px;height:16px;stroke-width:2}
+.kp-hoverhint i{display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#4B2FD6;color:#fff;flex:none}
+.kp-hoverhint svg{width:13px;height:13px}
+.kp-hoverhint[data-src=pad] svg{width:16px;height:16px}
 [data-kumo-hint] > .kp-hoverhint{display:flex}
 [data-kumo-hint] .kp-legend{visibility:hidden!important}
 html[data-kumo-panel] .kp-hoverhint,html[data-kumo-compact] .kp-hoverhint{display:none!important}
@@ -1051,8 +1056,8 @@ html[data-kumo-theme=dark] [data-kumo-hdr=search]:is([data-kumo-open],:focus-wit
 .kp-art-icon .kp-art-img img{object-fit:contain;padding:14px;box-sizing:border-box}
 .kp-art-item.gpfocus .kp-art-img,html[data-kumo-theme=dark] .kp-art-item.gpfocus .kp-art-img{transform:translateY(-3px) scale(1.04);border-color:#fff;box-shadow:0 0 0 4px var(--k-focus-ring),0 18px 32px rgba(123,92,255,.42)}
 .kp-art-on .kp-art-img,html[data-kumo-theme=dark] .kp-art-on .kp-art-img{border-color:#3FD07A}
-.kp-art-on .kp-art-img::after{content:"✓";position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;background:#3FD07A;color:#fff;
-  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;box-shadow:0 3px 8px rgba(20,10,60,.3)}
+.kp-art-on .kp-art-img::after{content:"";position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;background:#3FD07A ${COCHE_BLANCHE} center/16px no-repeat;
+  box-shadow:0 3px 8px rgba(20,10,60,.3)}
 .kp-art-src{padding:0 18px 0 6px;gap:8px}
 .kp-art-src i{font-style:normal;font-size:14px;opacity:.6;margin-left:2px}
 .kp-art-src-ic{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}

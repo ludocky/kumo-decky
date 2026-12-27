@@ -2,6 +2,7 @@
 // les détails creusés dans la couleur. Grille de 24 ; chaque icône = une forme fermée + des détails.
 // Capsule : une info compacte (pastille, valeur en couleur, libellé) à la place des grosses tuiles.
 import { FC } from "react";
+import { IconId, iconSvg } from "./iconset";
 
 export type BubbleColor = "good" | "mid" | "bad" | "yellow" | "cyan" | "purple" | "orange" | "ink";
 
@@ -21,11 +22,19 @@ const ICONS = {
 } as const;
 export type BubbleIcon = keyof typeof ICONS;
 
-export const Bubble: FC<{ k: BubbleIcon; c: BubbleColor; size?: number }> = ({ k, c, size }) => (
-  <span className={`kb kb-${c}`} style={size ? { width: size, height: size } : undefined} aria-hidden="true">
-    <svg viewBox="0 0 24 24"><path className="kb-sh" d={ICONS[k][0]} />{ICONS[k][1] && <path className="kb-dt" d={ICONS[k][1]} />}</svg>
-  </span>
-);
+// Bulles dessinées par le jeu « Arcade néon » (iconset.tsx) : l'icône prend la couleur du papier sur la pastille.
+const ARCADE: Partial<Record<BubbleIcon, IconId>> = { verifie: "compat-verifie-signe" };
+
+export const Bubble: FC<{ k: BubbleIcon; c: BubbleColor; size?: number }> = ({ k, c, size }) => {
+  const style = size ? { width: size, height: size } : undefined;
+  const n = ARCADE[k];
+  if (n) return <span className={`kb kb-${c}`} style={style} aria-hidden="true" dangerouslySetInnerHTML={{ __html: iconSvg(n, undefined, 'class="kb-ic"') }} />;
+  return (
+    <span className={`kb kb-${c}`} style={style} aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path className="kb-sh" d={ICONS[k][0]} />{ICONS[k][1] && <path className="kb-dt" d={ICONS[k][1]} />}</svg>
+    </span>
+  );
+};
 
 export const Capsule: FC<{ k: BubbleIcon; c: BubbleColor; value: string; label?: string }> = ({ k, c, value, label }) => (
   <span className={`kp-capsule kc-${c}`}><Bubble k={k} c={c} /><b>{value}</b>{label && <span>{label}</span>}</span>
@@ -40,6 +49,8 @@ export const BUBBLE_CSS = `
 .kb-yellow,.kc-yellow{--c:#C98F00}.kb-cyan,.kc-cyan{--c:#0F8FBF}.kb-purple,.kc-purple{--c:#6C4CF1}.kb-orange,.kc-orange{--c:#D9661A}
 .kb-ink{--c:var(--ink)}
 .kb-ink .kb-sh{fill:var(--kb-paper,#fff);stroke:var(--kb-paper,#fff)}
+.kb .kb-ic{color:#fff}
+.kb-ink .kb-ic{color:var(--kb-paper,#fff)}
 html[data-kumo-theme=dark] :is(.kb-good,.kc-good){--c:#3FBF74}
 html[data-kumo-theme=dark] :is(.kb-mid,.kc-mid,.kb-yellow,.kc-yellow){--c:#E0A915}
 html[data-kumo-theme=dark] :is(.kb-bad,.kc-bad){--c:#E8407F}

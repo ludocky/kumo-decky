@@ -8,6 +8,7 @@ import { isFr, t } from "./i18n";
 import { every } from "./playing";
 import { toastDoc } from "./toasts";
 import { themeDoc, unthemeDoc } from "./ui/theme";
+import { iconSvg } from "./ui/iconset";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const KEY = "kumo:padtoast";
@@ -36,11 +37,12 @@ const pick = (list: string[]) => {
   return p;
 };
 
-const PAD = "M7.2 7h9.6a5 5 0 0 1 4.8 6.3l-1 3.5a2.2 2.2 0 0 1-3.8.9L15 15.6H9l-1.8 2.1a2.2 2.2 0 0 1-3.8-.9l-1-3.5A5 5 0 0 1 7.2 7z";
-const padSvg = (s: number, fill: string, dot: string, slash = false) =>
-  `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path d="${PAD}" fill="${fill}"/><circle cx="16.4" cy="11" r="1.3" fill="${dot}"/>` +
-  `<path d="M7.6 9.6v2.8M6.2 11h2.8" stroke="${dot}" stroke-width="1.5" stroke-linecap="round"/>` +
-  (slash ? `<path d="M4 4l16 16" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>` : "") + `</svg>`;
+// Manette du jeu d'icônes en currentColor (la bulle décide de la couleur) ; déconnectée, barrée d'un trait
+// comme avant (le jeu n'a pas de « manette barrée »), même épaisseur de trait que l'icône.
+const padSvg = (s: number, slash = false) => {
+  const svg = iconSvg("manette", s);
+  return slash ? svg.replace("</svg>", '<path d="M4 4l16 16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>') : svg;
+};
 
 const CSS = `${FONT_CSS}
 .kumo-pad{background:none!important;background-image:none!important;border:0!important;box-shadow:none!important;overflow:visible!important;padding:0!important}
@@ -73,6 +75,8 @@ html[data-kumo-theme=dark] .kumo-pad .kpd-off .kpd-pt{background-color:#3E1E30!i
 .kumo-pad .kpd-r.kpd-img{background-color:#fff!important;background-image:none!important;padding:3px;box-sizing:border-box;overflow:hidden}
 .kumo-pad .kpd-r img{width:100%;height:100%;border-radius:50%!important;object-fit:cover;display:block}
 .kumo-pad .kpd-r svg{flex:none}
+.kumo-pad .kpd-r{color:#fff!important}
+.kumo-pad .kpd-pt svg{flex:none}
 .kumo-pad .kpd-two .kpd-l{display:flex;align-items:center;gap:6px;min-width:0}
 .kumo-pad .kpd-two .kpd-l b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-line-clamp:1}
 .kumo-pad .kpd-m{font-weight:700;font-size:11.5px;line-height:1.2;color:#7A6F9C!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -136,11 +140,11 @@ const NON_MSG_FRIEND = /\b(invit(?:e|ation|é)|demande d'ami|friend request|comm
 const norm = (s: string) => s.replace(/[\u00a0\u202f\u2009]/g, " ").replace(/\s+/g, " ").trim();
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string));
 const ICONS: Record<string, string> = {
-  people: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.5" cy="9" r="2.6"/><path d="M15.5 14.2c2.6-.3 4.6 1.3 5.1 4.3"/></svg>`,
-  trophy: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4.5a2.5 2.5 0 0 0 2.5 4M17 6h2.5a2.5 2.5 0 0 1-2.5 4M12 13v4M8.5 20h7M9.5 17h5"/></svg>`,
-  dl: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>`,
-  chat: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>`,
-  bell: `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>`,
+  people: iconSvg("amis", 28),
+  trophy: iconSvg("trophee", 28),
+  dl: iconSvg("telechargement", 28),
+  chat: iconSvg("discussion", 28),
+  bell: iconSvg("notifications", 28),
 };
 
 // Lit les lignes de texte du toast Steam (y compris quand un <div> contient des <span>), sans lire notre .kpd.
@@ -218,8 +222,8 @@ function decorate(root: HTMLElement) {
       kind = "pad"; off = low === padOff;
       head = pick(!off ? (isFr ? FR_ON : EN_ON) : (isFr ? FR_OFF : EN_OFF));
       text = off ? (body ? t("{n} déconnectée", { n: body }) : "") : body;
-      chip = `${off ? "−1" : "+1"} ${padSvg(11, off ? "#FF7AB6" : "#8F6BFF", "#fff")}`;
-      ring = padSvg(31, "#fff", off ? "#E8407F" : "#6C4CF1", off);
+      chip = `${off ? "−1" : "+1"} ${padSvg(11)}`;
+      ring = padSvg(31, off);
     } else if (low === dlTitle) {
       kind = "dl"; chip = t("Prêt"); head = t("Prêt à jouer !"); text = body;
     } else if (low === achTitle || bodyLow === achTitle) {

@@ -9,6 +9,7 @@ import { gamepadDialogClasses, getGamepadNavigationTrees, quickAccessControlsCla
 import { FONT_CSS } from "./fonts.generated";
 import { NIGHT_CSS, nightOn, themeDoc, unthemeDoc } from "./ui/theme";
 import { decorateMenus, menuCss, undecorateMenus } from "./menus";
+import { iconUri } from "./ui/iconset";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -19,6 +20,7 @@ const VARS = `:root{--kq-ink:#2A1F3D;--kq-muted:#625B78;--kq-pearl:#F6F4FB;--kq-
 html[data-kumo-theme=dark]{--kq-ink:#EEEAFB;--kq-muted:#A9A1C6;--kq-pearl:#15112A;--kq-card:#231D3D;--kq-lav:#33295F;--kq-violet:#6C4CF1;--kq-head:#B9A6FF;--kq-track:#3A3160;
   --kq-line:#2D2650;--kq-btn:#2D2650;--kq-tab:#C9C1E8;--kq-ring:#7B5CFF;--kq-shadow:rgba(0,0,0,.35);--kq-border:#2D2650;--kq-bubble:#2E2650;--kq-input:#1A1530;--kq-accent:#8E6BFF;--kq-danger:#FF6B78}`;
 const STYLE_ID = "kumo-qam-style";
+const MIC = iconUri("micro"); // micro des messages vocaux du chat (masque CSS)
 
 interface Saved { bg: string; color: string; kind: "surface" | "focus" | "root" | "glass" | "none"; textKind: "ink" | "muted" | "none"; small: boolean; thin?: boolean; grad?: boolean }
 let saved = new WeakMap<HTMLElement, Saved>(); // un nœud retiré par Steam est oublié tout seul
@@ -147,8 +149,7 @@ html[data-kumo-theme=dark] .friendlist .FriendsListTab:not(.Active),html[data-ku
 .chatWindow .msg .msg.voiceChannelInvite{position:relative;max-width:75%!important;padding-left:22px!important;font:700 12.5px/16px "Kumo Nunito",sans-serif!important;font-style:normal!important;color:${MUTED}!important;text-align:center}
 .chatWindow .msg .msg.voiceChannelInvite *{font-style:normal!important;color:${MUTED}!important}
 .chatWindow .msg .msg.voiceChannelInvite::before{content:"";position:absolute;left:0;top:0;width:16px;height:16px;background:var(--kq-accent);
-  -webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11z'/></svg>") center/contain no-repeat;
-  mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11z'/></svg>") center/contain no-repeat}
+  -webkit-mask:${MIC} center/contain no-repeat;mask:${MIC} center/contain no-repeat}
 /* Image masquée : rectangle en pointillés « + Image masquée », sans majuscules, même style des deux côtés. */
 .chatWindow .ChatMessageBlock>.msg:has(.BBCodeAlreadyCollapsed){background:none!important;padding:0!important;box-shadow:none!important}
 .chatWindow .msg .BBCodeAlreadyCollapsed{display:inline-flex!important;align-items:center;gap:8px;height:36px;padding:0 14px 0 10px;box-sizing:border-box;border:1.5px dashed var(--kq-ring);border-radius:14px;background:none!important}

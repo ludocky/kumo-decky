@@ -1,6 +1,7 @@
 // Icônes des boutons de la manette : Xbox par défaut, au choix Steam Deck, PlayStation ou Nintendo.
 // Le choix est gardé dans le stockage local et toutes les vues se mettent à jour ensemble.
 import { FC, useEffect, useState } from "react";
+import { iconSvg, IconId, KIcon, PAD_COLORS } from "./iconset";
 
 export type GlyphStyle = "xbox" | "steam" | "playstation" | "nintendo";
 export type GlyphButton = "confirm" | "cancel" | "top" | "left" | "lb" | "rb" | "lt" | "rt";
@@ -43,73 +44,68 @@ const LABELS: Record<GlyphStyle, Record<GlyphButton, string>> = {
 };
 export const glyphLabel = (b: GlyphButton, s: GlyphStyle = current) => LABELS[s][b];
 
-// Dessins dans l'esprit des icônes officielles : boutons ronds sombres à symbole de couleur,
-// gâchettes hautes (LB/RB, L1/R1, L/R) en forme de bumper.
-const PsCross = () => (
-  <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2.2 2.2l7.6 7.6M9.8 2.2l-7.6 7.6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
-);
-const PsCircle = () => (
-  <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><circle cx="6" cy="6" r="4.1" fill="none" stroke="currentColor" strokeWidth="2" /></svg>
-);
-const PsTriangle = () => (
-  <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M6 2.2L10 9.4H2z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>
-);
-const PsSquare = () => (
-  <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><rect x="2.3" y="2.3" width="7.4" height="7.4" rx=".6" fill="none" stroke="currentColor" strokeWidth="1.8" /></svg>
-);
+// Dessins du jeu d'icônes Kumo (iconset.tsx) : boutons ronds sombres à symbole de couleur, gâchettes hautes
+// (LB/RB, L1/R1, L/R) en bumper, gâchettes basses (LT/RT, L2/R2, ZL/ZR) en arche. Couleurs : table PAD_COLORS.
+// Les lettres restent en HTML (police Fredoka) ; les symboles PlayStation sont des SVG en currentColor.
 const isBump = (b: GlyphButton) => b === "lb" || b === "rb" || b === "lt" || b === "rt";
+type PadKey = { couleur: string; libelle?: string; symbole?: IconId };
+const PAD_OF: Record<GlyphStyle, keyof typeof PAD_COLORS> = { xbox: "xbox", steam: "steamdeck", playstation: "playstation", nintendo: "nintendo" };
+const POS: Record<GlyphButton, string> = { confirm: "south", cancel: "east", top: "north", left: "west", lb: "lb", rb: "rb", lt: "lt", rt: "rt" };
+const padKey = (s: GlyphStyle, b: GlyphButton): PadKey | undefined =>
+  (PAD_COLORS[PAD_OF[s]] as unknown as Record<string, PadKey>)[POS[b]];
+// Symbole SVG de la touche (PlayStation : croix, rond, triangle, carré), sinon rien (libellé texte).
+const symOf = (s: GlyphStyle, b: GlyphButton): IconId | undefined => (isBump(b) ? undefined : padKey(s, b)?.symbole);
+const SYM_PX = 16; // 62 % du rond de 26 px, comme le prévoit touche-face
+const cls0 = (s: GlyphStyle, b: GlyphButton) => `kg kg-${s} kg-${b} ${isBump(b) ? "kg-bump" : "kg-face"}`;
 
 export const Glyph: FC<{ b: GlyphButton; cls?: string; onClick?: () => void; title?: string }> = ({ b, cls = "kp-gl", onClick, title }) => {
   const s = useGlyphStyle();
-  const ps = s === "playstation" && !isBump(b);
+  const sym = symOf(s, b);
   const t = LABELS[s][b];
   return (
-    <span className={`${cls} kg kg-${s} kg-${b} ${isBump(b) ? "kg-bump" : "kg-face"}`} onClick={onClick} title={title} aria-label={t === "✕" ? "Croix" : t === "○" ? "Rond" : t === "△" ? "Triangle" : t === "□" ? "Carré" : t}>
-      {ps ? (b === "confirm" ? <PsCross /> : b === "cancel" ? <PsCircle /> : b === "left" ? <PsSquare /> : <PsTriangle />) : t}
+    <span className={`${cls} ${cls0(s, b)}`} onClick={onClick} title={title} aria-label={t === "✕" ? "Croix" : t === "○" ? "Rond" : t === "△" ? "Triangle" : t === "□" ? "Carré" : t}>
+      {sym ? <KIcon n={sym} size={SYM_PX} /> : t}
     </span>
   );
 };
 
 // Même bouton en HTML simple, pour une fenêtre de Steam où React de Kumo n'est pas monté (aperçu d'image du volet).
-const PS_SVG: Partial<Record<GlyphButton, string>> = {
-  confirm: '<svg viewBox="0 0 12 12" width="11" height="11"><path d="M2.2 2.2l7.6 7.6M9.8 2.2l-7.6 7.6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
-  cancel: '<svg viewBox="0 0 12 12" width="11" height="11"><circle cx="6" cy="6" r="4.1" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
-};
 export function glyphHtml(b: GlyphButton): string {
   const s = current;
-  const inner = s === "playstation" && PS_SVG[b] ? PS_SVG[b]! : LABELS[s][b];
-  return `<span class="kg kg-${s} kg-${b} ${isBump(b) ? "kg-bump" : "kg-face"}">${inner}</span>`;
+  const sym = symOf(s, b);
+  return `<span class="${cls0(s, b)}">${sym ? iconSvg(sym, SYM_PX) : LABELS[s][b]}</span>`;
 }
 
 // Aperçu d'une manette (A, B, RB) pour le choix dans les réglages.
 export const GlyphPreview: FC<{ s: GlyphStyle }> = ({ s }) => (
   <span className="kg-preview" data-s={s}>
     {(["confirm", "cancel", "rb"] as GlyphButton[]).map((b) => {
-      const t = LABELS[s][b];
-      const ps = s === "playstation" && (b === "confirm" || b === "cancel");
+      const sym = symOf(s, b);
       return (
-        <span key={b} className={`kumo-gl kg kg-${s} kg-${b} ${isBump(b) ? "kg-bump" : "kg-face"}`}>
-          {ps ? (b === "confirm" ? <PsCross /> : <PsCircle />) : t}
+        <span key={b} className={`kumo-gl ${cls0(s, b)}`}>
+          {sym ? <KIcon n={sym} size={SYM_PX} /> : LABELS[s][b]}
         </span>
       );
     })}
   </span>
 );
 
-// Couleurs propres à chaque manette (symboles de couleur sur bouton sombre, comme les icônes officielles).
+// Couleurs propres à chaque manette (symboles de couleur sur bouton sombre) : table unique PAD_COLORS.
+const COLOR_CSS = (Object.keys(PAD_OF) as GlyphStyle[])
+  .map((s) => (Object.keys(POS) as GlyphButton[]).map((b) => `.kg-${s}.kg-${b}{color:${padKey(s, b)?.couleur ?? "#fff"}!important}`).join(""))
+  .join("\n");
 export const GLYPH_CSS = `
 .kg svg{display:block}
 .kg.kg-face{border-radius:50%!important;padding:0!important;min-width:0!important;width:26px;background:#14101F!important;font-weight:700}
-.kg-xbox.kg-confirm{color:#5BD18B!important}.kg-xbox.kg-cancel{color:#E85A5E!important}.kg-xbox.kg-top{color:#F5C542!important}.kg-xbox.kg-left{color:#5AA9F5!important}
-.kg-playstation.kg-confirm{color:#86AEF5!important}.kg-playstation.kg-cancel{color:#F27A8A!important}.kg-playstation.kg-top{color:#4FD1B5!important}.kg-playstation.kg-left{color:#E58FD0!important}
-.kg-nintendo.kg-confirm{color:#F7C948!important}.kg-nintendo.kg-cancel{color:#EE5050!important}.kg-nintendo.kg-top{color:#4C8DF0!important}.kg-nintendo.kg-left{color:#53C67A!important}
-.kg-steam.kg-face{color:#fff!important}
+${COLOR_CSS}
 .kg.kg-bump{min-width:36px;height:24px;padding:0 7px;font-size:12px;letter-spacing:.02em;font-weight:700;
-  border-radius:14px 14px 5px 5px / 11px 11px 5px 5px!important;background:#14101F!important;color:#fff!important}
+  border-radius:14px 14px 5px 5px / 11px 11px 5px 5px!important;background:#14101F!important}
+.kg.kg-bump.kg-lt,.kg.kg-bump.kg-rt{border-radius:50% 50% 3px 3px / 48% 48% 3px 3px!important}
 .kumo-hint .kg{min-width:15px;height:15px;width:auto;padding:0 4px;font-size:9px;vertical-align:-3px;margin:0 2px}
 .kumo-hint .kg.kg-face{width:15px;padding:0}
-.kumo-hint .kg svg{width:8px;height:8px}
+.kumo-hint .kg svg{width:10px;height:10px}
 .kg-preview{display:inline-flex;align-items:center;gap:4px}
 .kg-preview .kg.kg-face{width:24px;height:24px}
+.kg-preview .kg svg{width:15px;height:15px}
 .kg-preview .kg.kg-bump{height:22px;min-width:32px;font-size:11px}
 `;
