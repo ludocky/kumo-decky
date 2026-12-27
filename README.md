@@ -105,7 +105,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.46**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.47**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -117,6 +117,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.47** — **Plus léger, genres en couleur** : le style *Cinéma* (façon Plex) est retiré, trop lent et source de bugs (Kumo garde Clair et Sombre ; qui l'avait activé reste en Sombre) ; dans *À propos*, le genre du jeu s'affiche avec une nouvelle icône en couleur façon autocollant (29 genres dessinés pour Kumo).
 - **0.4.46** — **Finitions du menu Decky** : les lignes sélectionnées ou survolées ont toutes des coins arrondis, et la barre de titre (flèche et nom du plugin) ne reste plus collée en haut de la page Kumo (B ramène à la liste des plugins).
 - **0.4.45** — **Menu Decky plus clair** : compte ScreenScraper connecté affiché « Bienvenue *pseudo* » avec le quota du jour (plus de champ de mot de passe vide) et « Changer de compte » ; mise à jour disponible signalée par une pastille verte sur l'icône de Kumo et une tuile verte « Nouveau » ; après une mise à jour, la page Kumo de Decky affiche tout de suite la nouvelle version ; plus de rectangle lavande figé sur une ligne du menu ; dans *À propos*, notes un peu plus détachées de la boîte 3D et « IGDB » sans %.
 - **0.4.44** — **Correctifs signalés sur Reddit** : Proton et les autres outils de Steam n'apparaissent plus dans « Récemment joués » ; les touches PlayStation du pied de page sont les bonnes (✕ pour sélectionner) ; dans le panneau, Droite ne replie plus le menu Steam ; « Revenir à Kumo » passe en haut à gauche et ne couvre plus le bouton Jouer de la page Steam ; Kumo retire au démarrage les pages laissées par une ancienne instance (la Vue Steam pouvait montrer une ancienne fiche Kumo).

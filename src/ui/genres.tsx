@@ -2,6 +2,7 @@
 // Dessins « genre-<clé> » du jeu « Arcade néon » (iconset.tsx), une couleur par genre.
 import { FC } from "react";
 import { IconId, iconSvg } from "./iconset";
+import { genreArtSvg } from "./genreArt";
 
 const GENRES: Record<string, string> = {
   action: "#E8407F",
@@ -51,7 +52,10 @@ export const genreKeyFromEn = (en?: string): string => {
 // Genres de la boutique Steam (identifiants) ; Indépendant, Free-to-play, Accès anticipé… ne sont pas des genres.
 export const STEAM_GENRE: Record<number, string> = { 1: "action", 2: "strategie", 3: "rpg", 4: "casual", 9: "course", 18: "sport", 25: "aventure", 28: "simulation", 29: "mmo" };
 
-export const GenreIcon: FC<{ k?: string; size?: number }> = ({ k, size = 17 }) => {
+// Icône en couleur « Autocollant » (maquette AC2) ; à défaut, le dessin « Arcade néon » teinté du genre.
+export const GenreIcon: FC<{ k?: string; size?: number }> = ({ k, size = 22 }) => {
+  const art = k ? genreArtSvg(k, size) : null;
+  if (art) return <span style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: art }} />;
   const c = k ? GENRES[k] : undefined;
   if (!c) return null;
   return <span style={{ display: "contents", color: c }} dangerouslySetInnerHTML={{ __html: iconSvg(`genre-${k}` as IconId, size) }} />;

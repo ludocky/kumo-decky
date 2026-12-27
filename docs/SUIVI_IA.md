@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-27 (Claude, `main` après `v0.4.46` : style Cinéma retiré, non publié ; stable = `v0.4.46`)
+> Dernière mise à jour : 2026-12-27 (Claude, **`v0.4.47` publiée en stable** via GitHub Actions : style Cinéma retiré, icônes de genre « Autocollant »)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.46` | [`v0.4.46`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.46) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.45 + finitions du menu Decky (section S). |
+| **`main`** | `0.4.47` | [`v0.4.47`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.47) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.46 + style Cinéma retiré + icônes de genre « Autocollant » (sections T et U). |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -20,7 +20,13 @@
 
 ## 2. Ce qui a été livré récemment
 
-### T. Sur `main`, non publié (après `0.4.46`) — style Cinéma « façon Plex » retiré
+### U. Stable `0.4.47` (2/2) — icônes de genre « Autocollant » (maquettes AC et AC2)
+- **Pistes** : AC (Autocollant, Pâte à modeler 3D, Bande dessinée) ; Ludovic a choisi **A · Autocollant** ; AC2 : les 29 genres, validés.
+- **`src/ui/genreArt.ts`** (généré par `tools/genre-art/build.py` depuis `tools/genre-art/genres_a.py`, ne pas éditer à la main) : `GENRE_ART` (formes colorées, trait #2A1F3D) et `genreArtSvg(k, size)` (filtre `kumo-stk` : bord blanc par `feMorphology` + ombre ; viewBox -6 -6 76 76 ; classe `kg-art`).
+- **`src/ui/genres.tsx`** : `GenreIcon` utilise l'icône en couleur, sinon l'ancien `genre-*` teinté. Seul emploi : le pied de la carte *À propos* (`.kp-aboutc-fi svg.kg-art` à 24 px dans `styles.ts`).
+- Bases libres repérées pour la suite (non utilisées) : Fluent Emoji 3D (MIT, à vérifier), game-icons.net (CC BY 3.0), Kenney (CC0), OpenMoji (CC BY-SA 4.0), Twemoji (CC BY 4.0).
+
+### T. Stable `0.4.47` (1/2) — style Cinéma « façon Plex » retiré
 - **Demande de Ludovic** : trop lent et trop de bugs ; on garde Clair et Sombre, à revoir quand tout sera peaufiné.
 - **Retiré** : réglage `kumo:style` (`src/ui/theme.ts` : `KumoStyle`, `setKumoStyle`, `useKumoStyle`, `__kumoStyle`, attribut `data-kumo-style`), bloc « Style d'interface » du panneau (`Panel.tsx`), interrupteur Decky (`index.tsx`), `PlexSynopsis` et `hideAbout` (`Pages.tsx`), 113 règles `html[data-kumo-style=cinema]` (58 dans `styles.ts`, 55 dans `cineCss.ts`, surtout du `backdrop-filter`), traductions associées. Qui avait Cinéma garde le Sombre (`kumo:style` effacé). La fiche « cine » des maquettes I1 (classes `kp-cine-*`) reste : elle fait partie du Kumo classique.
 - **Piège rencontré** : une liste de sélecteurs partagée (sélection des boutons d'*À propos*) se terminait par le sélecteur Cinéma porteur des déclarations ; sa suppression avait collé les sélecteurs restants à `.kp-dice-modal .DialogContent` (bouton sélectionné sans fond). Rétabli ; c'était le seul cas.

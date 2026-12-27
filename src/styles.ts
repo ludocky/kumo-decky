@@ -792,6 +792,8 @@ html[data-kumo-theme=dark] .kp-box-shadow{background:rgba(0,0,0,.6)}
 .kp-aboutc .kp-aboutc-dot{opacity:.42;font-weight:900;user-select:none;flex:none}
 .kp-aboutc .kp-aboutc-fi{display:inline-flex!important;align-items:center;justify-content:center;flex:none}
 .kp-aboutc .kp-aboutc-fi svg{width:15px;height:15px;display:block}
+/* Genre en icône « Autocollant » (maquette AC2) : plus grande, le bord blanc prend de la place. */
+.kp-aboutc .kp-aboutc-fi svg.kg-art{width:24px;height:24px;margin:-4px -2px}
 .kp-aboutc .kp-aboutc-fi .kp-pcmark{display:inline-flex!important}
 .kp-aboutc .kp-aboutc-fi-mark{border-radius:50%;overflow:hidden}
 .kp-aboutc .kp-aboutc-fact .kp-flag{margin-left:2px}
