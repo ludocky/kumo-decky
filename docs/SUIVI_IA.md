@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-27 (Antigravity, **`v0.4.48` publiée en stable** via GitHub Actions : audit complet + optimisations performances/bundle/QAM + polissage UI/UX TV & Portable)
+> Dernière mise à jour : 2026-12-27 (Antigravity, **`v0.4.49` publiée en stable** via GitHub Actions : logos consoles en cache data-URI, genres pré-cuits sans filtre GPU, icônes de filtres malins, tokens modaux unifiés, README à jour)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.48` | [`v0.4.48`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.48) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.47 + optimisations perf/bundle/QAM + polissage UI/UX TV & Portable (section V). |
+| **`main`** | `0.4.49` | [`v0.4.49`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.49) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.48 + cache data-URI `ConsoleMark`, `genreArt` sans `feMorphology`, icônes filtres malins, tokens modaux unifiés (section W). |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,13 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### W. Stable `0.4.49` — Finitions GPU, logos en cache & icônes de filtres malins
+- **Logos consoles** (`src/ui/Portable.tsx` `ConsoleMark`, `src/consoleLogos.ts`) : rendu des logos multi-couleurs en `<img>` sur data-URI mis en cache (un seul décodage navigateur au lieu de dupliquer des milliers de nœuds SVG dans le DOM), suppression de `ownIds()`, et compactage des chemins SVG (−5,5 Ko supplémentaires).
+- **Autocollants de genre sans filtre GPU** (`tools/genre-art/build.py` → `src/ui/genreArt.ts`, `src/styles.ts`) : contour blanc pré-cuit dans les SVG, retrait du filtre `<feMorphology id="kumo-stk">` (plus d'ID dupliqué ni de dilatation GPU), ombre légère via CSS `drop-shadow`.
+- **Animations & Tokens** (`src/styles.ts`) : `.kp-yt-dl::after` passé en `transform: translate3d(...)`, jetons modaux unifiés (`--k-m-*`) partagés par `.kp-aboutm`, `.kp-pickm`, `.kp-stats`.
+- **Icônes de filtres malins** (`src/smartFilters.ts`, `src/ui/Pages.tsx`, `src/ui/Portable.tsx`) : icônes « Arcade néon » (`nouveau`, `amis`, `duree`) sur *Jamais lancés*, *Coop / Multi* et *Courts (< 5 h)* en TV et Portable + molette horizontale sur `.kp-cchips`.
+- **Documentation** : `README.md` mis à jour (`0.4.49`, nouvelles fonctions) ; les captures temps réel du Steam Deck restent à rafraîchir depuis le Deck via `tools/shot.mjs`.
 
 ### V. Stable `0.4.48` — Audit complet, fluidité & polissage UI/UX (TV + Portable)
 - **Performances & Fluidité** : `useMemo` sur `LibraryPage`, `PortableLibrary`, `CollectionPage`, `GameGrid` + `useSources(): number` + comparateur par valeur sur `Cover`/`PCover` (`Pages.tsx`, `Portable.tsx`) ; `quickaccess.ts` bascule `.gpfocus` en CSS pur et retire `attributes: true` du `MutationObserver` ; `pages.tsx` évite les scans `clearSearchResults` et reflows répétés sur `searchbg` ; suppression des `backdrop-filter: blur` sur `.kp-coll-art`, `.kp-cine-mark`, `.kp-cine-chip` ; bordure fixe (`3px`) sur `.kp-pcover`/`.kp-pcoll` ; caches `(mtime, taille)` + `threading.Lock` dans `main.py` (`_load`/`_update`, `_json_store`, `shortcut_sources`).

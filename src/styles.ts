@@ -574,8 +574,8 @@ html[data-kumo-compact] :is(.kp-h-close,.kp-dice-close,.kp-shotv-close){padding:
 /* Fenêtres (Succès, tirage, captures, fin de session, à propos) : mêmes couleurs que les pages, sinon les boutons sélectionnés n'ont pas de fond. */
 /* Fenêtres ouvertes hors de .kp-page (showModal) : leurs propres jetons de couleur. .kp-aboutc manquait (bouton
    « Voir sur la boutique » blanc sur blanc au survol en Clair : var(--violet) indéfinie). */
-:is(.kp-hunt,.kp-dice,.kp-shotv,.kp-session-card,.kp-aboutm,.kp-aboutc,.kp-pickm,.kp-stats){--ink:#2A1F3D;--muted:#625B78;--violet:#4B2FD6;--lav:#EFEAFF}
-html[data-kumo-theme=dark] :is(.kp-hunt,.kp-dice,.kp-shotv,.kp-session-card,.kp-aboutm,.kp-aboutc,.kp-pickm,.kp-stats){--ink:#EEEAFB;--muted:#A9A1C6;--violet:#7B5CFF;--lav:#33295F}
+:is(.kp-hunt,.kp-dice,.kp-shotv,.kp-session-card,.kp-aboutm,.kp-aboutc,.kp-pickm,.kp-stats){--ink:#2A1F3D;--muted:#625B78;--violet:#4B2FD6;--lav:#EFEAFF;--k-m-bg:#FFFFFF;--k-m-bd:#FFFFFF;--k-m-panel:#F6F4FB;--k-m-line:#E4DDF5;--k-m-ink:#2A1F3D;--k-m-muted:#625B78}
+html[data-kumo-theme=dark] :is(.kp-hunt,.kp-dice,.kp-shotv,.kp-session-card,.kp-aboutm,.kp-aboutc,.kp-pickm,.kp-stats){--ink:#EEEAFB;--muted:#A9A1C6;--violet:#7B5CFF;--lav:#33295F;--k-m-bg:#231D3D;--k-m-bd:#2D2650;--k-m-panel:#1C1733;--k-m-line:#2E2650;--k-m-ink:#EEEAFB;--k-m-muted:#A9A1C6}
 .kp-hunt{--kh-card:#FFFFFF;--kh-side:#F6F4FB;--kh-row:#F3EFFC;--kh-focus:#E7DFFC;--kh-line:#E4DDF5;--kh-ink:#2A1F3D;--kh-muted:#6E6488;--kh-lab:#6E6590;--kh-track:#E4DDF5;
   width:min(1080px,94vw);height:min(620px,calc(100vh - 120px));box-sizing:border-box;padding:20px 29px 20px;display:flex;flex-direction:column;
   background:var(--kh-card);border:4px solid #fff;border-radius:28px;box-shadow:0 20px 54px rgba(0,0,0,.45);color:var(--kh-ink);font-family:"Kumo Nunito",sans-serif}
@@ -629,10 +629,10 @@ html[data-kumo-theme=dark] .kp-h-brag b{color:#FFC531}
 .kp-h-detail-date{font-size:12px;font-weight:700;color:var(--kh-muted)}
 .kp-h-detail-desc{margin:0;font-size:13px;line-height:18px;font-weight:700;color:var(--kh-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .kp-hunt .kp-h-rev{flex:none;height:36px;font-size:13.5px;padding:0 13px}
-.kp-aboutm,.kp-pickm,.kp-stats{--ka-bg:#FFFFFF;--ka-bd:#FFFFFF;--ka-panel:#F6F4FB;--ka-line:#E4DDF5;--ka-ink:#2A1F3D;--ka-muted:#625B78;
+.kp-aboutm,.kp-pickm,.kp-stats{--ka-bg:var(--k-m-bg);--ka-bd:var(--k-m-bd);--ka-panel:var(--k-m-panel);--ka-line:var(--k-m-line);--ka-ink:var(--k-m-ink);--ka-muted:var(--k-m-muted);
   width:min(760px,90vw);max-height:min(560px,calc(100vh - 130px));box-sizing:border-box;padding:22px 28px 24px;display:flex;flex-direction:column;gap:14px;
   background:var(--ka-bg);border:4px solid var(--ka-bd);border-radius:28px;box-shadow:0 20px 54px rgba(35,20,85,.38);color:var(--ka-ink);font-family:"Kumo Nunito",sans-serif}
-html[data-kumo-theme=dark] :is(.kp-aboutm,.kp-pickm,.kp-stats){--ka-bg:#231D3D;--ka-bd:#2D2650;--ka-panel:#1C1733;--ka-line:#2E2650;--ka-ink:#EEEAFB;--ka-muted:#A9A1C6;box-shadow:0 20px 54px rgba(0,0,0,.6)}
+html[data-kumo-theme=dark] :is(.kp-aboutm,.kp-pickm,.kp-stats){box-shadow:0 20px 54px rgba(0,0,0,.6)}
 .kp-aboutm-head{flex:none;display:flex;align-items:center;gap:12px}
 .kp-aboutm-ic{width:40px;height:40px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#6C4CF1,#8A5CFF);color:#fff;font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:18px}
 .kp-aboutm-titles{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
@@ -780,7 +780,7 @@ html[data-kumo-theme=dark] .kp-box-shadow{background:rgba(0,0,0,.6)}
 .kp-aboutc .kp-aboutc-fi{display:inline-flex!important;align-items:center;justify-content:center;flex:none}
 .kp-aboutc .kp-aboutc-fi svg{width:15px;height:15px;display:block}
 /* Genre en icône « Autocollant » (maquette AC2) : plus grande, le bord blanc prend de la place. */
-.kp-aboutc .kp-aboutc-fi svg.kg-art{width:24px;height:24px;margin:-4px -2px}
+.kp-aboutc .kp-aboutc-fi svg.kg-art{width:24px;height:24px;margin:-4px -2px;filter:drop-shadow(0 2px 2.5px rgba(0,0,0,.32))}
 .kp-aboutc .kp-aboutc-fi .kp-pcmark{display:inline-flex!important}
 .kp-aboutc .kp-aboutc-fi-mark{border-radius:50%;overflow:hidden}
 .kp-aboutc .kp-aboutc-fact .kp-flag{margin-left:2px}
@@ -1220,8 +1220,8 @@ html[data-kumo-theme=dark] .kp-yt-item:has(.gpfocus){background:#33295F}
 /* Téléchargement en cours : bouton qui tourne, ligne parcourue par une barre animée. */
 .kp-yt-item{position:relative;overflow:hidden}
 .kp-yt-dl{box-shadow:inset 0 0 0 3px #3FD07A}
-.kp-yt-dl::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:linear-gradient(90deg,transparent,#3FD07A,#8A5CFF,transparent);background-size:50% 100%;background-repeat:no-repeat;animation:kp-yt-bar 1.2s ease-in-out infinite}
-@keyframes kp-yt-bar{from{background-position:-50% 0}to{background-position:150% 0}}
+.kp-yt-dl::after{content:"";position:absolute;left:0;bottom:0;width:50%;height:5px;background:linear-gradient(90deg,transparent,#3FD07A,#8A5CFF,transparent);will-change:transform;animation:kp-yt-bar 1.2s ease-in-out infinite}
+@keyframes kp-yt-bar{from{transform:translate3d(-100%,0,0)}to{transform:translate3d(200%,0,0)}}
 .kp-tab.kp-yt-busy{background:#3FD07A!important;color:#14301F!important;gap:10px}
 .kp-tab.kp-yt-dlbtn{width:52px;padding:0!important;justify-content:center}
 .kp-yt-spin{width:16px;height:16px;border-radius:50%;border:3px solid rgba(20,48,31,.25);border-top-color:#14301F;animation:kp-spin .8s linear infinite;flex:none}

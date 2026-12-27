@@ -28,25 +28,34 @@ const Check: FC<{ size: number; color: string }> = ({ size, color }) => (
   <span style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: iconSvg("compat-verifie-signe", size, color === "currentColor" ? "" : `color="${color}"`) }} />
 );
 export const PCheck = Check;
-// Logo répété sur la page (jaquettes, puces) : ses dégradés et découpes reçoivent des noms à lui, sinon
-// un logo caché (jaquette non sélectionnée) priverait les autres de leurs couleurs.
-let logoSeq = 0;
-const ownIds = (svg: string): string => {
-  if (!svg.includes('id="')) return svg;
-  const n = ++logoSeq;
-  return svg.replace(/id="([^"]+)"/g, `id="$1-k${n}"`).replace(/url\(#([^)]+)\)/g, `url(#$1-k${n})`).replace(/href="#([^"]+)"/g, `href="#$1-k${n}"`);
+// Logos consoles mis en cache en data-URI : le navigateur les rastérise une seule fois au lieu de dupliquer
+// des dizaines de Ko de nœuds SVG dans le DOM sur chaque jaquette de la grille.
+const logoUriCache = new Map<StoreId, string>();
+const consoleLogoUri = (id: StoreId): string => {
+  const hit = logoUriCache.get(id);
+  if (hit) return hit;
+  const st = STORES[id];
+  const inner = (st.inner ?? "").replace(/currentColor/g, st.fg);
+  const vb = st.viewBox ?? "0 0 24 24";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}"${st.wide ? ' overflow="visible"' : ""}>${inner}</svg>`;
+  const uri = `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+  logoUriCache.set(id, uri);
+  return uri;
 };
 // Console d'un jeu émulé, ou boutique d'un jeu hors Steam : un rond blanc avec son logo en couleurs
 // (les plus larges débordent un peu du carré ; fond de la marque pour les logos clairs, Game Jolt…).
 export const ConsoleMark: FC<{ id: StoreId; size: number; glyph?: number; cls?: string }> = ({ id, size, glyph, cls = "" }) => {
   const st = STORES[id];
   const g = glyph ?? Math.round(size * 0.6);
-  const inner = useMemo(() => (st.inner ? ownIds(st.inner) : ""), [st.inner]);
   return (
     <span className={`kp-pcmark ${cls}`} style={{ width: size, height: size, background: st.bg }} role="img" aria-label={st.label}>
-      <svg aria-hidden="true" width={g} height={g} viewBox={st.viewBox ?? "0 0 24 24"} style={{ color: st.fg, overflow: st.wide ? "visible" : undefined }}>
-        {inner ? <g dangerouslySetInnerHTML={{ __html: inner }} /> : <path d={st.path} fill={st.fg} fillRule={st.evenodd ? "evenodd" : undefined} />}
-      </svg>
+      {st.inner ? (
+        <img src={consoleLogoUri(id)} width={g} height={g} alt="" aria-hidden="true" draggable={false} style={{ display: "block", width: g, height: g, objectFit: "contain" }} />
+      ) : (
+        <svg aria-hidden="true" width={g} height={g} viewBox={st.viewBox ?? "0 0 24 24"} style={{ color: st.fg, overflow: st.wide ? "visible" : undefined }}>
+          <path d={st.path} fill={st.fg} fillRule={st.evenodd ? "evenodd" : undefined} />
+        </svg>
+      )}
     </span>
   );
 };
@@ -353,7 +362,7 @@ export const PortableLibrary: FC<{ games: L.Game[]; shelf: L.Shelf; setShelf: (s
             </Press>
             {smartChips.map((d) => (
               <Press key={d.k} className={`kp-pchip ${activeSmart === d.k ? "kp-on" : ""}`} onPress={() => setSmart(activeSmart === d.k ? null : d.k)}>
-                {d.label}<i>{scounts![d.k]}</i>
+                <KIcon n={d.icon} size={15} />{d.label}<i>{scounts![d.k]}</i>
               </Press>
             ))}
           </Focusable>

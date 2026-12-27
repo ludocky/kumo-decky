@@ -42,10 +42,12 @@ export const isShort = (g: L.Game, m: SmartMeta) => {
   return h > 0 && h <= 5;
 };
 
-export const SMART_DEFS: { k: SmartFilter; label: string }[] = [
-  { k: "unplayed", label: t("Jamais lancés") },
-  { k: "coop", label: t("Coop / Multi") },
-  { k: "short", label: t("Courts (< 5 h)") },
+import type { IconId } from "./ui/iconset";
+
+export const SMART_DEFS: { k: SmartFilter; label: string; icon: IconId }[] = [
+  { k: "unplayed", label: t("Jamais lancés"), icon: "nouveau" },
+  { k: "coop", label: t("Coop / Multi"), icon: "amis" },
+  { k: "short", label: t("Courts (< 5 h)"), icon: "duree" },
 ];
 
 export function matchSmart(g: L.Game, f: SmartFilter, m: SmartMeta): boolean {

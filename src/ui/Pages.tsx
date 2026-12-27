@@ -1032,7 +1032,7 @@ export const LibraryPage: FC<{ original: ReactNode }> = ({ original }) => {
     </>
   );
   const sub = shelf === "consoles" && groups.length > 1 ? (
-    <Focusable className="kp-cchips" flow-children="row" noFocusRing>
+    <Focusable className="kp-cchips" flow-children="row" noFocusRing onWheel={wheelX}>
       <Press className={`kp-cchip ${!pick ? "kp-on" : ""}`} onPress={() => setCons(null)}>
         {t("Toutes")}<i>{allGames.length}</i>
       </Press>
@@ -1043,13 +1043,13 @@ export const LibraryPage: FC<{ original: ReactNode }> = ({ original }) => {
       ))}
     </Focusable>
   ) : smartChips.length > 0 ? (
-    <Focusable className="kp-cchips" flow-children="row" noFocusRing>
+    <Focusable className="kp-cchips" flow-children="row" noFocusRing onWheel={wheelX}>
       <Press className={`kp-cchip ${!activeSmart ? "kp-on" : ""}`} onPress={() => setSmart(null)}>
         {t("Tous")}<i>{allGames.length}</i>
       </Press>
       {smartChips.map((d) => (
         <Press key={d.k} className={`kp-cchip ${activeSmart === d.k ? "kp-on" : ""}`} onPress={() => setSmart(activeSmart === d.k ? null : d.k)}>
-          {d.label}<i>{scounts![d.k]}</i>
+          <KIcon n={d.icon} size={15} />{d.label}<i>{scounts![d.k]}</i>
         </Press>
       ))}
     </Focusable>
