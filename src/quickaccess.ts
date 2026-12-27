@@ -320,7 +320,7 @@ function paintInner() {
   // Couleurs. D'abord toutes les lectures (styles calculés, tailles), ensuite toutes les écritures :
   // alterner les deux forçait un recalcul complet de la page à chaque élément (10 s à l'ouverture du chat).
   const win = doc.defaultView!;
-  const els = Array.from(root.querySelectorAll<HTMLElement>("*")).filter((el) => !(el instanceof SVGElement) && !el.closest("[data-kumo-qam-tab],[data-kumo-qam-title]"));
+  const els = Array.from(root.querySelectorAll<HTMLElement>("*")).filter((el) => !(el instanceof SVGElement) && !el.closest("[data-kumo-qam-tab],[data-kumo-qam-title],[data-kumo-own]")); // data-kumo-own : dessiné par Kumo, déjà aux bonnes couleurs
   const fresh: [HTMLElement, Saved, boolean][] = [];
   for (const el of els) {
     if (saved.has(el)) continue;
@@ -351,7 +351,9 @@ function paintInner() {
         bg: el.style.backgroundColor,
         color: el.style.color,
         grad: darkGrad,
-        kind: glassBg ? "glass" : !darkBg ? "none" : el.classList.contains("gpfocus") ? "focus" : "surface",
+        // Ligne sélectionnée au moment où on la découvre : son voile blanc est la sélection de Steam, pas un rail de
+        // curseur ; repeinte en « glass », elle gardait un fond lavande après le départ de la sélection.
+        kind: glassBg ? (el.matches(".gpfocus,.gpfocuswithin") ? "focus" : "glass") : !darkBg ? "none" : el.classList.contains("gpfocus") ? "focus" : "surface",
         textKind: lightFg ? "ink" : greyFg ? "muted" : "none",
         // Rails de curseur, fonds d'interrupteur… : gris lavande plutôt que blanc, pour rester visibles.
         // (Sauf les fins séparateurs de la discussion, qui prennent la couleur du fond.)
@@ -440,7 +442,9 @@ function attach() {
       // Ligne d'un plugin (Kumo, Unifideck…) : Steam éclaircit toute la ligne autour du bouton sélectionné,
       // qui est déjà violet ; ce voile gris faisait un deuxième cadre.
       + (G.HighlightOnFocus ? `[data-kumo-qam-root] .${G.HighlightOnFocus}.gpfocuswithin:has(.DialogButton.gpfocus){background:transparent!important}
-[data-kumo-qam-root] .${G.HighlightOnFocus}.gpfocuswithin:has(.DialogButton.gpfocus)::after{opacity:0!important}` : "");
+[data-kumo-qam-root] .${G.HighlightOnFocus}.gpfocuswithin:has(.DialogButton.gpfocus)::after{opacity:0!important}` : "")
+      // Ligne sélectionnée (interrupteur, liste…) : la lavande de Kumo plutôt que le voile gris de Steam.
+      + (G.Field ? `[data-kumo-qam-sec] .${G.Field}:is(.gpfocus,.gpfocuswithin):not(:has(.DialogButton.gpfocus)){background-color:${LAV}!important}` : "");
     d.head.appendChild(st);
   }
   observer = new MutationObserver(schedule);

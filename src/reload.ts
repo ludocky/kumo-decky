@@ -5,7 +5,7 @@
 // - À l'arrivée (nouvelle version) : la fenêtre d'installation de Decky ouvre le volet de droite sur l'onglet Decky
 //   juste après l'installation ; Kumo ferme les volets et fait ignorer les ouvertures quelques secondes.
 //   La page affichée est rouverte (accueil, ou fiche d'un jeu en repassant par l'accueil) : elle repart avec le
-//   nouveau code, musique comprise. Puis le voile s'efface.
+//   nouveau code, musique comprise. Puis le voile s'efface. La page Kumo du volet Decky est elle aussi rafraîchie.
 import { FONT_CSS } from "./fonts.generated";
 import { t } from "./i18n";
 import { mainWindow, menuStore, runningGame } from "./steam";
@@ -114,6 +114,20 @@ function settle() {
     if (game) { timers.push(window.setTimeout(() => { try { w?.Navigate(game, true); } catch { /* rien */ } }, 450)); wait = 1300; }
   }
   timers.push(window.setTimeout(hideReloadVeil, wait));
+  // Decky garde la page de plugin ouverte dans le volet : après une mise à jour, elle pointait encore vers l'ancien
+  // Kumo (anciens réglages affichés tant qu'on ne ressortait pas de Kumo). On la fait pointer vers la nouvelle
+  // version, une fois que Decky l'a enregistrée (et après un éventuel second chargement).
+  for (const ms of [1200, 3500, 7000]) timers.push(window.setTimeout(refreshDeckyPage, ms));
+}
+
+function refreshDeckyPage() {
+  try {
+    const L: any = (window as any).DeckyPluginLoader;
+    const ds = L?.deckyState;
+    const active = ds?.publicState?.()?.activePlugin;
+    const cur = L?.plugins?.find?.((p: any) => p.name === "Kumo");
+    if (active?.name === "Kumo" && cur && active !== cur && typeof ds.setActivePlugin === "function") ds.setActivePlugin("Kumo");
+  } catch { /* état interne de Decky différent : rien à faire */ }
 }
 
 export function stopReload() {

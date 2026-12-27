@@ -22,6 +22,7 @@ import { homeMusicOn, setHomeMusicOn } from "./music";
 import { BUBBLE_KINDS, bubbleOn, setBubbleOn, startPadToasts, stopPadToasts } from "./padtoasts";
 import { ABOUT_LANGS, setAboutLang, useAboutLang } from "./aboutLang";
 import { box3dOn, setBox3dOn } from "./ui/box3d";
+import { KIcon } from "./ui/iconset";
 import { settleAfterReload, showReloadVeil, stopReload } from "./reload";
 
 // ScreenScraper : le compte de l'utilisateur (quota par jour et par compte) ; les identifiants développeur
@@ -30,6 +31,58 @@ const ssState = callable<[], { dev: boolean; user: string; quota: { today?: numb
 const ssLogin = callable<[user: string, password: string], string>("ss_login");
 const NOTE = { fontSize: 12.5, lineHeight: 1.4, color: "inherit", opacity: 0.78, padding: "2px 0" } as const;
 
+// Compte ScreenScraper connecté (maquette AB) : carte « Bienvenue », quota du jour et sa barre. Couleurs du volet
+// Kumo (variables --kq-*), avec des valeurs de secours si l'habillage du volet est coupé ; data-kumo-own : le volet
+// ne la repeint pas.
+const SsWelcome = ({ user, today, max, nf }: { user: string; today?: number; max?: number; nf: (n: number) => string }) => {
+  const pct = max ? Math.min(100, Math.max(2, ((today ?? 0) / max) * 100)) : 0;
+  return (
+    <div data-kumo-own="" style={{ width: "100%", boxSizing: "border-box", padding: "12px 12px 11px", borderRadius: 18, background: "var(--kq-card,#231D3D)",
+      boxShadow: "inset 0 0 0 1.5px var(--kq-line,#2D2650)", display: "flex", flexDirection: "column", gap: 10 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+        <span style={{ width: 40, height: 40, borderRadius: "50%", flex: "none", display: "flex", alignItems: "center", justifyContent: "center",
+          background: "linear-gradient(135deg,#3FD07A,#1FA85A)", color: "#fff" }}><KIcon n="coche" size={22} /></span>
+        <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
+          <span style={{ fontFamily: '"Kumo Fredoka",sans-serif', fontWeight: 600, fontSize: 17, color: "var(--kq-ink,#EEEAFB)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            {t("Bienvenue {u}", { u: user })}
+          </span>
+          <span style={{ fontSize: 12.5, fontWeight: 700, color: "var(--kq-muted,#A9A1C6)" }}>{t("Connecté à screenscraper.fr")}</span>
+        </div>
+      </div>
+      {max ? (
+        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, fontWeight: 700, color: "var(--kq-muted,#A9A1C6)" }}>
+            <span>{t("Demandes aujourd'hui")}</span><span style={{ color: "var(--kq-ink,#EEEAFB)" }}>{nf(today ?? 0)} / {nf(max)}</span>
+          </div>
+          <div style={{ height: 6, borderRadius: 99, background: "var(--kq-line,#2D2650)" }}>
+            <div style={{ width: `${pct}%`, height: "100%", borderRadius: 99, background: pct > 90 ? "#E8407F" : "#3FD07A" }} />
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+};
+
+// Mise à jour disponible (maquette AB) : la tuile passe en vert, comme « Jouer », avec une pastille « Nouveau ».
+// Sélectionnée à la manette, elle reste verte (anneau blanc et vert) au lieu du violet des autres boutons.
+const UPD_CSS = `[data-kumo-upd] .DialogButton{background:linear-gradient(135deg,#3FD07A,#1FA85A)!important;color:#0E3B22!important;
+  box-shadow:0 6px 16px rgba(31,168,90,.35)!important;min-height:50px!important;padding:0 12px!important;transition:transform .2s,box-shadow .2s!important}
+[data-kumo-upd] .DialogButton *{color:#0E3B22!important}
+[data-kumo-upd] .DialogButton:is(.gpfocus,:hover){background:linear-gradient(135deg,#4BDD86,#22B463)!important;transform:scale(1.02);
+  box-shadow:0 0 0 3px #fff,0 0 0 6px #3FD07A!important}
+[data-kumo-upd] .DialogButton:is(.gpfocus,:hover) *{color:#0E3B22!important}
+[data-kumo-upd] .kumo-upd-ic{width:30px;height:30px;border-radius:50%;background:#0E3B22;display:flex;align-items:center;justify-content:center;flex:none}
+[data-kumo-upd] .kumo-upd-ic,[data-kumo-upd] .kumo-upd-ic *{color:#3FD07A!important}
+[data-kumo-upd] .kumo-upd-new{font-weight:800;font-size:11px;background:#0E3B22;border-radius:99px;padding:3px 8px;flex:none}
+[data-kumo-upd] .kumo-upd-new,[data-kumo-upd] .DialogButton .kumo-upd-new{color:#7FE3A8!important}`;
+const UpdLabel = ({ text }: { text: string }) => (
+  <span data-kumo-own="" style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", textAlign: "left" }}>
+    <span className="kumo-upd-ic"><KIcon n="telechargement" size={18} /></span>
+    <span style={{ flex: 1, fontFamily: '"Kumo Fredoka",sans-serif', fontWeight: 600 }}>{text}</span>
+    <span className="kumo-upd-new">{t("Nouveau")}</span>
+  </span>
+);
+
 function ScreenScraperSection() {
   const lang = useAboutLang();
   const [box, setBox] = useState(box3dOn());
@@ -37,6 +90,7 @@ function ScreenScraperSection() {
   const [user, setUser] = useState("");
   const [pw, setPw] = useState("");
   const [msg, setMsg] = useState("");
+  const [editing, setEditing] = useState(false); // « Changer de compte » ouvert alors qu'un compte est connecté
   const load = () => ssState().then((r) => { setSt(r); setUser(r?.user ?? ""); }).catch(() => setSt({ dev: false, user: "", quota: {} }));
   useEffect(() => { load(); }, []);
   const save = async () => {
@@ -44,8 +98,10 @@ function ScreenScraperSection() {
     const err = await ssLogin(user.trim(), pw).catch(() => "ScreenScraper injoignable : vérifie la connexion");
     setMsg(err ? t(err) : "");
     setPw("");
+    if (!err) setEditing(false);
     load();
   };
+  const cancel = () => { setEditing(false); setMsg(""); setPw(""); setUser(st?.user ?? ""); };
   const q = st?.quota;
   const nf = (n: number) => n.toLocaleString(locale);
   const status = msg || (!st?.user ? t("Non connecté : crée ton compte gratuit sur screenscraper.fr, puis entre-le ici.")
@@ -60,15 +116,28 @@ function ScreenScraperSection() {
           <PanelSectionRow><div style={NOTE}>{t("ScreenScraper n'est pas disponible dans cette version de Kumo.")}</div></PanelSectionRow>
         ) : (
           <>
-            <PanelSectionRow><TextField label={t("Identifiant")} value={user} onChange={(e) => setUser(e.target.value)} /></PanelSectionRow>
-            <PanelSectionRow><TextField label={t("Mot de passe")} bIsPassword value={pw} onChange={(e) => setPw(e.target.value)} /></PanelSectionRow>
-            <PanelSectionRow><ButtonItem layout="below" onClick={save}>{t("Enregistrer")}</ButtonItem></PanelSectionRow>
-            <PanelSectionRow>
-              <div style={{ ...NOTE, opacity: 1, display: "flex", alignItems: "center", gap: 10, color: "inherit", fontSize: 13 }}>
-                <span style={{ width: 10, height: 10, borderRadius: "50%", flex: "none", background: st?.user && !msg ? "#3FD07A" : "#8b929a" }} />
-                <span>{status}</span>
-              </div>
-            </PanelSectionRow>
+            {st?.user && !editing ? (
+              // Connecté (maquette AB) : bienvenue et quota du jour, plus de champ de mot de passe vide.
+              <>
+                <PanelSectionRow><SsWelcome user={st.user} today={q?.today} max={q?.max} nf={nf} /></PanelSectionRow>
+                <PanelSectionRow><ButtonItem layout="below" onClick={() => { setEditing(true); setMsg(""); setPw(""); }}>{t("Changer de compte")}</ButtonItem></PanelSectionRow>
+              </>
+            ) : (
+              <>
+                <PanelSectionRow><TextField label={t("Identifiant")} value={user} onChange={(e) => setUser(e.target.value)} /></PanelSectionRow>
+                <PanelSectionRow><TextField label={t("Mot de passe")} bIsPassword value={pw} onChange={(e) => setPw(e.target.value)} /></PanelSectionRow>
+                <PanelSectionRow><ButtonItem layout="below" onClick={save}>{t("Enregistrer")}</ButtonItem></PanelSectionRow>
+                {editing && <PanelSectionRow><ButtonItem layout="below" onClick={cancel}>{t("Annuler")}</ButtonItem></PanelSectionRow>}
+                {(!editing || msg) && (
+                  <PanelSectionRow>
+                    <div style={{ ...NOTE, opacity: 1, display: "flex", alignItems: "center", gap: 10, color: "inherit", fontSize: 13 }}>
+                      <span style={{ width: 10, height: 10, borderRadius: "50%", flex: "none", background: st?.user && !msg ? "#3FD07A" : "#8b929a" }} />
+                      <span>{status}</span>
+                    </div>
+                  </PanelSectionRow>
+                )}
+              </>
+            )}
           </>
         )}
       </PanelSection>
@@ -201,10 +270,13 @@ function Content() {
       </PanelSectionRow>
       {stableRel?.newer && (
         <PanelSectionRow>
-          <ButtonItem layout="below" description={t("Decky va télécharger la nouvelle version et te demander de confirmer.")}
-            onClick={async () => { if (!(await installUpdate(stableRel))) setUpdMsg(t("La mise à jour n'a pas pu démarrer.")); }}>
-            {t("Mettre à jour vers {v}", { v: stableRel.latest })}
-          </ButtonItem>
+          <div data-kumo-upd="" style={{ width: "100%" }}>
+            <style>{UPD_CSS}</style>
+            <ButtonItem layout="below" description={t("Decky va télécharger la nouvelle version et te demander de confirmer.")}
+              onClick={async () => { if (!(await installUpdate(stableRel))) setUpdMsg(t("La mise à jour n'a pas pu démarrer.")); }}>
+              <UpdLabel text={t("Mettre à jour vers {v}", { v: stableRel.latest })} />
+            </ButtonItem>
+          </div>
         </PanelSectionRow>
       )}
       <PanelSectionRow>
@@ -226,10 +298,13 @@ function Content() {
       </PanelSectionRow>
       {betaRel?.newer && (
         <PanelSectionRow>
-          <ButtonItem layout="below" description={t("Version test — tu pourras revenir en stable à tout moment.")}
-            onClick={async () => { if (!(await installUpdate(betaRel))) setBetaMsg(t("La mise à jour n'a pas pu démarrer.")); }}>
-            {t("Installer la bêta {v}", { v: betaRel.latest })}
-          </ButtonItem>
+          <div data-kumo-upd="" style={{ width: "100%" }}>
+            <style>{UPD_CSS}</style>
+            <ButtonItem layout="below" description={t("Version test — tu pourras revenir en stable à tout moment.")}
+              onClick={async () => { if (!(await installUpdate(betaRel))) setBetaMsg(t("La mise à jour n'a pas pu démarrer.")); }}>
+              <UpdLabel text={t("Installer la bêta {v}", { v: betaRel.latest })} />
+            </ButtonItem>
+          </div>
         </PanelSectionRow>
       )}
       {betaRel?.notes && betaRel.latest && (
