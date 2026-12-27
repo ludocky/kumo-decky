@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-27 (Claude, **`v0.4.44` publiée en stable** via GitHub Actions : correctifs du retour Reddit + nettoyage des patches de page orphelins)
+> Dernière mise à jour : 2026-12-27 (Claude, `v0.4.45-beta.1` publiée en pré-version : volet Decky « Bienvenue » ScreenScraper, mise à jour en vert ; stable = `v0.4.44`)
 
 ---
 
@@ -19,6 +19,12 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### Q. En bêta (`0.4.45-beta.1` — volet Decky de Kumo, maquette AB)
+- **ScreenScraper connecté** (`src/index.tsx` `SsWelcome`) : carte « Bienvenue <pseudo> », « Connecté à screenscraper.fr », quota du jour avec barre (rose > 90 %), bouton « Changer de compte » (champs + Enregistrer + Annuler). Non connecté : écran inchangé.
+- **Mise à jour disponible** : tuiles « Mettre à jour vers … » et « Installer la bêta … » en vert (`UPD_CSS`, `UpdLabel`, pastille « Nouveau »), anneau blanc et vert à la sélection. Dessinées par la version installée : visibles à partir de la mise à jour suivante.
+- **Page Kumo du volet Decky après mise à jour** (`src/reload.ts` `refreshDeckyPage`) : `deckyState.activePlugin` restait l'objet de l'ancien Kumo (ancienne page affichée) ; `setActivePlugin("Kumo")` à 1,2 s, 3,5 s et 7 s.
+- **Volet repeint** (`src/quickaccess.ts`) : attribut `data-kumo-own` pour les éléments dessinés par Kumo ; une ligne découverte sélectionnée n'est plus classée « glass » (fond lavande figé) ; lignes `Field` sélectionnées en lavande Kumo.
 
 ### P. Stable `0.4.44` (retour Reddit du 27/12)
 - **Récemment joués** (`src/library.ts`) : `recentAppsCollection.allApps` contient les outils (Proton, Steam Linux Runtime) ; filtrés par `isPlayable` (EAppType 4 Tool, 128 Driver, 256 Config, 4096 Plugin exclus).
