@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-27 (Claude, **`v0.4.46` publiée en stable** via GitHub Actions : finitions du menu Decky)
+> Dernière mise à jour : 2026-12-27 (Claude, `main` après `v0.4.46` : style Cinéma retiré, non publié ; stable = `v0.4.46`)
 
 ---
 
@@ -19,6 +19,11 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### T. Sur `main`, non publié (après `0.4.46`) — style Cinéma « façon Plex » retiré
+- **Demande de Ludovic** : trop lent et trop de bugs ; on garde Clair et Sombre, à revoir quand tout sera peaufiné.
+- **Retiré** : réglage `kumo:style` (`src/ui/theme.ts` : `KumoStyle`, `setKumoStyle`, `useKumoStyle`, `__kumoStyle`, attribut `data-kumo-style`), bloc « Style d'interface » du panneau (`Panel.tsx`), interrupteur Decky (`index.tsx`), `PlexSynopsis` et `hideAbout` (`Pages.tsx`), 113 règles `html[data-kumo-style=cinema]` (58 dans `styles.ts`, 55 dans `cineCss.ts`, surtout du `backdrop-filter`), traductions associées. Qui avait Cinéma garde le Sombre (`kumo:style` effacé). La fiche « cine » des maquettes I1 (classes `kp-cine-*`) reste : elle fait partie du Kumo classique.
+- **Piège rencontré** : une liste de sélecteurs partagée (sélection des boutons d'*À propos*) se terminait par le sélecteur Cinéma porteur des déclarations ; sa suppression avait collé les sélecteurs restants à `.kp-dice-modal .DialogContent` (bouton sélectionné sans fond). Rétabli ; c'était le seul cas.
 
 ### S. Stable `0.4.46` (finitions du menu Decky)
 - **Coins arrondis** (`src/quickaccess.ts`) : lignes `Field` sélectionnées/survolées et `HighlightOnFocus` (y compris `::after`) en `border-radius:16px` ; avant, seule la dernière ligne d'une section paraissait arrondie (arrondi de la carte).

@@ -805,11 +805,8 @@ html[data-kumo-theme=dark] .kp-box-shadow{background:rgba(0,0,0,.6)}
 .kp-aboutc .kp-aboutc-acts .kp-tab.kp-aboutc-btn-sec{height:38px!important;padding:0 16px!important;font-size:14px!important;background:transparent!important;border:1.5px solid var(--kc-boxbd)!important;color:var(--kc-muted)!important;box-shadow:none!important}
 .kp-aboutc .kp-aboutc-acts .kp-tab.kp-aboutc-btn-pri{height:40px!important;padding:0 20px!important;font-size:15px!important;margin-left:auto!important;background:#6C4CF1!important;border:1.5px solid rgba(255,255,255,.35)!important;color:#fff!important;box-shadow:0 6px 18px rgba(108,76,241,.35)!important}
 html[data-kumo-theme=dark] .kp-aboutc .kp-aboutc-acts .kp-tab.kp-aboutc-btn-sec{background:rgba(255,255,255,.06)!important;border-color:rgba(185,166,255,.24)!important;color:#CFC7EC!important}
-html[data-kumo-style=cinema] .kp-aboutc .kp-aboutc-acts .kp-tab.kp-aboutc-btn-sec{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.16)!important;color:#C8C1E2!important}
-html[data-kumo-style=cinema] .kp-aboutc .kp-aboutc-acts .kp-tab.kp-aboutc-btn-pri{background:#7C5CFF!important;border-color:rgba(255,255,255,.38)!important;box-shadow:0 6px 20px rgba(124,92,255,.42)!important}
 .kp-aboutc .kp-aboutc-acts .kp-tab.kp-aboutc-btn.gpfocus,
-html[data-kumo-theme=dark] .kp-aboutc .kp-aboutc-acts .kp-tab.kp-aboutc-btn.gpfocus,
-html[data-kumo-style=cinema] .kp-aboutc .kp-aboutc-acts .kp-tab.kp-aboutc-btn.gpfocus{background:var(--k-focus-bg)!important;border-color:#fff!important;color:#fff!important;box-shadow:0 0 0 2.5px #fff,0 8px 20px rgba(124,92,255,.55)!important}
+html[data-kumo-theme=dark] .kp-aboutc .kp-aboutc-acts .kp-tab.kp-aboutc-btn.gpfocus{background:var(--k-focus-bg)!important;border-color:#fff!important;color:#fff!important;box-shadow:0 0 0 2.5px #fff,0 8px 20px rgba(124,92,255,.55)!important}
 .kp-dice-modal .DialogContent{background:transparent!important;box-shadow:none!important;padding:0!important;width:auto!important;max-width:none!important;min-width:0!important;border:0!important}
 .kp-dice-modal .DialogContent_InnerWidth{width:auto!important;max-width:none!important}
 .kp-legend.kp-legend-hide{opacity:0}
@@ -1306,69 +1303,6 @@ html[data-kumo-theme=dark] :is(.kp-tab.kp-off,.kp-pplay.kp-off){background:#3A31
 .kp-legend .kp-lg-patch{border-radius:0;width:12px;height:12px;background:#E8407F;clip-path:polygon(0 0,100% 0,100% 100%)}
 .kp-legend .kp-lg-off{border-radius:4px;width:12px;height:16px;background:linear-gradient(160deg,#8C8799,#55506A)}
 
-/* ---------- Style Cinéma (façon Plex — juste milieu gaming) ---------- */
-html[data-kumo-style=cinema]{--k-focus-bg:#7C5CFF;--k-focus-ring:#A78BFA}
-html[data-kumo-style=cinema] .kp-page{--ink:#F2F0FA;--muted:#A49EC0;--card:rgba(16,19,34,.74);--line:rgba(255,255,255,.12);--soft:rgba(255,255,255,.10);--violet:#8B5CF6;--lav:rgba(139,92,246,.22);
-  background:radial-gradient(circle at 18% 0%,rgba(108,76,241,.22),transparent 52%),#0B0D18!important;color:#F2F0FA}
-html[data-kumo-style=cinema] .kp-page.kp-portable{--pv-card:rgba(18,21,38,.76)!important;--pv-edge:rgba(255,255,255,.14)!important}
-/* Bandeau du haut : le calque natif Steam [data-kumo-hdr=bar] reste transparent (sinon son blur masque .kp-band). */
-html[data-kumo-style=cinema] [data-kumo-hdr=bar]{background:transparent!important;backdrop-filter:none!important;border-bottom:none!important;box-shadow:none!important}
-html[data-kumo-style=cinema] .kp-band{background:linear-gradient(180deg,rgba(10,12,24,.94) 0%,rgba(10,12,24,.72) 100%)!important;
-  backdrop-filter:blur(16px);border-radius:0!important;border-bottom:1px solid rgba(255,255,255,.10)!important;box-shadow:0 8px 24px rgba(0,0,0,.35)!important}
-html[data-kumo-style=cinema] .kp-band::after{display:none!important}
-html[data-kumo-style=cinema] .kp-page :is(.kp-btab,.kp-ptab){background:transparent;color:rgba(255,255,255,.72);border:1px solid transparent}
-html[data-kumo-style=cinema] .kp-page :is(.kp-btab,.kp-ptab).kp-on{background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.24);box-shadow:0 2px 10px rgba(0,0,0,.25)}
-html[data-kumo-style=cinema] .kp-page :is(.kp-btab,.kp-ptab).gpfocus,
-html[data-kumo-style=cinema] .kp-page :is(.kp-btab,.kp-ptab).kp-on.gpfocus{background:rgba(139,92,246,.88);color:#fff;border-color:#fff;box-shadow:0 0 0 2.5px #fff,0 0 18px rgba(139,92,246,.65)}
-/* Pied de page natif Steam (uniquement sur les pages Kumo) en verre fumé sombre. */
-html[data-kumo-style=cinema]:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=foot]{background:linear-gradient(180deg,rgba(14,17,30,.86),rgba(9,11,22,.96))!important;
-  border-radius:0!important;border-top:1px solid rgba(255,255,255,.10)!important;box-shadow:0 -8px 24px rgba(0,0,0,.4)!important}
-html[data-kumo-style=cinema]:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=foot]::before{display:none!important}
-/* Cartes, widgets, collections et barre de sélection. */
-html[data-kumo-style=cinema] .kp-page :is(.kp-card,.kp-coll,.kp-widget,.kp-sel){background:rgba(16,19,34,.72)!important;
-  backdrop-filter:blur(16px);border:1.5px solid rgba(255,255,255,.12)!important;box-shadow:0 10px 28px rgba(0,0,0,.38)!important;color:#F2F0FA}
-html[data-kumo-style=cinema] .kp-page .kp-coll.kp-dice-tile{background:linear-gradient(135deg,rgba(79,123,255,.84),rgba(138,92,255,.84))!important;border-color:rgba(255,255,255,.22)!important}
-html[data-kumo-style=cinema] .kp-page .kp-coll.kp-stats-tile{background:linear-gradient(135deg,rgba(31,168,90,.84),rgba(14,165,198,.84))!important;border-color:rgba(255,255,255,.22)!important}
-html[data-kumo-style=cinema] .kp-page :is(.kp-widget-btn,.kp-coll).gpfocus{border-color:#fff!important;box-shadow:0 0 0 2.5px #fff,0 12px 26px rgba(0,0,0,.55),0 0 22px rgba(139,92,246,.65)!important}
-html[data-kumo-style=cinema] .kp-page .kp-pcoll{background:rgba(18,21,38,.78)!important;color:#F2F0FA!important;border:1.5px solid rgba(255,255,255,.14)!important;box-shadow:0 10px 24px rgba(0,0,0,.42)!important}
-html[data-kumo-style=cinema] .kp-page .kp-pcoll.gpfocus{border:2px solid #fff!important;box-shadow:0 0 0 2.5px #fff,0 10px 24px rgba(0,0,0,.55),0 0 20px rgba(139,92,246,.65)!important}
-html[data-kumo-style=cinema] .kp-page .kp-pcoll-txt i{background:rgba(255,255,255,.16);color:#F2F0FA}
-/* Alerte jeu introuvable (MissingCard) : préserve le contraste rose. */
-html[data-kumo-style=cinema] .kp-page .kp-missing{background:rgba(58,20,44,.86)!important;border:2px solid #F25F8B!important;color:#FFF0F5!important}
-html[data-kumo-style=cinema] .kp-page .kp-missing-path{background:rgba(0,0,0,.36);color:#FFC6D8}
-html[data-kumo-style=cinema] .kp-page .kp-missing-ok{background:rgba(63,208,122,.18);color:#9FF0BF}
-html[data-kumo-style=cinema] .kp-page .kp-missing-msg{color:#FF9DBA}
-/* Boutons, filtres, triggers et puces. */
-html[data-kumo-style=cinema] .kp-page .kp-tab{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:rgba(255,255,255,.86)}
-html[data-kumo-style=cinema] .kp-page .kp-tab.kp-soft{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.14);color:#F2F0FA}
-html[data-kumo-style=cinema] .kp-page .kp-tab.kp-on{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.28);color:#fff}
-html[data-kumo-style=cinema] .kp-page .kp-tab.kp-green{background:linear-gradient(135deg,#2BC46E,#16A34A);border-color:rgba(255,255,255,.2);color:#fff}
-html[data-kumo-style=cinema] .kp-page .kp-tab.gpfocus,
-html[data-kumo-style=cinema] .kp-page .kp-tab.kp-on.gpfocus,
-html[data-kumo-style=cinema] .kp-page .kp-tab.kp-soft.gpfocus{background:rgba(139,92,246,.88);border-color:#fff;color:#fff;box-shadow:0 0 0 2.5px #fff,0 0 20px rgba(139,92,246,.65)}
-html[data-kumo-style=cinema] .kp-page .kp-tab.kp-green.gpfocus{background:#22C55E;border-color:#fff;color:#fff;box-shadow:0 0 0 2.5px #fff,0 0 20px rgba(34,197,94,.65)}
-html[data-kumo-style=cinema] .kp-page .kp-tab.kp-hero-round{background:rgba(16,19,34,.55);border:1.5px solid rgba(255,255,255,.24);color:#fff}
-html[data-kumo-style=cinema] .kp-page .kp-tab.kp-hero-round.kp-on-music{background:#2BC46E;border-color:#fff;color:#fff}
-html[data-kumo-style=cinema] .kp-page .kp-tab.kp-hero-round.kp-on-music.gpfocus{background:#2BC46E;border-color:#fff;box-shadow:0 0 0 2.5px #fff,0 0 18px rgba(43,196,110,.65)}
-html[data-kumo-style=cinema] .kp-page .kp-trig.kg.kg-bump{background:rgba(28,33,58,.92)!important;color:#F2F0FA!important;box-shadow:inset 0 0 0 1.5px rgba(196,181,253,.52),0 3px 8px rgba(0,0,0,.4)!important}
-html[data-kumo-style=cinema] .kp-page :is(.kp-cchip,.kp-pchip){background:rgba(18,21,38,.76);border:1.5px solid rgba(255,255,255,.14);color:rgba(242,240,250,.88)}
-html[data-kumo-style=cinema] .kp-page :is(.kp-cchip,.kp-pchip).kp-on:not(.gpfocus){background:#fff;border-color:#fff;color:#0E101D}
-html[data-kumo-style=cinema] .kp-page :is(.kp-cchip,.kp-pchip).gpfocus{background:rgba(139,92,246,.88);border-color:#fff;color:#fff;box-shadow:0 0 0 2.5px #fff,0 0 18px rgba(139,92,246,.65)}
-/* Jaquettes, vitrines et badges. */
-html[data-kumo-style=cinema] .kp-page .kp-cover{border-color:rgba(255,255,255,.12)}
-html[data-kumo-style=cinema] .kp-page .kp-cap{background:rgba(10,12,24,.84);color:#F2F0FA}
-html[data-kumo-style=cinema] .kp-page .kp-game.gpfocus .kp-cover,
-html[data-kumo-style=cinema] .kp-page .kp-pcover.gpfocus{border:2px solid #fff;box-shadow:0 0 0 2.5px #fff,0 14px 30px rgba(0,0,0,.65),0 0 24px rgba(139,92,246,.55)!important}
-html[data-kumo-style=cinema] .kp-page .kp-coll-tag{background:rgba(14,17,30,.9);color:#E5E0FA;border:1px solid rgba(255,255,255,.14)}
-html[data-kumo-style=cinema] .kp-page .kp-pill{background:rgba(255,255,255,.12);color:#E5E0FA}
-html[data-kumo-style=cinema] .kp-page .kp-hero{border:1.5px solid rgba(255,255,255,.14);box-shadow:0 18px 42px rgba(0,0,0,.5)}
-html[data-kumo-style=cinema] .kp-page .kp-pvit{border:1.5px solid rgba(255,255,255,.14);box-shadow:0 14px 32px rgba(0,0,0,.5)}
-/* Modales en verre fumé assorti. */
-html[data-kumo-style=cinema] :is(.kp-aboutm,.kp-pickm,.kp-stats){--ka-bg:rgba(14,17,30,.95);--ka-bd:rgba(255,255,255,.14);--ka-panel:rgba(22,26,46,.9);--ka-line:rgba(255,255,255,.10);--ka-ink:#F2F0FA;--ka-muted:#A49EC0;box-shadow:0 24px 60px rgba(0,0,0,.72)}
-html[data-kumo-style=cinema] .kp-aboutc{--kc-bg:linear-gradient(160deg,rgba(20,24,44,.96) 0%,rgba(11,13,24,.98) 72%);--kc-bd:rgba(255,255,255,.16);--kc-ink:#F2F0FA;--kc-muted:#A49EC0;--kc-box:rgba(8,10,20,.62);--kc-boxbd:rgba(255,255,255,.12);--kc-fade:#121527}
-html[data-kumo-style=cinema] .kp-hunt{--kh-card:rgba(14,17,30,.95);--kh-side:rgba(11,13,24,.96);--kh-row:rgba(255,255,255,.07);--kh-focus:rgba(139,92,246,.34);--kh-line:rgba(255,255,255,.10);--kh-ink:#F2F0FA;--kh-muted:#A49EC0;--kh-lab:#8D86AD;--kh-track:rgba(255,255,255,.14);border-color:rgba(255,255,255,.14)}
-html[data-kumo-style=cinema] .kp-dice{--kd-bg:rgba(14,17,30,.96);--kd-bd:rgba(255,255,255,.14);--kd-band:rgba(10,12,24,.94);--kd-seg:rgba(255,255,255,.07);--kd-opt:rgba(255,255,255,.09);--kd-opt-on:rgba(139,92,246,.28);--kd-opt-on-ink:#fff;--kd-line:rgba(255,255,255,.10)}
-html[data-kumo-style=cinema] .kp-session-card{--ks-bg:rgba(14,17,30,.95);--ks-bd:rgba(255,255,255,.16);--ks-ink:#fff;--ks-kicker:#C9B8FF;--ks-muted:rgba(255,255,255,.68);--ks-bar:rgba(255,255,255,.15);box-shadow:0 30px 80px rgba(0,0,0,.65)}
 ${BUBBLE_CSS}
 ${NIGHT_CSS}
 ${GLYPH_CSS}

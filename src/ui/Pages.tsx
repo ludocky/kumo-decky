@@ -30,7 +30,7 @@ import { openDice } from "./Dice";
 import { openStats } from "./Stats";
 import { openShots, Shot, shotsFor } from "./Shots";
 import { Ach, HuntBody, HuntShell, openHunt } from "./Hunt";
-import { useKumoStyle, useLegendOn } from "./theme";
+import { useLegendOn } from "./theme";
 import { useFocusReturn } from "./focus";
 import { siSteam, siWikipedia } from "simple-icons";
 import { IconId, iconSvg, KIcon } from "./iconset";
@@ -2105,7 +2105,6 @@ const Marquee: FC<{ text: string; className?: string }> = ({ text, className = "
 };
 
 const CineTiles: FC<{ g: L.Game; sc: GameAbout | null; setSc?: (v: GameAbout | null) => void; reloadAbout?: () => void; compact?: boolean; missing?: Missing | null }> = ({ g, sc, setSc, reloadAbout, compact, missing }) => {
-  const kstyle = useKumoStyle();
   const life = useLife(g);
   const ab = useAbout(g, sc);
   const ti = compact ? 17 : 22;
@@ -2142,8 +2141,7 @@ const CineTiles: FC<{ g: L.Game; sc: GameAbout | null; setSc?: (v: GameAbout | n
   const onWrongAbout = g.raw?.app_type === SHORTCUT_TYPE && setSc && reloadAbout
     ? () => openAboutPickModal(g, sc, setSc, reloadAbout)
     : undefined;
-  const hideAbout = kstyle === "cinema";
-  const aboutTile = ab && !hideAbout && (
+  const aboutTile = ab && (
     <CineTile cls="kp-cine-vio kp-cine-about" onPress={ab.text || ab.open || onWrongAbout ? () => openAboutModal(g, ab, compact, onWrongAbout) : null} act={t("Lire en entier")}>
       <span className="kp-cine-tl"><AboutMark g={g} ab={ab} compact={compact} />
         <span className="kp-cine-tl2"><b className="kp-f">{t("À propos")}</b><span>{ab.src}</span></span></span>
@@ -2225,22 +2223,6 @@ const cinePad = (g: L.Game, patch: import("../patches").Patch | null, shots: Sho
   left: patch ? { label: t("Masquer"), run: () => hidePatch(g.appid) } : undefined,
 });
 
-// Résumé direct façon Plex sur la fiche jeu en style « Cinéma » : cliquable pour ouvrir la boîte 3D / À propos complet.
-const PlexSynopsis: FC<{ g: L.Game; sc: GameAbout | null; setSc: (v: GameAbout | null) => void; reloadAbout: () => void; compact?: boolean }> = ({ g, sc, setSc, reloadAbout, compact }) => {
-  const kstyle = useKumoStyle();
-  const ab = useAbout(g, sc);
-  if (kstyle !== "cinema" || !ab) return null;
-  const onWrong = g.raw?.app_type === SHORTCUT_TYPE ? () => openAboutPickModal(g, sc, setSc, reloadAbout) : undefined;
-  const canOpen = !!(ab.text || ab.open || onWrong);
-  const txt = ab.text === null ? t("Chargement…") : ab.text || t("Pas de description sur la boutique.");
-  return (
-    <Press className="kp-plex-syn" onPress={canOpen ? () => openAboutModal(g, ab, compact, onWrong) : undefined} label={t("Lire en entier")} okLabel={canOpen ? t("Lire en entier") : undefined}>
-      <span className="kp-plex-syn-t">{txt}</span>
-      <span className="kp-plex-syn-m">{ab.src}{canOpen ? ` · ${t("Lire en entier")}` : ""}</span>
-    </Press>
-  );
-};
-
 const CineGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null; sc: GameAbout | null; setSc: (v: GameAbout | null) => void; reloadAbout: () => void; missing: Missing | null; onSteam: () => void }> = ({ g, d, patch, sc, setSc, reloadAbout, missing, onSteam }) => {
   useSources();
   const shots = useShots(g);
@@ -2260,7 +2242,6 @@ const CineGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null
             RetroAchievements dans une fenêtre ouverte par le bouton Succès. */}
         <CineChips g={g} d={d} emu={emu} patch={patch} players={sc?.players} modes={modes} />
         <CineDock g={g} d={d} missing={missing} onSteam={onSteam} onRetro={emu ? () => openRetroModal(g) : null} ic={27} />
-        <PlexSynopsis g={g} sc={sc} setSc={setSc} reloadAbout={reloadAbout} />
       </div>
       {missing && <MissingCard m={missing} />}
       <CineTiles g={g} sc={sc} setSc={setSc} reloadAbout={reloadAbout} />
@@ -2337,7 +2318,6 @@ const PGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null; s
         {/* Portable : pas d'encadré Nouveautés, la mise à jour récente reste en pastille. */}
         <CineChips g={g} d={d} emu={emu} patch={patch} players={sc?.players} modes={modes} />
         <CineDock g={g} d={d} missing={missing} onSteam={onSteam} onRetro={emu ? () => openRetroModal(g) : null} ic={18} />
-        <PlexSynopsis g={g} sc={sc} setSc={setSc} reloadAbout={reloadAbout} compact />
       </div>
       <CineTiles g={g} sc={sc} setSc={setSc} reloadAbout={reloadAbout} compact missing={missing} />
     </Page>

@@ -6,7 +6,7 @@ import * as S from "../steam";
 import { Btn, hoverIn, hoverOut, LinkTile, SliderTile, SwitchTile } from "./controls";
 import * as I from "./icons";
 import { Glyph, GlyphPreview, GlyphStyle, setGlyphStyle, useGlyphStyle } from "./glyphs";
-import { getKumoNight, setKumoNight, setKumoStyle, setTheme, useKumoStyle, useTheme } from "./theme";
+import { getKumoNight, setKumoNight, setTheme, useTheme } from "./theme";
 
 const PADS: { s: GlyphStyle; label: string }[] = [
   { s: "xbox", label: "Xbox" }, { s: "playstation", label: "PlayStation" },
@@ -317,7 +317,6 @@ const ReglagesTab: FC<{ open: boolean }> = ({ open }) => {
   const night = S.nightMode.get();
   const dnd = S.doNotDisturb.get();
   const theme = useTheme();
-  const kstyle = useKumoStyle();
   const glyphs = useGlyphStyle();
 
   return (
@@ -358,15 +357,6 @@ const ReglagesTab: FC<{ open: boolean }> = ({ open }) => {
         </Btn>
         <Btn className={`kumo-big ${theme === "dark" ? "kumo-soft kumo-picked" : ""}`} onPress={() => setTheme("dark")}>
           <I.IcMoon size={20} />{t("Sombre")}
-        </Btn>
-      </Focusable>
-      <span className="kumo-sub">{t("Style d'interface")}</span>
-      <Focusable className="kumo-row" flow-children="row" noFocusRing>
-        <Btn className={`kumo-big ${kstyle === "classic" ? "kumo-soft kumo-picked" : ""}`} onPress={() => setKumoStyle("classic")}>
-          {t("Classique")}
-        </Btn>
-        <Btn className={`kumo-big ${kstyle === "cinema" ? "kumo-soft kumo-picked" : ""}`} onPress={() => setKumoStyle("cinema")}>
-          {t("Cinéma")}
         </Btn>
       </Focusable>
       <span className="kumo-sub">{t("Boutons affichés")}</span>
