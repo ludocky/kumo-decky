@@ -196,6 +196,7 @@ export const openDownloads = () => safe(() => w.SteamUIStore?.WindowStore?.Gamep
 export function playGame(g: Game) {
   // En cours de téléchargement : la page Téléchargements de Steam, pas l'écran de lancement.
   if (downloadOf(g.appid)) { openDownloads(); return; }
+  if (launch && !launch.failed && launch.game.appid === g.appid) return; // déjà en cours de lancement
   // Jeu déjà ouvert : Steam y retourne directement, pas d'écran de lancement (sauf jeu fantôme, retiré d'abord).
   clearGhost(g.appid);
   if (isRunning(g)) { stopMusic(300); safe(() => w.SteamClient.Apps.RunGame(g.gameid, "", -1, 100), undefined); return; }

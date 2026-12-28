@@ -94,4 +94,139 @@ with _tmp.TemporaryDirectory() as d:
     assert M._ufd_cached("t-meta", meta, M._ufd_steam_ids) == {}
 assert M._store_steam_id(367520) == 0  # vrai jeu Steam : pas de recherche
 
+# 10. Aucun nom inexistant dans main.py : caché par un « except », il éteignait une source sans rien dire.
+import builtins as _bi  # noqa: E402
+import dis as _dis  # noqa: E402
+
+
+def _globals_used(code):
+    for ins in _dis.get_instructions(code):
+        if ins.opname in ("LOAD_GLOBAL", "LOAD_NAME"):
+            yield ins.argval
+    for c in code.co_consts:
+        if hasattr(c, "co_code"):
+            yield from _globals_used(c)
+
+
+_unknown = {n for n in _globals_used(compile(src, "main.py", "exec")) if not hasattr(M, n) and not hasattr(_bi, n)}
+_unknown -= {"__module__", "__qualname__"} | set(m_defs) | {t.id for n in cls.body if isinstance(n, ast.Assign) for t in n.targets if isinstance(t, ast.Name)}
+assert not _unknown, f"Noms inexistants dans main.py : {_unknown}"
+
+# 11. « Pas le bon jeu ? » (À propos) : les quatre sources répondent, chacune peut tomber seule.
+_keep = {k: getattr(M, k) for k in ("_http", "_ss_call", "_ss_dev", "_load", "_igdb_dev", "_igdb_search")}
+_down = set()
+
+
+def _fake_http(url, key=None, limit=0):
+    if "wikipedia.org" in url:
+        if "wiki" in _down:
+            raise OSError("hors ligne")
+        wl = url.split("//")[1][:2]
+        text = "Crazy Taxi est un jeu vidéo développé par Hitmaker." if wl == "fr" else "Crazy Taxi is a video game developed by Hitmaker."
+        return _json.dumps({"query": {"pages": {
+            "3": {"index": 1, "title": "Hitmaker", "extract": "Hitmaker est un studio de jeu vidéo."},
+            "2": {"index": 2, "title": "Crazy Taxi (film)", "extract": "Crazy Taxi est un film."},
+            "4": {"index": 4, "title": "Crazy Taxi 2", "extract": text},
+            "1": {"index": 3, "title": "Crazy Taxi (jeu vidéo)", "extract": text}}}}).encode(), ""
+    if "steam" in _down:
+        raise OSError("hors ligne")
+    if "storesearch" in url:
+        return _json.dumps({"items": [{"id": 71230, "name": "Crazy Taxi"}]}).encode(), ""
+    assert "l=french" in url, url
+    return _json.dumps({"71230": {"data": {"name": "Crazy Taxi", "short_description": "Conduis ton taxi."}}}).encode(), ""
+
+
+def _fake_ss(endpoint, params, creds=None, skip_quota=False):
+    if "ss" in _down:
+        raise M.SSError("net")
+    return {"jeux": [{"id": "1", "noms": [{"region": "eu", "text": "Crazy Taxi"}], "synopsis": [{"langue": "fr", "text": "Prends le volant."}]}]}
+
+
+def _fake_igdb(name, console="", fields=""):
+    if "igdb" in _down:
+        raise OSError("hors ligne")
+    return [{"name": "Crazy Taxi", "summary": "Drive a taxi.", "url": "x"}]
+
+
+M._http, M._ss_call, M._igdb_search = _fake_http, _fake_ss, _fake_igdb
+M._ss_dev, M._load, M._igdb_dev = (lambda: ("x", "y")), (lambda: {"ss_user": "x"}), (lambda: ("x", "y"))
+_console = next(iter(M.SS_SYSTEMS))
+_srcs = lambda: {(x["src"], x.get("lang", "")) for x in M._about_search("Crazy Taxi", "fr|en", True, _console)}
+_all = {("ss", "fr"), ("wiki", "fr"), ("wiki", "en"), ("steam", ""), ("igdb", "en")}
+assert _srcs() == _all, _srcs()
+_wk = [x["title"] for x in M._about_search("Crazy Taxi", "fr|en", True, _console) if (x["src"], x["lang"] if "lang" in x else "") == ("wiki", "fr")]
+assert _wk == ["Crazy Taxi (jeu vidéo)", "Crazy Taxi 2"], _wk  # ni film, ni studio, dans l'ordre de la recherche
+# Wikipédia demande d'attendre (429) : une seule demande, puis plus rien jusqu'à l'heure indiquée.
+_asked = []
+
+
+def _busy_http(url, key=None, limit=0):
+    if "wikipedia.org" in url:
+        _asked.append(url)
+        raise M.urllib.error.HTTPError("x", 429, "Too Many Requests", {"Retry-After": "13"}, None)
+    return _fake_http(url, key, limit)
+
+
+M._http = _busy_http
+assert _srcs() == {x for x in _all if x[0] != "wiki"} and len(_asked) == 1, _asked
+assert 10 < M._wiki_wait[0] - M.time.time() <= 13
+M._http, M._wiki_wait[0] = _fake_http, 0.0
+for one in ("ss", "wiki", "steam", "igdb"):
+    _down = {one}
+    assert _srcs() == {x for x in _all if x[0] != one}, (one, _srcs())
+_down = {"ss", "wiki", "steam", "igdb"}
+try:
+    _srcs()
+    raise AssertionError("toutes les sources en panne : une erreur est attendue, pas une liste vide")
+except M.SSError:
+    pass
+for k, v in _keep.items():
+    setattr(M, k, v)
+
+# 12. Réglages : un fichier abîmé ou illisible une fois n'efface jamais les comptes et les clés.
+import builtins  # noqa: E402
+
+with _tmp.TemporaryDirectory() as d:
+    decky.DECKY_PLUGIN_SETTINGS_DIR = d
+    cfg = os.path.join(d, "kumo.json")
+    M._settings_mem = None
+    assert M._load() == {}
+    M._save({"sgdb_key": "k", "music": {"1": {}}})
+    assert _json.load(open(cfg + ".bak")) == M._load() and os.stat(cfg + ".bak").st_mode & 0o077 == 0
+    # Abîmé, sans rien en mémoire : copie de secours, et le fichier est réparé.
+    open(cfg, "w").write("{coupé")
+    M._settings_mem = None
+    assert M._load()["sgdb_key"] == "k" and _json.load(open(cfg))["sgdb_key"] == "k"
+    # Illisible pour le moment (trop de fichiers ouverts…), ni mémoire ni copie : rien n'est enregistré par-dessus.
+    os.remove(cfg + ".bak")
+    M._settings_mem = None
+    _open = builtins.open
+
+    def _bad_open(f, *a, **k):
+        if str(f).startswith(cfg):
+            raise OSError(24, "Too many open files")
+        return _open(f, *a, **k)
+
+    builtins.open = _bad_open
+    try:
+        assert M._load() == {}
+        try:
+            M._update(lambda x: x.update({"about_lang": "fr"}))
+            raise AssertionError("enregistrement attendu refusé")
+        except RuntimeError:
+            pass
+    finally:
+        builtins.open = _open
+    assert M._load()["sgdb_key"] == "k"
+    M._update(lambda x: x.update({"about_lang": "fr"}))
+    assert M._load() == {"sgdb_key": "k", "music": {"1": {}}, "about_lang": "fr"}
+    # Un compte retiré l'est aussi de la copie de secours.
+    M._update(lambda x: x.pop("sgdb_key"))
+    assert "sgdb_key" not in _json.load(open(cfg + ".bak"))
+    # Abîmé et sans copie : mis de côté, pas effacé.
+    os.remove(cfg + ".bak")
+    open(cfg, "w").write("{coupé")
+    M._settings_mem = None
+    assert M._load() == {} and os.path.exists(cfg + ".illisible") and not os.path.exists(cfg)
+
 print("test_backend.py: ALL PASSED")

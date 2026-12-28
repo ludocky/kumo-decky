@@ -118,9 +118,12 @@ const playListeners = new Set<() => void>();
 export const onMusicChange = (l: () => void) => { playListeners.add(l); return () => { playListeners.delete(l); }; };
 const notifyPlay = () => playListeners.forEach((l) => l());
 
-// Écoute d'un extrait (adresse directe), avant de choisir un morceau.
-export async function previewUrl(url: string) {
-  const my = ++token;
+// Écoute d'un extrait (adresse directe), avant de choisir un morceau. Le ticket se prend avant de demander l'adresse :
+// page quittée, jeu lancé ou autre écoute entre-temps, il n'est plus valable et rien ne démarre.
+export const previewTicket = () => ++token;
+export const ticketValid = (my: number) => my === token;
+export async function previewUrl(url: string, my: number): Promise<boolean> {
+  if (my !== token || gameRunning()) return false;
   const doc: Document | undefined = mainWindow()?.BrowserWindow?.document;
   if (!audio || audio.ownerDocument !== doc) { audio = (doc ?? document).createElement("audio"); audio.loop = true; }
   const a = audio;
@@ -132,7 +135,7 @@ export async function previewUrl(url: string) {
     a.play().then(() => { if (my === token) { fadeTo(target, 600); notifyPlay(); } else if (owner === my) a.pause(); }).catch(() => { /* lecture refusée */ });
   };
   if (!a.paused) fadeTo(0, 200, go); else go();
-  return () => my === token;
+  return true;
 }
 
 // Départ de la fiche, lancement d'un jeu…

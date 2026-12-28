@@ -11,6 +11,13 @@ export const gridFirst = (games: { appid: number }[], appid: number | null, firs
   return i < 0 ? first : Math.max(first, i + extra);
 };
 
+// Liste changée (L2/R2, tri, filtre) : si la manette est restée sur une jaquette encore affichée, c'est toujours ce
+// jeu que Y doit lancer (Steam n'annonce pas de nouvelle sélection). Sinon, plus de jeu visé.
+export const keptSelection = (box: HTMLElement | null, appid: number | null, shown: { appid: number }[]): number | null => {
+  const active = box?.ownerDocument.activeElement;
+  return appid != null && !!box && !!active && box !== active && box.contains(active) && shown.some((g) => g.appid === appid) ? appid : null;
+};
+
 import { isHovering } from "./controls";
 
 // Au retour, Steam pose la manette où il veut (souvent la première jaquette) : on la remet sur le jeu

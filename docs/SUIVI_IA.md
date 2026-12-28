@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-28 (Claude, **`v0.4.56` publiée en stable** via GitHub Actions : titre entier sur la tranche des boîtes 3D)
+> Dernière mise à jour : 2026-12-28 (Claude, **`v0.4.57` publiée en stable** via GitHub Actions : six corrections après un contrôle complet)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.56` | [`v0.4.56`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.56) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.55 + titre entier sur la tranche des boîtes 3D. |
+| **`main`** | `0.4.57` | [`v0.4.57`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.57) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.56 + six corrections (recherche À propos, Y/X, musique, réglages). |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,14 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### AE. Stable `0.4.57` — six corrections après un contrôle complet
+- **`main.py`, `_about_search`** : trois sources sur quatre plantaient en silence depuis la 0.4.40 (`_ss_call` renvoie déjà le contenu de `response`, `_ss_pack` veut `sysid`, `STEAM_LANG_MAP` n'existait pas, mauvais usage de `_wiki_fetch_extracts`). Les pannes sont maintenant journalisées (type seulement) ; aucune source joignable = erreur, pas une liste vide.
+- **Wikipédia** : `_wiki_candidates` fait une seule demande par langue (`generator=search`) ; `_wiki_api` respecte la pause demandée (429, `Retry-After`). La limite est basse : ne pas enchaîner les essais réels.
+- **Réglages** : `kumo.json.bak` (600, égal au dernier enregistrement) relu si `kumo.json` est abîmé ; lecture impossible = `_Unreadable`, que `_save` refuse d'écrire.
+- **Portable** : `keptSelection` (`gridMemory.ts`), Y garde la jaquette encore sélectionnée après un changement de liste. **Page** : `useCovered` coupe Y et X sous l'écran de lancement et « Partie terminée » ; `playGame` ignore un jeu déjà en cours de lancement.
+- **Musique** : `previewTicket` / `previewUrl` (page quittée, jeu lancé ou autre écoute = rien ne démarre) ; le réglage de l'Accueil ne force plus la lecture en jeu.
+- **Tests** : noms inexistants dans `main.py`, pannes de chaque source, 429, réglages abîmés ; `test_frontend.mjs` exécute les vrais `music.ts` et `gridMemory.ts`.
 
 ### AD. Stable `0.4.56` — titre entier sur la tranche des boîtes 3D
 - `src/ui/box3d.tsx` : `SpineTitle` et `fitTitle` mesurent le titre dans la tranche dessinée (R1). 17 px pour tous les titres courants ; trop long : une ligne jusqu'à 13 px ; au-delà : deux lignes (classe `two`), de 15 px à 8 px. Recalculé au chargement de la police et quand la boîte change de proportions.

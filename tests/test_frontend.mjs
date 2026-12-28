@@ -2,6 +2,7 @@
 // Tests unitaires rapides côté front : classification des bulles (padtoasts.ts) et couverture i18n.
 import fs from "node:fs";
 import path from "node:path";
+import { createRequire } from "node:module";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 
@@ -66,4 +67,57 @@ if (missing.length) {
   throw new Error(`Traductions EN manquantes dans src/i18n.ts :\n  - ${missing.join("\n  - ")}`);
 }
 
+// 3. Vrais modules, avec un faux Steam : musique et jaquette visée par Y.
+const ts = createRequire(import.meta.url)("typescript");
+const loadTs = (file, deps, globals) => {
+  const code = ts.transpileModule(fs.readFileSync(path.join(ROOT, file), "utf8"), { compilerOptions: { module: "commonjs", target: "es2022" } }).outputText;
+  const mod = { exports: {} };
+  const names = Object.keys(globals);
+  Function("require", "module", "exports", ...names, code)((n) => deps[n] ?? {}, mod, mod.exports, ...names.map((n) => globals[n]));
+  return mod.exports;
+};
+const check = (cond, what) => { if (!cond) throw new Error(`FAIL : ${what}`); };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const steam = { RunningApps: [] };
+const players = [];
+const doc = { createElement: () => { const a = { paused: true, volume: 0, ownerDocument: doc, play: async () => { a.paused = false; }, pause: () => { a.paused = true; } }; players.push(a); return a; } };
+const bw = { document: doc, URL: { createObjectURL: () => "blob:x", revokeObjectURL: () => {} }, Blob };
+const music = loadTs("src/music.ts", {
+  "@decky/api": { callable: (n) => async () => (n === "music_state" ? { enabled: true, volume: 0.6, tracks: { 7: { volume: 1 } } } : { data: "AAAA", mime: "audio/mpeg", volume: 1, offset: 0 }) },
+  "./steam": { mainWindow: () => ({ BrowserWindow: bw }) },
+}, { window: { SteamUIStore: steam, setInterval, clearInterval, setTimeout }, document: doc, localStorage: { getItem: () => null, setItem: () => {} }, fetch });
+const sounding = () => players.some((a) => !a.paused);
+let ticket = music.previewTicket();
+check(await music.previewUrl("u", ticket) && sounding(), "extrait joué sur la page Musique");
+music.stopMusic(0);
+check(!sounding(), "extrait arrêté");
+ticket = music.previewTicket();
+music.stopMusic(0); // page quittée avant la réponse de YouTube
+check(!(await music.previewUrl("u", ticket)) && !sounding(), "extrait refusé après avoir quitté la page");
+const first = music.previewTicket();
+ticket = music.previewTicket();
+check(!(await music.previewUrl("a", first)) && (await music.previewUrl("b", ticket)), "seule la dernière écoute demandée joue");
+music.stopMusic(0);
+steam.RunningApps = [{}];
+check(!(await music.previewUrl("u", music.previewTicket())) && !sounding(), "extrait refusé pendant un jeu");
+await music.playFor(7, false);
+await wait(20);
+check(!sounding(), "pas de musique d'Accueil pendant un jeu");
+steam.RunningApps = [];
+await music.playFor(7, false);
+await wait(20);
+check(sounding(), "musique d'Accueil hors jeu");
+music.stopMusic(0);
+check(/onHomeMusic\(\(enabled\)[\s\S]{0,400}?playFor\(src, false,/.test(fs.readFileSync(path.join(ROOT, "src/ui/Pages.tsx"), "utf8")), "le réglage de l'Accueil ne force pas la lecture");
+
+const { keptSelection } = loadTs("src/ui/gridMemory.ts", { "./controls": { isHovering: () => false } }, { window: {} });
+const cover = {}, rail = {};
+const grid = (active) => ({ ownerDocument: { activeElement: active }, contains: (x) => x === cover });
+const games = [{ appid: 1 }, { appid: 2 }];
+check(keptSelection(grid(cover), 2, games) === 2, "Y garde la jaquette encore sélectionnée");
+check(keptSelection(grid(cover), 3, games) === null, "Y oublie un jeu qui n'est plus affiché");
+check(keptSelection(grid(rail), 2, games) === null, "Y oublie le jeu si la manette est sur les rubriques");
+check(keptSelection(null, 2, games) === null, "pas de grille");
+
 console.log("test_frontend.mjs: ALL PASSED");
+process.exit(0); // fondus en cours

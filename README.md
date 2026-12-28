@@ -107,7 +107,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.56**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/fFhunpGNCkI).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.57**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/fFhunpGNCkI).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -119,6 +119,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.57** — **Six corrections** : « Pas le bon jeu ? » d'À propos retrouve ScreenScraper, Wikipédia et Steam (seul IGDB répondait) ; en Portable, Y lance bien le jeu sélectionné après L2/R2 ; Y et X n'agissent plus sous l'écran de lancement ni sous « Partie terminée » ; la musique de l'Accueil et les extraits YouTube ne démarrent plus par-dessus un jeu ; copie de secours des réglages.
 - **0.4.56** — **Titre entier sur la tranche des boîtes 3D** : fini les noms coupés par « … » dans la fenêtre À propos. Les titres courants gardent tous la même taille ; un titre long réduit un peu, un titre très long passe sur deux lignes. Les symboles ™, ® et © ne s'affichent plus sur la tranche.
 - **0.4.55** — **Nouvelles captures et « Game length »** : captures du README refaites (accueil, bibliothèque, fiches, succès, roulette, menus) et deux nouvelles (Mes stats, À propos en boîte 3D) ; en anglais, la tuile Durée de vie s'appelle « Game length » (ses durées viennent d'IGDB, plus de HowLongToBeat).
 - **0.4.54** — **Mes stats dans la langue de Steam** : les derniers succès de Mes stats suivent la langue de Steam (ils restaient dans l'ancienne langue après un changement), le chiffre « jeux émulés » ne déborde plus en anglais, et la tuile de l'accueil annonce « Temps & succès ».

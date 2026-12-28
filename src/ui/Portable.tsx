@@ -17,7 +17,7 @@ import { Glyph } from "./glyphs";
 import { openDice } from "./Dice";
 import { openStats } from "./Stats";
 import { collIcon, openCollection, MusicButton, openGame, Page, Press, ROUTE_COLLECTIONS, splitName, TAB_ROUTES, useAimDiag, useHomeMusic, wheelX } from "./Pages";
-import { gridFirst, gridRecall, gridRemember, refocusRecalled } from "./gridMemory";
+import { gridFirst, gridRecall, gridRemember, keptSelection, refocusRecalled } from "./gridMemory";
 
 const SHORTCUT_TYPE = 1073741824;
 const isInst = (g: L.Game) => installedOverride(g.appid) ?? g.installed;
@@ -258,10 +258,16 @@ export const PortableLibrary: FC<{ games: L.Game[]; shelf: L.Shelf; setShelf: (s
   const limitRef = useRef(limit);
   limitRef.current = limit;
   const listSeen = useRef(`${sort}|${shelf}|${pick}|${activeSmart}`);
+  const retarget = () => {
+    const first = games.slice(0, 24);
+    sel.current = keptSelection(scrollRef.current, sel.current, first);
+    const x = first.find((y) => y.appid === sel.current) ?? first[0];
+    setYInst(!x || isInst(x));
+  };
   useEffect(() => {
     const k = `${sort}|${shelf}|${pick}|${activeSmart}`;
-    // Autre étagère, console, filtre ou tri : Y ne vise plus le jeu d'avant (il n'est peut-être plus affiché).
-    if (listSeen.current !== k) { listSeen.current = k; setLimit(24); sel.current = null; setYInst(true); }
+    // Autre étagère, console, filtre ou tri : Y ne garde le jeu d'avant que si la manette est encore dessus.
+    if (listSeen.current !== k) { listSeen.current = k; setLimit(24); retarget(); }
   }, [sort, shelf, pick, activeSmart]);
   const shown = useMemo(() => games.slice(0, limit), [games, limit]);
   const shownIdx = useMemo(() => new Map(shown.map((y, idx) => [y.appid, idx])), [shown]);
@@ -477,9 +483,15 @@ export const PortableCollection: FC<{ id: string; name: string; games: L.Game[];
   const limitRef = useRef(limit);
   limitRef.current = limit;
   const listSeen = useRef(`${id}|${sort}`);
+  const retarget = () => {
+    const first = games.slice(0, 24);
+    sel.current = keptSelection(scrollRef.current, sel.current, first);
+    const x = first.find((y) => y.appid === sel.current) ?? first[0];
+    setYInst(!x || isInst(x));
+  };
   useEffect(() => {
     const k = `${id}|${sort}`;
-    if (listSeen.current !== k) { listSeen.current = k; setLimit(24); sel.current = null; setYInst(true); }
+    if (listSeen.current !== k) { listSeen.current = k; setLimit(24); retarget(); }
   }, [id, sort]);
   const shown = useMemo(() => games.slice(0, limit), [games, limit]);
   const shownIdx = useMemo(() => new Map(shown.map((y, idx) => [y.appid, idx])), [shown]);

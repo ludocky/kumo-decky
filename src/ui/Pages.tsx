@@ -11,6 +11,7 @@ import { logScreen } from "../diag";
 import { useCompact } from "../compact";
 import { gridFirst, gridRecall, gridRemember, refocusRecalled } from "./gridMemory";
 import { SessionOverlay } from "./Session";
+import { endedSession, onSessionEnd, sessionGame } from "../session";
 import { ConsoleMark, PBand, PortableCollection, PortableCollections, PortableHome, PortableLibrary, useSources } from "./Portable";
 import { Flag } from "./flags";
 import { Box3D, box3dOn } from "./box3d";
@@ -91,6 +92,18 @@ const SECTIONS: [Section, string][] = [["accueil", "/library/home"], ["bibliothe
 export const TAB_ROUTES = SECTIONS.map(([, r]) => r);
 
 type PadAction = { label: string; run: () => void };
+// Une couche recouvre la page : écran de lancement ou carte « Partie terminée ».
+const isCovered = () => { const e = endedSession(); return !!L.currentLaunch() || (!!e && !!sessionGame(e)); };
+function useCovered(): boolean {
+  const [on, setOn] = useState(isCovered);
+  useEffect(() => {
+    const f = () => setOn(isCovered());
+    f();
+    const a = L.onLaunchChange(f), b = onSessionEnd(f);
+    return () => { a(); b(); };
+  }, []);
+  return on;
+}
 // Molette (ou pavé tactile) au-dessus d'une rangée de l'Accueil : elle défile en largeur,
 // puisque l'Accueil tient sur un écran et ne défile pas en hauteur.
 export const wheelX = (e: any) => {
@@ -134,10 +147,12 @@ export const Page: FC<{ underHeader?: boolean; fixed?: boolean; section?: Sectio
     const i = SECTIONS.findIndex(([s]) => s === section) + (b === 6 ? 1 : -1);
     S.navigateTab(SECTIONS[(i + SECTIONS.length) % SECTIONS.length][1], TAB_ROUTES);
   };
-  // Touches Y (haut) et X (gauche) propres à la page, valables où que soit la manette.
+  // Touches Y (haut) et X (gauche) propres à la page, valables où que soit la manette ; sans effet sous l'écran de
+  // lancement et la carte « Partie terminée » (Y y relançait un jeu).
+  const covered = useCovered();
   const pad: Record<string, unknown> = {};
-  if (top) { pad.onOptionsButton = top.run; pad.onOptionsActionDescription = top.label; }
-  if (left) { pad.onSecondaryButton = left.run; pad.onSecondaryActionDescription = left.label; }
+  if (top && !covered) { pad.onOptionsButton = top.run; pad.onOptionsActionDescription = top.label; }
+  if (left && !covered) { pad.onSecondaryButton = left.run; pad.onSecondaryActionDescription = left.label; }
   return (
     <Focusable ref={ref} className={`kp-page ${underHeader ? "kp-under-header" : ""} ${fixed ? "kp-fixed" : ""} ${className}`} flow-children="column" noFocusRing
       onFocusCapture={scrollToFocus} onButtonDown={onButtonDown} {...pad}>
@@ -642,7 +657,8 @@ export function useHomeMusic(g: L.Game) {
   useEffect(() => onHomeMusic((enabled) => {
     if (!src) return;
     if (!enabled) { stopMusic(); setOn(false); return; }
-    playFor(src, true, claim.current).then(() => check(src, () => true));
+    // Sans forcer : un jeu peut tourner (volet ouvert en pleine partie), ou la musique être coupée pour tous les jeux.
+    playFor(src, false, claim.current).then(() => check(src, () => true));
   }), [src]);
   // Lecture coupée par un jeu lancé ou reprise ailleurs : le bouton égaliseur reste synchronisé.
   useEffect(() => onMusicChange(() => setOn(!!src && isPlaying(src))), [src]);

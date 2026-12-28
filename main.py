@@ -314,22 +314,60 @@ _settings_lock = threading.Lock()
 _settings_mem = None  # (path, (st_mtime_ns, st_size), data)
 
 
+class _Unreadable(dict):
+    """Réglages illisibles pour le moment : vides à la lecture, mais jamais enregistrés (ils effaceraient les vrais)."""
+
+
+def _read_settings(p):
+    with open(p, encoding="utf-8") as f:
+        data = json.load(f)
+    if not isinstance(data, dict):
+        raise ValueError("réglages mal formés")
+    return data
+
+
 def _load():
     global _settings_mem
     p = _settings_path()
     try:
         st = os.stat(p)
         sig = (st.st_mtime_ns, st.st_size)
-        if _settings_mem and _settings_mem[0] == p and _settings_mem[1] == sig:
-            return dict(_settings_mem[2])
-        with open(p, encoding="utf-8") as f:
-            data = json.load(f)
-        if isinstance(data, dict):
-            _settings_mem = (p, sig, data)
-            return dict(data)
-        return {}
+        mem = _settings_mem
+        if mem and mem[0] == p and mem[1] == sig:
+            return dict(mem[2])
+        data = _read_settings(p)
+        _settings_mem = (p, sig, data)
+        return dict(data)
+    except FileNotFoundError:
+        return {}  # première utilisation
+    except Exception as e:
+        why = type(e).__name__
+        broken = isinstance(e, ValueError)
+    # Fichier abîmé ou illisible : la dernière version lue, sinon la copie de secours.
+    mem = _settings_mem
+    if mem and mem[0] == p:
+        return dict(mem[2])
+    try:
+        data = _read_settings(p + ".bak")
+        decky.logger.warning(f"réglages illisibles ({why}) : copie de secours utilisée")
+        if broken:
+            try:
+                _write_json(p, data, sync=True, indent=2)  # fichier abîmé réparé
+            except OSError:
+                pass
+        return data
     except Exception:
-        return {}
+        pass
+    if broken:
+        # Abîmé et sans copie : mis de côté (rien n'est perdu), Kumo repart de réglages vides.
+        try:
+            os.replace(p, p + ".illisible")
+            decky.logger.warning("réglages abîmés : fichier mis de côté (kumo.json.illisible)")
+            return {}
+        except OSError:
+            pass
+    decky.logger.warning(f"réglages illisibles pour le moment ({why})")
+    return _Unreadable()
 
 
 def _update(fn):
@@ -342,12 +380,16 @@ def _update(fn):
 
 # Écriture d'un fichier JSON : fichier temporaire unique (deux écritures en même temps ne se mélangent pas),
 # lisible par ce compte seul (mots de passe, clés), puis remplacement d'un coup.
-def _write_json(p, data, **kw):
+# sync : écrit vraiment sur le disque avant de remplacer (coupure de courant juste après).
+def _write_json(p, data, sync=False, **kw):
     import tempfile
     fd, tmp = tempfile.mkstemp(prefix=os.path.basename(p) + ".", suffix=".tmp", dir=os.path.dirname(p))
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, **kw)
+            if sync:
+                f.flush()
+                os.fsync(f.fileno())
         os.chmod(tmp, 0o600)
         os.replace(tmp, p)
     except BaseException:
@@ -359,7 +401,19 @@ def _write_json(p, data, **kw):
 
 
 def _save(data):
-    _write_json(_settings_path(), data, indent=2)
+    if isinstance(data, _Unreadable):
+        raise RuntimeError("réglages illisibles pour le moment : rien n'est enregistré")
+    p = _settings_path()
+    _write_json(p, data, sync=True, indent=2)
+    _save_backup(p, data)
+
+
+# Copie de secours des réglages (kumo.json.bak), toujours égale au dernier enregistrement : un compte retiré l'est aussi ici.
+def _save_backup(p, data):
+    try:
+        _write_json(p + ".bak", data, sync=True, indent=2)
+    except Exception as e:
+        decky.logger.warning(f"copie de secours des réglages : {type(e).__name__}")
 
 
 # Le Python de Decky n'embarque pas de certificats : on prend ceux du système (SteamOS, Arch, Fedora…).
@@ -1570,17 +1624,62 @@ def _steam_about_by_name(name, lang, allow_tails=True, allow_sub=True, sid=0):
     return None
 
 
-def _wiki_fetch_extracts(wl, titles, target, max_rank=2):
-    if not titles:
-        return None
-    q = urllib.parse.urlencode({"action": "query", "prop": "extracts|description", "exintro": 1, "explaintext": 1,
-                                "exsentences": 4, "titles": "|".join(titles[:4]), "redirects": 1, "format": "json"})
-    data, _ = _http(f"https://{wl}.wikipedia.org/w/api.php?{q}", None, 512 * 1024)
-    qy = json.loads(data).get("query") or {}
-    pages = (qy.get("pages") or {}).values()
+_wiki_wait = [0.0]  # heure jusqu'à laquelle Wikipédia demande d'attendre
+
+
+def _wiki_api(wl, params):
+    """Demande à Wikipédia. Trop de demandes (429) : plus aucune jusqu'à l'heure indiquée, au lieu d'insister."""
+    if time.time() < _wiki_wait[0]:
+        raise SSError("pause demandée par Wikipédia")
+    url = f"https://{wl}.wikipedia.org/w/api.php?" + urllib.parse.urlencode({"action": "query", "format": "json", **params})
+    try:
+        r = json.loads(_http(url, None, 512 * 1024)[0])
+        if r.get("error"):  # refus dans une réponse « réussie » (serveur occupé…)
+            raise SSError(f"Wikipédia : {str(r['error'].get('code'))[:60]}")
+        return r.get("query") or {}
+    except urllib.error.HTTPError as e:
+        if e.code == 429:
+            wait = str((e.headers or {}).get("Retry-After") or "")
+            _wiki_wait[0] = time.time() + (min(120, int(wait)) if wait.isdigit() else 15)
+        raise
+
+
+def _wiki_pages(wl, titles):
+    """Articles demandés (début du texte, description) et redirections suivies {titre final: [titres demandés]}."""
+    qy = _wiki_api(wl, {"prop": "extracts|description", "exintro": 1, "explaintext": 1, "exsentences": 4,
+                        "titles": "|".join(titles), "redirects": 1})
     redirs = {}
     for rd in qy.get("redirects") or []:
         redirs.setdefault(rd.get("to", ""), []).append(rd.get("from", ""))
+    return list((qy.get("pages") or {}).values()), redirs
+
+
+def _wiki_url(wl, title):
+    return f"https://{wl}.wikipedia.org/wiki/" + urllib.parse.quote(title.replace(" ", "_"))
+
+
+def _wiki_candidates(wl, query):
+    """Recherche à la main : les articles de jeux trouvés, dans l'ordre de la recherche (le joueur choisit), en une seule
+    demande. Studios, listes par année… : écartés s'ils n'ont pas tous les mots cherchés, sauf s'il ne reste rien d'autre."""
+    qy = _wiki_api(wl, {"generator": "search", "gsrsearch": query + WIKI_HINT.get(wl, " video game"), "gsrlimit": 8,
+                        "prop": "extracts|description", "exintro": 1, "explaintext": 1, "exsentences": 4, "exlimit": 8})
+    words = set(_title_key(query).split())
+    out = []
+    for page in (qy.get("pages") or {}).values():
+        title = page.get("title") or ""
+        text = _clean_text(page.get("extract"), 600)
+        if not title or _wiki_bad_paren(title) or not _wiki_is_game(wl, text, page.get("description") or ""):
+            continue
+        near = words <= set(_title_key(re.sub(r"\s*\([^)]*\)\s*$", "", title)).split())
+        out.append((not near, page.get("index") or 99, {"src": "wiki", "title": title, "text": text, "lang": wl, "url": _wiki_url(wl, title)}))
+    out.sort(key=lambda x: x[:2])
+    return [x for far, _, x in out if not far or out[0][0]]
+
+
+def _wiki_fetch_extracts(wl, titles, target, max_rank=2):
+    if not titles:
+        return None
+    pages, redirs = _wiki_pages(wl, titles[:4])
     best = None  # (rank, -is_game_paren, result)
     for page in pages:
         if "missing" in page or not page.get("title"):
@@ -1597,7 +1696,7 @@ def _wiki_fetch_extracts(wl, titles, target, max_rank=2):
             continue
         gp = 1 if _WIKI_GAME_PAREN.search(ptitle) else 0
         cand = (min(ranks), -gp, {"src": "wiki", "text": text, "title": ptitle, "lang": wl,
-                                  "url": f"https://{wl}.wikipedia.org/wiki/" + urllib.parse.quote(ptitle.replace(" ", "_"))})
+                                  "url": _wiki_url(wl, ptitle)})
         if best is None or cand[:2] < best[:2]:
             best = cand
     return best[2] if best else None
@@ -1754,14 +1853,23 @@ def _about_search(query, lang, emulated, console=""):
         seen.add(k)
         out.append(item)
 
+    # Source en panne : notée dans le journal (type d'erreur seulement, jamais l'adresse), les autres continuent.
+    tried, failed = set(), set()
+
+    def fail(name, e):
+        if str(e) != "notfound":
+            failed.add(name)
+            why = str(e) if isinstance(e, SSError) else f"HTTP {e.code}" if isinstance(e, urllib.error.HTTPError) else type(e).__name__
+            decky.logger.warning(f"recherche À propos, {name} : {why}")
+
     # 1. ScreenScraper (jeux émulés, si connecté)
     if emulated and console in SS_SYSTEMS and _ss_dev() and _load().get("ss_user"):
+        tried.add("ScreenScraper")
         try:
             sysid = SS_SYSTEMS[console]
-            resp = _ss_call("jeuRecherche.php", {"systemeid": sysid, "recherche": q})
-            jeux = (resp.get("response") or {}).get("jeux") or []
-            for j in jeux[:6]:
-                g = _ss_pack(j)
+            resp = _ss_call("jeuRecherche.php", {"systemeid": sysid, "recherche": q[:80]})
+            for j in [x for x in resp.get("jeux") or [] if isinstance(x, dict) and x.get("id")][:6]:
+                g = _ss_pack(j, sysid)
                 if not g:
                     continue
                 dates = g.get("dates") or {}
@@ -1776,36 +1884,28 @@ def _about_search(query, lang, emulated, console=""):
                         break
                 if len(out) >= 4:
                     break
-        except Exception:
-            pass
+        except Exception as e:
+            fail("ScreenScraper", e)
 
     # 2. Wikipédia (langue choisie, puis anglais si peu de résultats)
     wk_count = 0
     for wl in order[:2]:
         if wk_count >= 4:
             break
+        tried.add(f"Wikipédia {wl}")
         try:
-            hint = WIKI_HINT.get(wl, "video game")
-            qs = urllib.parse.urlencode({"action": "query", "list": "search", "srsearch": f"{q} {hint}", "srlimit": 6, "format": "json"})
-            data, _ = _http(f"https://{wl}.wikipedia.org/w/api.php?{qs}", None, 512 * 1024)
-            titles = [h.get("title", "") for h in (json.loads(data).get("query") or {}).get("search", []) if h.get("title")]
-            for p in _wiki_fetch_extracts(wl, titles[:5]):
-                if _wiki_bad_paren(p["title"]):
-                    continue
-                if not _wiki_is_game(wl, p["text"], p["desc"]):
-                    continue
-                add({"src": "wiki", "title": p["title"], "text": p["text"], "lang": wl, "url": p["url"]})
+            for p in _wiki_candidates(wl, q)[:4 - wk_count]:
+                add(p)
                 wk_count += 1
-                if wk_count >= 4:
-                    break
-        except Exception:
-            pass
+        except Exception as e:
+            fail(f"Wikipédia {wl}", e)
 
     # 3. Boutique Steam
+    tried.add("Steam")
     try:
         url = "https://store.steampowered.com/api/storesearch/?" + urllib.parse.urlencode({"term": q, "cc": "FR", "l": "french"})
         data, _ = _http(url, None, 256 * 1024)
-        st_lang = STEAM_LANG_MAP.get(primary, "english")
+        st_lang = STEAM_L.get(primary, "english")
         st_count = 0
         for it in (json.loads(data).get("items") or [])[:4]:
             sid = str(it.get("id") or "")
@@ -1816,6 +1916,8 @@ def _about_search(query, lang, emulated, console=""):
                     durl = f"https://store.steampowered.com/api/appdetails?appids={sid}&l={try_l}&filters=basic,metacritic,categories,genres"
                     dd, _ = _http(durl, None, 2 * 1024 * 1024)
                     d = (json.loads(dd).get(sid) or {}).get("data") or {}
+                    if d.get("type") == "music":
+                        break  # bande originale
                     text = _clean_text(d.get("short_description") or "", 600)
                     if not text:
                         continue
@@ -1829,11 +1931,12 @@ def _about_search(query, lang, emulated, console=""):
                     continue
             if st_count >= 3:
                 break
-    except Exception:
-        pass
+    except Exception as e:
+        fail("Steam", e)
 
     # 4. IGDB (si clés présentes)
     if _igdb_dev():
+        tried.add("IGDB")
         try:
             rows = _igdb_search(q, console if emulated else "", fields="id,name,summary,url,first_release_date")
             ig_count = 0
@@ -1846,9 +1949,11 @@ def _about_search(query, lang, emulated, console=""):
                 ig_count += 1
                 if ig_count >= 3:
                     break
-        except Exception:
-            pass
+        except Exception as e:
+            fail("IGDB", e)
 
+    if not out and failed == tried:
+        raise SSError("net")  # aucune source joignable : « vérifie la connexion », pas « aucun résultat »
     return out[:14]
 
 
@@ -2303,6 +2408,14 @@ class Plugin:
             except Exception:
                 pass
             _ss_migrate()
+            try:
+                # Première copie de secours, sans attendre le prochain changement de réglage.
+                with _settings_lock:
+                    cur, sp = _load(), _settings_path()
+                    if cur and not os.path.exists(sp + ".bak"):
+                        _save_backup(sp, cur)
+            except Exception:
+                pass
             try:
                 if "hltb" in _load():
                     _update(lambda d: d.pop("hltb", None))

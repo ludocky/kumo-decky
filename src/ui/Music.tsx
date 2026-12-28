@@ -35,12 +35,13 @@ const YouTube: FC<{ appid: number; name: string; onDone: (msg: string) => void }
   useEffect(() => () => M.stopMusic(200), []);
   const listen = async (it: M.YtItem) => {
     if (playing === it.id) { M.stopMusic(300); setPlaying(""); return; }
-    setLoading(it.id);
-    const r = await M.ytStream(it.id);
-    setLoading("");
+    const ticket = M.previewTicket();
+    setLoading(it.id); setBusy("");
+    const r: { url?: string } = await M.ytStream(it.id).catch(() => ({}));
+    setLoading((x) => (x === it.id ? "" : x)); // une autre écoute demandée depuis garde son attente
+    if (!M.ticketValid(ticket)) return;
     if (!r.url) { setBusy(t("Écoute impossible pour cette vidéo.")); return; }
-    await M.previewUrl(r.url);
-    setPlaying(it.id);
+    if (await M.previewUrl(r.url, ticket)) setPlaying(it.id);
   };
   useEffect(() => { M.ytStatus().then(setSt).catch(() => setSt({ ready: false })); }, []);
   const search = async () => {
