@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-28 (Claude, **`v0.4.54` publiée en stable** via GitHub Actions : Mes stats dans la langue de Steam)
+> Dernière mise à jour : 2026-12-28 (Claude, **`v0.4.55` publiée en stable** via GitHub Actions : captures du README refaites, « Game length »)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.54` | [`v0.4.54`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.54) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.53 + Mes stats dans la langue de Steam. |
+| **`main`** | `0.4.55` | [`v0.4.55`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.55) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.54 + captures du README refaites, « Game length » en anglais. |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,11 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### AC. Stable `0.4.55` — captures du README et « Game length »
+- **`docs/screenshots/`** : 13 captures refaites le 28/12 (fenêtre Big Picture émulée en 1280×800, Kumo en français, pseudo/avatar/amis floutés par une feuille de style injectée), 2 nouvelles (`stats-dark.png`, `apropos-dark.png`) ajoutées au tableau du README. Gardées : batterie, Nouveautés, lancement, captures Portable (`deck-portable-*`, à refaire Deck en main : l'émulation 853×533 laisse les icônes de Steam en taille TV).
+- **`src/i18n.ts`** : « Durée de vie » → EN « Game length » (au lieu de « How long to beat » : les durées viennent d'IGDB depuis la 0.4.18). README : légendes et résumé anglais sans HowLongToBeat.
+- Contexte : bande-annonce publiée https://youtu.be/fFhunpGNCkI (montage `kumo-video/montage/trailer-2/`, hors dépôt).
 
 ### AB. Stable `0.4.54` — Mes stats dans la langue de Steam
 - **`src/achStats.ts`** : cache des succès par langue (`kumo:achstats:<locale>`) ; avant, après un passage de Steam en anglais, les derniers succès restaient en français (le cache ne relit que les jeux relancés). L'ancien `kumo:achstats` est simplement ignoré.

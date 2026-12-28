@@ -6,7 +6,7 @@
 
 **Kumo** est un plugin [Decky Loader](https://decky.xyz) gratuit et open source qui redessine l'interface de Steam sur Steam Deck (et SteamOS en Big Picture) : des couleurs franches, des cartes arrondies, des textes bien lisibles, même de loin sur une TV. Tout se pilote à la manette, et chaque page montre les infos utiles. Un seul plugin, à la place de quatre.
 
-> 🇬🇧 ***Your Steam Deck. Cleaner, prettier, and easier to navigate.*** *Trailer: https://youtu.be/ZYM80Z58WyA.* *Kumo is a free, open-source Decky Loader plugin that redesigns the Steam Deck / Big Picture interface: clearer pages, faster controller navigation (L1/R1 between Home, Library and Collections), and the info you need — store logo, ProtonDB rating and Steam Deck compatibility on every cover, HowLongToBeat times, Steam reviews, Metacritic (or a Wikipedia summary for emulated and non-Steam games) and RetroAchievements progress on the game page, a color-coded battery tile with a per-game battery-life estimate, a "New patch" badge with the latest patch notes, an achievement hunter board (your rarest, what's within reach), a screenshot gallery, a "What do I play tonight?" random picker, Steam menus and notifications restyled, SteamGridDB artwork and per-game music, all in one plugin. The UI follows Steam's language: French or English (other languages fall back to English; translations are welcome in `src/i18n.ts`). If a Steam update breaks a Kumo page, Kumo steps aside and shows Steam's original page.*
+> 🇬🇧 ***Your Steam Deck. Cleaner, prettier, and easier to navigate.*** *Trailer: https://youtu.be/ZYM80Z58WyA.* *Kumo is a free, open-source Decky Loader plugin that redesigns the Steam Deck / Big Picture interface: clearer pages, faster controller navigation (L1/R1 between Home, Library and Collections), and the info you need — store logo, ProtonDB rating and Steam Deck compatibility on every cover, game length (IGDB), Steam reviews, Metacritic (or a Wikipedia summary for emulated and non-Steam games) and RetroAchievements progress on the game page, a color-coded battery tile with a per-game battery-life estimate, a "New patch" badge with the latest patch notes, an achievement hunter board (your rarest, what's within reach), a screenshot gallery, a "What do I play tonight?" random picker, Steam menus and notifications restyled, SteamGridDB artwork and per-game music, all in one plugin. The UI follows Steam's language: French or English (other languages fall back to English; translations are welcome in `src/i18n.ts`). If a Steam update breaks a Kumo page, Kumo steps aside and shows Steam's original page.*
 
 ## Vidéo de présentation
 
@@ -21,10 +21,12 @@
 |:---:|:---:|
 | <img src="docs/screenshots/batterie-dark.png" alt="Accueil, thème Sombre : tuile batterie colorée selon la charge, autonomie estimée pour le jeu à reprendre, pastille Nouveau patch sur une jaquette" width="420"> | <img src="docs/screenshots/nouveautes-light.png" alt="Fiche d'un jeu, thème Clair : pastille Mise à jour dans la bannière et encadré Nouveautés" width="420"> |
 | Batterie en couleur, autonomie par jeu, pastille « Nouveau patch » | Fiche d'un jeu : les nouveautés du dernier patch |
-| <img src="docs/screenshots/game-dark.png" alt="Fiche d'un jeu, thème Sombre : avis Steam, Metacritic et durées HowLongToBeat en capsules" width="420"> | <img src="docs/screenshots/game-light.png" alt="Fiche d'un jeu, thème Clair" width="420"> |
+| <img src="docs/screenshots/game-dark.png" alt="Fiche d'un jeu, thème Sombre : vitrine, actions en boutons ronds, temps de jeu, dernière partie, durée de vie IGDB et À propos" width="420"> | <img src="docs/screenshots/game-light.png" alt="Fiche d'un jeu, thème Clair" width="420"> |
 | Fiche d'un jeu : avis Steam, Metacritic et durée de vie en capsules légères | La même en thème Clair |
 | <img src="docs/screenshots/succes-dark.png" alt="Chasseurs de succès : tes plus rares et ceux à portée de main" width="420"> | <img src="docs/screenshots/dice-dark.png" alt="Je joue à quoi ce soir ? : roulette et filtres" width="420"> |
 | Chasseurs de succès : tes plus rares, ceux à portée de main | « Je joue à quoi ce soir ? » : la roulette et ses filtres |
+| <img src="docs/screenshots/stats-dark.png" alt="Mes stats : bannière de Street Fighter 6 avec sa jaquette en 3D, 2737 h, quatre chiffres clés, derniers succès avec leur rareté, top 5 des jeux les plus joués et derniers jeux ajoutés" width="420"> | <img src="docs/screenshots/apropos-dark.png" alt="À propos de Street Fighter 6 : jaquette en boîte 3D, avis Steam et note Metacritic sous la boîte, description de la boutique, genres et modes de jeu" width="420"> |
+| Mes stats : ton jeu n°1, tes succès, ton top 5, tes derniers ajouts | À propos : la boîte 3D et toutes les notes dessous |
 | <img src="docs/screenshots/library-dark.png" alt="Bibliothèque avec le logo de la boutique et la note ProtonDB sur chaque jaquette" width="420"> | <img src="docs/screenshots/collections-light.png" alt="Collections sur un seul écran" width="420"> |
 | Bibliothèque : boutique d'origine, note ProtonDB, pastille Deck | Collections sur un seul écran |
 | <img src="docs/screenshots/lancement-dark.png" alt="Écran de lancement de Street Fighter 6 : capture du jeu en fond, logo, « Le jeu s'ouvre… depuis 0:53 », étapes passées, tuiles temps de jeu, dernière partie et succès, musique en sourdine" width="420"> | <img src="docs/screenshots/consoles-dark.png" alt="Bibliothèque, onglet Consoles : logo de la console dans un petit rond blanc en bas de chaque jaquette (GameCube, Xbox 360)" width="420"> |
@@ -105,7 +107,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.54**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.55**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -117,6 +119,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.55** — **Nouvelles captures et « Game length »** : captures du README refaites (accueil, bibliothèque, fiches, succès, roulette, menus) et deux nouvelles (Mes stats, À propos en boîte 3D) ; en anglais, la tuile Durée de vie s'appelle « Game length » (ses durées viennent d'IGDB, plus de HowLongToBeat).
 - **0.4.54** — **Mes stats dans la langue de Steam** : les derniers succès de Mes stats suivent la langue de Steam (ils restaient dans l'ancienne langue après un changement), le chiffre « jeux émulés » ne déborde plus en anglais, et la tuile de l'accueil annonce « Temps & succès ».
 - **0.4.53** — **Avis Steam des jeux Epic, GOG…** : un jeu hors Steam relié à sa fiche Steam (Epic, GOG, Amazon, Ubisoft…) affiche maintenant les avis des joueurs Steam dans À propos, à côté de ses autres notes.
 - **0.4.52** — **Kumo bien aligné dans la liste Decky** : l'icône et le nom de Kumo sont de nouveau côte à côte dans la liste des plugins, comme les autres (le nom partait à droite depuis la pastille de mise à jour).

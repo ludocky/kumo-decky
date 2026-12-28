@@ -503,7 +503,7 @@ const EN: Record<string, string> = {
   "Favoris": "Favourites",
   "Vue Steam": "Steam view",
   "Revenir à Kumo": "Back to Kumo",
-  "Durée de vie": "How long to beat",
+  "Durée de vie": "Game length",
   "Recherche sur IGDB…": "Searching IGDB…",
   "Favori": "Favourite",
   "Défiler": "Scroll",
