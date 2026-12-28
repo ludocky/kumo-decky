@@ -10,7 +10,7 @@ const t = targets.find((x) => x.title === "SharedJSContext");
 const expr = `(async()=>{const W=SteamUIStore.WindowStore.GamepadUIMainWindowInstance; W.MenuStore.CloseSideMenus();
   DeckyBackend.call("utilities/install_plugin", ${JSON.stringify(zip)}, "Kumo");
   const d=W.BrowserWindow.document; let b=null;
-  for(let i=0;i<40 && !b;i++){ await new Promise(r=>setTimeout(r,250)); b=[...d.querySelectorAll(".DialogButton")].find(e=>/^Installer/.test(e.textContent.trim())); }
+  for(let i=0;i<40 && !b;i++){ await new Promise(r=>setTimeout(r,250)); b=[...d.querySelectorAll(".DialogButton")].find(e=>/^(Installer|Install)/.test(e.textContent.trim())); }
   if(!b) return "fenêtre d'installation introuvable"; b.click();
   for(let i=0;i<40;i++){ await new Promise(r=>setTimeout(r,250)); if(DeckyPluginLoader.plugins.some(p=>p.name==="Kumo")) break; }
   await new Promise(r=>setTimeout(r,1500));${quiet ? "" : " W.MenuStore.OpenSideMenu(1); await new Promise(r=>setTimeout(r,1200));"} return ${quiet ? '"Kumo réinstallé"' : '"Kumo réinstallé, menu ouvert"'};})()`;

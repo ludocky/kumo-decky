@@ -662,6 +662,7 @@ const EN: Record<string, string> = {
   "Recherche impossible : vérifie la connexion.": "Search failed: check your connection.",
   "Mes stats": "My stats",
   "Temps & consoles": "Playtime & consoles",
+  "Temps & succès": "Playtime & trophies",
   "Aperçu de ta bibliothèque": "Overview of your library",
   "{n} installés": "{n} installed",
   "{n} favoris": "{n} favorites",
@@ -700,8 +701,8 @@ const EN: Record<string, string> = {
   "succès débloqués": "achievements unlocked",
   "{a} succès sur {b}": "{a} of {b} achievements",
   "{t} ces deux semaines": "{t} these past two weeks",
-  "jeux émulés · {n} console": "emulated games · {n} console",
-  "jeux émulés · {n} consoles": "emulated games · {n} consoles",
+  "jeux émulés · {n} console": "emulated · {n} console",
+  "jeux émulés · {n} consoles": "emulated · {n} consoles",
   "jeux · {n} installé": "games · {n} installed",
   "jeux · {n} installés": "games · {n} installed",
   // FIN

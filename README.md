@@ -105,7 +105,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.53**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.54**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -117,6 +117,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.54** — **Mes stats dans la langue de Steam** : les derniers succès de Mes stats suivent la langue de Steam (ils restaient dans l'ancienne langue après un changement), le chiffre « jeux émulés » ne déborde plus en anglais, et la tuile de l'accueil annonce « Temps & succès ».
 - **0.4.53** — **Avis Steam des jeux Epic, GOG…** : un jeu hors Steam relié à sa fiche Steam (Epic, GOG, Amazon, Ubisoft…) affiche maintenant les avis des joueurs Steam dans À propos, à côté de ses autres notes.
 - **0.4.52** — **Kumo bien aligné dans la liste Decky** : l'icône et le nom de Kumo sont de nouveau côte à côte dans la liste des plugins, comme les autres (le nom partait à droite depuis la pastille de mise à jour).
 - **0.4.51** — **Mes stats façon vitrine** : la fenêtre Mes stats reprend le cadre de la fenêtre Succès, avec une bannière de ton jeu le plus joué (jaquette en 3D, heures, succès), quatre chiffres clés (jeux, temps de jeu, succès débloqués, jeux émulés), tes derniers succès avec leur rareté, ton top 5 des jeux les plus joués, une invitation à jouer au hasard et tes derniers jeux ajoutés.

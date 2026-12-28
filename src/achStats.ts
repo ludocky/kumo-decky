@@ -4,13 +4,16 @@
 // - Ajouts : Steam connaît la date d'achat de ses jeux, pas celle des jeux hors Steam (Epic, GOG, émulés…) :
 //   Kumo note le jour où il voit chacun pour la première fois. Ceux déjà là au premier passage restent sans date.
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { locale } from "./i18n";
+
 const w = window as any;
 
 export interface RecentAch { appid: number; id: string; name: string; desc: string; img: string; when: number }
 interface AppAch { lp: number; done: number; total: number; recent: RecentAch[] }
 export interface AchSummary { done: number; total: number; byApp: Record<string, [number, number]>; recent: RecentAch[] }
 
-const KEY = "kumo:achstats";
+// Les noms des succès sont dans la langue de Steam : une liste par langue (relue si la langue change).
+const KEY = `kumo:achstats:${locale}`;
 const PER_APP = 5; // derniers succès gardés par jeu (on n'en montre que 5 en tout)
 const PARALLEL = 4;
 

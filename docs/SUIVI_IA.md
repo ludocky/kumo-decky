@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-28 (Claude, **`v0.4.53` publiée en stable** via GitHub Actions : avis Steam des jeux hors Steam reliés)
+> Dernière mise à jour : 2026-12-28 (Claude, **`v0.4.54` publiée en stable** via GitHub Actions : Mes stats dans la langue de Steam)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.53` | [`v0.4.53`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.53) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.52 + avis Steam des jeux hors Steam reliés à leur fiche Steam. |
+| **`main`** | `0.4.54` | [`v0.4.54`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.54) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.53 + Mes stats dans la langue de Steam. |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,12 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### AB. Stable `0.4.54` — Mes stats dans la langue de Steam
+- **`src/achStats.ts`** : cache des succès par langue (`kumo:achstats:<locale>`) ; avant, après un passage de Steam en anglais, les derniers succès restaient en français (le cache ne relit que les jeux relancés). L'ancien `kumo:achstats` est simplement ignoré.
+- **`src/i18n.ts`** : EN « emulated · {n} consoles » (coupé dans le pavé de 172 px) ; tuile de l'accueil « Temps & succès » / « Playtime & trophies » (`src/ui/Pages.tsx`).
+- **`tools/install.mjs`** : reconnaît le bouton « Install » de Decky quand Steam est en anglais.
+- Contexte : captures en anglais pour la bande-annonce (`kumo-video/video-saison2/captures-en/`, hors dépôt) ; Steam repassé en français ensuite (après `StartRestart`, Steam revient en mode bureau : `SteamClient.UI.SetUIMode(4)` rouvre Big Picture).
 
 ### AA. Stable `0.4.53` — avis Steam des jeux hors Steam reliés
 - **`main.py` `steam_reviews(appid)`** : avis des joueurs d'un jeu de la boutique non possédé (Steam ne remplit `review_score`/`review_percentage` que pour les jeux de la bibliothèque), via l'API publique `IStoreBrowseService/GetItems` (`include_reviews`, sans clé ; `appreviews` redirige vers l'accueil de la boutique). Cache `reviews.json`, 7 jours.

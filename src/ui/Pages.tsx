@@ -799,7 +799,7 @@ const DockHome: FC = () => {
           <span style={{ display: "flex", alignItems: "center" }}><span className="kp-coll-pic kp-stats-pic"><I.IcStats size={24} /></span></span>
           <span>
             <span className="kp-coll-name" style={{ display: "-webkit-box" }}>{t("Mes stats")}</span>
-            <span className="kp-coll-count">{t("Temps & consoles")}</span>
+            <span className="kp-coll-count">{t("Temps & succès")}</span>
           </span>
         </Press>
         {colls.map((c, i) => <CollTile key={c.id} c={c} i={i} pic />)}
