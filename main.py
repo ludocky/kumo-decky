@@ -3050,6 +3050,31 @@ class Plugin:
         _json_store("about.json", key, out, 1500)
         return out
 
+    # Avis des joueurs d'un jeu de la boutique Steam qui n'est pas dans la bibliothèque (jeu Epic, GOG… relié à sa
+    # fiche Steam) : Steam ne les donne qu'aux jeux possédés. API publique de la boutique, gardés 7 jours.
+    async def steam_reviews(self, appid: int = 0):
+        import time
+        import urllib.parse
+        appid = int(appid)
+        if appid <= 0:
+            return {}
+        key = str(appid)
+        c = _json_file("reviews.json").get(key)
+        if c and time.time() - c.get("at", 0) < 7 * 24 * 3600:
+            return c
+        q = json.dumps({"ids": [{"appid": appid}], "context": {"language": "english", "country_code": "US"}, "data_request": {"include_reviews": True}})
+        url = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=" + urllib.parse.quote(q)
+        try:
+            data, _ = await _bg(_http, url, None, 1024 * 1024)
+            items = (json.loads(data).get("response") or {}).get("store_items") or []
+            sm = ((items[0] if items else {}).get("reviews") or {}).get("summary_filtered") or {}
+            out = {"at": time.time(), "score": int(sm.get("review_score") or 0), "pct": int(sm.get("percent_positive") or 0)}
+        except Exception as e:
+            decky.logger.warning(f"avis Steam : {e}")
+            return c or {"error": "net"}
+        _json_store("reviews.json", key, out, 1500)
+        return out
+
     # « À propos » d'un jeu hors Steam :
     # - Jeu PC (Epic, GOG…) : Boutique Steam → Wikipédia → IGDB.
     # - Jeu émulé : ScreenScraper (métadonnées conservées) → Wikipédia → Boutique Steam (nom exact) → IGDB.

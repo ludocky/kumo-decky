@@ -78,7 +78,7 @@ En mode Jeu, Steam agrandit son interface sur l'écran du Deck : Kumo passe alor
 - Le **bouton Steam** ouvre le panneau Kumo ; **L1 / R1** y passent d'une rubrique à l'autre.
 
 ### Les pages
-- **Accueil** : le dernier jeu à reprendre (son logo, **Jouer**, sa fiche, ses options et sa musique en un geste), les jeux récents, tes collections (chacune avec l'icône d'un de ses jeux), **Au hasard** (le Dé), **Mes stats** (temps total, répartition Steam / consoles émulées, top des jeux les plus joués et estimation du backlog), les amis en ligne, la batterie, et une **légende discrète des icônes** dans la barre du bas.
+- **Accueil** : le dernier jeu à reprendre (son logo, **Jouer**, sa fiche, ses options et sa musique en un geste), les jeux récents, tes collections (chacune avec l'icône d'un de ses jeux), **Au hasard** (le Dé), **Mes stats** (ton jeu le plus joué en vedette avec sa jaquette en 3D, temps de jeu, succès débloqués, jeux émulés, derniers succès, top 5 et derniers jeux ajoutés), les amis en ligne, la batterie, et une **légende discrète des icônes** dans la barre du bas.
 - **Batterie** : la tuile de l'accueil change de couleur selon la charge (vert, jaune, orange, puis rose qui clignote sous 15 %). En portable, Kumo mesure ce que consomme chaque jeu et affiche **combien de temps tu peux encore jouer au jeu à reprendre** (après 20 minutes de jeu sur batterie).
 - **Coin rose « Nouveau patch »** sur la jaquette des jeux installés qui ont publié une mise à jour cette semaine (d'après les actualités Steam). Il s'efface quand tu ouvres la fiche, qui montre l'encadré **Nouveautés** : titre et premières lignes des notes, **Y** pour les lire en entier, **X** pour masquer. Désactivable dans le menu Decky.
 - **« Je joue à quoi ce soir ? »** (tuile **Au hasard** de l'accueil) : une roulette tire un jeu de ta bibliothèque selon le temps que tu as (< 3 h, < 10 h, long), les jeux jamais lancés ou peu joués, la compatibilité Deck, les jeux installés et la note ProtonDB. **A** pour jouer, **Y** pour relancer.
@@ -105,7 +105,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.52**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.53**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -117,6 +117,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.53** — **Avis Steam des jeux Epic, GOG…** : un jeu hors Steam relié à sa fiche Steam (Epic, GOG, Amazon, Ubisoft…) affiche maintenant les avis des joueurs Steam dans À propos, à côté de ses autres notes.
 - **0.4.52** — **Kumo bien aligné dans la liste Decky** : l'icône et le nom de Kumo sont de nouveau côte à côte dans la liste des plugins, comme les autres (le nom partait à droite depuis la pastille de mise à jour).
 - **0.4.51** — **Mes stats façon vitrine** : la fenêtre Mes stats reprend le cadre de la fenêtre Succès, avec une bannière de ton jeu le plus joué (jaquette en 3D, heures, succès), quatre chiffres clés (jeux, temps de jeu, succès débloqués, jeux émulés), tes derniers succès avec leur rareté, ton top 5 des jeux les plus joués, une invitation à jouer au hasard et tes derniers jeux ajoutés.
 - **0.4.50** — **Logos de console réparés, panneau jamais coupé** : les logos de console et de boutique s'affichent de nouveau dans leur rond sur les jaquettes (ils étaient vides ou décalés en 0.4.48 et 0.4.49) ; le panneau Kumo se réduit pour tenir en entier quand Steam lui donne une fenêtre trop étroite (après un changement de résolution de la TV) au lieu d'être coupé.

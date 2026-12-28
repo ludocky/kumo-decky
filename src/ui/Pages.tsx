@@ -1142,6 +1142,8 @@ const reviewColor = (pct: number, score: number) => (pct > 0
 // demandée à l'API publique de la boutique (gardée 7 jours). Rien pour un jeu hors Steam.
 type SteamGenre = { id: number; name: string };
 const steamAbout = callable<[appid: number, lang: string], { text?: string; cats?: number[]; genres?: SteamGenre[]; error?: string }>("steam_about");
+// Avis des joueurs d'un jeu de la boutique qui n'est pas dans la bibliothèque (jeu Epic, GOG… relié à sa fiche Steam).
+const steamReviews = callable<[appid: number], { score?: number; pct?: number; error?: string }>("steam_reviews");
 // Genres de la boutique Steam : au plus deux (« Action · RPG »), l'icône du premier.
 // Les genres précis passent avant « Action », « Occasionnel » ou « Massivement multijoueur », trop vagues.
 const GENRE_RANK = [9, 18, 3, 2, 28, 25, 29, 1, 4];
@@ -1438,6 +1440,16 @@ function useAbout(g: L.Game, sc: GameAbout | null): AboutInfo | null {
   const cur = useRef(g.appid); cur.current = g.appid;
   const a0 = aboutData(g);
   const lang = useAboutLang();
+  // Jeu hors Steam relié à sa fiche Steam : ses avis des joueurs, que Steam ne donne qu'aux jeux possédés.
+  const linked = !a0.steam && sc?.src === "steam" && sc.sid ? sc.sid : 0;
+  const [rv, setRv] = useState<{ id: number; score: number; pct: number } | null>(null);
+  useEffect(() => {
+    if (!linked) return;
+    let on = true;
+    steamReviews(linked).then((r) => on && setRv({ id: linked, score: Number(r?.score) || 0, pct: Number(r?.pct) || 0 })).catch(() => { /* hors ligne : pas d'avis */ });
+    return () => { on = false; };
+  }, [linked]);
+  const lrv = rv && rv.id === linked ? rv : { score: 0, pct: 0 };
   useEffect(() => {
     setText(null);
     if (!a0.steam) return;
@@ -1450,7 +1462,7 @@ function useAbout(g: L.Game, sc: GameAbout | null): AboutInfo | null {
   const ssMeta = { year: sc?.year, region: sc?.year_region, genre: sc?.genre, genreKey: genreKeyFromEn(sc?.genre_en), players: sc?.players };
   if (sc?.src === "steam" && sc.sid) {
     const sg = steamGenre(sc.genres);
-    return { text: sc.text ?? "", src: t("Boutique Steam"), meta: sc.meta ?? 0, score: 0, pct: 0, open: () => S.openStorePage(sc.sid!), act: t("Voir sur la boutique"), kind: "steam", modes: modesLabel(sc.cats),
+    return { text: sc.text ?? "", src: t("Boutique Steam"), meta: sc.meta ?? 0, score: lrv.score, pct: lrv.pct, open: () => S.openStorePage(sc.sid!), act: t("Voir sur la boutique"), kind: "steam", modes: modesLabel(sc.cats),
       ...ssMeta, ...(sg.genre ? sg : {}) };
   }
   if (sc?.src === "ss" && sc.text) return { text: sc.text, src: `ScreenScraper · ${LANG_NAME[sc.lang ?? ""] ?? sc.lang ?? ""}`, meta: 0, score: 0, pct: 0, open: null, act: t("Lire en entier"), ss: true,

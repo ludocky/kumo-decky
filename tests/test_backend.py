@@ -56,7 +56,7 @@ assert M._wiki_bad_paren("Batman (film)")
 assert not M._wiki_bad_paren("Mario Kart Arcade GP (jeu vidéo)")
 
 # 7. Méthodes attendues exposées au front.
-for name in ("game_about", "about_search", "about_pick", "about_reset", "about_known", "life_get", "life_search", "life_pick", "life_reset", "life_known"):
+for name in ("steam_reviews", "game_about", "about_search", "about_pick", "about_reset", "about_known", "life_get", "life_search", "life_pick", "life_reset", "life_known"):
     assert name in m_defs, f"Méthode manquante : {name}"
 
 # 8. _ss_lock réentrant (évite tout interblocage si une fonction imbriquée appelle _ss_call).
