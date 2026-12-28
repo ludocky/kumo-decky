@@ -762,8 +762,9 @@ html[data-kumo-theme=dark] .kp-aboutc .kp-box-below .kp-aboutc-score{background:
   display:flex;flex-direction:column;align-items:center;padding:12px 0 14px;box-sizing:border-box;gap:14px;background:#120E28}
 .kp-box-spine>img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block}
 .kp-box-sp-badge{flex:none;display:flex;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.85)}
-.kp-box-sp-title{flex:1;min-height:0;writing-mode:vertical-rl;transform:rotate(180deg);font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:17px;letter-spacing:.6px;
+.kp-box-sp-title{flex:1;min-height:0;writing-mode:vertical-rl;transform:rotate(180deg);font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:17px;letter-spacing:.035em;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.kp-box-sp-title.two{white-space:normal;line-height:1.12;text-wrap:balance}
 .kp-box-sp-dot{flex:none;width:16px;height:16px;border-radius:50%;background:#8F6BFF;box-shadow:0 0 0 2px #fff}
 .kp-box-sp-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.42),rgba(0,0,0,.12) 45%,rgba(255,255,255,.1) 85%,rgba(0,0,0,.25));pointer-events:none}
 .kp-box-shadow{position:absolute;left:-10%;right:2%;bottom:-26px;height:46px;border-radius:50%;background:rgba(40,25,90,.35);filter:blur(16px);transform:rotate(-5deg)}

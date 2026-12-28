@@ -85,6 +85,42 @@ function useTones(url: string, want: boolean): Tones {
 // Épaisseur de la tranche (part de la hauteur) : tranche dessinée un peu plus large pour que le nom se lise.
 const DEPTH_GEN = 0.113, DEPTH_SS = 0.094;
 
+// Nom du jeu sur la tranche, toujours en entier : même taille pour tous les titres courants ; un titre trop long
+// réduit sur une ligne, puis passe sur deux lignes quand il deviendrait trop petit pour se lire.
+const TITLE_MAX = 17, TITLE_MIN_ONE = 13, TITLE_MAX_TWO = 15, TITLE_MIN = 8;
+function fitTitle(el: HTMLElement) {
+  const spine = el.parentElement;
+  if (!spine || !el.clientHeight) return;
+  const set = (px: number, two: boolean) => { el.style.fontSize = `${px}px`; el.classList.toggle("two", two); };
+  set(TITLE_MAX, false);
+  if (el.scrollHeight <= el.clientHeight) return;
+  const one = Math.floor(((TITLE_MAX * el.clientHeight) / el.scrollHeight) * 10) / 10 - 0.1;
+  if (one >= TITLE_MIN_ONE) { set(one, false); return; }
+  const room = spine.clientWidth - 6;
+  for (let px = TITLE_MAX_TWO; px >= TITLE_MIN; px -= 0.5) {
+    set(px, true);
+    if (el.scrollHeight <= el.clientHeight && el.offsetWidth <= room) return;
+  }
+}
+
+const SpineTitle: FC<{ title: string; color: string }> = ({ title, color }) => {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let on = true;
+    const fit = () => { if (on) fitTitle(el); };
+    fit();
+    // Refait quand la police est chargée et quand la boîte prend les proportions de la jaquette.
+    (el.ownerDocument as any).fonts?.ready?.then(fit);
+    const RO = (el.ownerDocument.defaultView as any)?.ResizeObserver ?? (window as any).ResizeObserver;
+    const ro = RO && el.parentElement ? new RO(fit) : null;
+    ro?.observe(el.parentElement);
+    return () => { on = false; ro?.disconnect(); };
+  }, [title]);
+  return <span ref={ref} className="kp-box-sp-title" style={{ color }}>{title}</span>;
+};
+
 // below : les notes du jeu (maquette AA), sous la boîte ; la boîte et les notes forment un bloc centré en hauteur.
 const BELOW_GAP = 46; // px entre le bas de la boîte et les notes (la perspective allonge le bas de la boîte)
 // La pastille de la boutique dépasse en haut de la boîte et la perspective grandit le bord avant : sans ce décalage,
@@ -128,7 +164,7 @@ export const Box3D: FC<{ front: string; side?: string; title: string; store: Sto
           {side ? <img src={side} alt="" onError={onError} /> : (
             <>
               {store && <span className="kp-box-sp-badge"><ConsoleMark id={store} size={26} glyph={store === "steam" ? 15 : 16} /></span>}
-              <span className="kp-box-sp-title" style={{ color: t.ink }}>{title}</span>
+              <SpineTitle title={title.replace(/\s*[™®©]/g, "")} color={t.ink} />
               <i className="kp-box-sp-dot" />
             </>
           )}

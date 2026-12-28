@@ -107,7 +107,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.55**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.56**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/ZYM80Z58WyA).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -119,6 +119,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.56** — **Titre entier sur la tranche des boîtes 3D** : fini les noms coupés par « … » dans la fenêtre À propos. Les titres courants gardent tous la même taille ; un titre long réduit un peu, un titre très long passe sur deux lignes. Les symboles ™, ® et © ne s'affichent plus sur la tranche.
 - **0.4.55** — **Nouvelles captures et « Game length »** : captures du README refaites (accueil, bibliothèque, fiches, succès, roulette, menus) et deux nouvelles (Mes stats, À propos en boîte 3D) ; en anglais, la tuile Durée de vie s'appelle « Game length » (ses durées viennent d'IGDB, plus de HowLongToBeat).
 - **0.4.54** — **Mes stats dans la langue de Steam** : les derniers succès de Mes stats suivent la langue de Steam (ils restaient dans l'ancienne langue après un changement), le chiffre « jeux émulés » ne déborde plus en anglais, et la tuile de l'accueil annonce « Temps & succès ».
 - **0.4.53** — **Avis Steam des jeux Epic, GOG…** : un jeu hors Steam relié à sa fiche Steam (Epic, GOG, Amazon, Ubisoft…) affiche maintenant les avis des joueurs Steam dans À propos, à côté de ses autres notes.
