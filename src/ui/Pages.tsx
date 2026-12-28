@@ -1137,7 +1137,7 @@ const PdbTag: FC<{ g: L.Game }> = ({ g }) => {
 // Durée de vie (IGDB, à la place de HowLongToBeat depuis la 0.4.18) : temps pour finir le jeu, moyennes des joueurs.
 // main = en ligne droite (« Histoire »), plus = avec une partie des à-côtés (« + extras »), full = à 100 %.
 interface LifeItem { id: number; name: string; year: number | null; main: number; plus: number; full: number }
-interface LifeResp { items?: LifeItem[]; pick?: number; manual?: boolean; error?: string }
+interface LifeResp { items?: LifeItem[]; pick?: number; manual?: boolean; error?: string; loading?: boolean }
 const lifeGet = callable<[appid: number, name: string, other: number, console: string], LifeResp>("life_get");
 const lifeSearch = callable<[query: string, console: string], { items?: LifeItem[]; error?: string }>("life_search");
 const lifePick = callable<[appid: number, name: string, item: LifeItem], LifeResp>("life_pick");
@@ -1184,7 +1184,7 @@ const REVIEW_WORDS: Record<number, string> = {
 // « À propos » d'un jeu hors Steam : sa fiche Steam retrouvée par son nom, ou le résumé Wikipédia.
 // Jeu émulé : ScreenScraper → Wikipédia → Boutique Steam → IGDB, dans la langue choisie dans le menu Decky.
 interface GameAbout { src?: "steam" | "wiki" | "ss" | "igdb" | ""; sid?: number; text?: string; meta?: number; url?: string; title?: string; lang?: string;
-  year?: string; year_region?: string; genre?: string; genre_en?: string; players?: string; cats?: number[]; genres?: SteamGenre[]; manual?: boolean; error?: string }
+  year?: string; year_region?: string; genre?: string; genre_en?: string; players?: string; cats?: number[]; genres?: SteamGenre[]; manual?: boolean; error?: string; loading?: boolean }
 const gameAbout = callable<[appid: number, name: string, lang: string, emulated: boolean, console: string, rom: string], GameAbout>("game_about");
 const aboutSearch = callable<[query: string, lang: string, emulated: boolean, console: string], { items?: GameAbout[]; error?: string }>("about_search");
 const aboutPick = callable<[appid: number, lang: string, item: GameAbout], GameAbout>("about_pick");
@@ -1199,13 +1199,13 @@ function useGameAbout(g: L.Game | null): { sc: GameAbout | null; setSc: (v: Game
   const emuId = g ? (emuInfo(g.raw)?.id ?? "") : "";
   const isEmu = g ? EMU_STORES.has(storeOf(g.raw) as any) : false;
   useEffect(() => {
-    setR(null);
+    setR((x) => (x?.loading ? x : null)); // « Réessayer » : la tuile reste en place pendant la recherche
     if (!g || g.raw?.app_type !== SHORTCUT_TYPE || !ready) return;
     let on = true;
     gameAbout(g.appid, g.name, langChain(lang), isEmu, emuId, romFile(g.appid)).then((x) => on && setR(x)).catch(() => on && setR({ error: "net" }));
     return () => { on = false; };
   }, [g?.appid, lang, ready, isEmu, emuId, rev]);
-  return { sc: r, setSc: setR, reload: () => setRev((n) => n + 1) };
+  return { sc: r, setSc: setR, reload: () => { setR((x) => (x?.error ? { loading: true } : x)); setRev((n) => n + 1); } };
 }
 // Boutique d'un jeu hors Steam (Epic, GOG, Amazon…), pour la fiche ; null pour un jeu Steam ou émulé.
 const pcStore = (g: L.Game): StoreId | null => {
@@ -1444,7 +1444,7 @@ function useLife(g: L.Game) {
   useEffect(() => { setR(null); if (ready) load(); }, [g.appid, ready, emuId]);
   const items = r?.items ?? [];
   const n = items.length;
-  return { done: !!r, it: items[r?.pick ?? 0] ?? null, items, manual: !!r?.manual, many: n > 1, pos: (r?.pick ?? 0) + 1, n, emuId, setR, reload: () => load(0) };
+  return { done: !!r && !r.loading, retrying: !!r?.loading, err: r?.error ?? "", it: items[r?.pick ?? 0] ?? null, items, manual: !!r?.manual, many: n > 1, pos: (r?.pick ?? 0) + 1, n, emuId, setR, reload: () => { setR((x) => (x?.error ? { loading: true } : x)); load(0); } };
 }
 // À propos : description de la boutique Steam, résumé ScreenScraper, Wikipédia ou IGDB.
 interface AboutInfo { text: string | null; src: string; meta: number; score: number; pct: number; open: (() => void) | null; act: string; ss?: boolean;
@@ -1491,6 +1491,22 @@ function useAbout(g: L.Game, sc: GameAbout | null): AboutInfo | null {
     kind: "igdb", ...ssMeta };
   return null;
 }
+
+// Fenêtre À propos ouverte avant l'arrivée du texte : elle reçoit la suite (elle restait sur « Pas de description »).
+let aboutLive: { appid: number; ab: AboutInfo } | null = null;
+const aboutLiveSubs = new Set<() => void>();
+const aboutSig = (a: AboutInfo) => [a.text, a.src, a.score, a.pct, a.meta, a.genre, a.modes, a.year].join("|");
+function shareAbout(appid: number, ab: AboutInfo) {
+  const same = aboutLive?.appid === appid && aboutSig(aboutLive.ab) === aboutSig(ab);
+  aboutLive = { appid, ab };
+  if (!same) aboutLiveSubs.forEach((f) => f());
+}
+function useLiveAbout(appid: number, first: AboutInfo): AboutInfo {
+  const [, bump] = useState(0);
+  useEffect(() => { const f = () => bump((n) => n + 1); aboutLiveSubs.add(f); return () => { aboutLiveSubs.delete(f); }; }, []);
+  return aboutLive?.appid === appid ? aboutLive.ab : first;
+}
+const aboutText = (a: AboutInfo) => (a.text === null ? t("Chargement…") : a.text || t("Pas de description sur la boutique."));
 
 // En haut à droite : la console d'un jeu émulé, ou la boutique (Steam, Epic, GOG…). Pour un jeu Steam, la
 // compatibilité Steam Deck s'ajoute en petit badge sur le logo et en ligne de texte sous le nom.
@@ -1629,6 +1645,7 @@ function useAchievements(g: L.Game, d: any): { nTotal: number; nAchieved: number
     let on = true;
     Promise.resolve((window as any).SteamClient?.Apps?.GetMyAchievementsForApp?.(String(g.appid))).then((r: any) => {
       const j = typeof r === "string" ? JSON.parse(r) : r;
+      if (j?.result !== 1) return; // lecture ratée : redemandée à la prochaine ouverture, pas « 0 succès »
       const list: any[] = j?.data?.rgAchievements ?? [];
       achSeen.set(g.appid, { nTotal: list.length, nAchieved: list.filter((x) => x.bAchieved).length });
       if (on) bump((n) => n + 1);
@@ -1837,7 +1854,8 @@ function openLifePickModal(g: L.Game, initial: LifeItem[], manual: boolean, emuI
 
 // Modale « À propos » : lit le résumé complet sans quitter Kumo, avec lien vers la boutique / Wikipédia.
 // Portable : le texte long se lit jusqu'au bout avec LT / RT (et Haut / Bas quand il a la sélection), comme en TV.
-const AboutModal: FC<{ g: L.Game; ab: AboutInfo; onWrong?: () => void; onClose: () => void; closeModal?: () => void }> = ({ g, ab, onWrong, onClose, closeModal }) => {
+const AboutModal: FC<{ g: L.Game; ab: AboutInfo; onWrong?: () => void; onClose: () => void; closeModal?: () => void }> = ({ g, ab: ab0, onWrong, onClose, closeModal }) => {
+  const ab = useLiveAbout(g.appid, ab0);
   const close = () => { onClose(); closeModal?.(); };
   const bodyRef = useRef<HTMLDivElement>(null);
   const actRef = useRef<HTMLDivElement>(null);
@@ -1854,7 +1872,7 @@ const AboutModal: FC<{ g: L.Game; ab: AboutInfo; onWrong?: () => void; onClose: 
       if (o || !hasAct) win.setTimeout(() => el.focus(), 30);
     }, 60);
     return () => win.clearTimeout(f);
-  }, []);
+  }, [ab.text]);
   const scrollText = (dy: number) => {
     const el = bodyRef.current;
     if (!el) return false;
@@ -1906,7 +1924,7 @@ const AboutModal: FC<{ g: L.Game; ab: AboutInfo; onWrong?: () => void; onClose: 
           </div>
         )}
         <Focusable ref={bodyRef} className="kp-aboutm-body" {...({ focusable: over || !hasAct } as any)} noFocusRing onGamepadDirection={onDir}>
-          <p>{ab.text || t("Pas de description sur la boutique.")}</p>
+          <p>{aboutText(ab)}</p>
         </Focusable>
         {hasAct && (
           <Focusable ref={actRef} className="kp-aboutm-act" flow-children="row" noFocusRing>
@@ -1926,7 +1944,8 @@ function openAboutModal(g: L.Game, ab: AboutInfo, compact?: boolean, onWrong?: (
 
 // Fenêtre À propos en TV (maquette N1) : la jaquette penchée comme une carte, la console en autocollant sur
 // son coin, sur un éclat du fond du jeu ; à droite l'icône ronde du jeu, le titre, la source, le texte et les infos.
-const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onWrong?: () => void; onClose: () => void; closeModal?: () => void }> = ({ g, ab, onWrong, onClose, closeModal }) => {
+const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onWrong?: () => void; onClose: () => void; closeModal?: () => void }> = ({ g, ab: ab0, onWrong, onClose, closeModal }) => {
+  const ab = useLiveAbout(g.appid, ab0);
   const close = () => { onClose(); closeModal?.(); };
   const cover = L.verticalImage(g);
   const hero = L.heroImage(g);
@@ -2002,7 +2021,7 @@ const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onWrong?: () => void; onClose: (
     // (ou s'il n'y a pas d'autre élément à sélectionner : B doit fermer la fenêtre, pas agir sur la fiche).
     const f = win.setTimeout(() => { if (el.scrollHeight > el.clientHeight + 4 || !ab.open) el.focus(); }, 60);
     return () => { el.removeEventListener("scroll", check); if (id) win.clearInterval(id); win.clearTimeout(f); win.clearTimeout(c2); };
-  }, []);
+  }, [ab.text]);
   const scrollText = (dy: number) => {
     const el = bodyRef.current;
     if (!el) return false;
@@ -2060,7 +2079,7 @@ const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onWrong?: () => void; onClose: (
           <div className="kp-aboutc-bodywrap">
           <Focusable ref={bodyRef} className={`kp-aboutc-body ${over ? "kp-aboutc-over" : ""} ${over && !end ? "kp-aboutc-more" : ""}`}
             {...({ focusable: over || !ab.open } as any)} noFocusRing onGamepadDirection={onDir} onWheel={() => { pause.current = Date.now() + 5000; }}>
-            <p>{ab.text || t("Pas de description sur la boutique.")}</p>
+            <p>{aboutText(ab)}</p>
           </Focusable>
           {over && <span className="kp-aboutc-rail" aria-hidden="true"><span ref={thumbRef} className="kp-aboutc-thumb" /></span>}
           </div>
@@ -2147,18 +2166,20 @@ const Marquee: FC<{ text: string; className?: string }> = ({ text, className = "
 const CineTiles: FC<{ g: L.Game; sc: GameAbout | null; setSc?: (v: GameAbout | null) => void; reloadAbout?: () => void; compact?: boolean; missing?: Missing | null }> = ({ g, sc, setSc, reloadAbout, compact, missing }) => {
   const life = useLife(g);
   const ab = useAbout(g, sc);
+  useEffect(() => { if (ab) shareAbout(g.appid, ab); });
   const ti = compact ? 17 : 22;
   const when = g.lastPlayed ? new Date(g.lastPlayed * 1000).toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" }) : "";
   const it = life.it;
-  const lifeTile = (!life.done || it) && (
-    <CineTile cls="kp-cine-card kp-cine-life" onPress={it ? () => openLifePickModal(g, life.items, life.manual, life.emuId, life.setR, life.reload) : null} act={t("Pas le bon jeu ?")}>
+  // Rien trouvé ou pas de réponse : la tuile reste, avec de quoi chercher soi-même ou réessayer (elle disparaissait).
+  const lifeTile = life.err !== "nodev" && (
+    <CineTile cls="kp-cine-card kp-cine-life" onPress={life.retrying ? () => undefined : life.done && !it && life.err ? life.reload : life.done ? () => openLifePickModal(g, life.items, life.manual, life.emuId, life.setR, life.reload) : null} act={life.err && !it ? t("Réessayer") : it ? t("Pas le bon jeu ?") : t("Chercher")}>
       <span className="kp-cine-tl"><span className="kp-cine-ti kp-cine-ti-lav" title="IGDB"><b className="kp-cine-hltb-ic">IGDB</b></span>
         <span className="kp-cine-tl2"><b className="kp-f">{t("Durée de vie")}</b>
           {/* Plusieurs jeux trouvés sur IGDB : le nom de celui retenu et sa place, pour savoir sur quoi on tombe. */}
           {/* Jeu retenu d'un autre nom (version voisine) : son nom aussi, pour ne pas faire croire que c'est celui-ci. */}
           {it && (life.many || !sameGame(it.name, g.name)) ? <Marquee className="kp-cine-hltb" text={`${it.name}${life.many ? ` · ${life.pos} / ${life.n}` : ""}`} />
             : <span>{compact ? t("moyennes") : t("moyennes des joueurs")}</span>}</span></span>
-      {!it ? <span className="kp-cine-wait">{t("Recherche sur IGDB…")}</span>
+      {!it ? <span className="kp-cine-wait">{!life.done ? t("Recherche sur IGDB…") : life.err ? t("Pas de réponse : vérifie la connexion.") : t("Aucune durée trouvée.")}</span>
         : compact ? (
           <span className="kp-cine-hls">
             {it.main > 0 && <span className="kp-hl-a"><b>{hrs(it.main)}</b>{t("Histoire")}</span>}
@@ -2185,8 +2206,16 @@ const CineTiles: FC<{ g: L.Game; sc: GameAbout | null; setSc?: (v: GameAbout | n
     <CineTile cls="kp-cine-vio kp-cine-about" onPress={ab.text || ab.open || onWrongAbout ? () => openAboutModal(g, ab, compact, onWrongAbout) : null} act={t("Lire en entier")}>
       <span className="kp-cine-tl"><AboutMark g={g} ab={ab} compact={compact} />
         <span className="kp-cine-tl2"><b className="kp-f">{t("À propos")}</b><span>{ab.src}</span></span></span>
-      <span className={`kp-cine-txt ${reviews ? "kp-cine-txt2" : ""}`}>{ab.text === null ? t("Chargement…") : ab.text || t("Pas de description sur la boutique.")}</span>
+      <span className={`kp-cine-txt ${reviews ? "kp-cine-txt2" : ""}`}>{aboutText(ab)}</span>
       {reviews}
+    </CineTile>
+  );
+  // Jeu hors Steam sans description : la même tuile, pour chercher le bon jeu à la main ou réessayer.
+  const emptyTile = !ab && onWrongAbout && sc && (
+    <CineTile cls="kp-cine-vio kp-cine-about" onPress={sc.loading ? () => undefined : sc.error ? reloadAbout : onWrongAbout} act={sc.error ? t("Réessayer") : t("Chercher")}>
+      <span className="kp-cine-tl"><span className="kp-cine-ti kp-cine-ti-w"><Ci n="book" size={ti} /></span>
+        <span className="kp-cine-tl2"><b className="kp-f">{t("À propos")}</b></span></span>
+      <span className="kp-cine-txt">{sc.loading ? t("Chargement…") : sc.error ? t("Pas de réponse : vérifie la connexion.") : t("Aucune description trouvée.")}</span>
     </CineTile>
   );
   // Rangée pour la manette : gauche / droite passent d'une tuile à l'autre (sinon Steam les enchaînait vers le bas).
@@ -2201,11 +2230,11 @@ const CineTiles: FC<{ g: L.Game; sc: GameAbout | null; setSc?: (v: GameAbout | n
         <span className="kp-cine-vv"><b className="kp-cine-v kp-cine-v2">{L.lastPlayedText(g)}</b>{!compact && when && <span>{when}</span>}</span>
       </div>
       {lifeTile}
-      {!compact && aboutTile}
+      {!compact && (aboutTile || emptyTile)}
     </Focusable>
   );
   if (!compact) return row;
-  return <>{row}{missing ? <MissingCard m={missing} /> : aboutTile}</>;
+  return <>{row}{missing ? <MissingCard m={missing} /> : aboutTile || emptyTile}</>;
 };
 
 const SrcLogo: FC<{ path: string; size: number }> = ({ path, size }) => (

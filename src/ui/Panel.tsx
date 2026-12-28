@@ -208,7 +208,7 @@ const GameCard: FC<{ open: boolean }> = ({ open }) => {
       <div className="kumo-col">
         <span className="kumo-t1">{g.name}</span>
         {arm ? <span className="kumo-t2 kumo-warn">{t("Appuie encore pour fermer le jeu")}</span>
-          : <span className="kumo-t2">{t("En cours depuis {d}", { d: duration((Date.now() - g.startedAt) / 1000) })}</span>}
+          : <span className="kumo-t2">{t("En cours depuis {d}", { d: duration(g.playedMs / 1000) })}</span>}
       </div>
       <div className="kumo-game-act">
         <Btn className="kumo-icon kumo-green" label={t("Reprendre")} onPress={S.closeMenus}><I.IcPlay size={16} /></Btn>

@@ -229,4 +229,156 @@ with _tmp.TemporaryDirectory() as d:
     M._settings_mem = None
     assert M._load() == {} and os.path.exists(cfg + ".illisible") and not os.path.exists(cfg)
 
+# 13. ScreenScraper en panne : une pause, sans nouvelle demande ; quota épuisé : fiches et images s'arrêtent.
+import asyncio  # noqa: E402
+
+_real = {k: getattr(M, k) for k in ("_http", "_ss_dev", "_load", "_igdb_dev", "_igdb_search", "_run", "_shortcuts_file", "_python", "_store_steam_id")}
+_n = []
+
+
+def _dead(url, key=None, limit=0):
+    _n.append(url)
+    raise TimeoutError("délai dépassé")
+
+
+def _ss_err(want, fn, *a):
+    try:
+        fn(*a)
+    except M.SSError as e:
+        assert str(e) == want and "secret" not in repr(e), repr(e)
+        return
+    raise AssertionError(f"SSError({want}) attendue")
+
+
+M._ss_quota.clear()
+M._ss_down[0] = 0.0
+M._http = _dead
+_ss_err("net", M._ss_fetch, "https://x/?devpassword=secret")
+_ss_err("net", M._ss_fetch, "https://x/?devpassword=secret")
+assert len(_n) == 1, "ScreenScraper redemandé pendant la pause"
+_ss_err("net", M._ss_fetch, "https://x/", 10, True)  # connexion d'un compte : toujours essayée
+assert len(_n) == 2
+M._ss_down[0] = 0.0
+
+
+def _over(url, key=None, limit=0):
+    _n.append(url)
+    raise M.urllib.error.HTTPError(url, 430, "quota", {}, None)
+
+
+M._http = _over
+_n.clear()
+_ss_err("quota", M._ss_fetch, "https://x/mediaJeu.php")
+_ss_err("quota", M._ss_fetch, "https://x/mediaJeu.php")
+assert len(_n) == 1, "image demandée malgré le quota épuisé"
+M._ss_quota.clear()
+
+# 14. Coupure de réseau : jamais gardée comme « aucune description » ou « note 0 », et les autres sources sont essayées.
+with _tmp.TemporaryDirectory() as d:
+    decky.DECKY_PLUGIN_SETTINGS_DIR = d
+    M._json_mem.clear()
+    plug = M.Plugin()
+    M._ss_dev, M._load, M._igdb_dev = (lambda: {"devid": "x", "devpassword": "secret"}), (lambda: {"ss_user": "x"}), (lambda: ("x", "y"))
+    M._store_steam_id = lambda appid: 0
+    about = lambda: asyncio.run(plug.game_about(5, "Crazy Taxi", "fr|en", True, _console, "Crazy Taxi.zip"))
+    seen = lambda f, k: M._json_file(f).get(k)
+
+    def _net(up):
+        """up : sources qui répondent (ScreenScraper et IGDB en panne dans tous les cas)."""
+        def http(url, key=None, limit=0):
+            if "wikipedia" in url and "wiki" in up:
+                ok = "titles=" in url and url.startswith("https://fr.")
+                page = {"title": "Crazy Taxi (jeu vidéo)", "extract": "Crazy Taxi est un jeu vidéo développé par Hitmaker."}
+                return _json.dumps({"query": {"pages": {"1": page} if ok else {}, "search": []}}).encode(), ""
+            raise OSError("hors ligne")
+        return http
+
+    def _igdb_dead(*a):
+        raise OSError("hors ligne")
+
+    M._igdb_search = _igdb_dead
+    M._http, M._ss_down[0] = _net(()), 0.0
+    r = about()
+    assert r.get("error") == "net" and not seen("about.json", "sc:5:fr|en"), r
+    M._http = _net(("wiki",))
+    r = about()
+    assert r["src"] == "wiki" and r["retry"] == "net", r  # ScreenScraper muet : Wikipédia prend le relais
+    assert M._keep_for(r, True, 99999999) == 3600 and M._keep_for({"src": "ss"}, True, 5) == 5 and M._keep_for({}, "", 5) == 86400
+    # Bonne description trop ancienne, puis panne : elle reste, sans être remplacée.
+    M._json_store("about.json", "sc:5:fr|en", {"src": "ss", "text": "Prends le volant.", "v": 12, "at": 1}, 10)
+    for up in ((), ("wiki",)):
+        M._http = _net(up)
+        assert about()["src"] == "ss" and seen("about.json", "sc:5:fr|en")["at"] == 1
+    M._json_store("rating.json", "5", {"name": "Crazy Taxi", "ss": 16, "igdb": 81, "votes": 40, "at": 1}, 10)
+    rate = lambda a: asyncio.run(plug.rating_get(a, "Crazy Taxi", _console, "Crazy Taxi.zip"))
+    r = rate(5)
+    assert (r["ss"], r["igdb"], r["votes"], r["retry"]) == (16, 81, 40, "net"), r
+    assert rate(6)["ss"] == 0 and not seen("rating.json", "6")
+
+    # 15. Ménage d'un cache : les choix faits à la main restent, même les plus anciens.
+    M._json_store("x.json", "main", {"at": 1, "manual": True}, 3)
+    for i in range(6):
+        M._json_store("x.json", str(i), {"at": 10 + i}, 3)
+    assert set(M._json_file("x.json")) == {"main", "4", "5"}
+
+    # 16. shortcuts.vdf lu pendant que Steam l'écrit : la dernière liste complète est gardée.
+    def _vdf(*names):
+        body = b"".join(b"\x00%d\x00\x02appid\x00%s\x01Exe\x00%s\x00\x08" % (i, (7 + i).to_bytes(4, "little"), n) for i, n in enumerate(names))
+        return b"\x00shortcuts\x00" + body + b"\x08\x08"
+
+    vp = os.path.join(d, "shortcuts.vdf")
+    M._shortcuts_file = lambda account="": vp if os.path.exists(vp) else None
+    put = lambda raw: open(vp, "wb").write(raw)
+    src_of = lambda: asyncio.run(plug.shortcut_sources("1"))
+    two = {"7": ["un", ""], "8": ["deux", ""]}
+    put(_vdf(b"un", b"deux"))
+    assert src_of() == two
+    put(b"")
+    assert src_of() == two
+    os.remove(vp)
+    assert src_of() == two
+    put(_vdf(b"un"))
+    assert src_of() == {"7": ["un", ""]}
+    put(_vdf())
+    assert src_of() == {}  # vraiment vidé par l'utilisateur
+
+    # 17. yt-dlp : mis à jour (empreinte vérifiée) après un échec, puis une seconde chance ; jamais pendant qu'il sert.
+    import hashlib
+    decky.DECKY_PLUGIN_RUNTIME_DIR = d
+    own = os.path.join(M._yt_dir(), "yt-dlp")
+    open(own, "wb").write(b"ancien")
+    M._python = lambda: "/usr/bin/python3"
+    good = [hashlib.sha256(b"nouveau").hexdigest()]
+    M._http = lambda url, key=None, limit=0: ((good[0] + "  yt-dlp\nabc  yt-dlp_linux\n").encode() if url == M.YTDLP_SUMS else b"nouveau", "")
+    runs = []
+
+    async def _fake_run(cmd, env, timeout):
+        v = open(own, "rb").read()
+        runs.append(v)
+        return (0, "ok", "") if v == b"nouveau" else (1, "", "trop vieux")
+
+    M._run = _fake_run
+    M._yt_state.update(tried=0.0, busy=0, lock=None)
+    assert asyncio.run(M._yt_run(["x"], 5))[1] == "ok" and runs == [b"ancien", b"nouveau"]
+    open(own, "wb").write(b"ancien")
+    good[0] = "0" * 64  # fichier différent de l'empreinte publiée : refusé, la version en place reste
+    M._yt_state.update(tried=0.0, busy=0, lock=None)
+    assert asyncio.run(M._yt_run(["x"], 5))[0] == 1 and open(own, "rb").read() == b"ancien"
+    M._yt_state.update(tried=0.0, busy=1, lock=None)
+    assert asyncio.run(M._yt_fresh(failed=True)) is False
+
+    # 18. Disque endormi : la réponse est abandonnée, le reste de Kumo continue.
+    async def _sleepy():
+        ev = M.threading.Event()
+        try:
+            await M._fbg(0.05, ev.wait, 5)
+        except asyncio.TimeoutError:
+            return True
+        finally:
+            ev.set()
+
+    assert asyncio.run(_sleepy())
+for k, v in _real.items():
+    setattr(M, k, v)
+
 print("test_backend.py: ALL PASSED")

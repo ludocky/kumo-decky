@@ -119,5 +119,70 @@ check(keptSelection(grid(cover), 3, games) === null, "Y oublie un jeu qui n'est 
 check(keptSelection(grid(rail), 2, games) === null, "Y oublie le jeu si la manette est sur les rubriques");
 check(keptSelection(null, 2, games) === null, "pas de grille");
 
+// Veille du Deck : l'horloge « éveillée » avance de 10 min pendant que l'heure avance de 2 h.
+let life = null, up = 0, clock = 1e12;
+const FakeDate = class extends Date { static now() { return clock; } };
+const session = loadTs("src/session.ts", { "./library": { gameById: () => ({ minutes: 60 }), watchGhost: () => {} }, "./rarity": {}, "./music": { stopForGame: () => {} } },
+  { window: { SteamClient: { GameSessions: { RegisterForAppLifetimeNotifications: (f) => { life = f; return {}; } } } }, performance: { now: () => up }, Date: FakeDate });
+session.startSessions();
+const play = (awakeMs, realMs) => { life({ unAppID: 7, bRunning: true }); up += awakeMs; clock += realMs; life({ unAppID: 7, bRunning: false }); return session.endedSession(); };
+check(play(600000, 7200000)?.played === 600000, "la veille n'est pas comptée comme du temps de jeu");
+session.dismissSession();
+check(play(20000, 7200000) === null, "20 s de jeu et 2 h de veille : pas de résumé");
+
+// Jeu devant, ou laissé en arrière-plan.
+let focus = null, t0 = 0;
+const playingMod = loadTs("src/playing.ts", { react: {}, "./steam": { runningGame: () => ({ appid: 7 }) } },
+  { window: { SteamClient: { System: { UI: { RegisterForFocusChangeEvents: (f) => { focus = f; return {}; } } } } }, Date: class extends Date { static now() { return (t0 += 2000); } } });
+check(playingMod.playing(), "premier plan inconnu : le jeu est supposé devant");
+playingMod.startFront();
+focus({ focusedApp: { appid: 7 } });
+check(playingMod.playing(), "jeu devant : Kumo en veille");
+focus({ focusedApp: { appid: 769 } });
+check(!playingMod.playing(), "Steam devant : Kumo vivant");
+
+// Mes stats : une lecture ratée ne remplace pas les succès connus, et les anciens « 0 » sont relus une fois.
+const store = { "kumo:achstats:fr": JSON.stringify({ 1: { lp: 5, done: 3, total: 9, recent: [] }, 2: { lp: 5, done: 0, total: 0, recent: [] } }) };
+let answer = () => ({ result: 2 });
+const asked = [];
+const stats = loadTs("src/achStats.ts", { "./i18n": { locale: "fr" } }, {
+  window: { appStore: { allApps: [1, 2].map((appid) => ({ appid, app_type: 1, visible_in_game_list: true, rt_last_time_played: appid === 1 ? 6 : 5 })) },
+    SteamClient: { Apps: { GetMyAchievementsForApp: async (id) => { asked.push(id); return answer(id); } } } },
+  localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } } });
+let sum = await stats.refreshAchievements();
+check(sum.done === 3 && sum.total === 9 && asked.length === 2, "hors ligne : succès connus gardés");
+answer = (id) => ({ result: 1, data: { rgAchievements: id === "1" ? [{ bAchieved: true, rtUnlocked: 1 }] : [] } });
+await stats.refreshAchievements();
+sum = await stats.refreshAchievements();
+check(sum.total === 1 && asked.length === 4, "de retour en ligne : relus une fois, pas à chaque ouverture");
+
+// Écran de lancement : retiré si le lancement est annulé dans Steam, gardé si le jeu arrive.
+const on = {}, reg = (k) => (f) => { on[k] = f; return {}; };
+const ui = { RunningApps: [] };
+const app = { appid: 7, gameid: "7", display_name: "Jeu", app_type: 1 };
+const fast = (f, ms) => setTimeout(f, ms > 60000 ? 1e6 : ms / 100);
+const i18n = { t: (x) => x, tn: (_, x) => x, locale: "fr" };
+const any = new Proxy({}, { get: (_, k) => (k === "__esModule" ? false : () => undefined) });
+const lib = loadTs("src/library.ts", { "./i18n": new Proxy(i18n, { get: (o, k) => o[k] ?? ((x) => x) }), "./music": any, "./stores": any, "./steam": any, "./rarity": any, react: any, "@decky/api": any, "@decky/ui": any }, {
+  window: { SteamUIStore: ui, setTimeout: fast, setInterval: () => 0, clearTimeout, appStore: { GetAppOverviewByAppID: () => app, allApps: [app] },
+    SteamClient: { Apps: { RunGame: () => {}, RegisterForGameActionTaskChange: reg("task"), RegisterForGameActionEnd: reg("end") },
+      System: { UI: { RegisterForFocusChangeEvents: reg("focus") } }, GameSessions: { RegisterForAppLifetimeNotifications: reg("life") } } },
+  localStorage: { getItem: () => null, setItem: () => {} }, document: {}, setTimeout: fast });
+const game = { appid: 7, gameid: "7", name: "Jeu" };
+lib.playGame(game);
+on.task(3, "7", "LaunchApp", "ShowLaunchOption");
+on.end(9);
+await wait(60);
+check(lib.currentLaunch(), "fin d'une autre action de Steam : sans effet");
+on.end(3);
+await wait(60);
+check(!lib.currentLaunch(), "lancement annulé : l'écran d'attente se retire");
+lib.playGame(game);
+on.task(4, "7", "LaunchApp", "Completed");
+on.end(4);
+await wait(60);
+check(lib.currentLaunch(), "jeu lancé : l'écran attend sa fenêtre");
+lib.hideLaunch();
+
 console.log("test_frontend.mjs: ALL PASSED");
 process.exit(0); // fondus en cours

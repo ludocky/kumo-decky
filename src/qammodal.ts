@@ -80,6 +80,13 @@ function decorate() {
   card.insertBefore(head, card.firstChild);
 }
 function watch() {
+  // Big Picture quitté puis rouvert : la fenêtre principale n'est plus la même.
+  const main: Window | null = mainWindow()?.BrowserWindow ?? null;
+  if (main && main !== win) {
+    try { win?.removeEventListener("keydown", onKey, true); } catch { /* ancienne fenêtre fermée */ }
+    win = main;
+    main.addEventListener("keydown", onKey, true);
+  }
   const d = qamDoc();
   if (!d || d === obsDoc) return;
   obs?.disconnect();
@@ -92,7 +99,6 @@ function watch() {
   obs.observe(d.body, { childList: true, subtree: true });
 }
 let stopWatch: (() => void) | null = null;
-let retryTimer: number | undefined;
 
 let win: Window | null = null;
 const onKey = (e: KeyboardEvent) => {
@@ -108,16 +114,11 @@ const onKey = (e: KeyboardEvent) => {
 
 export function startQamModal() {
   stopQamModal();
-  const w: Window | undefined = mainWindow()?.BrowserWindow ?? undefined;
-  if (!w) { retryTimer = window.setTimeout(startQamModal, 3000); return; }
-  win = w;
-  w.addEventListener("keydown", onKey, true);
-  // Le volet peut être recréé : on se rattache toutes les 5 s si besoin.
-  watch();
+  // Fenêtre pas encore là, ou volet recréé : on se rattache toutes les 5 s si besoin.
+  try { watch(); } catch { /* volet pas prêt */ }
   stopWatch = every(5000, () => { try { watch(); } catch { /* volet pas prêt */ } }, 5000);
 }
 export function stopQamModal() {
-  window.clearTimeout(retryTimer); retryTimer = undefined;
   win?.removeEventListener("keydown", onKey, true);
   win = null;
   qamWin?.removeEventListener("keydown", onKey, true);

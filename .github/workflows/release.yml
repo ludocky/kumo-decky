@@ -95,7 +95,7 @@ jobs:
           import sys, zipfile
           with zipfile.ZipFile("out/Kumo.zip") as zf:
               names = set(zf.namelist())
-          required = {"Kumo/dist/index.js", "Kumo/main.py", "Kumo/package.json", "Kumo/plugin.json", "Kumo/ssdev.dat", "Kumo/igdbdev.dat"}
+          required = {"Kumo/dist/index.js", "Kumo/main.py", "Kumo/package.json", "Kumo/plugin.json", "Kumo/THIRD_PARTY.md", "Kumo/licenses/OFL-Fredoka.txt", "Kumo/licenses/OFL-Nunito.txt", "Kumo/ssdev.dat", "Kumo/igdbdev.dat"}
           missing = sorted(required - names)
           if missing:
               print(f"::error::Fichiers manquants dans Kumo.zip : {', '.join(missing)}")

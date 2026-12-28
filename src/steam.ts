@@ -187,7 +187,8 @@ export function hideOverlay(on: boolean, excludeDoc?: Document | null) {
   }
 }
 
-export interface RunningGame { appid: number; name: string; startedAt: number }
+// playedMs : temps depuis le lancement, sans la veille du Deck (performance.now() s'arrête en veille).
+export interface RunningGame { appid: number; name: string; playedMs: number }
 const firstSeen = new Map<number, number>();
 export function runningGame(): RunningGame | null {
   const app = safe(() => mainWindow()?.MainRunningApp ?? w.SteamUIStore?.MainRunningApp, null as any);
@@ -196,8 +197,8 @@ export function runningGame(): RunningGame | null {
   const active = new Set<number>(safe(() => (w.SteamUIStore?.RunningApps ?? []).map((a: any) => Number(a.appid)), [appid]));
   active.add(appid);
   for (const id of firstSeen.keys()) if (!active.has(id)) firstSeen.delete(id);
-  if (!firstSeen.has(appid)) firstSeen.set(appid, Date.now());
-  return { appid, name: app.display_name ?? appName(appid), startedAt: firstSeen.get(appid)! };
+  if (!firstSeen.has(appid)) firstSeen.set(appid, performance.now());
+  return { appid, name: app.display_name ?? appName(appid), playedMs: performance.now() - firstSeen.get(appid)! };
 }
 // Steam attend l'identifiant de jeu complet (64 bits) : pour un raccourci hors Steam, ce n'est pas l'appid.
 export const quitGame = (appid: number) => safe(() => {

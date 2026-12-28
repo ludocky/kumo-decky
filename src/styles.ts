@@ -878,6 +878,7 @@ html[data-kumo-panel] .kp-hoverhint,html[data-kumo-compact] .kp-hoverhint{displa
 .kp-page>*{animation:kp-in .42s cubic-bezier(.2,.8,.2,1) backwards} /* backwards : ne gèle pas la transformation des éléments une fois entrés */
 .kp-page>*:nth-child(2){animation-delay:.05s}.kp-page>*:nth-child(3){animation-delay:.1s}.kp-page>*:nth-child(4){animation-delay:.15s}
 .kp-page>*:nth-child(5){animation-delay:.2s}.kp-page>*:nth-child(n+6){animation-delay:.25s}
+.kp-page>.kp-launch,.kp-page>.kp-session{animation-delay:0s} /* ils couvrent la page : tout de suite */
 .kp-tab,.kp-coll,.kp-cover,.kp-back-kumo,.kp-sel{transition:transform .24s cubic-bezier(.2,.8,.2,1),box-shadow .24s cubic-bezier(.2,.8,.2,1),background-color .2s,color .2s,border-color .18s,outline-color .18s}
 .kp-tab,.kp-coll{outline:3px solid transparent;outline-offset:2px}
 .kp-tab.gpfocus{transform:scale(1.06)}

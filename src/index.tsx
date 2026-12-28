@@ -12,7 +12,7 @@ import { betaChannelOn, checkUpdate, installUpdate, notifyUpdate, onUpdatePendin
 import { showNotes, showUpdatePrompt } from "./ui/Notes";
 import { startSessions, stopSessions } from "./session";
 import { autoArtOn, autoArtState, missingCounts, onAutoArt, runAutoArt, setAutoArtOn, startAutoArt, stopAutoArt } from "./autoart";
-import { claimOwner, releaseOwner } from "./playing";
+import { claimOwner, releaseOwner, startFront, stopFront } from "./playing";
 import { startQamModal, stopQamModal } from "./qammodal";
 import { startPower, stopPower } from "./power";
 import { patchesOn, setPatchesOn } from "./patches";
@@ -376,13 +376,16 @@ function Content() {
 
 export default definePlugin(() => {
   claimOwner(); // les tâches d'une ancienne instance restée accrochée s'arrêtent
-  (Object.keys(PARTS) as Part[]).forEach((p) => { if (isOn(p)) PARTS[p].start(); });
-  startPower(); // mesure de la consommation pendant les parties sur batterie
-  startAutoArt(); // illustrations des jeux hors Steam ajoutés depuis la dernière fois (si le réglage est actif)
-  startSessions(); // début et fin des parties, pour le résumé « Partie terminée »
-  startPadToasts(); // manette connectée / déconnectée façon succès (si le réglage est actif)
-  startQamModal(); // Échap ferme l'aperçu d'une image du chat
-  settleAfterReload(); // après une mise à jour : pas de volet ouvert, page rouverte, voile effacé
+  // Chaque démarrage isolé : une panne dans une partie (Steam mis à jour) n'éteint plus tout Kumo, menu Decky compris.
+  const safeStart = (name: string, f: () => void) => { try { f(); } catch (e) { console.error("[Kumo] démarrage", name, e); } };
+  safeStart("premier plan", startFront); // jeu devant ou en arrière-plan
+  (Object.keys(PARTS) as Part[]).forEach((p) => safeStart(p, () => { if (isOn(p)) PARTS[p].start(); }));
+  safeStart("power", startPower); // mesure de la consommation pendant les parties sur batterie
+  safeStart("autoart", startAutoArt); // illustrations des jeux hors Steam ajoutés depuis la dernière fois (si le réglage est actif)
+  safeStart("sessions", startSessions); // début et fin des parties, pour le résumé « Partie terminée »
+  safeStart("padtoasts", startPadToasts); // manette connectée / déconnectée façon succès (si le réglage est actif)
+  safeStart("qammodal", startQamModal); // Échap ferme l'aperçu d'une image du chat
+  safeStart("remise en place", settleAfterReload); // après une mise à jour : pas de volet ouvert, page rouverte, voile effacé
   const notifyTimer = window.setTimeout(() => { notifyUpdate(); }, 15000); // après le démarrage de Steam, sans le ralentir
   return {
     name: "Kumo",
@@ -400,6 +403,7 @@ export default definePlugin(() => {
       safeStop("padtoasts", stopPadToasts);
       safeStop("autoart", stopAutoArt);
       safeStop("qammodal", stopQamModal);
+      safeStop("premier plan", stopFront);
       window.clearTimeout(notifyTimer);
       releaseOwner();
     },

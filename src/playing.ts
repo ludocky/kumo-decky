@@ -10,9 +10,28 @@ import { runningGame } from "./steam";
 let cache = { at: 0, v: false };
 export const playing = (): boolean => {
   const now = Date.now();
-  if (now - cache.at > 1000) cache = { at: now, v: !!runningGame() || (window as any).__kumoPlaying === true };
+  if (now - cache.at > 1000) cache = { at: now, v: (!!runningGame() && front !== STEAM_UI) || (window as any).__kumoPlaying === true };
   return cache.v;
 };
+// Un jeu tourne, mais Steam est revenu au premier plan (jeu laissé en arrière-plan) : les pages de Kumo sont
+// visibles, leur horloge et leurs téléchargements doivent vivre. Premier plan inconnu : on suppose le jeu devant.
+const STEAM_UI = 769; // numéro que Steam donne à sa propre fenêtre
+let front: number | null = null;
+let frontSub: any = null;
+export function startFront() {
+  stopFront();
+  try {
+    frontSub = (window as any).SteamClient.System.UI.RegisterForFocusChangeEvents((e: any) => {
+      const id = Number(e?.focusedApp?.appid);
+      front = Number.isFinite(id) ? id : null;
+      cache.at = 0;
+    });
+  } catch { frontSub = null; }
+}
+export function stopFront() {
+  try { frontSub?.unregister?.(); } catch { /* déjà parti */ }
+  frontSub = null; front = null;
+}
 
 // Vérification pendant un jeu : rien (0) ou un délai plus long. Le retour dans Steam est repéré
 // toutes les 2 secondes, et la tâche tourne aussitôt.

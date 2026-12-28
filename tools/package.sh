@@ -7,7 +7,9 @@ STAGE="$(mktemp -d)"
 # Le dossier de préparation contient la clé et les identifiants chiffrés : supprimé à la fin, même en cas d'erreur.
 trap 'rm -rf "$STAGE"' EXIT
 mkdir -p "$STAGE/Kumo/dist" out
-cp plugin.json package.json main.py LICENSE "$STAGE/Kumo/"
+# Licences : celles des polices et des bibliothèques embarquées doivent accompagner le plugin.
+cp plugin.json package.json main.py LICENSE THIRD_PARTY.md "$STAGE/Kumo/"
+cp -r licenses "$STAGE/Kumo/"
 cp dist/index.js "$STAGE/Kumo/dist/"
 # Identifiants développeur ScreenScraper et clés Twitch d'IGDB (gardés hors du dépôt, voir tools/screenscraper-dev.sh et
 # tools/igdb-dev.sh) : chiffrés dans le zip avec une clé tirée au hasard à chaque construction, écrite dans la copie de

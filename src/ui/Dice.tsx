@@ -246,14 +246,13 @@ const DiceModal: FC<{ closeModal?: () => void; onClose: () => void }> = ({ close
   };
   const close = () => { clearDebounce(); onClose(); closeModal?.(); };
   // B ferme d'abord le tiroir des sources s'il est ouvert, avant de fermer la fenêtre.
-  const cancel = () => {
-    if (scopeOpen) {
-      setScopeOpen(false);
-      window.setTimeout(() => scopeBtn.current?.querySelector<HTMLElement>(".kp-dice-scope-btn")?.focus(), 20);
-      return;
-    }
-    close();
+  // Tiroir refermé : la sélection revient sur le bouton des sources (l'élément sélectionné vient de disparaître).
+  const closeScopes = () => {
+    if (!scopeOpen) return;
+    setScopeOpen(false);
+    window.setTimeout(() => scopeBtn.current?.querySelector<HTMLElement>(".kp-dice-scope-btn")?.focus(), 20);
   };
+  const cancel = () => { if (scopeOpen) closeScopes(); else close(); };
   const g = pick?.g;
   const deck = g ? deckOf(g) : 0;
   const installed = g ? isInstalled(g) : true;
@@ -261,7 +260,7 @@ const DiceModal: FC<{ closeModal?: () => void; onClose: () => void }> = ({ close
   const stepScope = (dir: -1 | 1) => {
     if (scopes.length <= 1) return;
     const i = (scopes.findIndex((s) => s.id === activeScope.id) + dir + scopes.length) % scopes.length;
-    setScopeOpen(false);
+    closeScopes();
     change({ ...f, scope: scopes[i].id });
   };
   const onTrig = (evt: any) => {
@@ -299,7 +298,7 @@ const DiceModal: FC<{ closeModal?: () => void; onClose: () => void }> = ({ close
           <Focusable className="kp-dice-scopes" flow-children="row" noFocusRing>
             {scopes.map((s) => (
               <Press key={s.id} className={`kp-dice-opt kp-dice-scope-chip ${f.scope === s.id ? "on" : ""}`}
-                onPress={() => { setScopeOpen(false); if (f.scope !== s.id) change({ ...f, scope: s.id }); }}>
+                onPress={() => { closeScopes(); if (f.scope !== s.id) change({ ...f, scope: s.id }); }}>
                 {s.storeId && <ConsoleMark id={s.storeId} size={18} glyph={11} />}
                 <span>{s.label}</span>
                 {s.count != null && <small>{s.count}</small>}

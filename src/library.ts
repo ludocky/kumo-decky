@@ -119,6 +119,9 @@ let focusSub: any = null;
 // Numéro que Steam donne au premier plan quand c'est une fenêtre qu'il ne connaît pas.
 const OUTSIDE_STEAM = 413080;
 let lifeSub: any = null;
+let endSub: any = null;
+let launchAction: number | null = null; // numéro que Steam donne au lancement en cours
+let launchReady = false; // Steam a fini de lancer le jeu : il ne reste qu'à attendre sa fenêtre
 let launchTimer: number | undefined;
 let runWatch: number | undefined;
 // Derniers signaux de Steam pendant un lancement (pour comprendre un écran qui ne part pas) : window.__kumoLaunchLog.
@@ -138,15 +141,25 @@ function endLaunch(why = "") {
 }
 function watchLaunch() {
   if (!launchSub) launchSub = safe(() => w.SteamClient.Apps.RegisterForGameActionTaskChange(
-    (_action: number, appid: string, _type: string, task: string) => {
+    (action: number, appid: string, _type: string, task: string) => {
       if (launch) note(`étape ${task} (${appid})`);
       if (!launch || !sameGame(launch.game, appid)) return;
+      launchAction = action;
+      if (task === "Completed") launchReady = true;
       const step = STEPS[task] ?? launch.step;
       const done = step !== launch.step && !launch.done.includes(launch.step) ? [...launch.done, launch.step] : launch.done;
       launch = { ...launch, step, done, failed: task === "Failed", waiting: launch.waiting || task === "Completed" };
       emitLaunch();
       if (task === "Failed") setTimeout(() => { if (launch?.failed) endLaunch("échec"); }, 4000);
     }), null);
+  // Lancement terminé sans que le jeu ait été lancé (« Annuler » dans une fenêtre de Steam) : l'écran d'attente se
+  // retire, au lieu de rester 5 minutes. Le délai laisse au jeu le temps d'apparaître dans la liste de Steam.
+  if (!endSub) endSub = safe(() => w.SteamClient.Apps.RegisterForGameActionEnd((action: number) => {
+    if (launch) note(`fin de l'action ${action}`);
+    if (!launch || launch.failed || launchReady || launchAction === null || action !== launchAction) return;
+    const g = launch.game;
+    window.setTimeout(() => { if (launch?.game === g && !launchReady && !runningNow(g)) endLaunch("annulé"); }, 3000);
+  }), null);
   // La fenêtre du jeu passe au premier plan : le jeu est vraiment là.
   // Pour un émulateur (Dolphin en flatpak…) lancé hors du mode Jeu, Steam ne reconnaît pas sa fenêtre :
   // il signale seulement « une fenêtre hors Steam » (413080). Si le jeu tourne déjà, c'est la sienne.
@@ -201,6 +214,7 @@ export function playGame(g: Game) {
   clearGhost(g.appid);
   if (isRunning(g)) { stopMusic(300); safe(() => w.SteamClient.Apps.RunGame(g.gameid, "", -1, 100), undefined); return; }
   watchLaunch();
+  launchAction = null; launchReady = false;
   // La musique de la fiche baisse et continue jusqu'à ce que le jeu s'affiche.
   const music = duckMusic();
   launch = { game: g, step: t("Préparation…"), failed: false, waiting: true, started: Date.now(), done: [], music };
@@ -254,6 +268,7 @@ export function watchGhost(appid: number) {
 export function stopLaunchWatch() {
   safe(() => launchSub?.unregister?.(), undefined); launchSub = null;
   safe(() => focusSub?.unregister?.(), undefined); focusSub = null;
+  safe(() => endSub?.unregister?.(), undefined); endSub = null;
   safe(() => lifeSub?.unregister?.(), undefined); lifeSub = null;
   if (runWatch) { clearInterval(runWatch); runWatch = undefined; }
   if (launchTimer) { clearTimeout(launchTimer); launchTimer = undefined; }

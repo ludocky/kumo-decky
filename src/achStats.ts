@@ -9,7 +9,8 @@ import { locale } from "./i18n";
 const w = window as any;
 
 export interface RecentAch { appid: number; id: string; name: string; desc: string; img: string; when: number }
-interface AppAch { lp: number; done: number; total: number; recent: RecentAch[] }
+// ok : lecture réussie. Sans lui, un total de 0 vient peut-être d'une lecture ratée (avant la 0.4.58) : relu une fois.
+interface AppAch { lp: number; done: number; total: number; recent: RecentAch[]; ok?: 1 }
 export interface AchSummary { done: number; total: number; byApp: Record<string, [number, number]>; recent: RecentAch[] }
 
 // Les noms des succès sont dans la langue de Steam : une liste par langue (relue si la langue change).
@@ -27,12 +28,13 @@ function saveCache(c: Record<string, AppAch>) {
 async function readApp(appid: number, lp: number): Promise<AppAch> {
   let r = await w.SteamClient?.Apps?.GetMyAchievementsForApp?.(String(appid));
   if (typeof r === "string") r = JSON.parse(r);
-  const list: any[] = r?.data?.rgAchievements ?? [];
+  if (r?.result !== 1 || !Array.isArray(r?.data?.rgAchievements)) throw new Error("succès illisibles"); // hors ligne : ce n'est pas « 0 succès »
+  const list: any[] = r.data.rgAchievements;
   const done = list.filter((x) => x.bAchieved);
   const recent = [...done].sort((a, b) => (b.rtUnlocked ?? 0) - (a.rtUnlocked ?? 0)).slice(0, PER_APP).map((x) => ({
     appid, id: String(x.strID ?? ""), name: String(x.strName ?? ""), desc: String(x.strDescription ?? ""), img: String(x.strImage ?? ""), when: Number(x.rtUnlocked ?? 0),
   }));
-  return { lp, done: done.length, total: list.length, recent };
+  return { lp, done: done.length, total: list.length, recent, ok: 1 };
 }
 
 function summarize(c: Record<string, AppAch>): AchSummary {
@@ -74,7 +76,7 @@ export function refreshAchievements(onStep?: (s: AchSummary) => void): Promise<A
     const apps = playedSteamApps();
     const keep = new Set(apps.map((a) => String(a.appid)));
     for (const id of Object.keys(c)) if (!keep.has(id)) delete c[id]; // jeu retiré ou masqué
-    const todo = apps.filter((a) => c[String(a.appid)]?.lp !== a.lp)
+    const todo = apps.filter((a) => { const e = c[String(a.appid)]; return e?.lp !== a.lp || (!e.total && !e.ok); })
       .sort((a, b) => b.lp - a.lp); // les derniers joués d'abord : les derniers succès sont justes dès le début
     let i = 0, n = 0;
     const worker = async () => {

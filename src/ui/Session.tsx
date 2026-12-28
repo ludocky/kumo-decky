@@ -54,7 +54,7 @@ const SessionCard: FC<{ e: Ended }> = ({ e }) => {
     return () => window.clearTimeout(id);
   }, [g, paused, left]);
   if (!g) return null;
-  const minutes = Math.max(1, Math.round((e.end - e.start) / 60000));
+  const minutes = Math.max(1, Math.round(e.played / 60000));
   const total = Math.max(g.minutes, e.minutesBefore + minutes);
   const cover = L.verticalImage(g), hero = L.heroImage(g);
   const seeShots = () => { dismissSession(); openShots(g, [...shots].reverse(), 0); };

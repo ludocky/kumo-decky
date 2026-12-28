@@ -403,6 +403,34 @@ const onFocusIn = (e: Event) => {
   requestAnimationFrame(() => { try { tuneHeader(); } catch { /* idem */ } });
 };
 
+// Big Picture quitté puis rouvert : Steam crée une autre fenêtre, les écouteurs restaient sur l'ancienne.
+let hdrHistory: any = null;
+function attachWindow() {
+  const win = mainWindow();
+  const doc = win?.BrowserWindow?.document as Document | undefined;
+  if (!doc) return;
+  const h: any = win?.m_history;
+  if (h && h !== hdrHistory) {
+    try { hdrUnlisten?.(); } catch { /* ancienne fenêtre fermée */ }
+    hdrUnlisten = undefined;
+    try { const off = h.listen?.(afterRoute); hdrUnlisten = typeof off === "function" ? off : undefined; hdrHistory = h; } catch { /* pas d'historique */ }
+  }
+  // À l'ouverture de la recherche, on habille tout de suite (sans attendre le minuteur).
+  if (doc !== focusDoc) {
+    detachFocus();
+    focusDoc = doc;
+    doc.addEventListener("focusin", onFocusIn, true);
+    doc.addEventListener("focusout", onFocusIn, true);
+  }
+}
+function detachFocus() {
+  try {
+    focusDoc?.removeEventListener("focusin", onFocusIn, true);
+    focusDoc?.removeEventListener("focusout", onFocusIn, true);
+  } catch { /* fenêtre fermée */ }
+  focusDoc = undefined;
+}
+
 export function startPages() {
   stopPages();
   purgeStalePatches();
@@ -410,12 +438,9 @@ export function startPages() {
   startStores();
   // La fenêtre principale peut être recréée (passage bureau / mode Jeu) : on vérifie le style régulièrement.
   // Pendant un jeu, les pages et l'en-tête sont cachés : ces vérifications se mettent en veille.
-  styleTimer = every(3000, injectStyle);
+  styleTimer = every(3000, () => { attachWindow(); injectStyle(); });
   headerTimer = every(3000, scheduleHeader);
-  try { const h: any = mainWindow()?.m_history; const off = h?.listen?.(afterRoute); hdrUnlisten = typeof off === "function" ? off : undefined; } catch { /* pas d'historique */ }
-  // À l'ouverture de la recherche, on habille tout de suite (sans attendre le minuteur).
-  const doc = mainWindow()?.BrowserWindow?.document as Document | undefined;
-  if (doc) { focusDoc = doc; doc.addEventListener("focusin", onFocusIn, true); doc.addEventListener("focusout", onFocusIn, true); }
+  attachWindow();
   // Chaque page Kumo est protégée : si elle plante, Steam affiche sa page d'origine.
   patch("/library/home", (original) => <Safe where="accueil" fallback={original}><HomePage /></Safe>);
   patch("/library", (original) => <Safe where="bibliothèque" fallback={original}><LibraryPage original={original} /></Safe>);
@@ -439,9 +464,8 @@ export function stopPages() {
   headerTimer = undefined;
   try { hdrUnlisten?.(); } catch { /* déjà détaché */ }
   hdrUnlisten = undefined;
-  focusDoc?.removeEventListener("focusin", onFocusIn, true);
-  focusDoc?.removeEventListener("focusout", onFocusIn, true);
-  focusDoc = undefined;
+  hdrHistory = null;
+  detachFocus();
   stopLaunchWatch();
   stopMusic(0);
   stopStores();

@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-28 (Claude, **`v0.4.57` publiée en stable** via GitHub Actions : six corrections après un contrôle complet)
+> Dernière mise à jour : 2026-12-28 (Claude, **`v0.4.58` publiée en stable** via GitHub Actions : défauts moyens du contrôle complet)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.57` | [`v0.4.57`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.57) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.56 + six corrections (recherche À propos, Y/X, musique, réglages). |
+| **`main`** | `0.4.58` | [`v0.4.58`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.58) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.57 + pannes réseau, veille, lancement annulé, NAS, licences. |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,18 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### AF. Stable `0.4.58` — défauts moyens du contrôle complet
+- **ScreenScraper** : tout passe par `_ss_fetch` (verrou, quota, pause de 60 s après une panne) ; ses appels ont leurs propres fils (`_sbg`), les fichiers de l'utilisateur aussi (`_fbg`, avec délai). Ne plus appeler `_http` directement pour ScreenScraper : l'adresse contient les identifiants.
+- **Pannes réseau** : `_failed()` compte les sources muettes d'une recherche ; `retry: "net"` = redemandé après 1 h (`_keep_for`) ; rien n'est écrit si rien n'a été trouvé, et une bonne entrée reste en place. `_json_store` n'efface jamais une entrée `manual`.
+- **`shortcut_sources`** : relit le fichier s'il est coupé (fin attendue `08 08`), sinon garde la dernière liste.
+- **yt-dlp** : `_yt_run` / `_yt_fresh`, copie de Kumo seulement (jamais celle de ThemeDeck), empreinte vérifiée, une fois par semaine ou après un échec.
+- **Veille** : durées de jeu mesurées avec `performance.now()`, qui s'arrête en veille (`Ended.played`, `RunningGame.playedMs`).
+- **`playing()`** : faux si Steam (769) est au premier plan, même avec un jeu ouvert (`startFront`).
+- **Lancement** : `RegisterForGameActionEnd` sans étape `Completed` ni jeu en cours = annulé, écran retiré après 3 s.
+- **Démarrage** : chaque partie dans `safeStart` ; `attachWindow` (pages) et `watch` (qammodal) se rattachent si Big Picture est rouvert.
+- **Fiche** : tuiles vides « À propos » et « Durée de vie » (Chercher / Réessayer) ; `shareAbout` / `useLiveAbout` mettent à jour une fenêtre déjà ouverte.
+- **Paquet** : `THIRD_PARTY.md` et `licenses/` dans le zip, exigés par `release.yml`.
 
 ### AE. Stable `0.4.57` — six corrections après un contrôle complet
 - **`main.py`, `_about_search`** : trois sources sur quatre plantaient en silence depuis la 0.4.40 (`_ss_call` renvoie déjà le contenu de `response`, `_ss_pack` veut `sysid`, `STEAM_LANG_MAP` n'existait pas, mauvais usage de `_wiki_fetch_extracts`). Les pannes sont maintenant journalisées (type seulement) ; aucune source joignable = erreur, pas une liste vide.

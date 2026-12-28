@@ -251,8 +251,11 @@ export const ArtworkPage: FC = () => {
     setAssets(null); setPage(0); setMore(false);
     if (!game) return;
     let live = true;
-    getAssets(game.id, kind, 0).then((r) => { if (live) { setAssets(r?.items ?? []); setMore((r?.items?.length ?? 0) >= 50); } })
-      .catch(() => live && setAssets([]));
+    getAssets(game.id, kind, 0).then((r) => {
+      if (!live) return;
+      setAssets(r?.items ?? []); setMore((r?.items?.length ?? 0) >= 50);
+      if (r?.error) setStatus({ t: t("SteamGridDB ne répond pas. Vérifie la connexion.") });
+    }).catch(() => live && setAssets([]));
     return () => { live = false; };
   }, [game?.id, kind]);
 
@@ -280,6 +283,13 @@ export const ArtworkPage: FC = () => {
     return () => { live = false; };
   }, [g?.appid, kind, rsearch, retroOk]);
 
+  const focusKindTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => { if (focusKindTimer.current) window.clearTimeout(focusKindTimer.current); }, []);
+  // Grille affichée (jeu et onglet) : la suite demandée pour une autre grille est ignorée à son arrivée.
+  const gridOf = useRef("");
+  gridOf.current = `${game?.id ?? 0}|${kind}`;
+  const moreBusy = useRef("");
+
   if (!g) return <Page underHeader><TopBar /><div className="kp-empty">{t("Jeu introuvable.")}</div></Page>;
 
   // Source affichée : celle choisie à la main, sinon RetroArch quand SteamGridDB n'a rien pour cet onglet.
@@ -295,12 +305,19 @@ export const ArtworkPage: FC = () => {
   const loadMore = () => {
     if (!game) return;
     const p = page + 1;
-    const from = assets?.length ?? 0;
+    const grid = gridOf.current;
+    if (moreBusy.current === grid) return; // une suite à la fois
+    moreBusy.current = grid;
+    const failed = () => setStatus({ t: t("SteamGridDB ne répond pas. Vérifie la connexion.") });
     getAssets(game.id, kind, p).then((r) => {
-      const n = r?.items?.length ?? 0;
-      setAssets((a) => [...(a ?? []), ...(r?.items ?? [])]); setPage(p); setMore(n >= 50);
-      if (n) focusAt.current = from;
-    });
+      if (gridOf.current !== grid) return; // autre jeu ou autre onglet entre-temps
+      if (r?.error) { failed(); return; }
+      const have = new Set((assets ?? []).map((a) => a.id));
+      const fresh = (r?.items ?? []).filter((a) => !have.has(a.id));
+      if (fresh.length) focusAt.current = assets?.length ?? 0;
+      setAssets([...(assets ?? []), ...fresh]); setPage(p); setMore((r?.items?.length ?? 0) >= 50);
+    }).catch(() => { if (gridOf.current === grid) failed(); })
+      .finally(() => { if (moreBusy.current === grid) moreBusy.current = ""; });
   };
   const choose = async (url: string, id?: number | string, thumb?: string) => {
     setStatus({ t: APPLYING[kind], wait: true });
@@ -337,8 +354,6 @@ export const ArtworkPage: FC = () => {
     if (doc && tabs.includes(doc.activeElement as HTMLElement)) tabs[i]?.focus();
   };
 
-  const focusKindTimer = useRef<number | undefined>(undefined);
-  useEffect(() => () => { if (focusKindTimer.current) window.clearTimeout(focusKindTimer.current); }, []);
   const pickKind = (k: Kind, delay = 0) => {
     if (focusKindTimer.current) window.clearTimeout(focusKindTimer.current);
     if (!delay) { setKind(k); return; }

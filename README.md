@@ -103,11 +103,11 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 - Si une mise à jour de Steam casse quelque chose, **Kumo s'efface : Steam reprend la main** et affiche sa page d'origine, au lieu d'un écran d'erreur.
 - Chaque partie (menu, pages, volet de droite) peut être **coupée séparément** dans le menu Decky.
 - Kumo suit la **langue de Steam** : français, ou anglais pour les autres langues.
-- Aucune statistique envoyée : Kumo ne contacte que les services que tu utilises (SteamGridDB, ScreenScraper, IGDB, ProtonDB, YouTube, RetroAchievements, Wikipédia, recherche et actualités du magasin Steam), et GitHub pour savoir s'il existe une nouvelle version.
+- Aucune statistique envoyée : Kumo ne contacte que les services que tu utilises (SteamGridDB, ScreenScraper, IGDB, ProtonDB, YouTube, RetroAchievements, Wikipédia, vignettes RetroArch sur GitHub, boutique et API publique de Steam), et GitHub pour les nouvelles versions de Kumo et de l'outil YouTube. Liste détaillée : [`THIRD_PARTY.md`](THIRD_PARTY.md).
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.57**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/fFhunpGNCkI).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.58**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/fFhunpGNCkI).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -119,6 +119,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.58** — **Plus solide** : la veille du Deck n'est plus comptée comme du temps de jeu ; une coupure réseau n'est plus gardée comme « aucune description » ou « note 0 », et les autres sources prennent le relais si ScreenScraper est en panne ; les tuiles « À propos » et « Durée de vie » restent là quand rien n'est trouvé, pour chercher le jeu à la main ; l'écran de lancement se retire si le lancement est annulé ; un NAS endormi ne bloque plus Kumo ; yt-dlp installé par Kumo se met à jour ; licences des polices dans le zip.
 - **0.4.57** — **Six corrections** : « Pas le bon jeu ? » d'À propos retrouve ScreenScraper, Wikipédia et Steam (seul IGDB répondait) ; en Portable, Y lance bien le jeu sélectionné après L2/R2 ; Y et X n'agissent plus sous l'écran de lancement ni sous « Partie terminée » ; la musique de l'Accueil et les extraits YouTube ne démarrent plus par-dessus un jeu ; copie de secours des réglages.
 - **0.4.56** — **Titre entier sur la tranche des boîtes 3D** : fini les noms coupés par « … » dans la fenêtre À propos. Les titres courants gardent tous la même taille ; un titre long réduit un peu, un titre très long passe sur deux lignes. Les symboles ™, ® et © ne s'affichent plus sur la tranche.
 - **0.4.55** — **Nouvelles captures et « Game length »** : captures du README refaites (accueil, bibliothèque, fiches, succès, roulette, menus) et deux nouvelles (Mes stats, À propos en boîte 3D) ; en anglais, la tuile Durée de vie s'appelle « Game length » (ses durées viennent d'IGDB, plus de HowLongToBeat).

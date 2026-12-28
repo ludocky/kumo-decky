@@ -10,8 +10,11 @@ const w = window as any;
 const MIN_MS = 60000;
 const KEEP_MS = 3 * 60000;
 
-export interface Ended { appid: number; start: number; end: number; minutesBefore: number }
-const running = new Map<number, { start: number; minutesBefore: number }>();
+// start / end : heures réelles (succès et captures de la partie) ; played : durée jouée, sans la veille du Deck.
+export interface Ended { appid: number; start: number; end: number; played: number; minutesBefore: number }
+const running = new Map<number, { start: number; awake: number; minutesBefore: number }>();
+// Cette horloge s'arrête quand le Deck est en veille, contrairement à l'heure.
+const awake = () => performance.now();
 let ended: Ended | null = null;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((f) => f());
@@ -29,22 +32,23 @@ export function startSessions() {
       if (!appid) return;
       if (n.bRunning) {
         try { stopForGame(); } catch { /* musique indisponible */ }
-        running.set(appid, { start: Date.now(), minutesBefore: gameById(appid)?.minutes ?? 0 });
+        running.set(appid, { start: Date.now(), awake: awake(), minutesBefore: gameById(appid)?.minutes ?? 0 });
         return;
       }
       // Fin du jeu : si Big Picture garde une fenêtre fantôme, on la retire dès que Steam note le jeu fini.
       watchGhost(appid);
       const s = running.get(appid);
       running.delete(appid);
-      if (!s || Date.now() - s.start < MIN_MS) return;
-      ended = { appid, start: s.start, end: Date.now(), minutesBefore: s.minutesBefore };
+      const played = s ? awake() - s.awake : 0;
+      if (!s || played < MIN_MS) return;
+      ended = { appid, start: s.start, end: Date.now(), played, minutesBefore: s.minutesBefore };
       emit();
     });
   } catch { sub = null; }
   // Réglage de test : un résumé sans jouer (window.__kumoSessionTest(appid, minutes)).
   w.__kumoSessionTest = (appid: number, minutes = 72) => {
     const end = Date.now();
-    ended = { appid, start: end - minutes * 60000, end, minutesBefore: Math.max(0, (gameById(appid)?.minutes ?? 0) - minutes) };
+    ended = { appid, start: end - minutes * 60000, end, played: minutes * 60000, minutesBefore: Math.max(0, (gameById(appid)?.minutes ?? 0) - minutes) };
     emit();
   };
 }

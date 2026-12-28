@@ -1,6 +1,7 @@
 import asyncio
 import base64
 import glob
+import http.client
 import json
 import os
 import re
@@ -52,6 +53,19 @@ def _read_vdf(data: bytes):
         return out
 
     return obj()
+
+
+def _shortcut_list(raw):
+    """{ appid: [exécutable, options de lancement] } des jeux hors Steam."""
+    out = {}
+    for sc in (_read_vdf(raw).get("shortcuts") or {}).values():
+        if not isinstance(sc, dict):
+            continue
+        appid = sc.get("appid") or sc.get("AppID")
+        if appid is None:
+            continue
+        out[str(appid & 0xFFFFFFFF)] = [sc.get("Exe") or sc.get("exe") or "", sc.get("LaunchOptions") or sc.get("launchoptions") or ""]
+    return out
 
 
 STEAM_ROOTS = [".local/share/Steam", ".steam/steam", ".var/app/com.valvesoftware.Steam/.local/share/Steam"]
@@ -453,6 +467,30 @@ async def _bg(fn, *args, **kwargs):
     import functools
     return await asyncio.get_running_loop().run_in_executor(None, functools.partial(fn, *args, **kwargs))
 
+
+# Fils réservés à ce qui peut attendre longtemps (créés au premier usage, arrêtés avec Kumo) :
+# - « ss » : ScreenScraper ne répond qu'à une demande à la fois ; une réponse lente occupait tous les fils de Kumo ;
+# - « fichiers » : un disque réseau endormi ne bloque plus images, résumés et ProtonDB.
+_pools = {}
+_POOL_SIZE = {"ss": 4, "fichiers": 4}
+
+
+def _pool(kind):
+    if kind not in _pools:
+        import concurrent.futures
+        _pools[kind] = concurrent.futures.ThreadPoolExecutor(max_workers=_POOL_SIZE[kind], thread_name_prefix=f"kumo-{kind}")
+    return _pools[kind]
+
+
+async def _sbg(fn, *args):
+    return await asyncio.get_running_loop().run_in_executor(_pool("ss"), lambda: fn(*args))
+
+
+async def _fbg(timeout, fn, *args):
+    """Accès à un fichier choisi par l'utilisateur (peut-être sur le NAS) : abandonné après « timeout » secondes."""
+    return await asyncio.wait_for(asyncio.get_running_loop().run_in_executor(_pool("fichiers"), lambda: fn(*args)), timeout)
+
+
 # ---------- ScreenScraper (images et résumés des jeux émulés) ----------
 # Identifiants développeur de Kumo : ajoutés, brouillés, dans Kumo.zip par tools/package.sh (jamais dans le dépôt).
 # Chaque utilisateur se connecte avec son propre compte screenscraper.fr (quota par jour et par compte).
@@ -539,6 +577,50 @@ def _ss_auth(user=True, creds=None):
 SS_HTTP = {400: "url", 401: "closed", 403: "login", 404: "notfound", 423: "closed", 426: "soft", 429: "threads", 430: "quota", 431: "quotako"}
 
 
+SS_PAUSE = 60  # ScreenScraper injoignable : secondes sans nouvelle demande (les autres sources prennent le relais)
+_ss_down = [0.0]  # fin de cette pause (horloge monotone)
+
+
+def _ss_check():
+    if time.monotonic() < _ss_down[0]:
+        raise SSError("net")
+    today = time.strftime("%Y-%m-%d")
+    if _ss_quota.get("max") and _ss_quota.get("today", 0) >= _ss_quota["max"] and _ss_quota.get("day") == today:
+        raise SSError("quota")
+    # Quota du jour épuisé (430 / 431) : plus aucune demande avant le lendemain (chaque refus compte aussi).
+    if _ss_quota.get("stop") == today:
+        raise SSError("quota")
+
+
+def _ss_fetch(url, limit=MAX_IMAGE, login=False):
+    """Toutes les demandes à ScreenScraper (fiches et images) : une à la fois, quota et pannes respectés.
+    login : vérification d'un compte à la demande de l'utilisateur, toujours tentée. L'adresse contient les
+    identifiants : elle ne sort jamais d'ici, même dans une erreur."""
+    if not login:
+        _ss_check()
+    with _ss_lock:
+        if not login:
+            _ss_check()  # l'état a pu changer pendant l'attente du verrou
+        for attempt in (0, 1):
+            try:
+                return _http(url, None, limit)[0]
+            except urllib.error.HTTPError as e:
+                code = SS_HTTP.get(e.code, "net")
+                if code in ("quota", "quotako") and not login:
+                    _ss_quota["stop"] = time.strftime("%Y-%m-%d")
+                # Trop de fils en même temps (429) : une seconde chance après une courte pause.
+                if code == "threads" and attempt == 0:
+                    time.sleep(1.5)
+                    continue
+                if e.code >= 500 and not login:
+                    _ss_down[0] = time.monotonic() + SS_PAUSE
+                raise SSError(code) from None
+            except (OSError, http.client.HTTPException):  # réseau coupé, serveur muet, délai dépassé
+                if not login:
+                    _ss_down[0] = time.monotonic() + SS_PAUSE
+                raise SSError("net") from None
+
+
 def _ss_call(endpoint, params, creds=None, skip_quota=False):
     q = _ss_auth(creds=creds)
     # Jamais de demande sans le compte de l'utilisateur : chaque demande compte sur son propre quota,
@@ -546,32 +628,15 @@ def _ss_call(endpoint, params, creds=None, skip_quota=False):
     if not q.get("ssid"):
         raise SSError("nouser")
     q.update({"output": "json", **params})
-    today = time.strftime("%Y-%m-%d")
-    if not skip_quota:
-        if _ss_quota.get("max") and _ss_quota.get("today", 0) >= _ss_quota["max"] and _ss_quota.get("day") == today:
-            raise SSError("quota")
-        # Quota du jour épuisé (430 / 431) : plus aucune demande avant le lendemain (chaque refus compte aussi).
-        if _ss_quota.get("stop") == today:
-            raise SSError("quota")
-    with _ss_lock:
-        for attempt in (0, 1):
-            try:
-                data, _ = _http(SS_API + endpoint + "?" + urllib.parse.urlencode(q), None, 8 * 1024 * 1024)
-                break
-            except urllib.error.HTTPError as e:
-                code = SS_HTTP.get(e.code, "net")
-                if code in ("quota", "quotako") and not skip_quota:
-                    _ss_quota["stop"] = today
-                # Trop de fils en même temps (429) : une seconde chance après une courte pause.
-                if code == "threads" and attempt == 0:
-                    time.sleep(1.5)
-                    continue
-                raise SSError(code)
+    data = _ss_fetch(SS_API + endpoint + "?" + urllib.parse.urlencode(q), 8 * 1024 * 1024, skip_quota)
     txt = data.decode("utf-8", "replace").strip()
     if not txt.startswith("{"):
         low = txt.lower()
         raise SSError("login" if "login" in low or "identifiant" in low else "notfound" if "trouv" in low else "net")
-    resp = json.loads(txt).get("response") or {}
+    try:
+        resp = json.loads(txt).get("response") or {}
+    except ValueError:
+        raise SSError("net") from None
     if creds is None:
         _ss_note_user(resp.get("ssuser"))
     return resp
@@ -655,8 +720,7 @@ def _ss_media_get(ref, full):
     tag = hashlib.sha1((ref + ("|full" if extra is None else "|400")).encode()).hexdigest()[:20]
     p = os.path.join(_ss_media_dir(), tag)
     if not (os.path.isfile(p) and time.time() - os.path.getmtime(p) < SS_MEDIA_TTL):
-        with _ss_lock:
-            data, _ = _http(_ss_media_url(ep, keep, extra))
+        data = _ss_fetch(_ss_media_url(ep, keep, extra))
         if not (data[:4] == b"\x89PNG" or data[:3] == b"\xff\xd8\xff"):
             low = data[:200].decode("utf-8", "replace").lower()
             raise SSError("quota" if "quota" in low or "maximum" in low else "notfound")
@@ -1153,6 +1217,71 @@ async def _run(cmd, env, timeout):
     return proc.returncode, out.decode("utf-8", "replace"), err.decode("utf-8", "replace")
 
 
+YT_FRESH = 7 * 24 * 3600  # la copie de Kumo est comparée à la dernière version publiée une fois par semaine
+YT_RETRY = 6 * 3600       # et au plus toutes les 6 heures quand YouTube échoue
+_yt_state = {"tried": 0.0, "busy": 0, "lock": None}
+
+
+def _yt_update(own):
+    """Met à jour la copie de yt-dlp de Kumo si une autre version est publiée (empreinte vérifiée). True si remplacée."""
+    import hashlib
+    sums, _ = _http(YTDLP_SUMS, None, 1024 * 1024)
+    want = next((l.split()[0].lower() for l in sums.decode("utf-8", "replace").splitlines() if len(l.split()) == 2 and l.split()[1].lstrip("*") == "yt-dlp"), "")
+    if not re.fullmatch(r"[0-9a-f]{64}", want):
+        raise ValueError("empreinte introuvable")
+    with open(own, "rb") as f:
+        if hashlib.sha256(f.read()).hexdigest() == want:
+            os.utime(own)  # date de la dernière vérification
+            return False
+    data, _ = _http(YTDLP_URL, None, 60 * 1024 * 1024)
+    if hashlib.sha256(data).hexdigest() != want:
+        raise ValueError("empreinte différente")
+    with open(own + ".tmp", "wb") as f:
+        f.write(data)
+    os.replace(own + ".tmp", own)
+    return True
+
+
+async def _yt_fresh(failed=False):
+    """YouTube change souvent : un yt-dlp ancien finit par ne plus rien trouver. Ne touche que la copie de Kumo, jamais
+    pendant qu'elle sert, et n'empêche jamais la recherche (hors ligne : on garde la version en place)."""
+    own = os.path.join(_yt_dir(), "yt-dlp")
+    if not os.path.isfile(own) or not _python():
+        return False
+    if not _yt_state["lock"]:
+        _yt_state["lock"] = asyncio.Lock()
+    async with _yt_state["lock"]:
+        now = time.time()
+        if _yt_state["busy"] or now - _yt_state["tried"] < YT_RETRY or (not failed and now - os.path.getmtime(own) < YT_FRESH):
+            return False
+        _yt_state["tried"] = now
+        try:
+            new = await asyncio.wait_for(_bg(_yt_update, own), 45)
+            if new:
+                decky.logger.info("yt-dlp mis à jour")
+            return new
+        except Exception as e:
+            decky.logger.warning(f"mise à jour de yt-dlp : {type(e).__name__}")
+            return False
+
+
+async def _yt_run(args, timeout):
+    """Lance yt-dlp ; en cas d'échec, une seconde chance s'il vient d'être mis à jour. None sans outil."""
+    await _yt_fresh()
+    for attempt in (0, 1):
+        base = _yt_base()
+        if not base:
+            return None
+        cmd, env = base
+        _yt_state["busy"] += 1
+        try:
+            res = await _run(cmd + args, env, timeout)
+        finally:
+            _yt_state["busy"] -= 1
+        if res[0] == 0 or attempt or not await _yt_fresh(failed=True):
+            return res
+
+
 def _yt_base():
     tool = _yt_tool()
     if not tool:
@@ -1218,7 +1347,8 @@ def _json_store(name, key, value, cap):
         cache = dict(_json_file(name))
         cache[key] = value
         if len(cache) > cap:
-            cache = dict(sorted(cache.items(), key=lambda kv: kv[1].get("at", 0))[-cap:])
+            # Les choix faits à la main (« Pas le bon jeu ? ») ne sont jamais effacés par ce ménage.
+            cache = dict(sorted(cache.items(), key=lambda kv: (bool(kv[1].get("manual")), kv[1].get("at", 0)))[-cap:])
         p = os.path.join(os.path.dirname(_settings_path()), name)
         _write_json(p, cache)
         try:
@@ -1359,7 +1489,6 @@ def _rom_search(path):
     return same_stem
 
 
-_FILE_POOL = None
 _file_pending = {}
 
 
@@ -1370,6 +1499,36 @@ def _file_check(opts):
     if os.path.exists(p):
         return {"ok": True, "path": p}
     return {"ok": False, "path": p, "found": _rom_search(p)}
+
+
+def _file_link(old, new):
+    """Crée le lien old → new (même console, à l'intérieur de roms/). Renvoie (lien, cible) ou None si refusé."""
+    old_dir = os.path.realpath(os.path.dirname(old))
+    old_name = os.path.basename(old)
+    new_real = os.path.realpath(new)
+    if not old_name or old_name in (".", "..") or os.sep in old_name:
+        return None
+    old_real = os.path.join(old_dir, old_name)
+    if not (_in_home(old_dir) and _in_home(new_real)):
+        return None
+    m1 = re.search(r"/roms/([^/]+)/", (old_dir + "/").lower())
+    m2 = re.search(r"/roms/([^/]+)/", new_real.lower())
+    if not (m1 and m2 and m1.group(1) == m2.group(1)):
+        return None
+    if os.path.lexists(old_real) or not os.path.isfile(new_real):
+        return None
+    os.symlink(os.path.relpath(new_real, old_dir), old_real)
+    return old_real, new_real
+
+
+def _local_image(src):
+    """Image choisie sur le Deck ou le NAS : (données, extension), ou None si elle est refusée."""
+    path = os.path.realpath(os.path.expanduser(src))
+    ext = os.path.splitext(path)[1].lower().lstrip(".")
+    if not _in_home(path) or ext not in ("png", "jpg", "jpeg") or os.path.getsize(path) > MAX_IMAGE:
+        return None
+    with open(path, "rb") as f:
+        return f.read(), "png" if ext == "png" else "jpg"
 
 
 def _game_title(name):
@@ -1579,8 +1738,7 @@ def _ss_box(console, rom, name, lang):
         p = os.path.join(_box_dir(), f"{tag}-{k}.png")
         if not (os.path.isfile(p) and time.time() - os.path.getmtime(p) < SS_TTL):
             m = have[region][t]
-            with _ss_lock:
-                data, ctype = _http(_ss_media_url(m["ep"], m["q"], {"maxheight": 900}))
+            data = _ss_fetch(_ss_media_url(m["ep"], m["q"], {"maxheight": 900}))
             if not data[:4] == b"\x89PNG" and not data[:3] == b"\xff\xd8\xff":
                 return {}
             with open(p + ".tmp", "wb") as f:
@@ -1593,11 +1751,26 @@ def _ss_box(console, rom, name, lang):
     return out
 
 
+# Sources qui n'ont pas répondu pendant une recherche « À propos » (une recherche = un fil).
+_fails = threading.local()
+RETRY_NET = 3600  # résultat obtenu pendant une panne de réseau : redemandé au bout d'une heure
+
+
+def _failed():
+    _fails.n = getattr(_fails, "n", 0) + 1
+
+
+def _keep_for(c, ok, ttl):
+    """Durée de vie d'une entrée de cache : ttl si elle est complète, un jour si rien n'a été trouvé, une heure après une panne."""
+    return RETRY_NET if c.get("retry") == "net" else ttl if ok and not c.get("retry") else 24 * 3600
+
+
 def _steam_about_by_name(name, lang, allow_tails=True, allow_sub=True, sid=0):
     """sid : numéro Steam déjà connu (lien Unifideck) ; sinon recherche par le nom."""
     try:
         sid = str(int(sid)) if sid else _steam_id_by_name(name, allow_tails=allow_tails, allow_sub=allow_sub)
     except Exception:
+        _failed()
         return None
     if not sid:
         return None
@@ -1620,6 +1793,7 @@ def _steam_about_by_name(name, lang, allow_tails=True, allow_sub=True, sid=0):
                         "cats": [int(x.get("id")) for x in (d.get("categories") or []) if str(x.get("id", "")).isdigit()],
                         "genres": [{"id": int(x.get("id")), "name": str(x.get("description", ""))} for x in (d.get("genres") or []) if str(x.get("id", "")).isdigit()]}
         except Exception:
+            _failed()
             break
     return None
 
@@ -1728,7 +1902,7 @@ def _wiki_about(name, order, allow_tails=False):
                 if hit:
                     return hit
             except Exception:
-                pass
+                _failed()
             # 2. Recherche classée : avec mot-clé « jeu vidéo », puis sans (certains articles disent « jeu d'arcade »).
             for n in group:
                 for sq in (n + hint, n):
@@ -1738,6 +1912,7 @@ def _wiki_about(name, order, allow_tails=False):
                         data, _ = _http(f"https://{wl}.wikipedia.org/w/api.php?{q}", None, 512 * 1024)
                         hits = (json.loads(data).get("query") or {}).get("search") or []
                     except Exception:
+                        _failed()
                         continue
                     scored = []
                     for idx, h in enumerate(hits):
@@ -1757,7 +1932,7 @@ def _wiki_about(name, order, allow_tails=False):
                         if hit:
                             return hit
                     except Exception:
-                        pass
+                        _failed()
     return None
 
 
@@ -1769,6 +1944,7 @@ def _igdb_about(name, console=""):
         try:
             rows = _igdb_search(cand, console, "id,name,summary,url")
         except Exception:
+            _failed()
             return None
         best = None  # (rank, row)
         for r in rows:
@@ -1788,6 +1964,16 @@ def _igdb_about(name, console=""):
 
 
 def _game_about(name, lang, emulated, console="", rom="", sid=0):
+    _fails.n = 0
+    out = _game_about_find(name, lang, emulated, console, rom, sid)
+    if not out.get("src") and (_fails.n or out.get("retry") == "net"):
+        out["error"] = "net"  # rien trouvé, mais une source n'a pas répondu : ce n'est pas « aucune description »
+    elif _fails.n:
+        out["retry"] = "net"
+    return out
+
+
+def _game_about_find(name, lang, emulated, console="", rom="", sid=0):
     # « de|fr » : la langue choisie, puis l'anglais, puis celle de Steam.
     order = list(dict.fromkeys([lang.split("|")[0], "en"] + lang.split("|")[1:]))
     lang = order[0]
@@ -1823,7 +2009,10 @@ def _game_about(name, lang, emulated, console="", rom="", sid=0):
             decky.logger.info(f"résumé ScreenScraper « {name} » : {e}")
             # Quota, réseau… : le résultat de secours n'est gardé qu'un jour, ScreenScraper sera redemandé.
             if str(e) not in ("notfound", "console"):
-                ss_meta["retry"] = True
+                ss_meta["retry"] = "net" if str(e) in ("net", "threads") else True
+        except Exception as e:  # réponse inattendue : les autres sources sont essayées quand même
+            decky.logger.warning(f"résumé ScreenScraper « {name} » : {type(e).__name__}")
+            ss_meta["retry"] = "net"
     wk = _wiki_about(name, order, allow_tails=False)
     if wk:
         return {**ss_meta, **wk}
@@ -2430,13 +2619,11 @@ class Plugin:
             decky.logger.warning(f"ménage au démarrage : {type(e).__name__}")
 
     async def _unload(self):
-        global _FILE_POOL
-        if _FILE_POOL is not None:
+        for k in list(_pools):
             try:
-                _FILE_POOL.shutdown(wait=False)
+                _pools.pop(k).shutdown(wait=False, cancel_futures=True)
             except Exception:
                 pass
-            _FILE_POOL = None
         decky.logger.info("Kumo arrêté")
 
     # Mesure d'écran envoyée par l'interface (taille réelle en mode Jeu, échelle de Steam) : une ligne de journal.
@@ -2451,15 +2638,10 @@ class Plugin:
     async def file_check(self, opts: str = ""):
         opts = str(opts)
         try:
-            # Deux fils réservés aux fichiers : un disque réseau endormi ne bloque plus images, résumés et ProtonDB.
             # La même vérification encore en cours est attendue au lieu d'être relancée.
             fut = _file_pending.get(opts)
             if fut is None or fut.done():
-                import concurrent.futures
-                global _FILE_POOL
-                if _FILE_POOL is None:
-                    _FILE_POOL = concurrent.futures.ThreadPoolExecutor(max_workers=2, thread_name_prefix="kumo-fichiers")
-                fut = _FILE_POOL.submit(_file_check, opts)
+                fut = _pool("fichiers").submit(_file_check, opts)
                 _file_pending[opts] = fut
                 fut.add_done_callback(lambda f, o=opts: _file_pending.pop(o, None) if _file_pending.get(o) is f else None)
             return await asyncio.wait_for(asyncio.shield(asyncio.wrap_future(fut)), 8)
@@ -2471,55 +2653,48 @@ class Plugin:
     # (Unifideck, Steam ROM Manager) qui remettrait l'ancien chemin. Seulement à l'intérieur de roms/.
     async def file_link(self, old: str = "", new: str = ""):
         try:
-            old, new = str(old), str(new)
-            old_dir = os.path.realpath(os.path.dirname(old))
-            old_name = os.path.basename(old)
-            new_real = os.path.realpath(new)
-            if not old_name or old_name in (".", "..") or os.sep in old_name:
-                return {"ok": False}
-            old_real = os.path.join(old_dir, old_name)
-            if not (_in_home(old_dir) and _in_home(new_real)):
-                return {"ok": False}
-            m1 = re.search(r"/roms/([^/]+)/", (old_dir + "/").lower())
-            m2 = re.search(r"/roms/([^/]+)/", new_real.lower())
-            if not (m1 and m2 and m1.group(1) == m2.group(1)):
-                return {"ok": False}
-            if os.path.lexists(old_real) or not os.path.isfile(new_real):
-                return {"ok": False}
-            os.symlink(os.path.relpath(new_real, old_dir), old_real)
-            decky.logger.info(f"lien créé : {old_real} → {new_real}")
-            return {"ok": True}
+            made = await _fbg(8, _file_link, str(old), str(new))
+            if made:
+                decky.logger.info(f"lien créé : {made[0]} → {made[1]}")
+            return {"ok": bool(made)}
         except Exception as e:
-            decky.logger.warning(f"lien vers le fichier du jeu : {e}")
+            decky.logger.warning(f"lien vers le fichier du jeu : {type(e).__name__} {e}")
             return {"ok": False}
 
-    _sc_cache = None  # (path, (st_mtime_ns, st_size), out)
+    _sc_cache = None  # (compte, chemin, (st_mtime_ns, st_size), out)
 
     async def shortcut_sources(self, account: str = ""):
-        path = _shortcuts_file("".join(c for c in str(account) if c.isdigit()))
-        if not path:
-            return {}
-        try:
-            st = os.stat(path)
-            sig = (st.st_mtime_ns, st.st_size)
-            if self._sc_cache and self._sc_cache[0] == path and self._sc_cache[1] == sig:
-                return self._sc_cache[2]
-            with open(path, "rb") as f:
-                root = _read_vdf(f.read())
-        except Exception as e:  # fichier illisible : pas de logos, rien de plus
-            decky.logger.warning(f"shortcuts.vdf illisible : {e}")
-            return {}
-        out = {}
-        for sc in (root.get("shortcuts") or {}).values():
-            if not isinstance(sc, dict):
+        account = "".join(c for c in str(account) if c.isdigit())
+        mem = self._sc_cache if self._sc_cache and self._sc_cache[0] == account else None
+        out = why = None
+        # Steam réécrit ce fichier en entier : lu au mauvais moment, il est absent, vide ou coupé. On le relit un peu
+        # plus tard ; s'il reste illisible, la dernière liste connue est gardée (les logos de boutique disparaissaient).
+        for attempt in range(4):
+            if attempt:
+                await asyncio.sleep(0.4)
+            path = _shortcuts_file(account)
+            if not path:
+                if not mem:
+                    return {}
                 continue
-            appid = sc.get("appid") or sc.get("AppID")
-            if appid is None:
-                continue
-            exe = sc.get("Exe") or sc.get("exe") or ""
-            opts = sc.get("LaunchOptions") or sc.get("launchoptions") or ""
-            out[str(appid & 0xFFFFFFFF)] = [exe, opts]
-        self._sc_cache = (path, sig, out)
+            try:
+                st = os.stat(path)
+                sig = (st.st_mtime_ns, st.st_size)
+                if mem and mem[1] == path and mem[2] == sig:
+                    return mem[3]
+                with open(path, "rb") as f:
+                    raw = f.read()
+                out = _shortcut_list(raw)
+                if raw.endswith(b"\x08\x08"):  # fichier complet
+                    break
+            except Exception as e:
+                why = type(e).__name__
+        else:
+            if out is None or (mem and not out):
+                if why:
+                    decky.logger.warning(f"shortcuts.vdf illisible : {why}")
+                return mem[3] if mem else None
+        self._sc_cache = (account, path, sig, out)
         return out
 
     # --- Illustrations ---
@@ -2590,7 +2765,7 @@ class Plugin:
         # Compte connecté mais quota pas encore lu depuis le démarrage : une demande d'infos du compte.
         if _ss_dev() and d.get("ss_user") and not _ss_quota:
             try:
-                await _bg(_ss_call, "ssuserInfos.php", {})
+                await _sbg(_ss_call, "ssuserInfos.php", {})
             except Exception as e:
                 decky.logger.info(f"ScreenScraper compte : {e}")
         return {"dev": bool(_ss_dev()), "user": d.get("ss_user", ""), "quota": dict(_ss_quota)}
@@ -2606,7 +2781,7 @@ class Plugin:
             return "ScreenScraper n'est pas disponible dans cette version de Kumo"
         old = _load()
         try:
-            resp = await _bg(_ss_call, "ssuserInfos.php", {}, (user, str(password)), True)
+            resp = await _sbg(_ss_call, "ssuserInfos.php", {}, (user, str(password)), True)
             if not resp.get("ssuser"):
                 raise SSError("login")
             if old.get("ss_user") != user:
@@ -2626,7 +2801,7 @@ class Plugin:
         if kind not in SS_KINDS:
             return {"error": "kind"}
         try:
-            game = await _bg(_ss_game, console, rom.strip()[:200], name.strip()[:120])
+            game = await _sbg(_ss_game, console, rom.strip()[:200], name.strip()[:120])
         except SSError as e:
             return {"error": str(e), "quota": dict(_ss_quota)}
         except Exception as e:
@@ -2655,7 +2830,7 @@ class Plugin:
         if not _ss_dev() or not _load().get("ss_user"):
             return {"error": "nouser"}
         try:
-            return await _bg(_ss_media_get, str(ref)[:2000], bool(full))
+            return await _sbg(_ss_media_get, str(ref)[:2000], bool(full))
         except SSError as e:
             return {"error": str(e)}
         except Exception as e:
@@ -2668,7 +2843,7 @@ class Plugin:
         if console not in SS_SYSTEMS or not _ss_dev() or not _load().get("ss_user"):
             return {}
         try:
-            return await _bg(_ss_box, console, rom.strip()[:200], name.strip()[:120], str(lang).split("|")[0])
+            return await _sbg(_ss_box, console, rom.strip()[:200], name.strip()[:120], str(lang).split("|")[0])
         except SSError as e:
             return {"error": str(e)}
         except Exception as e:
@@ -2743,13 +2918,10 @@ class Plugin:
                 data, ctype = await _bg(_http, src)
                 ext = "png" if ("png" in ctype or src.lower().endswith(".png")) else "jpg"
             else:
-                path = os.path.realpath(os.path.expanduser(src))
-                ext = os.path.splitext(path)[1].lower().lstrip(".")
-                if not _in_home(path) or ext not in ("png", "jpg", "jpeg") or os.path.getsize(path) > MAX_IMAGE:
+                got = await _fbg(20, _local_image, src)
+                if not got:
                     return {"error": "format"}
-                with open(path, "rb") as f:
-                    data = f.read()
-                ext = "png" if ext == "png" else "jpg"
+                data, ext = got
             return {"data": base64.b64encode(data).decode("ascii"), "ext": ext}
         except Exception as e:
             decky.logger.warning(f"image illisible : {e}")
@@ -2808,7 +2980,10 @@ class Plugin:
         for appid, t in (data.get("music") or {}).items():
             if os.path.isfile(t.get("path", "")):
                 tracks[appid] = {"title": t.get("title") or _title(t["path"]), "volume": t.get("volume", 1.0), "offset": t.get("offset", 0.0)}
-        td = _themedeck_tracks()
+        try:
+            td = await _fbg(4, _themedeck_tracks)  # musiques de ThemeDeck : parfois sur le NAS
+        except Exception:
+            td = {}
         return {"enabled": data.get("music_on"), "volume": data.get("music_volume", 0.6), "tracks": tracks,
                 "themedeck": len([k for k in td if k not in tracks])}
 
@@ -2829,7 +3004,7 @@ class Plugin:
 
     async def music_set_file(self, appid: int = 0, path: str = ""):
         try:
-            dst = await _bg(_store_audio, int(appid), path)
+            dst = await _fbg(60, _store_audio, int(appid), path)
         except Exception as e:
             decky.logger.warning(f"musique refusée : {e}")
             return ""
@@ -2854,11 +3029,16 @@ class Plugin:
     async def music_import_themedeck(self):
         have = _load().get("music") or {}
         new = {}
-        for appid, t in _themedeck_tracks().items():
+        try:
+            tracks = await _fbg(20, _themedeck_tracks)
+        except Exception as e:
+            decky.logger.warning(f"import ThemeDeck : {type(e).__name__}")
+            return 0
+        for appid, t in tracks.items():
             if appid in have and os.path.isfile(have[appid].get("path", "")):
                 continue
             try:
-                dst = await _bg(_store_audio, int(appid), t["path"])
+                dst = await _fbg(60, _store_audio, int(appid), t["path"])
             except Exception as e:
                 decky.logger.warning(f"import ThemeDeck {appid} : {e}")
                 continue
@@ -2907,15 +3087,13 @@ class Plugin:
             return "Téléchargement impossible : vérifie la connexion"
 
     async def yt_search(self, query: str = "", limit: int = 12):
-        base = _yt_base()
-        if not base:
+        if not _yt_base():
             return {"error": "notool"}
-        cmd, env = base
         q = " ".join(str(query).split())[:120]
         if not q:
             return {"items": []}
         try:
-            code, out, err = await _run(cmd + ["--skip-download", "--flat-playlist", "--dump-json", f"ytsearch{max(1, min(int(limit), 20))}:{q}"], env, 90)
+            code, out, err = await _yt_run(["--skip-download", "--flat-playlist", "--dump-json", f"ytsearch{max(1, min(int(limit), 20))}:{q}"], 90)
         except Exception as e:
             decky.logger.warning(f"recherche YouTube : {e}")
             return {"error": "net"}
@@ -2937,18 +3115,16 @@ class Plugin:
 
     # Télécharge la piste audio (m4a, lisible telle quelle, sans ffmpeg) et en fait la musique du jeu.
     async def yt_download(self, appid: int = 0, video: str = ""):
-        base = _yt_base()
-        if not base:
+        if not _yt_base():
             return {"error": "notool"}
         vid = "".join(c for c in str(video) if c.isalnum() or c in "-_")[:20]
         if not vid:
             return {"error": "id"}
-        cmd, env = base
         import tempfile
         tmp = tempfile.mkdtemp(prefix="dl-", dir=_yt_dir())
         try:
-            code, out, err = await _run(cmd + ["-f", "bestaudio[ext=m4a]/bestaudio[ext=webm]/bestaudio", "--fixup", "never", "--restrict-filenames",
-                                               "-P", tmp, "-o", "%(title).120B [%(id)s].%(ext)s", f"https://www.youtube.com/watch?v={vid}"], env, 600)
+            code, out, err = await _yt_run(["-f", "bestaudio[ext=m4a]/bestaudio[ext=webm]/bestaudio", "--fixup", "never", "--restrict-filenames",
+                                            "-P", tmp, "-o", "%(title).120B [%(id)s].%(ext)s", f"https://www.youtube.com/watch?v={vid}"], 600)
         except Exception as e:
             decky.logger.warning(f"téléchargement YouTube : {e}")
             shutil.rmtree(tmp, ignore_errors=True)
@@ -2966,15 +3142,13 @@ class Plugin:
 
     # Adresse directe du son d'une vidéo (sans téléchargement), pour l'écouter avant de la prendre.
     async def yt_stream(self, video: str = ""):
-        base = _yt_base()
-        if not base:
+        if not _yt_base():
             return {"error": "notool"}
         vid = "".join(c for c in str(video) if c.isalnum() or c in "-_")[:20]
         if not vid:
             return {"error": "id"}
-        cmd, env = base
         try:
-            code, out, err = await _run(cmd + ["-f", "bestaudio[ext=m4a]/bestaudio", "-g", f"https://www.youtube.com/watch?v={vid}"], env, 60)
+            code, out, err = await _yt_run(["-f", "bestaudio[ext=m4a]/bestaudio", "-g", f"https://www.youtube.com/watch?v={vid}"], 60)
         except Exception as e:
             decky.logger.warning(f"écoute YouTube : {e}")
             return {"error": "net"}
@@ -3155,8 +3329,9 @@ class Plugin:
                 en_d = (json.loads(en_data).get(str(appid)) or {}).get("data") or {}
                 text = html.unescape(re.sub(r"<[^>]+>", " ", en_d.get("short_description") or ""))
                 text = re.sub(r"\s+", " ", text).strip()
-            except Exception:
-                pass
+            except Exception as e:
+                decky.logger.warning(f"description Steam (anglais) : {type(e).__name__}")
+                return c or {"error": "net"}
         cats = [int(x.get("id")) for x in (d.get("categories") or []) if str(x.get("id", "")).isdigit()]
         genres = [{"id": int(x.get("id")), "name": str(x.get("description", ""))} for x in (d.get("genres") or []) if str(x.get("id", "")).isdigit()]
         out = {"at": time.time(), "text": text[:600], "cats": cats, "genres": genres}
@@ -3204,13 +3379,18 @@ class Plugin:
         # Jeu Epic, GOG… : numéro Steam donné par Unifideck (un résultat gardé sans ce lien est refait une fois).
         sid = 0 if emulated else await _bg(_store_steam_id, appid)
         # v12 : correspondance stricte anti-mauvais jeu + repli complet ScreenScraper → Wikipédia → Steam → IGDB.
-        if c and c.get("v") == 12 and int(c.get("ufd") or 0) == sid and time.time() - c.get("at", 0) < (ABOUT_TTL if c.get("src") and not c.get("retry") else 24 * 3600):
+        if c and c.get("v") == 12 and int(c.get("ufd") or 0) == sid and time.time() - c.get("at", 0) < _keep_for(c, c.get("src"), ABOUT_TTL):
             return c
         try:
-            out = await _bg(_game_about, str(name), lang, bool(emulated), str(console), str(rom)[:200], sid)
+            out = await (_sbg if emulated else _bg)(_game_about, str(name), lang, bool(emulated), str(console), str(rom)[:200], sid)
         except Exception as e:
             decky.logger.warning(f"À propos « {name} » : {e}")
             return c or {"error": "net"}
+        # Panne de réseau : rien n'est noté, et une bonne description déjà connue reste en place.
+        if out.get("error"):
+            return c if c and c.get("src") else out
+        if out.get("retry") == "net" and c and c.get("src") and not c.get("retry") and int(c.get("ufd") or 0) == sid:
+            return c
         out["at"] = time.time()
         out["v"] = 12
         if sid:
@@ -3223,7 +3403,7 @@ class Plugin:
         langs = [x for x in str(lang).split("|") if x in SS_LANGS] or ["fr" if str(lang).startswith("fr") else "en"]
         lang = "|".join(dict.fromkeys(langs))
         try:
-            items = await _bg(_about_search, str(query)[:120], lang, bool(emulated), str(console))
+            items = await (_sbg if emulated else _bg)(_about_search, str(query)[:120], lang, bool(emulated), str(console))
             return {"items": items}
         except Exception as e:
             decky.logger.warning(f"recherche À propos « {query} » : {e}")
@@ -3404,33 +3584,37 @@ class Plugin:
         key = str(appid)
         c = _json_file("rating.json").get(key)
         sid = 0 if console else await _bg(_store_steam_id, appid)  # jeu Epic, GOG… : numéro Steam donné par Unifideck
-        if c and c.get("name") == name and int(c.get("ufd") or 0) == sid and time.time() - c.get("at", 0) < (LIFE_TTL if (c.get("ss") or c.get("igdb")) and not c.get("retry") else 24 * 3600):
+        if c and c.get("name") == name and int(c.get("ufd") or 0) == sid and time.time() - c.get("at", 0) < _keep_for(c, c.get("ss") or c.get("igdb"), LIFE_TTL):
             return c
         out = {"name": name, "ss": 0, "igdb": 0, "votes": 0, "at": time.time()}
         if sid:
             out["ufd"] = sid
-        fail = False
+        # Une source qui ne répond pas garde sa dernière note connue au lieu de 0.
+        old = c if c and c.get("name") == name else {}
+        fail = None
         if console in SS_SYSTEMS and _ss_dev() and _load().get("ss_user"):
             try:
-                game = await _bg(_ss_game, console, rom.strip()[:200], name.strip()[:120])
+                game = await _sbg(_ss_game, console, rom.strip()[:200], name.strip()[:120])
                 out["ss"] = int((game or {}).get("note") or 0)
-            except SSError as e:
-                fail = fail or str(e) not in ("notfound", "console")
             except Exception as e:
-                fail = True
-                decky.logger.warning(f"note ScreenScraper « {name} » : {type(e).__name__}")
+                code = str(e) if isinstance(e, SSError) else "net"
+                if code not in ("notfound", "console"):
+                    fail = "net" if code in ("net", "threads") else True
+                    out["ss"] = int(old.get("ss") or 0)
+                if not isinstance(e, SSError):
+                    decky.logger.warning(f"note ScreenScraper « {name} » : {type(e).__name__}")
         if _igdb_dev():
             try:
                 out["igdb"], out["votes"] = await _bg(_igdb_rating, sid or appid, str(name)[:200], str(console))
                 out["igdb"] = out["igdb"] or 0
-            except IGDBError as e:
-                fail = True
-                decky.logger.warning(f"note IGDB « {name} » : {e}")
             except Exception as e:
-                fail = True
-                decky.logger.warning(f"note IGDB « {name} » : {type(e).__name__}")
+                fail = "net"
+                out["igdb"], out["votes"] = int(old.get("igdb") or 0), int(old.get("votes") or 0)
+                decky.logger.warning(f"note IGDB « {name} » : {e if isinstance(e, IGDBError) else type(e).__name__}")
         if fail:
-            out["retry"] = True  # une source n'a pas répondu : redemandée demain
+            out["retry"] = fail  # une source n'a pas répondu : redemandée dans une heure (panne) ou demain (quota)
+            if fail == "net" and not out["ss"] and not out["igdb"]:
+                return out  # rien à garder : redemandé à la prochaine ouverture
         _json_store("rating.json", key, out, LIFE_MAX)
         return out
 
