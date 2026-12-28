@@ -2053,7 +2053,7 @@ const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onWrong?: () => void; onClose: (
             {hero && !bad.h && <img className="kp-aboutc-bg" src={hero} alt="" onError={() => setBad((b) => ({ ...b, h: true }))} />}
             {box3d ? (ssb && (ssFront
               ? <Box3D key="ss" front={ssFront.front!} side={ssFront.side} title={title} store={store} onError={() => setBad((b) => ({ ...b, s: true }))} below={notesBelow ? scores : undefined} />
-              : <Box3D key="kumo" front={cover!} title={title} store={store} onError={() => setBad((b) => ({ ...b, c: true }))} below={notesBelow ? scores : undefined} />)) : (
+              : <Box3D key="kumo" front={cover!} title={title} store={store} icon={bad.i ? null : icon} onIconError={() => setBad((b) => ({ ...b, i: true }))} onError={() => setBad((b) => ({ ...b, c: true }))} below={notesBelow ? scores : undefined} />)) : (
             <span className="kp-aboutc-card">
               <img src={cover ?? undefined} alt="" onError={() => setBad((b) => ({ ...b, c: true }))} />
               <i className="kp-aboutc-shine" />

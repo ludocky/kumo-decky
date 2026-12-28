@@ -761,12 +761,20 @@ html[data-kumo-theme=dark] .kp-aboutc .kp-box-below .kp-aboutc-score{background:
 .kp-box-spine{position:absolute;left:calc(-1 * var(--kd));top:0;width:var(--kd);height:100%;transform-origin:right center;transform:rotateY(-90deg);border-radius:6px 0 0 6px;overflow:hidden;
   display:flex;flex-direction:column;align-items:center;padding:12px 0 14px;box-sizing:border-box;gap:14px;background:#120E28}
 .kp-box-spine>img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block}
-.kp-box-sp-badge{flex:none;display:flex;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.85)}
+.kp-box-sp-badge{flex:none;display:flex;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.85),0 1px 5px 2px rgba(0,0,0,.35)}
 .kp-box-sp-title{flex:1;min-height:0;writing-mode:vertical-rl;transform:rotate(180deg);font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:17px;letter-spacing:.035em;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
 .kp-box-sp-title.two{white-space:normal;line-height:1.12;text-wrap:balance}
-.kp-box-sp-dot{flex:none;width:16px;height:16px;border-radius:50%;background:#8F6BFF;box-shadow:0 0 0 2px #fff}
+.kp-box-sp-icon{flex:none;width:26px;height:26px;border-radius:50%;overflow:hidden;background:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.85),0 1px 5px 2px rgba(0,0,0,.35)}
+.kp-box-sp-icon>img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+.kp-box-spine:has(>.kp-box-sp-icon){padding-bottom:12px}
+.kp-box-sp-dot{flex:none;width:16px;height:16px;border-radius:50%;background:#EFEAE2;box-shadow:0 0 0 2px rgba(255,255,255,.85)}
 .kp-box-sp-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.42),rgba(0,0,0,.12) 45%,rgba(255,255,255,.1) 85%,rgba(0,0,0,.25));pointer-events:none}
+/* Tranche dessinée, dans la couleur de la jaquette : une seule arête nette. Les ombres des deux côtés du pli faisaient
+   une bande grise en trop sur les jaquettes claires ; la tranche est juste un peu plus sombre que la face. */
+.kp-box-gen .kp-box-hinge{display:none}
+.kp-box-gen .kp-box-front{border-radius:0 9px 9px 0}
+.kp-box-gen .kp-box-sp-shade{background:linear-gradient(90deg,rgba(0,0,0,.26),rgba(0,0,0,.1) 40%,rgba(0,0,0,.1))}
 .kp-box-shadow{position:absolute;left:-10%;right:2%;bottom:-26px;height:46px;border-radius:50%;background:rgba(40,25,90,.35);filter:blur(16px);transform:rotate(-5deg)}
 html[data-kumo-theme=dark] .kp-box-shadow{background:rgba(0,0,0,.6)}
 .kp-box>.kp-aboutc-stk{right:-4%;top:-7%;z-index:3}

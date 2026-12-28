@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-28 (Claude, **`v0.4.58` publiée en stable** via GitHub Actions : défauts moyens du contrôle complet)
+> Dernière mise à jour : 2026-12-28 (Claude, **`v0.4.59` publiée en stable** via GitHub Actions : boîtes 3D assorties à la jaquette)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.58` | [`v0.4.58`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.58) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.57 + pannes réseau, veille, lancement annulé, NAS, licences. |
+| **`main`** | `0.4.59` | [`v0.4.59`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.59) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.58 + tranche des boîtes 3D dans la couleur de la jaquette. |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,11 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### AG. Stable `0.4.59` — boîtes 3D assorties à la jaquette
+- **`tonesOf`** (`src/ui/box3d.tsx`, testé) : fond = couleur dominante de la jaquette (`dominant`, pixels voisins regroupés, une vraie couleur passe devant un gris à surface proche) ; titre = teinte principale (`accent`), clair sur tranche sombre et foncé sur tranche claire, contraste ≥ 4,5 sur tout le dégradé ; ivoire ou presque noir pour une jaquette en noir et blanc.
+- **Icône du jeu** en bas de la tranche (`.kp-box-sp-icon`), même taille que le logo de la boutique ; sans icône ou icône cassée : pastille de la couleur du titre.
+- **`.kp-box-gen`** (tranche dessinée par Kumo) : pas d'ombre de pli ni de coins arrondis côté pli, sinon une bande grise apparaît sur les jaquettes claires. Les vraies tranches ScreenScraper gardent leurs ombres.
 
 ### AF. Stable `0.4.58` — défauts moyens du contrôle complet
 - **ScreenScraper** : tout passe par `_ss_fetch` (verrou, quota, pause de 60 s après une panne) ; ses appels ont leurs propres fils (`_sbg`), les fichiers de l'utilisateur aussi (`_fbg`, avec délai). Ne plus appeler `_http` directement pour ScreenScraper : l'adresse contient les identifiants.

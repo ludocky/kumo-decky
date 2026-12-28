@@ -70,7 +70,7 @@ if (missing.length) {
 // 3. Vrais modules, avec un faux Steam : musique et jaquette visée par Y.
 const ts = createRequire(import.meta.url)("typescript");
 const loadTs = (file, deps, globals) => {
-  const code = ts.transpileModule(fs.readFileSync(path.join(ROOT, file), "utf8"), { compilerOptions: { module: "commonjs", target: "es2022" } }).outputText;
+  const code = ts.transpileModule(fs.readFileSync(path.join(ROOT, file), "utf8"), { compilerOptions: { module: "commonjs", target: "es2022", jsx: ts.JsxEmit.React } }).outputText;
   const mod = { exports: {} };
   const names = Object.keys(globals);
   Function("require", "module", "exports", ...names, code)((n) => deps[n] ?? {}, mod, mod.exports, ...names.map((n) => globals[n]));
@@ -183,6 +183,30 @@ on.end(4);
 await wait(60);
 check(lib.currentLaunch(), "jeu lancé : l'écran attend sa fenêtre");
 lib.hideLaunch();
+
+// Tranche de la boîte 3D : couleur dominante de la jaquette ; titre dans sa teinte, toujours lisible.
+const { tonesOf } = loadTs("src/ui/box3d.tsx", { react: any, "./Portable": any }, { window: {}, document: {}, localStorage: {} });
+const cover3 = (...parts) => parts.flatMap(([n, ...rgb]) => Array.from({ length: n }, () => [...rgb, 255]).flat());
+const rgbOf = (c) => c.match(/\d+/g).map(Number);
+const lum3 = (c) => { const [r, g, b] = rgbOf(c).map((v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const ratio3 = (a, b) => (Math.max(lum3(a), lum3(b)) + 0.05) / (Math.min(lum3(a), lum3(b)) + 0.05);
+const near3 = (c, want) => rgbOf(c).every((v, i) => Math.abs(v - want[i]) <= 12);
+let tone = tonesOf(cover3([90, 235, 232, 230], [8, 10, 10, 10], [4, 255, 0, 200]));
+check(near3(tone.bg1, [235, 232, 230]) && lum3(tone.ink) < 0.05, `jaquette blanche : tranche blanche, titre foncé (${JSON.stringify(tone)})`);
+tone = tonesOf(cover3([80, 255, 208, 0], [20, 200, 50, 20]));
+check(near3(tone.bg1, [255, 208, 0]) && lum3(tone.ink) < 0.1, `jaquette jaune : tranche jaune, titre foncé (${JSON.stringify(tone)})`);
+tone = tonesOf(cover3([50, 120, 20, 25], [40, 125, 25, 20], [8, 140, 80, 255]));
+check(near3(tone.bg1, [122, 22, 23]), `jaquette rouge avec un détail violet : tranche rouge (${tone.bg1})`);
+check(rgbOf(tone.ink)[0] > rgbOf(tone.ink)[2] + 15, `titre rouge clair, pas violet (${tone.ink})`);
+tone = tonesOf(cover3([70, 2, 2, 2], [30, 220, 220, 220]));
+check(lum3(tone.bg1) < 0.01 && lum3(tone.ink) > 0.7, `jaquette noire : tranche noire, titre ivoire (${JSON.stringify(tone)})`);
+let worst = 99, worstAt = "";
+for (let r = 0; r <= 255; r += 51) for (let g = 0; g <= 255; g += 51) for (let b = 0; b <= 255; b += 51) {
+  const u = tonesOf(cover3([60, r, g, b], [20, 255 - r, g, 255 - b]));
+  const c = Math.min(ratio3(u.ink, u.bg1), ratio3(u.ink, u.bg2));
+  if (c < worst) { worst = c; worstAt = `${r},${g},${b}`; }
+}
+check(worst >= 4.4, `titre de la tranche toujours lisible (pire contraste ${worst.toFixed(2)} pour ${worstAt})`);
 
 console.log("test_frontend.mjs: ALL PASSED");
 process.exit(0); // fondus en cours
