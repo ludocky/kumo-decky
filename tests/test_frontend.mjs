@@ -376,8 +376,15 @@ check(!sounding(), "la page quittée garde sa musique");
   check(/if \(pane\) closePane\(\); else close\(\);/.test(de), "dé : B ferme d'abord le réglage ouvert");
   check(/8: t\("Changer de source"\)/.test(de) && !/Source précédente/.test(de), "dé : pied de page sur une seule ligne en Portable");
   check(!/kp-dice-(filters|scopes|scope-btn)/.test(de + src("src/styles.ts")), "dé : ancienne barre retirée");
+  const own = lib.ownIcons({ appid: 42, raw: { app_type: 1073741824 } });
+  check(own.length === 3 && own[0].startsWith("/customimages/42_icon.png?v=") && !lib.ownIcons({ appid: 42, raw: { app_type: 1 } }).length, "icône d'un jeu hors Steam : cherchée aussi dans le dossier d'images personnalisées");
+  check((src("src/ui/Pages.tsx").match(/useGameIcon\(g\)/g) ?? []).length === 2 && !/L\.iconImage\(/.test(src("src/ui/Pages.tsx") + src("src/ui/Artwork.tsx")), "À propos et Illustrations : même recherche d'icône");
+  const jk = src("src/ui/Jukebox.tsx");
+  check(/onMenuButton: \(\) => J\.setRepeat\(!s\.repeat\)/.test(jk) && /b="menu"[^\n]*t\("Répéter"\)/.test(jk), "jukebox : « Répéter » à la manette et dans le pied de page");
+  check(/>\.kp-legend:not\(\.kp-legend-juke\)\{display:none!important\}/.test(jk), "jukebox : la légende des jaquettes laisse sa place");
   const ix = src("src/index.tsx");
   check(/<PanelSection title="Kumo">\s*<BackRow \/>/.test(ix) && /closeActivePlugin\(\)/.test(ix), "menu Decky : « Retour » sous le nom de Kumo");
+  check(/kumo-upd-main">\{main\}<\/span>\s*<span style=[^>]*>\s*<span className="kumo-upd-ver">[^\n]*\s*<span className="kumo-upd-new">/.test(ix), "mise à jour : « Nouveau » à côté de la version, l'action garde toute sa ligne");
   check(/TopBar[^\n]*useCompact\(\) \? <PBand/.test(src("src/ui/Pages.tsx")), "Portable : bandeau Portable sur toutes les pages");
 }
 

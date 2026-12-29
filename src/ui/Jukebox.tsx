@@ -8,7 +8,7 @@ import * as L from "../library";
 import { hoverIn, hoverOut, zoomOf } from "./controls";
 import { Glyph, glyphLabel, useGlyphStyle } from "./glyphs";
 import { Img } from "./Img";
-import { Press } from "./Pages";
+import { FooterLegend, Press } from "./Pages";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const PATHS = {
@@ -101,6 +101,18 @@ const Progress: FC<{ now: J.JukeItem | null; playing: boolean }> = ({ now, playi
   );
 };
 
+// Pied de page pendant le jukebox : ses touches prennent la place de la légende des jaquettes, dans la même pastille.
+// En jaune, comme les boutons de la fenêtre : aléatoire et répétition quand ils sont actifs.
+const JukeKeys: FC<{ s: J.JukeState }> = ({ s }) => (
+  <FooterLegend cls="kp-legend-juke">
+    <span className={s.shuffle ? "kp-lg-act" : ""}><Glyph b="left" cls="kp-lg-k" />{t("Aléatoire")}</span>
+    <span><Glyph b="top" cls="kp-lg-k" />{s.playing ? t("Pause") : t("Reprendre")}</span>
+    <span className={s.repeat ? "kp-lg-act" : ""}><Glyph b="menu" cls="kp-lg-k" />{t("Répéter")}</span>
+    <span><Glyph b="lb" cls="kp-lg-k" /><Glyph b="rb" cls="kp-lg-k" />{t("Morceau")}</span>
+    <span><Glyph b="lt" cls="kp-lg-k" /><Glyph b="rt" cls="kp-lg-k" />{t("Volume")}</span>
+  </FooterLegend>
+);
+
 const JukeModal: FC<{ onClose: () => void; closeModal?: () => void }> = ({ onClose, closeModal }) => {
   const close = () => { onClose(); closeModal?.(); };
   const s = useJuke();
@@ -129,14 +141,15 @@ const JukeModal: FC<{ onClose: () => void; closeModal?: () => void }> = ({ onClo
     if (b === 5) go(J.previous); else if (b === 6) go(J.next); else J.setVolume(s.volume + (b === 8 ? 0.1 : -0.1));
   };
   const keys: any = n ? {
-    onOptionsButton: () => J.toggle(), onOptionsActionDescription: s.playing ? t("Pause") : t("Reprendre"),
-    onSecondaryButton: () => J.setShuffle(!s.shuffle), onSecondaryActionDescription: s.shuffle ? t("De A à Z") : t("Aléatoire"),
-    onButtonDown: onButton, actionDescriptionMap: { 5: t("Précédente"), 6: t("Suivante") },
+    // Touches expliquées dans la pastille du pied de page (JukeKeys), pas à droite de la barre de Steam.
+    onOptionsButton: () => J.toggle(), onSecondaryButton: () => J.setShuffle(!s.shuffle),
+    onMenuButton: () => J.setRepeat(!s.repeat), onButtonDown: onButton,
   } : {};
   const side = browsing ? s.now : next;
 
   return (
     <ModalRoot bAllowFullSize bHideCloseIcon onCancel={close} closeModal={close} modalClassName="kp-dice-modal">
+      {n > 0 && <JukeKeys s={s} />}
       <Focusable className={`kp-hunt kp-jb${s.playing ? "" : " kp-jb-still"}`} flow-children="column" noFocusRing {...keys}>
         <div className="kp-h-head">
           <span className="kp-h-title"><span className="kp-h-ic kp-jb-ic"><Svg n="note" size={22} /></span>{t("Jukebox")}</span>
@@ -183,13 +196,13 @@ const JukeModal: FC<{ onClose: () => void; closeModal?: () => void }> = ({ onClo
                 <Press className="kp-jb-btn" label={t("Précédente")} okLabel={t("Précédente")} onPress={() => go(J.previous)}><Svg n="prev" size={24} /></Press>
                 <Press className="kp-jb-btn kp-jb-play" preferred label={s.playing ? t("Pause") : t("Reprendre")} okLabel={s.playing ? t("Pause") : t("Reprendre")} onPress={J.toggle}><Svg n={s.playing ? "pause" : "play"} size={32} /></Press>
                 <Press className="kp-jb-btn" label={t("Suivante")} okLabel={t("Suivante")} onPress={() => go(J.next)}><Svg n="next" size={24} /></Press>
-                <Press className={`kp-jb-btn kp-jb-s${s.repeat ? " kp-jb-on" : ""}`} label={t("Répéter ce morceau")} okLabel={t("Répéter ce morceau")} onPress={() => J.setRepeat(!s.repeat)}><Svg n="repeat" size={21} /></Press>
+                <Press className={`kp-jb-btn kp-jb-s${s.repeat ? " kp-jb-on" : ""}`} label={t("Répéter ce morceau")} okLabel={t("Répéter")} onPress={() => J.setRepeat(!s.repeat)}><Svg n="repeat" size={21} /></Press>
               </Focusable>
               <Progress now={s.now} playing={s.playing} />
             </Focusable>
             <Focusable className="kp-jb-side" flow-children="column" noFocusRing>
               {side && (
-                <Press className="kp-jb-next" label={side.name} okLabel={browsing ? t("Revenir au morceau en cours") : t("Écouter")} onPress={() => (browsing ? setPick(null) : go(() => J.play(side)))}>
+                <Press className="kp-jb-next" label={side.name} okLabel={browsing ? t("Revenir") : t("Écouter")} /* court : la pastille du pied de page garde sa place en Portable */ onPress={() => (browsing ? setPick(null) : go(() => J.play(side)))}>
                   <Cover key={side.appid} it={side} className="kp-jb-thumb" />
                   <span className="kp-h-txt">
                     <span className="kp-h-lab">{browsing ? (s.playing ? t("En lecture") : t("En pause")) : t("À suivre")}</span>
@@ -221,6 +234,18 @@ const px = (o: number, x: number, y: number, k: number): string => {
   return `.kp-jb-disc[data-o="${o}"]{transform:translate(${s * x}px,${y}px) perspective(900px) rotateY(${-s * 38}deg) scale(${k})}`;
 };
 export const JUKE_CSS = `
+/* Pastille du pied de page : les touches du jukebox remplacent la légende des jaquettes, en TV comme en Portable. */
+:has(>.kp-legend-juke)>.kp-legend:not(.kp-legend-juke){display:none!important}
+html .kp-legend.kp-legend-juke{display:flex!important;height:30px;gap:16px;font-size:12.5px;color:rgba(255,255,255,.9)}
+.kp-legend-juke span{gap:5px}
+.kp-legend-juke .kg.kg-face{width:20px;height:20px;font-size:11.5px;line-height:1;display:flex;justify-content:center;flex:none}
+.kp-legend-juke .kg.kg-bump{min-width:28px;height:18px;padding:0 5px;font-size:10px;line-height:1;display:flex;justify-content:center;flex:none;box-sizing:border-box}
+.kp-legend-juke .kg svg{width:13px;height:13px}
+.kp-legend-juke .kp-lg-act{color:#FFC531}
+html[data-kumo-compact] .kp-legend.kp-legend-juke{height:25px;gap:6px;padding:0 7px;font-size:11px}
+html[data-kumo-compact] .kp-legend-juke span{gap:3px}
+html[data-kumo-compact] .kp-legend-juke .kg.kg-face{width:16px;height:16px;font-size:9.5px}
+html[data-kumo-compact] .kp-legend-juke .kg.kg-bump{min-width:22px;height:15px;padding:0 3px;font-size:9px}
 .kp-hunt.kp-jb{--kh-row:#ECE6FA;--kh-muted:#62587C;--kh-lab:#625985;--kh-track:#D9D0F0;--jb-k:1;--jb-h:376px;width:min(1230px,94vw);height:min(680px,calc(100vh - 110px));padding:20px 28px 24px;gap:14px}
 html[data-kumo-theme=dark] .kp-hunt.kp-jb{--kh-row:#2E2650;--kh-muted:#A9A1C6;--kh-lab:#A39BC4;--kh-track:#3A3160}
 @media (max-height:780px){.kp-hunt.kp-jb{--jb-k:.8;--jb-h:300px}}

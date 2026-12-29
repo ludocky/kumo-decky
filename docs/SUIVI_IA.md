@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-29 (Claude, **`v0.4.63` publiée en stable** via GitHub Actions : bouton « Retour » du menu Decky)
+> Dernière mise à jour : 2026-12-29 (Claude, **`v0.4.64` publiée en stable** via GitHub Actions : touches du jukebox, icônes des jeux hors Steam)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.63` | [`v0.4.63`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.63) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.62 + bouton « ← Retour » dans le menu Decky. |
+| **`main`** | `0.4.64` | [`v0.4.64`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.64) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.63 + touches du jukebox dans le pied de page, icônes des jeux hors Steam, tuile de mise à jour. |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,12 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### AL. Stable `0.4.64` — touches du jukebox, icônes des jeux hors Steam
+- **Pied de page du jukebox** : `FooterLegend` (`Pages.tsx`, ex-`CoverLegendInner`) reçoit son contenu ; `JukeKeys` (`Jukebox.tsx`, classe `kp-legend-juke`) y met les touches et masque la légende des jaquettes, en TV comme en Portable. Les descriptions X, Y, LB et RB ne passent plus par la barre de Steam. ☰ (`onMenuButton`, glyphe `menu`) répète le morceau.
+- **Icônes** : `useGameIcon` (`Img.tsx`) prend l'icône de Steam, sinon `/customimages/<appid>_icon.png|jpg|ico`, essayée avant d'être affichée. Steam ne donne les icônes des raccourcis qu'à la demande, et parfois jamais. Ne pas appeler `GetIconURLForApp` sur toute la bibliothèque : Steam garde alors des centaines de Mo d'icônes en mémoire.
+- **Tuile de mise à jour** : « Nouveau » est passé à côté de la version, l'action garde toute sa ligne.
+- **Pas encore vérifié avec une vraie manette** : la touche ☰ du jukebox.
 
 ### AK. Stable `0.4.63` — bouton « ← Retour » du menu Decky
 - `BackRow` (`src/index.tsx`), sous le titre « Kumo » : la barre de titre de Decky étant masquée (`HiddenTitle`), rien ne ramenait à la liste des plugins au doigt. Il appelle `deckyState.closeActivePlugin()` (état interne de Decky) et ne s'affiche pas si cette fonction disparaît. Icône `fleche-gauche`.

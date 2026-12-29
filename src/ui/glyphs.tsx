@@ -5,7 +5,7 @@ import { FC, useEffect, useState } from "react";
 import { iconSvg, IconId, KIcon, PAD_COLORS } from "./iconset";
 
 export type GlyphStyle = "xbox" | "steam" | "playstation" | "nintendo";
-export type GlyphButton = "confirm" | "cancel" | "top" | "left" | "lb" | "rb" | "lt" | "rt";
+export type GlyphButton = "confirm" | "cancel" | "top" | "left" | "lb" | "rb" | "lt" | "rt" | "menu";
 
 export const GLYPH_STYLES: { data: GlyphStyle; label: string }[] = [
   { data: "xbox", label: "Xbox (A, B, LB, RB)" },
@@ -38,10 +38,10 @@ export function useGlyphStyle(): GlyphStyle {
 // Boutons par position : « confirm » = bouton du bas, « cancel » = bouton de droite, « top » = bouton du haut,
 // « left » = bouton de gauche.
 const LABELS: Record<GlyphStyle, Record<GlyphButton, string>> = {
-  xbox: { confirm: "A", cancel: "B", top: "Y", left: "X", lb: "LB", rb: "RB", lt: "LT", rt: "RT" },
-  steam: { confirm: "A", cancel: "B", top: "Y", left: "X", lb: "L1", rb: "R1", lt: "L2", rt: "R2" },
-  playstation: { confirm: "✕", cancel: "○", top: "△", left: "□", lb: "L1", rb: "R1", lt: "L2", rt: "R2" },
-  nintendo: { confirm: "B", cancel: "A", top: "X", left: "Y", lb: "L", rb: "R", lt: "ZL", rt: "ZR" },
+  xbox: { confirm: "A", cancel: "B", top: "Y", left: "X", lb: "LB", rb: "RB", lt: "LT", rt: "RT", menu: "☰" },
+  steam: { confirm: "A", cancel: "B", top: "Y", left: "X", lb: "L1", rb: "R1", lt: "L2", rt: "R2", menu: "☰" },
+  playstation: { confirm: "✕", cancel: "○", top: "△", left: "□", lb: "L1", rb: "R1", lt: "L2", rt: "R2", menu: "☰" },
+  nintendo: { confirm: "B", cancel: "A", top: "X", left: "Y", lb: "L", rb: "R", lt: "ZL", rt: "ZR", menu: "+" },
 };
 export const glyphLabel = (b: GlyphButton, s: GlyphStyle = current) => LABELS[s][b];
 
@@ -51,7 +51,7 @@ export const glyphLabel = (b: GlyphButton, s: GlyphStyle = current) => LABELS[s]
 const isBump = (b: GlyphButton) => b === "lb" || b === "rb" || b === "lt" || b === "rt";
 type PadKey = { couleur: string; libelle?: string; symbole?: IconId };
 const PAD_OF: Record<GlyphStyle, keyof typeof PAD_COLORS> = { xbox: "xbox", steam: "steamdeck", playstation: "playstation", nintendo: "nintendo" };
-const POS: Record<GlyphButton, string> = { confirm: "south", cancel: "east", top: "north", left: "west", lb: "lb", rb: "rb", lt: "lt", rt: "rt" };
+const POS: Record<GlyphButton, string> = { confirm: "south", cancel: "east", top: "north", left: "west", lb: "lb", rb: "rb", lt: "lt", rt: "rt", menu: "start" };
 const padKey = (s: GlyphStyle, b: GlyphButton): PadKey | undefined =>
   (PAD_COLORS[PAD_OF[s]] as unknown as Record<string, PadKey>)[POS[b]];
 // Symbole SVG de la touche (PlayStation : croix, rond, triangle, carré), sinon rien (libellé texte).

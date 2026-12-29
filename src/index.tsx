@@ -76,16 +76,18 @@ ${UB} .kumo-upd-main{font-family:"Kumo Fredoka",sans-serif!important;font-weight
 ${UB} .kumo-upd-ver,${UB}:is(.gpfocus,:hover) .kumo-upd-ver{font-weight:800;font-size:12.5px;line-height:1.2;color:#14532F!important;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 ${UB} .kumo-upd-ic{width:32px;height:32px;border-radius:50%;background:#0E3B22!important;display:flex;align-items:center;justify-content:center;flex:none}
 ${UB} .kumo-upd-ic,${UB} .kumo-upd-ic *,${UB}:is(.gpfocus,:hover) .kumo-upd-ic *{color:#3FD07A!important}
-${UB} .kumo-upd-new,${UB}:is(.gpfocus,:hover) .kumo-upd-new{font-weight:800;font-size:11px;background:#0E3B22!important;color:#7FE3A8!important;border-radius:99px;padding:3px 8px;flex:none;line-height:1.4}`;
-// Deux lignes (maquette AB2) : l'action, puis la version (« Installer la bêta 0.4.45-beta.1 » tenait sur trois lignes).
+${UB} .kumo-upd-new,${UB}:is(.gpfocus,:hover) .kumo-upd-new{font-weight:800;font-size:11px;background:#0E3B22!important;color:#7FE3A8!important;border-radius:99px;padding:1px 8px;flex:none;line-height:1.4}`;
+// Deux lignes : l'action, seule pour ne jamais être coupée, puis la version et la pastille « Nouveau ».
 const UpdLabel = ({ main, ver }: { main: string; ver: string }) => (
   <span data-kumo-own="" style={{ display: "flex", alignItems: "center", gap: 11, width: "100%", textAlign: "left" }}>
     <span className="kumo-upd-ic"><KIcon n="telechargement" size={18} /></span>
-    <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 1 }}>
+    <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
       <span className="kumo-upd-main">{main}</span>
-      <span className="kumo-upd-ver">{ver}</span>
+      <span style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+        <span className="kumo-upd-ver">{ver}</span>
+        <span className="kumo-upd-new">{t("Nouveau")}</span>
+      </span>
     </span>
-    <span className="kumo-upd-new">{t("Nouveau")}</span>
   </span>
 );
 // Icône de Kumo dans la liste des plugins de Decky : pastille verte tant qu'une mise à jour attend (maquette AB2).

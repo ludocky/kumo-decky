@@ -10,7 +10,7 @@ import { useLogoTone } from "../logotone";
 import { logScreen } from "../diag";
 import { useCompact } from "../compact";
 import { gridFirst, gridRecall, gridRemember, refocusRecalled } from "./gridMemory";
-import { Img } from "./Img";
+import { Img, useGameIcon } from "./Img";
 import { SessionOverlay } from "./Session";
 import { endedSession, onSessionEnd, sessionGame } from "../session";
 import { ConsoleMark, PBand, PortableCollection, PortableCollections, PortableHome, PortableLibrary, useSources } from "./Portable";
@@ -410,9 +410,11 @@ const StoreMark: FC<{ g: L.Game }> = ({ g }) => {
 // Légende des icônes des jaquettes, discrète, au centre de la barre du bas de Steam (accueil, bibliothèque et
 // collections en mode TV). Désactivable depuis le menu Decky.
 // La barre de Steam passe au-dessus des pages : la légende est donc placée dedans.
-const CoverLegend: FC = () => (useLegendOn() ? <CoverLegendInner /> : null);
-const CoverLegendInner: FC = () => {
+const CoverLegend: FC = () => (useLegendOn() ? <FooterLegend><LegendItems /></FooterLegend> : null);
+// Pastille posée au centre de la barre du bas. Le jukebox y met ses touches (.kp-legend-juke), à la place des icônes.
+export const FooterLegend: FC<{ cls?: string; children: any }> = ({ cls = "", children }) => {
   const ref = useRef<HTMLSpanElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const [host, setHost] = useState<Element | null>(null);
   useEffect(() => {
     const doc = ref.current?.ownerDocument;
@@ -432,8 +434,8 @@ const CoverLegendInner: FC = () => {
     const GAP = 24; // écart avec le texte de gauche
     const GLYPH = 72; // les touches de droite ont leur rond (A, Y…) devant le texte : environ 40 px d'écart avec lui
     const check = () => {
-      const leg = host.querySelector(".kp-legend") as HTMLElement | null;
-      if (!leg) return;
+      const leg = box.current;
+      if (!leg || !leg.offsetWidth) return;
       leg.style.translate = "";
       const r = leg.getBoundingClientRect();
       const mid = r.left + r.width / 2;
@@ -441,7 +443,7 @@ const CoverLegendInner: FC = () => {
       let rightStart = Infinity;
       for (const el of host.querySelectorAll("*")) {
         // La pastille de survol (maquette Y-A) prend la place de la légende : elle ne compte pas comme une touche.
-        if (leg.contains(el) || el.contains(leg) || (el as HTMLElement).closest(".kp-hoverhint") || !(el as HTMLElement).innerText?.trim() || el.children.length) continue;
+        if (leg.contains(el) || el.contains(leg) || (el as HTMLElement).closest(".kp-hoverhint,.kp-legend") || !(el as HTMLElement).innerText?.trim() || el.children.length) continue;
         const o = el.getBoundingClientRect();
         if (o.width <= 0 || o.bottom <= r.top || o.top >= r.bottom) continue;
         if (o.left < mid) leftEnd = Math.max(leftEnd, o.right);
@@ -467,16 +469,16 @@ const CoverLegendInner: FC = () => {
     const t0 = setTimeout(check, 300);
     return () => { mo.disconnect(); clearTimeout(t0); clearTimeout(late); };
   }, [host]);
-  return <span ref={ref} hidden>{host && createPortal(<LegendItems />, host)}</span>;
+  return <span ref={ref} hidden>{host && createPortal(<div ref={box} className={`kp-legend ${cls}`} aria-hidden="true">{children}</div>, host)}</span>;
 };
 const LegendItems: FC = () => (
-  <div className="kp-legend" aria-hidden="true">
+  <>
     <span><i className="kp-lg-pdb kp-pdb-platinum"><b />{TIERS.platinum}</i>ProtonDB</span>
     <span><i className="kp-lg-deck"><Ico n="compat-verifie-signe" attrs='style="color:#fff"' /></i>{t("Vérifié Steam Deck")}</span>
     <span><i className="kp-lg-store"><svg viewBox="0 0 24 24"><path d={STORES.steam.path} /></svg></i>{t("Boutique d'origine")}</span>
     <span><i className="kp-lg-patch" />{t("Nouveau patch")}</span>
     <span><i className="kp-lg-off" />{t("Non installé")}</span>
-  </div>
+  </>
 );
 
 // Mesure des titres, groupée : toutes les lectures d'abord, puis toutes les écritures, et seulement
@@ -1973,7 +1975,7 @@ const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onWrong?: () => void; onClose: (
   const close = () => { onClose(); closeModal?.(); };
   const cover = L.verticalImage(g);
   const hero = L.heroImage(g);
-  const icon = L.iconImage(g);
+  const [icon, iconKo] = useGameIcon(g);
   const [bad, setBad] = useState<Record<string, boolean>>({});
   const emu = emuInfo(g.raw);
   const store = emu ? emu.id : storeOf(g.raw);
@@ -2077,7 +2079,7 @@ const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onWrong?: () => void; onClose: (
             {hero && !bad.h && <img className="kp-aboutc-bg" src={hero} alt="" onError={() => setBad((b) => ({ ...b, h: true }))} />}
             {box3d ? (ssb && (ssFront
               ? <Box3D key="ss" front={ssFront.front!} side={ssFront.side} title={title} store={store} onError={() => setBad((b) => ({ ...b, s: true }))} below={notesBelow ? scores : undefined} />
-              : <Box3D key="kumo" front={cover!} title={title} store={store} icon={bad.i ? null : icon} onIconError={() => setBad((b) => ({ ...b, i: true }))} onError={() => setBad((b) => ({ ...b, c: true }))} below={notesBelow ? scores : undefined} />)) : (
+              : <Box3D key="kumo" front={cover!} title={title} store={store} icon={icon} onIconError={iconKo} onError={() => setBad((b) => ({ ...b, c: true }))} below={notesBelow ? scores : undefined} />)) : (
             <span className="kp-aboutc-card">
               <img src={cover ?? undefined} alt="" onError={() => setBad((b) => ({ ...b, c: true }))} />
               <i className="kp-aboutc-shine" />
@@ -2087,7 +2089,7 @@ const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onWrong?: () => void; onClose: (
         )}
         <Focusable className="kp-aboutc-main" flow-children="column" noFocusRing onButtonDown={onTrig}>
           <div className="kp-aboutc-head">
-            {icon && !bad.i ? <span className="kp-aboutc-ic"><img src={icon} alt="" onError={() => setBad((b) => ({ ...b, i: true }))} /></span>
+            {icon ? <span className="kp-aboutc-ic"><img src={icon} alt="" onError={iconKo} /></span>
               : <span className="kp-aboutc-ic kp-aboutc-ic-src"><SrcGlyph ab={ab} s={70} /></span>}
             <div className="kp-aboutc-titles">
               <span className="kp-aboutc-title">{title}</span>
@@ -2273,12 +2275,11 @@ const SrcGlyph: FC<{ ab: AboutInfo; s: number }> = ({ ab, s }) =>
 // Rond de la tuile À propos : l'icône du jeu quand elle existe, avec un petit badge pour la source ;
 // sinon le logo de la source dans le rond blanc, comme avant.
 const AboutMark: FC<{ g: L.Game; ab: AboutInfo; compact?: boolean }> = ({ g, ab, compact }) => {
-  const icon = L.iconImage(g);
-  const [broken, setBroken] = useState<string | null>(null);
+  const [icon, iconKo] = useGameIcon(g);
   const ring = compact ? 34 : 42;
-  if (icon && broken !== icon) return (
+  if (icon) return (
     <span className="kp-cine-ti kp-cine-ti-w kp-cine-ti-game" title={ab.src}>
-      <img src={icon} alt="" onError={() => setBroken(icon)} />
+      <img src={icon} alt="" onError={iconKo} />
       <span className="kp-cine-ti-badge"><SrcGlyph ab={ab} s={compact ? 15 : 19} /></span>
     </span>
   );

@@ -88,6 +88,13 @@ export const iconImage = (g: Game): string | null =>
       (g.raw.icon_data ? `data:image/${g.raw.icon_data_format || "png"};base64,${g.raw.icon_data}` : null),
     null
   );
+// Icône d'un jeu hors Steam, lue dans le dossier des images personnalisées (voir useGameIcon, ui/Img.tsx). Steam ne donne l'icône qu'après une demande, et
+// parfois jamais (près de la moitié sur une grosse bibliothèque, ou juste après un changement) : on va alors la
+// chercher dans son dossier d'images personnalisées, qu'il sert sous /customimages. L'extension n'est pas connue.
+let iconRev = Date.now();
+export const iconChanged = () => { iconRev = Date.now(); }; // icône modifiée par Kumo : ne pas ressortir l'ancienne du cache
+export const ownIcons = (g: Game): string[] =>
+  g.raw?.app_type === 1073741824 ? ["png", "jpg", "ico"].map((x) => `/customimages/${g.appid}_icon.${x}?v=${iconRev}`) : [];
 
 // ---------- Lancement d'un jeu ----------
 // Dès l'appui sur « Jouer », Kumo affiche un écran de lancement jusqu'à ce que la fenêtre du jeu passe

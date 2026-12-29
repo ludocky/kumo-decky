@@ -10,7 +10,7 @@ import * as L from "../library";
 import * as S from "../steam";
 import { emuInfo, romFile, romStem } from "../stores";
 import { Glyph } from "./glyphs";
-import { Img } from "./Img";
+import { Img, useGameIcon } from "./Img";
 import * as I from "./icons";
 import { backText, Page, Press, TopBar } from "./Pages";
 import { KIcon } from "./iconset";
@@ -145,7 +145,7 @@ export async function applyArt(appid: number, type: number, src: string): Promis
   if (type === ICON) {
     const r = await iconSave(appid, src, accountId());
     if (!r?.path) return false;
-    try { await (window as any).SteamClient.Apps.SetShortcutIcon(appid, r.path); return true; } catch (e) { console.error("[Kumo] icône", e); return false; }
+    try { await (window as any).SteamClient.Apps.SetShortcutIcon(appid, r.path); L.iconChanged(); return true; } catch (e) { console.error("[Kumo] icône", e); return false; }
   }
   const img = await imageB64(src);
   if (!img?.data) return false;
@@ -158,7 +158,7 @@ async function reset(appid: number, type: number) {
   if (type === ICON) {
     const r = await iconOriginal(appid);
     if (r?.none) return false;
-    try { await (window as any).SteamClient.Apps.SetShortcutIcon(appid, r?.path ?? ""); return true; } catch { return false; }
+    try { await (window as any).SteamClient.Apps.SetShortcutIcon(appid, r?.path ?? ""); L.iconChanged(); return true; } catch { return false; }
   }
   try { await (window as any).SteamClient.Apps.ClearCustomArtworkForApp(appid, type); return true; } catch { return false; }
 }
@@ -219,6 +219,7 @@ export const ArtworkPage: FC = () => {
   const [applied, setApplied] = useState<Record<string, number | string>>({});
   const [preview, setPreview] = useState<Partial<Record<Kind, string>>>({});
   const [curBroken, setCurBroken] = useState(false);
+  const [icon, iconKo] = useGameIcon(g);
   const [arm, setArm] = useState<Kind | null>(null);
   // « Revenir à l'original » efface l'image choisie : un second appui le confirme (4 s).
   useEffect(() => { if (!arm) return; const id = window.setTimeout(() => setArm(null), 4000); return () => window.clearTimeout(id); }, [arm]);
@@ -227,7 +228,7 @@ export const ArtworkPage: FC = () => {
   const activeKind = KINDS.find((x) => x.k === kind) ?? KINDS[0];
   const type = activeKind.type;
   const curSrc = !g ? null
-    : preview[kind] ?? (kind === "capsule" ? L.verticalImage(g) : kind === "hero" ? L.heroImage(g) : kind === "logo" ? L.logoImage(g) : kind === "header" ? L.headerImage(g) : L.iconImage(g));
+    : preview[kind] ?? (kind === "capsule" ? L.verticalImage(g) : kind === "hero" ? L.heroImage(g) : kind === "logo" ? L.logoImage(g) : kind === "header" ? L.headerImage(g) : icon);
 
   useEffect(() => { setCurBroken(false); }, [g?.appid, kind, curSrc]);
   useEffect(() => { hasKey().then(setKeyState).catch(() => setKeyState(false)); }, []);
@@ -393,7 +394,7 @@ export const ArtworkPage: FC = () => {
 
       <div className="kp-card kp-art-cur">
         <span className={`kp-art-cur-box kp-art-cur-${kind}`}>
-          {curSrc && !curBroken ? <img src={curSrc} alt="" onError={() => setCurBroken(true)} /> : <span className="kp-art-cur-none">—</span>}
+          {curSrc && !curBroken ? <img src={curSrc} alt="" onError={() => { if (curSrc === icon) iconKo(); setCurBroken(true); }} /> : <span className="kp-art-cur-none">—</span>}
         </span>
         <div className="kp-art-cur-info">
           <span className="kp-art-cur-lab">{t("Illustration actuelle")} · {activeKind.label}</span>
