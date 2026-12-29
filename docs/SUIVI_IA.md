@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-29 (Claude, **`v0.4.62` publiée en stable** via GitHub Actions : jukebox, barre unique du Dé)
+> Dernière mise à jour : 2026-12-29 (Claude, **`v0.4.63` publiée en stable** via GitHub Actions : bouton « Retour » du menu Decky)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.62` | [`v0.4.62`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.62) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.61 + jukebox, barre unique du Dé, six défauts corrigés. |
+| **`main`** | `0.4.63` | [`v0.4.63`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.63) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.62 + bouton « ← Retour » dans le menu Decky. |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,10 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### AK. Stable `0.4.63` — bouton « ← Retour » du menu Decky
+- `BackRow` (`src/index.tsx`), sous le titre « Kumo » : la barre de titre de Decky étant masquée (`HiddenTitle`), rien ne ramenait à la liste des plugins au doigt. Il appelle `deckyState.closeActivePlugin()` (état interne de Decky) et ne s'affiche pas si cette fonction disparaît. Icône `fleche-gauche`.
+- **À vérifier à la manette** : où démarre la sélection à l'ouverture de la page Kumo.
 
 ### AJ. Stable `0.4.62` — jukebox, barre unique du Dé
 - **Jukebox** : `src/jukebox.ts` (file d'attente, lecture, volume `kumo:juke-vol`), `src/ui/Jukebox.tsx` (fenêtre « Borne », `JUKE_CSS`), `music_library` dans `main.py` (titre, durée lue dans l'en-tête mp3/m4a, chemin). Lecture par le serveur de fichiers de Decky, repli par le backend. `lendMusic` / `takeMusicBack` (`music.ts`) : le jukebox joue seul, la musique de la page reprend à sa fermeture ; il s'arrête au lancement d'un jeu.

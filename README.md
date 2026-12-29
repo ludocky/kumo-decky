@@ -105,7 +105,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.62**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/fFhunpGNCkI).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.63**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/fFhunpGNCkI).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -117,6 +117,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.63** — **Bouton « ← Retour »** dans le menu Decky de Kumo, sous son nom : au doigt ou à la souris, il ramène à la liste des plugins.
 - **0.4.62** — **Jukebox et nouveau Dé** : une tuile **Jukebox** sur l'accueil ouvre une borne à néons qui enchaîne les musiques de tes jeux ; dans « Je joue à quoi ce soir ? », une seule barre remplace les rangées de filtres, et chaque source a le logo de sa console ou l'icône d'un de ses jeux ; « ‹ Retour » revient vraiment en arrière ; effacer une image ou remplacer une musique demande confirmation ; les succès que Steam ne donne pas ne passent plus pour « aucun succès ».
 - **0.4.61** — **Petits défauts corrigés** : pastille « Toutes » dans le filtre Consoles en Portable ; la barre de la bibliothèque TV suit le jeu survolé à la souris ; musique en pause quand Big Picture est réduit, « Retirer » demande confirmation ; messages d'amis, invitations et échanges mieux reconnus dans les bulles ; patchs et mises à jour revérifiés toutes les 6 heures ; illustrations automatiques en pause pendant une partie ; images absentes remplacées par un fond violet léger ; désactiver Kumo ne laisse plus de voile.
 - **0.4.60** — **Finitions** : logos Arcade, Saturn, DOS, ScummVM et Émulation de retour ; « Magasin » n'est plus caché par la loupe en Portable ; année affichée sur « Dernière partie » ; la pastille « Nouveau patch » ne revient plus sur un patch déjà vu ; changement d'icône sans risque de perdre l'ancienne ; nouvelles captures.

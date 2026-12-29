@@ -1,5 +1,5 @@
 import { locale, t } from "./i18n";
-import { ButtonItem, DropdownItem, PanelSection, PanelSectionRow, staticClasses, TextField, ToggleField } from "@decky/ui";
+import { ButtonItem, DialogButton, DropdownItem, PanelSection, PanelSectionRow, staticClasses, TextField, ToggleField } from "@decky/ui";
 import { callable, definePlugin } from "@decky/api";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { startPages, stopPages } from "./pages";
@@ -102,7 +102,7 @@ const KumoListIcon = () => {
 };
 
 // Barre de titre de Decky sur la page Kumo (flèche de retour + nom du plugin) : masquée. Elle restait collée en haut
-// pendant le défilement et répétait le nom qu'on vient de choisir dans la liste ; B ramène à la liste des plugins.
+// pendant le défilement et répétait le nom qu'on vient de choisir dans la liste ; B ou « Retour » ramène à la liste des plugins.
 // Rétablie dès qu'on quitte la page Kumo (la barre est partagée avec les autres plugins).
 const HiddenTitle = () => {
   const ref = useRef<HTMLSpanElement>(null);
@@ -115,6 +115,21 @@ const HiddenTitle = () => {
   }, []);
   return <span ref={ref} style={{ display: "none" }} />;
 };
+
+// « ← Retour » sous le nom de Kumo : au doigt, rien d'autre ne ramène à la liste des plugins (la flèche de Decky est masquée).
+const deckyState = () => (window as any).DeckyPluginLoader?.deckyState;
+const BackRow = () => typeof deckyState()?.closeActivePlugin !== "function" ? null : (
+  <PanelSectionRow>
+    <div>{/* enveloppe : le volet décale de 8 px ce qui est posé directement dans la ligne */}
+    <DialogButton onClick={() => { try { deckyState().closeActivePlugin(); } catch { /* état interne de Decky différent */ } }}
+      style={{ width: "auto", minWidth: 0, height: 40, padding: "0 18px 0 12px", margin: "4px 0 8px", display: "inline-flex", alignItems: "center" }}>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontFamily: '"Kumo Fredoka",sans-serif', fontWeight: 600, fontSize: 16, lineHeight: 1 }}>
+        <KIcon n="fleche-gauche" size={20} />{t("Retour")}
+      </span>
+    </DialogButton>
+    </div>
+  </PanelSectionRow>
+);
 
 function ScreenScraperSection() {
   const lang = useAboutLang();
@@ -256,6 +271,7 @@ function Content() {
     <>
     <style>{UPD_CSS}</style>
     <PanelSection title="Kumo">
+      <BackRow />
       {(Object.keys(PARTS) as Part[]).map((p) => (
         <PanelSectionRow key={p}>
           <ToggleField label={PARTS[p].label} description={PARTS[p].desc} checked={state[p]}

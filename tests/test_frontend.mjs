@@ -376,6 +376,8 @@ check(!sounding(), "la page quittée garde sa musique");
   check(/if \(pane\) closePane\(\); else close\(\);/.test(de), "dé : B ferme d'abord le réglage ouvert");
   check(/8: t\("Changer de source"\)/.test(de) && !/Source précédente/.test(de), "dé : pied de page sur une seule ligne en Portable");
   check(!/kp-dice-(filters|scopes|scope-btn)/.test(de + src("src/styles.ts")), "dé : ancienne barre retirée");
+  const ix = src("src/index.tsx");
+  check(/<PanelSection title="Kumo">\s*<BackRow \/>/.test(ix) && /closeActivePlugin\(\)/.test(ix), "menu Decky : « Retour » sous le nom de Kumo");
   check(/TopBar[^\n]*useCompact\(\) \? <PBand/.test(src("src/ui/Pages.tsx")), "Portable : bandeau Portable sur toutes les pages");
 }
 

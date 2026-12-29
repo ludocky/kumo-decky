@@ -290,6 +290,7 @@ const EN: Record<string, string> = {
   "Illustrations": "Artwork",
   "Retour au jeu": "Back to game",
   "‹ Retour": "‹ Back",
+  "Retour": "Back",
   "Depuis un fichier": "From a file",
   "Rien à remettre.": "Nothing to restore.",
   "Revenir à l'original": "Restore original",

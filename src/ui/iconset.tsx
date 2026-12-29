@@ -19,6 +19,7 @@ export const ICON_SVG = {
   "calendrier": "<rect x=\"3.5\" y=\"5.5\" width=\"17\" height=\"15\" rx=\"3.5\" fill=\"currentColor\" fill-opacity=\".22\"/><path d=\"M8 3.25v4M16 3.25v4M3.5 10.5h17\"/><rect x=\"13.25\" y=\"13.5\" width=\"3.75\" height=\"3.75\" rx=\"1.1\" fill=\"currentColor\" stroke=\"none\"/>",
   "captures": "<path fill=\"currentColor\" fill-opacity=\".22\" d=\"M5 7.5h2.4l1.5-2.3a1.5 1.5 0 0 1 1.25-.7h3.7a1.5 1.5 0 0 1 1.25.7l1.5 2.3H19a2.5 2.5 0 0 1 2.5 2.5v8a2.5 2.5 0 0 1-2.5 2.5H5A2.5 2.5 0 0 1 2.5 18v-8A2.5 2.5 0 0 1 5 7.5z\"/><circle cx=\"12\" cy=\"14\" r=\"3\"/><circle cx=\"18\" cy=\"11\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/>",
   "changer-compte": "<circle cx=\"8.5\" cy=\"7.5\" r=\"3\" fill=\"currentColor\" fill-opacity=\".22\"/><path fill=\"currentColor\" fill-opacity=\".22\" d=\"M3.25 20.25c0-3.4 2.4-5.75 5.25-5.75s5.25 2.35 5.25 5.75\"/><path d=\"M15.5 5h5.25M19 3.25 20.75 5 19 6.75M20.75 11.25H15.5M17.25 9.5l-1.75 1.75 1.75 1.75\"/>",
+  "fleche-gauche": "<path d=\"M19 12H5\"/><path d=\"M11 6l-6 6 6 6\"/>",
   "chevron-bas": "<path d=\"M5 8.5l7 7 7-7\"/>",
   "chevron-haut": "<path d=\"M5 15.5l7-7 7 7\"/>",
   "coche": "<path d=\"M4.5 12.5l5 5L19.5 7\"/>",
