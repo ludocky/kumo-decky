@@ -29,6 +29,7 @@ import { hoverIn, hoverOut, isHovering, padBlur, padFocus, useOnce } from "./con
 import { Glyph } from "./glyphs";
 import { openDice } from "./Dice";
 import { openStats } from "./Stats";
+import { JukeIcon, openJukeboxWindow } from "./Jukebox";
 import { openShots, Shot, shotsFor } from "./Shots";
 import { Ach, HuntBody, HuntShell, openHunt } from "./Hunt";
 import { useLegendOn } from "./theme";
@@ -255,8 +256,8 @@ const LaunchOverlay: FC = () => {
 };
 
 
-export const Press: FC<{ className: string; onPress?: () => void; onFocus?: () => void; onHover?: (on: boolean) => void; onMenu?: (evt: any) => void; label?: string; okLabel?: string; role?: string; ariaChecked?: boolean; style?: any; autoFocus?: boolean; preferred?: boolean; y?: PadAction; children: ReactNode }> = ({
-  className, onPress, onFocus, onHover, onMenu, label, okLabel, role, ariaChecked, style, autoFocus, preferred, y, children,
+export const Press: FC<{ className: string; onPress?: () => void; onFocus?: () => void; onHover?: (on: boolean) => void; onMenu?: (evt: any) => void; label?: string; okLabel?: string; role?: string; ariaChecked?: boolean; style?: any; autoFocus?: boolean; preferred?: boolean; y?: PadAction; pad?: Record<string, unknown>; children: ReactNode }> = ({
+  className, onPress, onFocus, onHover, onMenu, label, okLabel, role, ariaChecked, style, autoFocus, preferred, y, pad, children,
 }) => {
   const run = useOnce(onPress);
   const extra: any = { onGamepadFocus: onFocus, "data-kumo-autofocus": autoFocus ? "" : undefined };
@@ -270,6 +271,7 @@ export const Press: FC<{ className: string; onPress?: () => void; onFocus?: () =
   // Touche Y propre à l'élément (passe avant celle de la page) : la barre du bas suit la sélection
   // sans que la page entière ait à se redessiner.
   if (y) { extra.onOptionsButton = y.run; extra.onOptionsActionDescription = y.label; }
+  if (pad) Object.assign(extra, pad); // autres gestes de la manette (croix…)
   return (
     <Focusable className={className} onActivate={run} onClick={run} onFocus={padFocus}
       onMouseEnter={onHover ? (e: any) => { hoverIn(e); if (isHovering()) onHover(true); } : hoverIn}
@@ -291,7 +293,9 @@ export const KumoBand: FC<{ className?: string; nav?: ReactNode }> = ({ classNam
 );
 
 type Section = "accueil" | "bibliotheque" | "collections";
-export const TopBar: FC<{ on?: Section }> = ({ on }) => (
+// Petit écran : le bandeau du style Portable partout. Celui de la TV y collait l'horloge à la loupe de Steam.
+export const TopBar: FC<{ on?: Section }> = ({ on }) => (useCompact() ? <PBand on={on} bumpers={!!on} /> : <TvBar on={on} />);
+const TvBar: FC<{ on?: Section }> = ({ on }) => (
   <KumoBand
     nav={
       <Focusable className="kp-band-tabs" flow-children="row" noFocusRing>
@@ -589,8 +593,8 @@ export const splitName = (name: string): { tag: string | null; label: string } =
 // Chaque collection retient son jeu tiré : les autres tuiles l'évitent, pour ne pas montrer deux fois la même icône
 // (un jeu est souvent à la fois dans Favoris et Jeux installés). Seulement si la collection n'a pas d'autre choix.
 const artPicked = new Map<string, number>();
-const collArt = (id: string): string | null => {
-  const apps: any[] = (window as any).collectionStore?.GetCollection?.(id)?.allApps ?? [];
+const collArt = (id: string): string | null => randomIcon(id, (window as any).collectionStore?.GetCollection?.(id)?.allApps ?? []);
+export const randomIcon = (id: string, apps: any[]): string | null => {
   const taken = new Set([...artPicked].filter(([k]) => k !== id).map(([, a]) => a));
   const free = apps.filter((a) => !taken.has(a?.appid));
   for (const pool of [free, apps]) {
@@ -829,6 +833,13 @@ const DockHome: FC = () => {
             <span className="kp-coll-count">{t("Temps & succès")}</span>
           </span>
         </Press>
+        <Press className="kp-coll kp-juke-tile" onPress={openJukeboxWindow} label={t("Jukebox")}>
+          <span style={{ display: "flex", alignItems: "center" }}><span className="kp-coll-pic kp-juke-pic"><JukeIcon size={24} /></span></span>
+          <span>
+            <span className="kp-coll-name" style={{ display: "-webkit-box" }}>{t("Jukebox")}</span>
+            <span className="kp-coll-count">{t("Tes musiques")}</span>
+          </span>
+        </Press>
         {colls.map((c, i) => <CollTile key={c.id} c={c} i={i} pic />)}
       </Focusable>
       {rest.length > 0 && <CoverLegend />}
@@ -996,7 +1007,7 @@ export const CollectionPage: FC = () => {
   };
   const header = (
     <>
-      <Press className="kp-tab" onPress={() => S.navigate(ROUTE_COLLECTIONS)} label={t("Retour aux collections")}><KIcon n="retour" size={18} />{backText(t("‹ Collections"))}</Press>
+      <Press className="kp-tab" onPress={() => S.backTo(ROUTE_COLLECTIONS)} label={t("Retour aux collections")}><KIcon n="retour" size={18} />{backText(t("‹ Collections"))}</Press>
       <h1 className="kp-pill" style={{ background: "#FFC531" }}>{collIcon(currentCollection)}{name}</h1>
     </>
   );

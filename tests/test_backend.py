@@ -229,6 +229,29 @@ with _tmp.TemporaryDirectory() as d:
     M._settings_mem = None
     assert M._load() == {} and os.path.exists(cfg + ".illisible") and not os.path.exists(cfg)
 
+# 12 bis. Jukebox : durées lues dans les fichiers, chemins relatifs, fichiers absents ou hors dossier.
+with _tmp.TemporaryDirectory() as d:
+    _dirs = M._music_dir
+    M._music_dir = lambda appid=None: os.path.join(d, "music", *([str(appid)] if appid else []))
+    os.makedirs(os.path.join(d, "music", "7"))
+    _frame = bytes([0xFF, 0xFB, 0x90, 0x00]) + bytes(413)  # MPEG 1 couche 3, 128 kb/s, 44,1 kHz : 417 octets
+    _xing = _frame[:36] + b"Xing" + (1).to_bytes(4, "big") + (10000).to_bytes(4, "big") + _frame[48:]
+    _mvhd = b"mvhd" + bytes(12) + (1000).to_bytes(4, "big") + (90500).to_bytes(4, "big") + bytes(80)
+    _mvhd = (len(_mvhd) + 4).to_bytes(4, "big") + _mvhd
+    _files = {"fixe.mp3": b"ID3\x04\x00\x00\x00\x00\x01\x00" + bytes(128) + _frame * 1000, "variable #1.mp3": _xing + _frame * 20,
+              "son.m4a": (8).to_bytes(4, "big") + b"free" + (len(_mvhd) + 8).to_bytes(4, "big") + b"moov" + _mvhd,
+              "abime.mp3": b"\xff" * 50, "vide.m4a": b"", "autre.ogg": b"OggS"}
+    for _n, _b in _files.items():
+        open(os.path.join(d, "music", "7", _n), "wb").write(_b)
+    _sec = {n: M._audio_seconds(os.path.join(d, "music", "7", n)) for n in _files}
+    assert abs(_sec["fixe.mp3"] - 26.1) < 0.2 and abs(_sec["variable #1.mp3"] - 261.2) < 0.2 and _sec["son.m4a"] == 90.5, _sec
+    assert _sec["abime.mp3"] == _sec["vide.m4a"] == _sec["autre.ogg"] == M._audio_seconds(d + "/absent.mp3") == 0
+    open(os.path.join(d, "ailleurs.mp3"), "wb").write(_frame * 3)
+    _lib = M._music_library({"7": {"path": os.path.join(d, "music", "7", "variable #1.mp3"), "title": "T"}, "8": {"path": d + "/absent.mp3"},
+                             "9": {"path": os.path.join(d, "ailleurs.mp3")}, "x": {"path": os.path.join(d, "music", "7", "son.m4a")}})
+    assert [(t["appid"], t["file"]) for t in _lib] == [(7, "7/variable #1.mp3"), (9, "")] and _lib[0]["title"] == "T", _lib
+    M._music_dir = _dirs
+
 # 13. ScreenScraper en panne : une pause, sans nouvelle demande ; quota épuisé : fiches et images s'arrêtent.
 import asyncio  # noqa: E402
 

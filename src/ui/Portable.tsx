@@ -16,6 +16,7 @@ import { iconSvg, KIcon } from "./iconset";
 import { Glyph } from "./glyphs";
 import { openDice } from "./Dice";
 import { openStats } from "./Stats";
+import { JukeIcon, openJukeboxWindow } from "./Jukebox";
 import { collIcon, openCollection, MusicButton, NoRecent, openGame, Page, Press, ROUTE_COLLECTIONS, splitName, TAB_ROUTES, useAimDiag, useHomeMusic, wheelX } from "./Pages";
 import { gridFirst, gridRecall, gridRemember, keptSelection, refocusRecalled } from "./gridMemory";
 
@@ -76,7 +77,7 @@ function usePortableDoc(ref: { current: HTMLElement | null }) {
 
 // Bandeau : logo et rubriques à gauche ; les icônes de Steam (loupe, batterie, profil…) se posent à droite.
 type Sec = "accueil" | "bibliotheque" | "collections";
-export const PBand: FC<{ on: Sec; bumpers?: boolean }> = ({ on, bumpers = true }) => {
+export const PBand: FC<{ on?: Sec; bumpers?: boolean }> = ({ on, bumpers = true }) => {
   const ref = useRef<HTMLDivElement>(null);
   usePortableDoc(ref);
   return (
@@ -162,6 +163,7 @@ const Vitrine: FC<{ g: L.Game }> = ({ g }) => {
           {music.track && <MusicButton className="kp-pmini" on={music.on} toggle={music.toggle} />}
           <Press className="kp-pmini kp-pmini-dice" label={t("Je joue à quoi ?")} okLabel={t("Je joue à quoi ?")} onPress={openDice}><I.IcDice size={19} /></Press>
           <Press className="kp-pmini kp-pmini-stats" label={t("Mes stats")} okLabel={t("Mes stats")} onPress={openStats}><I.IcStats size={19} /></Press>
+          <Press className="kp-pmini kp-pmini-juke" label={t("Jukebox")} okLabel={t("Jukebox")} onPress={openJukeboxWindow}><JukeIcon size={20} /></Press>
         </Focusable>
       </Focusable>
     </div>
@@ -543,7 +545,7 @@ export const PortableCollection: FC<{ id: string; name: string; games: L.Game[];
       top={shown.length ? { label: yInst ? t("Jouer") : t("Installer"), run: jouer } : undefined}>
       <PBand on="collections" />
       <Focusable className="kp-pcoll-bar" flow-children="row" noFocusRing>
-        <Press className="kp-pchip" onPress={() => S.navigate(ROUTE_COLLECTIONS)} label={t("Retour aux collections")}>
+        <Press className="kp-pchip" onPress={() => S.backTo(ROUTE_COLLECTIONS)} label={t("Retour aux collections")}>
           <KIcon n="retour" size={16} />{t("Collections")}
         </Press>
         <span className="kp-pcoll-head">{collIcon(id)}<b>{name}</b><i>{tn(games.length, "{n} jeu", "{n} jeux")}</i></span>
@@ -575,6 +577,8 @@ html[data-kumo-portable] [data-kumo-hdr=bar]{transform:translateY(2px)}
 html[data-kumo-portable] [data-kumo-hdr=search]:is([data-kumo-open],:focus-within){padding-left:396px!important}
 html[data-kumo-portable] [data-kumo-hdr=search]:is([data-kumo-open],:focus-within) > [data-kumo-hdr=searchbg]{left:380px!important}
 .kp-page.kp-portable>.kp-pband{position:relative;top:0;margin:0;height:44px;padding:0 18px;gap:8px;border-radius:0 0 18px 18px}
+/* Pages communes à la TV (Musique, Illustrations…), réduites en Portable : le bandeau y garde sa vraie taille. */
+html[data-kumo-compact] .kp-page:not(.kp-portable)>.kp-pband{zoom:calc(1 / var(--kumo-z));top:calc(-70px * var(--kumo-z));margin:calc(-70px * var(--kumo-z)) calc(-32px * var(--kumo-z)) 0;height:44px;padding:0 18px;gap:8px;border-radius:0 0 18px 18px}
 .kp-pband-logo{display:flex;position:relative;z-index:1;margin-right:4px}
 .kp-ptabs{display:flex;align-items:center;gap:8px;position:relative;z-index:1}
 /* Avec LB / RB, les rubriques sont resserrées : « Magasin » passait sous la loupe de Steam. */
@@ -667,8 +671,8 @@ html[data-kumo-theme=dark] .kp-pvit-logo.kp-logo-dark{filter:drop-shadow(0 0 1px
 .kp-pcoll-txt>span{font-size:12.5px;line-height:16px;display:flex;align-items:center;gap:6px;color:color-mix(in srgb,currentColor 85%,transparent)}
 .kp-pcoll-txt i{font-style:normal;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:999px;background:rgba(255,255,255,.62);color:#2A1F3D}
 .kp-pdots{display:flex;justify-content:center;align-items:center;gap:4px;padding-top:2px}
-.kp-pdots i{width:8px;height:8px;padding:8px 4px;background-clip:content-box;border-radius:999px;background-color:color-mix(in srgb,var(--ink) 30%,transparent);cursor:pointer;transition:width .2s}
-.kp-pdots i.kp-on{width:22px;background-color:var(--ink)}
+.kp-page .kp-pdots i{box-sizing:content-box;width:8px;height:8px;padding:8px 4px;background-clip:content-box;border-radius:8px/12px;background-color:color-mix(in srgb,var(--ink) 30%,transparent);cursor:pointer;transition:width .2s}
+.kp-page .kp-pdots i.kp-on{width:22px;background-color:var(--ink)}
 .kp-pcoll-bar{display:flex;align-items:center;gap:10px;padding:10px 24px 0;flex:none;min-width:0}
 .kp-pcoll-head{display:inline-flex;align-items:center;gap:8px;min-width:0;font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:17px;color:var(--ink)}
 .kp-pcoll-head svg{width:20px;height:20px;flex:none;color:var(--violet)}
@@ -704,8 +708,12 @@ html:not([data-kumo-theme=dark]) .kp-pchip.kp-on:not(.gpfocus) .kp-pcmark{box-sh
 .kp-pplay{white-space:nowrap;flex:none}
 .kp-pvit:has(.kp-pvit-bat) .kp-pvit-info{top:28px;gap:10px}
 .kp-pvit:has(.kp-pvit-bat) .kp-pvit-logo{max-height:82px}
-.kp-pvit-act:has(.kp-music-btn){gap:7px}
-.kp-pvit-act:has(.kp-music-btn) .kp-pmini{width:38px;height:38px}
+/* Jusqu'à six boutons ronds à côté de « Jouer » ou « Installer ». */
+.kp-pvit-act{gap:7px}
+.kp-pvit-act .kp-pmini{width:36px;height:36px}
+.kp-pvit-act .kp-pplay{margin-right:4px} /* place de l'anneau de sélection */
+.kp-pvit-act:has(.kp-music-btn){gap:6px}
+.kp-pvit-act:has(.kp-music-btn) .kp-pmini{width:34px;height:34px}
 .kp-pcover-uninst>img{filter:saturate(.35) brightness(.72)}
 html[data-kumo-portable] [data-kumo-hdr=bar] > [data-kumo-hdr=me]::before{max-width:96px}
 html[data-kumo-portable] [data-kumo-hdr=bar] > [data-kumo-hdr=voice] .friendsui-container>div{height:30px;padding:0 10px 0 5px;gap:5px}

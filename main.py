@@ -1145,6 +1145,99 @@ def _store_audio(appid, src):
     return dst
 
 
+# Durée d'un morceau (secondes), lue dans l'en-tête du fichier : mp3 (nombre d'images annoncé, sinon débit) et
+# m4a (bloc mvhd). 0 si elle est inconnue : le lecteur la donnera au moment de jouer.
+_MP3_KBPS = {1: (0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320), 2: (0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160)}
+_MP3_HZ = {3: (44100, 48000, 32000), 2: (22050, 24000, 16000), 0: (11025, 12000, 8000)}
+
+
+def _mp3_seconds(f, size):
+    head = f.read(10)
+    start = 0
+    if len(head) == 10 and head[:3] == b"ID3":
+        start = 10 + ((head[6] & 127) << 21 | (head[7] & 127) << 14 | (head[8] & 127) << 7 | (head[9] & 127))
+    f.seek(start)
+    buf = f.read(65536)
+    for i in range(len(buf) - 4):
+        if buf[i] != 0xFF or buf[i + 1] & 0xE0 != 0xE0:
+            continue
+        ver, layer = (buf[i + 1] >> 3) & 3, (buf[i + 1] >> 1) & 3
+        rate, hz, mono = buf[i + 2] >> 4, (buf[i + 2] >> 2) & 3, (buf[i + 3] >> 6) == 3
+        if ver == 1 or layer != 1 or rate in (0, 15) or hz == 3:
+            continue
+        kbps, freq = _MP3_KBPS[1 if ver == 3 else 2][rate], _MP3_HZ[ver][hz]
+        samples = 1152 if ver == 3 else 576
+        # Une vraie image est suivie d'une autre : évite un faux départ dans une pochette ou du remplissage.
+        after = i + samples // 8 * kbps * 1000 // freq + ((buf[i + 2] >> 1) & 1)
+        if after + 1 < len(buf) and (buf[after] != 0xFF or buf[after + 1] & 0xE0 != 0xE0):
+            continue
+        tag = i + 4 + ((17 if mono else 32) if ver == 3 else (9 if mono else 17))
+        frames = 0
+        if buf[tag:tag + 4] in (b"Xing", b"Info") and len(buf) >= tag + 12 and buf[tag + 7] & 1:
+            frames = int.from_bytes(buf[tag + 8:tag + 12], "big")
+        elif buf[i + 36:i + 40] == b"VBRI" and len(buf) >= i + 54:
+            frames = int.from_bytes(buf[i + 50:i + 54], "big")
+        return frames * samples / freq if frames else (size - start - i) * 8 / (kbps * 1000)
+    return 0
+
+
+def _mp4_seconds(f, size):
+    # Blocs du fichier : on descend dans « moov » jusqu'à « mvhd », sans lire le son.
+    pos, end = 0, size
+    while pos + 8 <= end:
+        f.seek(pos)
+        head = f.read(16)
+        if len(head) < 8:
+            return 0
+        n, kind, skip = int.from_bytes(head[:4], "big"), head[4:8], 8
+        if n == 1 and len(head) == 16:
+            n, skip = int.from_bytes(head[8:16], "big"), 16
+        elif n == 0:
+            n = end - pos
+        if n < skip:
+            return 0
+        if kind == b"moov":
+            pos, end = pos + skip, min(end, pos + n)
+            continue
+        if kind == b"mvhd":
+            f.seek(pos + skip)
+            b = f.read(32)
+            if len(b) < 32:
+                return 0
+            scale, dur = ((int.from_bytes(b[20:24], "big"), int.from_bytes(b[24:32], "big")) if b[0] == 1
+                          else (int.from_bytes(b[12:16], "big"), int.from_bytes(b[16:20], "big")))
+            return dur / scale if scale else 0
+        pos += n
+    return 0
+
+
+def _audio_seconds(path):
+    ext = os.path.splitext(path)[1].lower()
+    read = _mp3_seconds if ext == ".mp3" else _mp4_seconds if ext == ".m4a" else None
+    if not read:
+        return 0
+    try:
+        with open(path, "rb") as f:
+            s = read(f, os.path.getsize(path))
+        return round(s, 1) if 0 < s < 86400 else 0
+    except (OSError, IndexError, ValueError):
+        return 0
+
+
+# Morceaux du Jukebox : titre, durée et chemin dans le dossier de Kumo (Decky le sert sur le Deck lui-même).
+def _music_library(music):
+    base = os.path.realpath(_music_dir())
+    out = []
+    for appid, t in music.items():
+        path = t.get("path", "")
+        if not str(appid).isdigit() or not os.path.isfile(path):
+            continue
+        real = os.path.realpath(path)
+        out.append({"appid": int(appid), "title": t.get("title") or _title(path), "volume": t.get("volume", 1.0), "offset": t.get("offset", 0.0),
+                    "file": os.path.relpath(real, base) if real.startswith(base + os.sep) else "", "seconds": _audio_seconds(real)})
+    return out
+
+
 def _themedeck_tracks():
     p = os.path.expanduser("~/homebrew/settings/ThemeDeck/tracks.json")
     try:
@@ -3024,6 +3117,9 @@ class Plugin:
             td = {}
         return {"enabled": data.get("music_on"), "volume": data.get("music_volume", 0.6), "tracks": tracks,
                 "themedeck": len([k for k in td if k not in tracks])}
+
+    async def music_library(self):
+        return await _fbg(30, _music_library, dict(_load().get("music") or {}))
 
     async def music_settings(self, enabled: bool = True, volume: float = 0.6):
         data = _load(); data["music_on"] = bool(enabled); data["music_volume"] = max(0.0, min(1.0, float(volume))); _save(data)

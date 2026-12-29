@@ -20,7 +20,9 @@ async function load(appid: number): Promise<Ach[]> {
   const [r, rar]: [any, Record<string, number>] = await Promise.all([
     (window as any).SteamClient?.Apps?.GetMyAchievementsForApp?.(String(appid)), achRarity(appid)]);
   const j = typeof r === "string" ? JSON.parse(r) : r;
-  return (j?.data?.rgAchievements ?? []).map((x: any) => ({
+  // Réponse sans liste : Steam n'a pas répondu, ce n'est pas « aucun succès ».
+  if (!Array.isArray(j?.data?.rgAchievements)) throw new Error("succès illisibles");
+  return j.data.rgAchievements.map((x: any) => ({
     id: x.strID, name: x.strName ?? "", desc: x.strDescription ?? "", done: !!x.bAchieved, when: x.rtUnlocked ?? 0,
     img: x.strImage ?? "", hidden: !!x.bHidden, pct: achPct(rar, x),
   }));
@@ -171,18 +173,25 @@ export const HuntShell: FC<{ chip?: string; game: string; actions?: ReactNode; c
 
 const Hunt: FC<{ g: L.Game; onClose: () => void; closeModal?: () => void }> = ({ g, onClose, closeModal }) => {
   const [list, setList] = useState<Ach[] | null>(null);
+  const [ko, setKo] = useState(false);
+  const [again, setAgain] = useState(0);
   useEffect(() => {
     let live = true;
-    setList(null);
-    load(g.appid).then((r) => live && setList(r)).catch(() => live && setList([]));
+    setList(null); setKo(false);
+    load(g.appid).then((r) => live && setList(r)).catch(() => live && setKo(true));
     return () => { live = false; };
-  }, [g.appid]);
+  }, [g.appid, again]);
   const close = () => { onClose(); closeModal?.(); };
   const done = (list ?? []).filter((a) => a.done).length;
   return (
     <HuntShell game={`${g.name}${list ? ` · ${done} / ${list.length}` : ""}`} close={close}
-      actions={<Press className="kp-tab kp-h-link" autoFocus onPress={() => { close(); S.navigate(`/library/app/${g.appid}/achievements/my/individual`); }}>{t("Voir dans Steam")}</Press>}>
-      {!list ? <p className="kp-h-wait">{t("Chargement des succès…")}</p> : <HuntBody list={list} />}
+      actions={<>
+        {ko && <Press className="kp-tab kp-soft kp-h-link" onPress={() => setAgain((n) => n + 1)}>{t("Réessayer")}</Press>}
+        <Press className="kp-tab kp-h-link" autoFocus onPress={() => { close(); S.navigate(`/library/app/${g.appid}/achievements/my/individual`); }}>{t("Voir dans Steam")}</Press>
+      </>}>
+      {ko ? <p className="kp-h-wait">{t("Steam ne donne pas tes succès pour le moment. Réessaie dans un instant.")}</p>
+        : list && !list.length ? <p className="kp-h-wait">{t("Ce jeu n'a pas de succès.")}</p>
+        : !list ? <p className="kp-h-wait">{t("Chargement des succès…")}</p> : <HuntBody list={list} />}
     </HuntShell>
   );
 };

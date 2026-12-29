@@ -19,6 +19,7 @@ import { patchesOn, setPatchesOn } from "./patches";
 import { GLYPH_STYLES, GlyphStyle, setGlyphStyle, useGlyphStyle } from "./ui/glyphs";
 import { legendOn, setLegendOn } from "./ui/theme";
 import { homeMusicOn, setHomeMusicOn, stopMusicWatch } from "./music";
+import { closeJukebox } from "./jukebox";
 import { BUBBLE_KINDS, bubbleOn, setBubbleOn, startPadToasts, stopPadToasts } from "./padtoasts";
 import { ABOUT_LANGS, setAboutLang, useAboutLang } from "./aboutLang";
 import { box3dOn, setBox3dOn } from "./ui/box3d";
@@ -405,6 +406,7 @@ export default definePlugin(() => {
       safeStop("qammodal", stopQamModal);
       safeStop("premier plan", stopFront);
       safeStop("mises à jour", stopUpdateWatch);
+      safeStop("jukebox", () => closeJukebox(0));
       safeStop("musique", stopMusicWatch);
       releaseOwner();
     },

@@ -1,18 +1,18 @@
 // « Je joue à quoi ce soir ? » : tirage au sort d'un jeu dans la bibliothèque, dans une fenêtre
-// façon machine à sous. Les filtres rapides (temps, jeux pas encore lancés, Deck) sont des pastilles ;
-// les autres apparaissent avec « + filtres ». La durée de vie (IGDB) et la note ProtonDB ne sont
+// façon machine à sous. Source, temps, jeux et options tiennent dans une seule barre : A ouvre un réglage,
+// ses choix s'affichent dessous (maquette AF1). La durée de vie (IGDB) et la note ProtonDB ne sont
 // demandées qu'aux jeux tirés, pendant que les jaquettes défilent.
 import { callable } from "@decky/api";
 import { Focusable, ModalRoot, showModal } from "@decky/ui";
-import { FC, useEffect, useMemo, useRef, useState } from "react";
-import { dec, t } from "../i18n";
+import { FC, ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { dec, locale, t, tn } from "../i18n";
 import * as L from "../library";
 import { cachedTier, loadTier, TIERS, Tier } from "../protondb";
 import { EMU_STORES as EMU, emuInfo, installedOverride, storeOf, StoreId, STORES } from "../stores";
 import { hoverIn, hoverOut, isHovering, useOnce } from "./controls";
 import { Glyph } from "./glyphs";
 import * as I from "./icons";
-import { openGame, Press, splitName } from "./Pages";
+import { openGame, Press, randomIcon, splitName } from "./Pages";
 import { KIcon } from "./iconset";
 import { ConsoleMark } from "./Portable";
 
@@ -23,11 +23,14 @@ const GAME_TYPE = 1;
 type Time = "any" | "short" | "mid" | "long";
 type Played = "never" | "little" | "all";
 interface Filters { time: Time; played: Played; deck: boolean; installed: boolean; proton: boolean; nonsteam: boolean; scope: string }
-interface Scope { id: string; label: string; count?: number; storeId?: StoreId }
+// storeId : console de la source (son logo) ; icon : sinon, icône d'un de ses jeux, au hasard.
+interface Scope { id: string; label: string; count: number; storeId?: StoreId; icon?: string | null }
+type Pane = "scope" | "time" | "played" | "opts";
 
-// Sélecteurs : toutes les valeurs visibles, l'active en violet.
-const TIMES: [Time, string][] = [["short", "< 3 h"], ["mid", "< 10 h"], ["long", t("Long")], ["any", t("Tout")]];
+const TIMES: [Time, string][] = [["short", "< 3 h"], ["mid", "< 10 h"], ["long", t("Long")], ["any", t("Peu importe")]];
 const PLAYEDS: [Played, string][] = [["never", t("Jamais lancés")], ["little", t("Peu joués")], ["all", t("Tous")]];
+type Flag = "deck" | "installed" | "proton" | "nonsteam";
+const FLAGS: [Flag, string][] = [["deck", t("Deck OK")], ["installed", t("Installés")], ["proton", t("ProtonDB Or+")], ["nonsteam", t("Hors Steam")]];
 const KEY = "kumo:dice";
 // Durée « Tout » par défaut : IGDB ne connaît la durée que d'environ 10 000 jeux, un filtre « < 10 h » d'office
 // rendait le premier tirage lent et souvent vide.
@@ -141,26 +144,67 @@ const Cover: FC<{ g?: L.Game; cls: string }> = ({ g, cls }) => {
   );
 };
 
+// Console d'une collection dont tous les jeux tournent sur la même machine (« Nintendo GameCube »…).
+// Bornes d'arcade rangées par EmuDeck avec la console qui les fait tourner (Namco 2x6 = PS2) : logo Arcade.
+const ARCADE = /^(namco|naomi|atomiswave|mame|teknoparrot|taito type|sega model|triforce)/i;
+const soleConsole = (id: string, name: string): StoreId | undefined => {
+  if (id === "favorite" || id === "local-install") return undefined;
+  if (ARCADE.test(name)) return "arcade";
+  const apps: any[] = (window as any).collectionStore?.GetCollection?.(id)?.allApps ?? [];
+  let one: StoreId | undefined;
+  for (const a of apps) {
+    const e = emuInfo(a)?.id;
+    if (!e || (one && e !== one)) return undefined;
+    one = e;
+  }
+  return one;
+};
+// « Microsoft Xbox 360 - Xbox Live Arcade » : le logo dit déjà la console, la fin du nom suffit.
+const shortName = (name: string) => name.split(" - ").pop()!.trim() || name;
+
+function buildScopes(): Scope[] {
+  const all = L.shelfGames("all", "alpha");
+  const out: Scope[] = [{ id: "all", label: t("Toute la bibliothèque"), count: all.length, icon: randomIcon("dice:all", all.map((g) => g.raw)) }];
+  for (const c of L.collections()) {
+    const label = splitName(c.name).label;
+    const storeId = soleConsole(c.id, label);
+    out.push({ id: `coll:${c.id}`, label: storeId ? shortName(label) : label, count: c.count, storeId, icon: storeId ? null : randomIcon(`dice:${c.id}`, (window as any).collectionStore?.GetCollection?.(c.id)?.allApps ?? []) });
+  }
+  const cons = new Map<StoreId, number>();
+  for (const g of L.shelfGames("consoles", "alpha")) {
+    const e = emuInfo(g.raw);
+    if (e) cons.set(e.id, (cons.get(e.id) ?? 0) + 1);
+  }
+  for (const [id, n] of [...cons.entries()].sort((a, b) => b[1] - a[1])) {
+    out.push({ id: `cons:${id}`, label: STORES[id].label, count: n, storeId: id });
+  }
+  return out;
+}
+
+const ScopeIcon: FC<{ s: Scope }> = ({ s }) => {
+  const [broken, setBroken] = useState(false);
+  if (s.storeId) return <ConsoleMark id={s.storeId} size={26} glyph={17} />;
+  return s.icon && !broken
+    ? <img className="kp-dice-src-ic" src={s.icon} alt="" onError={() => setBroken(true)} />
+    : <span className="kp-dice-src-ic"><I.IcGrid size={16} /></span>;
+};
+
+// Trois jaquettes de la source, en éventail, dans le premier réglage.
+const Fan: FC<{ games: L.Game[]; s: Scope }> = ({ games, s }) => {
+  const [bad, setBad] = useState<string[]>([]);
+  const srcs = games.map((g) => L.verticalImage(g)).filter((u): u is string => !!u && !bad.includes(u)).slice(0, 3);
+  if (!srcs.length) return <ScopeIcon s={s} />;
+  return <span className="kp-dice-fan" aria-hidden="true">{srcs.map((u) => <img key={u} src={u} alt="" onError={() => setBad((b) => [...b, u])} />)}</span>;
+};
+
 const DiceModal: FC<{ closeModal?: () => void; onClose: () => void }> = ({ closeModal, onClose }) => {
-  const scopes = useMemo<Scope[]>(() => {
-    const out: Scope[] = [{ id: "all", label: t("Toute la bibliothèque") }];
-    for (const c of L.collections()) out.push({ id: `coll:${c.id}`, label: splitName(c.name).label, count: c.count });
-    const cons = new Map<StoreId, number>();
-    for (const g of L.shelfGames("consoles", "alpha")) {
-      const e = emuInfo(g.raw);
-      if (e) cons.set(e.id, (cons.get(e.id) ?? 0) + 1);
-    }
-    for (const [id, n] of [...cons.entries()].sort((a, b) => b[1] - a[1])) {
-      out.push({ id: `cons:${id}`, label: STORES[id].label, count: n, storeId: id });
-    }
-    return out;
-  }, []);
+  const scopes = useMemo<Scope[]>(buildScopes, []);
 
   const [f, setF] = useState<Filters>(() => {
     const init = load();
     return scopes.some((s) => s.id === init.scope) ? init : { ...init, scope: "all" };
   });
-  const [scopeOpen, setScopeOpen] = useState(false);
+  const [pane, setPane] = useState<Pane | null>(null);
   const [reel, setReel] = useState<L.Game[]>([]);
   const [pick, setPick] = useState<Pick | null>(null);
   const [state, setState] = useState<"spin" | "done" | "none">("spin");
@@ -220,17 +264,18 @@ const DiceModal: FC<{ closeModal?: () => void; onClose: () => void }> = ({ close
     setState("done");
   };
   useEffect(() => { roll(); return () => { clearDebounce(); run.current++; }; }, []);
-  // Focus de départ sur « Relancer » (comme dans la maquette) ; Steam le pose d'abord sur le
-  // premier élément de la fenêtre, d'où les réessais tant que personne n'a bougé.
-  const again = useRef<HTMLDivElement>(null);
-  const scopeBtn = useRef<HTMLSpanElement>(null);
+  // Focus de départ sur « Jouer », comme l'annonce son rond A (Y relance de partout) ; pendant le tirage il ne fait
+  // rien. Steam le pose d'abord sur le premier élément de la fenêtre (la source), d'où les réessais.
+  const btns = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const paneRef = useRef<HTMLDivElement>(null);
   const rollOnce = useOnce(() => roll());
   useEffect(() => {
     const ids = [60, 250, 600].map((ms) => setTimeout(() => {
       if (isHovering() || (window as any).FocusNavController?.NavigationSourceSupportsFocus?.Value === false) return;
-      const el = again.current;
+      const el = btns.current?.querySelector<HTMLElement>(".kp-dice-play");
       const active = el?.ownerDocument.activeElement as HTMLElement | null;
-      if (el && (!active || !active.closest(".kp-dice-btns,.kp-dice-filters,.kp-dice-scopes,.kp-dice-scope-btn"))) el.focus();
+      if (el && (!active || !active.closest(".kp-dice-btns,.kp-dice-set:not(.kp-dice-src),.kp-dice-pane"))) el.focus();
     }, ms));
     return () => ids.forEach(clearTimeout);
   }, []);
@@ -245,14 +290,23 @@ const DiceModal: FC<{ closeModal?: () => void; onClose: () => void }> = ({ close
     debounceRef.current = window.setTimeout(() => { debounceRef.current = null; roll(next); }, 450);
   };
   const close = () => { clearDebounce(); onClose(); closeModal?.(); };
-  // B ferme d'abord le tiroir des sources s'il est ouvert, avant de fermer la fenêtre.
-  // Tiroir refermé : la sélection revient sur le bouton des sources (l'élément sélectionné vient de disparaître).
-  const closeScopes = () => {
-    if (!scopeOpen) return;
-    setScopeOpen(false);
-    window.setTimeout(() => scopeBtn.current?.querySelector<HTMLElement>(".kp-dice-scope-btn")?.focus(), 20);
+  // Panneau ouvert : la sélection va sur le choix actuel. Refermé (choix fait, B ou gâchette) : elle revient sur son réglage.
+  useEffect(() => {
+    if (!pane || isHovering()) return;
+    const id = window.setTimeout(() => {
+      const el = paneRef.current;
+      (el?.querySelector<HTMLElement>(".kp-dice-cell.on") ?? el?.querySelector<HTMLElement>(".kp-dice-cell"))?.focus();
+    }, 30);
+    return () => window.clearTimeout(id);
+  }, [pane]);
+  const closePane = () => {
+    if (!pane) return;
+    const was = pane;
+    setPane(null);
+    window.setTimeout(() => bar.current?.querySelector<HTMLElement>(`.kp-dice-set-${was}`)?.focus(), 20);
   };
-  const cancel = () => { if (scopeOpen) closeScopes(); else close(); };
+  // B ferme d'abord le réglage ouvert, avant de fermer la fenêtre.
+  const cancel = () => { if (pane) closePane(); else close(); };
   const g = pick?.g;
   const deck = g ? deckOf(g) : 0;
   const installed = g ? isInstalled(g) : true;
@@ -260,7 +314,7 @@ const DiceModal: FC<{ closeModal?: () => void; onClose: () => void }> = ({ close
   const stepScope = (dir: -1 | 1) => {
     if (scopes.length <= 1) return;
     const i = (scopes.findIndex((s) => s.id === activeScope.id) + dir + scopes.length) % scopes.length;
-    closeScopes();
+    closePane();
     change({ ...f, scope: scopes[i].id });
   };
   const onTrig = (evt: any) => {
@@ -271,60 +325,82 @@ const DiceModal: FC<{ closeModal?: () => void; onClose: () => void }> = ({ close
     }
   };
 
+  const fan = useMemo(() => {
+    const src = pool({ ...f, played: "all", deck: false, installed: false });
+    const out: L.Game[] = [];
+    for (let k = 0; k < 24 && out.length < Math.min(6, src.length); k++) {
+      const x = src[Math.floor(Math.random() * src.length)];
+      if (!out.includes(x) && L.verticalImage(x)) out.push(x);
+    }
+    return out;
+  }, [f.scope]);
+  const flags = FLAGS.filter(([k]) => f[k]);
+  // « Jamais lancés » ou un nombre à quatre chiffres : marges resserrées, pour garder le nom de la source entier.
+  const tight = f.played !== "all" || count >= 1000;
+  const pickOne = (next: Partial<Filters>, same: boolean) => { closePane(); if (!same) change({ ...f, ...next }); };
+
+  const Setting = (id: Pane, icon: ReactNode, lab: string, val: string) => (
+    <Press className={`kp-dice-set kp-dice-set-${id} ${id === "scope" ? "kp-dice-src" : ""} ${pane === id ? "on" : ""}`}
+      onPress={() => (pane === id ? closePane() : setPane(id))} okLabel={pane === id ? t("Fermer") : t("Choisir")}
+      label={id === "scope" ? t("Source : {s}", { s: val }) : `${lab}, ${val}`}>
+      {icon}
+      <span className="kp-dice-set-txt"><small>{lab}</small><b>{val}</b></span>
+      {id === "scope" && <span className="kp-dice-caret" aria-hidden="true"><KIcon n={pane === id ? "chevron-haut" : "chevron-bas"} size={15} /></span>}
+    </Press>
+  );
+  const Cell = (key: string, on: boolean, run: () => void, body: ReactNode, box = false) => (
+    <Press key={key} className={`kp-dice-cell ${on ? "on" : ""} ${box ? "kp-dice-box" : ""}`} onPress={run}
+      role={box ? "checkbox" : "radio"} ariaChecked={on}>{body}</Press>
+  );
+  const scopeCell = (s: Scope) => Cell(s.id, f.scope === s.id, () => pickOne({ scope: s.id }, f.scope === s.id),
+    <><ScopeIcon s={s} /><span className="kp-dice-cell-name">{s.label}</span><small>{s.count.toLocaleString(locale)}</small></>);
+  const colls = scopes.filter((s) => !s.id.startsWith("cons:"));
+  const cons = scopes.filter((s) => s.id.startsWith("cons:"));
+
   return (
     <ModalRoot bAllowFullSize bHideCloseIcon onCancel={cancel} closeModal={close} modalClassName="kp-dice-modal">
       <Focusable className="kp-dice" flow-children="column" noFocusRing onButtonDown={onTrig}
-        onOptionsButton={() => roll()} onOptionsActionDescription={t("Relancer")}>
+        onOptionsButton={() => { closePane(); roll(); }} onOptionsActionDescription={t("Relancer")}
+        /* Un seul texte pour les deux gâchettes, sinon le pied de page passe sur deux lignes en Portable. */
+        {...((scopes.length > 1 ? { actionDescriptionMap: { 7: "\u00a0", 8: t("Changer de source") } } : {}) as any)}>
         <div className="kp-dice-head">
           <span className="kp-dice-title"><span className="kp-dice-ic"><I.IcDice size={24} /></span>{t("Je joue à quoi ce soir ?")}</span>
-          <span className="kp-dice-meta">
-            {scopes.length > 1 && (
-              <span ref={scopeBtn} className="kp-dice-scope-wrap">
-                <Glyph b="lt" cls="kp-gl kp-trig kp-dice-trig" onClick={() => stepScope(-1)} />
-                <Press className={`kp-dice-scope-btn ${scopeOpen || activeScope.id !== "all" ? "on" : ""}`}
-                  onPress={() => setScopeOpen((x) => !x)} label={t("Source : {s}", { s: activeScope.label })}>
-                  {activeScope.storeId ? <ConsoleMark id={activeScope.storeId} size={18} glyph={11} /> : <I.IcGrid size={14} />}
-                  <span>{activeScope.label}</span>
-                  <span className="kp-dice-caret" aria-hidden="true" style={{ display: "flex" }}><KIcon n={scopeOpen ? "chevron-haut" : "chevron-bas"} size={12} /></span>
-                </Press>
-                <Glyph b="rt" cls="kp-gl kp-trig kp-dice-trig" onClick={() => stepScope(1)} />
-              </span>
-            )}
-            <span className="kp-dice-count"><b>{count}</b> {t("jeux possibles")}</span>
-            <span className="kp-dice-close" onClick={close}>{t("Fermer")}<Glyph b="cancel" /></span>
-          </span>
+          <span className="kp-dice-close" onClick={close}>{t("Fermer")}<Glyph b="cancel" /></span>
         </div>
-        {scopeOpen && scopes.length > 1 && (
-          <Focusable className="kp-dice-scopes" flow-children="row" noFocusRing>
-            {scopes.map((s) => (
-              <Press key={s.id} className={`kp-dice-opt kp-dice-scope-chip ${f.scope === s.id ? "on" : ""}`}
-                onPress={() => { closeScopes(); if (f.scope !== s.id) change({ ...f, scope: s.id }); }}>
-                {s.storeId && <ConsoleMark id={s.storeId} size={18} glyph={11} />}
-                <span>{s.label}</span>
-                {s.count != null && <small>{s.count}</small>}
-              </Press>
-            ))}
-          </Focusable>
-        )}
-        <Focusable className="kp-dice-filters" flow-children="row" noFocusRing>
-          <div className="kp-dice-group"><span className="kp-dice-lab">{t("Temps")}</span>
-            <Focusable className="kp-dice-seg" flow-children="row" noFocusRing>
-              {TIMES.map(([v, label]) => <Press key={v} className={f.time === v ? "on" : ""} onPress={() => f.time !== v && change({ ...f, time: v })}>{label}</Press>)}
-            </Focusable></div>
-          <div className="kp-dice-group"><span className="kp-dice-lab">{t("Jeux")}</span>
-            <Focusable className="kp-dice-seg" flow-children="row" noFocusRing>
-              {PLAYEDS.map(([v, label]) => <Press key={v} className={f.played === v ? "on" : ""} onPress={() => f.played !== v && change({ ...f, played: v })}>{label}</Press>)}
-            </Focusable></div>
-          <div className="kp-dice-group kp-dice-grow"><span className="kp-dice-lab">{t("Options")}</span>
-            <Focusable className="kp-dice-opts" flow-children="row" noFocusRing>
-              {([["deck", t("Deck OK")], ["installed", t("Installés")], ["proton", t("ProtonDB Or+")], ["nonsteam", t("Hors Steam")]] as [keyof Filters, string][]).map(([k, label]) => (
-                <Press key={k} className={`kp-dice-opt ${f[k] ? "on" : ""}`} onPress={() => change({ ...f, [k]: !f[k] })}
-                  role="checkbox" ariaChecked={!!f[k]}>
-                  <i>{f[k] ? <I.IcCheck size={11} /> : null}</i>{label}
-                </Press>
-              ))}
-            </Focusable></div>
+        <Focusable ref={bar} className={`kp-dice-bar ${tight ? "kp-dice-tight" : ""}`} flow-children="row" noFocusRing>
+          {scopes.length > 1 && (<>
+            <Glyph b="lt" cls="kp-gl kp-trig kp-dice-trig" onClick={() => stepScope(-1)} />
+            {Setting("scope", <Fan key={f.scope} games={fan} s={activeScope} />, t("Je pioche dans"), activeScope.id === "all" ? t("Bibliothèque") : activeScope.label)}
+            <Glyph b="rt" cls="kp-gl kp-trig kp-dice-trig" onClick={() => stepScope(1)} />
+            <i className="kp-dice-sep" />
+          </>)}
+          {Setting("time", <I.IcClock size={21} />, t("Temps"), TIMES.find(([v]) => v === f.time)?.[1] ?? "")}
+          <i className="kp-dice-sep" />
+          {Setting("played", <I.IcPad size={21} />, t("Jeux"), PLAYEDS.find(([v]) => v === f.played)?.[1] ?? "")}
+          <i className="kp-dice-sep" />
+          {Setting("opts", <KIcon n="proprietes" size={21} />, t("Options"), !flags.length ? t("Aucune") : flags[0][1] + (flags.length > 1 ? ` +${flags.length - 1}` : ""))}
+          <span className="kp-dice-count"><b>{count.toLocaleString(locale)}</b><span>{tn(count, "jeu possible", "jeux possibles")}</span></span>
         </Focusable>
+        {pane === "scope" && (
+          <div ref={paneRef} className="kp-dice-pane kp-dice-pane-src">
+            <span className="kp-dice-lab">{t("Tes collections")}</span>
+            <Focusable className="kp-dice-cells" flow-children="grid" noFocusRing>{colls.map(scopeCell)}</Focusable>
+            {cons.length > 0 && (<>
+              <span className="kp-dice-lab kp-dice-lab2">{t("Par console")}</span>
+              <Focusable className="kp-dice-cells" flow-children="grid" noFocusRing>{cons.map(scopeCell)}</Focusable>
+            </>)}
+          </div>
+        )}
+        {pane && pane !== "scope" && (
+          <div ref={paneRef} className="kp-dice-pane">
+            <Focusable className={`kp-dice-cells kp-dice-n${pane === "played" ? 3 : 4}`} flow-children="row" noFocusRing>
+              {pane === "time" && TIMES.map(([v, l]) => Cell(v, f.time === v, () => pickOne({ time: v }, f.time === v), l))}
+              {pane === "played" && PLAYEDS.map(([v, l]) => Cell(v, f.played === v, () => pickOne({ played: v }, f.played === v), l))}
+              {pane === "opts" && FLAGS.map(([k, l]) => Cell(k, f[k], () => change({ ...f, [k]: !f[k] }), <><i>{f[k] ? <I.IcCheck size={12} /> : null}</i>{l}</>, true))}
+            </Focusable>
+          </div>
+        )}
+        {pane !== "scope" && (<>
         <div className={`kp-dice-reel ${state === "spin" ? "spin" : state === "none" ? "none" : ""}`}>
           {[0, 1, 2, 3, 4].map((i) => <Cover key={i} g={reel[i]} cls={`s${i}`} />)}
         </div>
@@ -340,14 +416,15 @@ const DiceModal: FC<{ closeModal?: () => void; onClose: () => void }> = ({ close
               </div>
             </>)}
           </div>
-          <Focusable className="kp-dice-btns" flow-children="row" noFocusRing>
-            <Press className="kp-tab kp-big kp-green" style={g ? undefined : { opacity: 0.42 }} onPress={() => { if (g) { close(); if (installed) L.playGame(g); else openGame(g.appid); } }}>
+          <Focusable ref={btns} className="kp-dice-btns" flow-children="row" noFocusRing>
+            <Press className="kp-tab kp-big kp-green kp-dice-play" preferred style={g ? undefined : { opacity: 0.42 }} onPress={() => { if (g) { close(); if (installed) L.playGame(g); else openGame(g.appid); } }}>
               <Glyph b="confirm" />{g && installed && L.downloadOf(g.appid) ? L.downloadText(L.downloadOf(g.appid)!) : installed ? t("Jouer") : t("Installer")}
             </Press>
-            <Focusable ref={again} className="kp-tab kp-big" onActivate={rollOnce} onClick={rollOnce} onMouseEnter={hoverIn} onMouseLeave={hoverOut} noFocusRing><Glyph b="top" />{t("Relancer")}</Focusable>
+            <Focusable className="kp-tab kp-big" onActivate={rollOnce} onClick={rollOnce} onMouseEnter={hoverIn} onMouseLeave={hoverOut} noFocusRing><Glyph b="top" />{t("Relancer")}</Focusable>
             <Press className="kp-tab kp-big kp-dice-round" style={g ? undefined : { opacity: 0.42 }} label={t("Détails")} onPress={() => { if (g) { close(); openGame(g.appid); } }}><I.IcInfo size={20} /></Press>
           </Focusable>
         </div>
+        </>)}
       </Focusable>
     </ModalRoot>
   );

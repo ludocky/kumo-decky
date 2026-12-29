@@ -219,6 +219,9 @@ export const ArtworkPage: FC = () => {
   const [applied, setApplied] = useState<Record<string, number | string>>({});
   const [preview, setPreview] = useState<Partial<Record<Kind, string>>>({});
   const [curBroken, setCurBroken] = useState(false);
+  const [arm, setArm] = useState<Kind | null>(null);
+  // « Revenir à l'original » efface l'image choisie : un second appui le confirme (4 s).
+  useEffect(() => { if (!arm) return; const id = window.setTimeout(() => setArm(null), 4000); return () => window.clearTimeout(id); }, [arm]);
   // L'icône ne se change que pour un jeu hors Steam (raccourci).
   const KINDS = g?.raw?.app_type === SHORTCUT ? ALL_KINDS : ALL_KINDS.filter((x) => x.k !== "icon");
   const activeKind = KINDS.find((x) => x.k === kind) ?? KINDS[0];
@@ -371,7 +374,7 @@ export const ArtworkPage: FC = () => {
         <span className="kp-art-game">{g.name}</span>
       </div>
       <Focusable className="kp-art-tools" flow-children="row" noFocusRing onButtonDown={onButtonDown}>
-        <Press className="kp-tab" onPress={() => S.navigate(`/library/app/${g.appid}`)} label={t("Retour au jeu")}><KIcon n="retour" size={18} />{backText(t("‹ Retour"))}</Press>
+        <Press className="kp-tab" onPress={() => S.backTo(`/library/app/${g.appid}`)} label={t("Retour au jeu")}><KIcon n="retour" size={18} />{backText(t("‹ Retour"))}</Press>
         {KINDS.map((x) => (
           // Croix sur un onglet = cet onglet affiché (débouncé 150 ms pour ne pas lancer d'appels en traversant les onglets).
           <Press key={x.k} className={`kp-tab kp-art-kind ${kind === x.k ? "kp-on" : ""}`} onPress={() => pickKind(x.k)} onFocus={() => pickKind(x.k, 150)} preferred={kind === x.k} autoFocus={x.k === "capsule"}>{x.label}</Press>
@@ -379,11 +382,13 @@ export const ArtworkPage: FC = () => {
         <span className="kp-art-gap" />
         <Press className="kp-tab" onPress={fromFile}><I.IcDisk size={18} />{t("Depuis un fichier")}</Press>
         <Press className="kp-tab kp-soft" onPress={async () => {
+          if (arm !== kind) { setArm(kind); return; }
+          setArm(null);
           const ok = await reset(g.appid, type);
           setStatus(ok ? { t: RESET[kind], ok: true } : { t: t("Rien à remettre.") });
           setApplied((a) => { const n = { ...a }; delete n[kind]; return n; });
           setPreview((p) => { const n = { ...p }; delete n[kind]; return n; });
-        }}>{t("Revenir à l'original")}</Press>
+        }}>{arm === kind ? t("Confirmer ?") : t("Revenir à l'original")}</Press>
       </Focusable>
 
       <div className="kp-card kp-art-cur">

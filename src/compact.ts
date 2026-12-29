@@ -57,7 +57,11 @@ html[data-kumo-compact] .kumo-root:not(.kumo-in-game) .kumo-status-row{display:n
 /* Fenêtres de Kumo (tirage au sort, chasse aux succès, captures, à propos, stats, choix de jeu) : même réduction, tailles de l'écran de 1280×800. */
 html[data-kumo-compact] :is(.kp-dice,.kp-hunt,.kp-shotv,.kp-aboutm,.kp-pickm){zoom:var(--kumo-z)}
 html[data-kumo-compact] .kp-back-kumo{zoom:var(--kumo-z)}
-html[data-kumo-compact] .kp-dice{width:1000px;height:653px}
+/* 613 et non 653 : la fenêtre touchait presque le pied de page (6 px) ; il reste environ 20 px en haut et en bas. */
+html[data-kumo-compact] .kp-dice{width:1000px;height:613px}
+html[data-kumo-compact] .kp-dice-band{height:126px}
+html[data-kumo-compact] .kp-dice-pane-src .kp-dice-cells{gap:8px 6px}
+html[data-kumo-compact] .kp-dice-pane-src .kp-dice-cell{height:40px}
 html[data-kumo-compact] .kp-dice-cover:is(.s0,.s4){height:150px}
 html[data-kumo-compact] .kp-dice-cover:is(.s1,.s3){height:180px}
 html[data-kumo-compact] .kp-dice-cover.s2{height:255px}

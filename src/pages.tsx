@@ -18,13 +18,14 @@ import { themeDoc, unthemeDoc } from "./ui/theme";
 import { compactDoc, COMPACT_CSS, uncompactDoc } from "./compact";
 import { PORTABLE_CSS } from "./ui/Portable";
 import { CINE_CSS } from "./ui/cineCss";
+import { JUKE_CSS } from "./ui/Jukebox";
 import { stopHover } from "./ui/controls";
 import { CollectionPage, CollectionsPage, GamePage, HomePage, KumoBand, LibraryPage, ROUTE_COLLECTION, ROUTE_COLLECTIONS } from "./ui/Pages";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 const STYLE_ID = "kumo-page-style";
-const FULL_CSS = PAGE_CSS + menuCss() + COMPACT_CSS + PORTABLE_CSS + CINE_CSS;
+const FULL_CSS = PAGE_CSS + menuCss() + COMPACT_CSS + PORTABLE_CSS + CINE_CSS + JUKE_CSS;
 const patches: [string, any][] = [];
 let styleTimer: (() => void) | undefined;
 

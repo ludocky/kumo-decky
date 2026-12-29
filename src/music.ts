@@ -9,6 +9,8 @@ export interface MusicState { enabled: boolean | null; volume: number; tracks: R
 
 export const musicState = callable<[], MusicState>("music_state");
 export const musicSettings = callable<[enabled: boolean, volume: number], boolean>("music_settings");
+export interface LibraryTrack { appid: number; title: string; volume: number; offset: number; file: string; seconds: number }
+export const musicLibrary = callable<[], LibraryTrack[]>("music_library");
 const musicAudio = callable<[appid: number], { data: string; mime: string; volume: number; offset: number } | null>("music_audio");
 export const musicSetFile = callable<[appid: number, path: string], string>("music_set_file");
 export const musicSetVolume = callable<[appid: number, volume: number], boolean>("music_set_volume");
@@ -37,7 +39,7 @@ const enabled = () => {
   if (on === true || on === false) return on;
   return !(window as any).DeckyPluginLoader?.plugins?.some?.((p: any) => p.name === "ThemeDeck");
 };
-const gameRunning = () => {
+export const gameRunning = () => {
   try { return ((window as any).SteamUIStore?.RunningApps?.length ?? 0) > 0; } catch { return false; }
 };
 
@@ -59,7 +61,7 @@ function fadeTo(target: number, ms: number, done?: () => void) {
   }, 40);
 }
 
-async function load(appid: number) {
+export async function load(appid: number) {
   const hit = urls.get(appid);
   if (hit) return hit;
   const r = await musicAudio(appid);
@@ -84,10 +86,31 @@ export function releaseMusic(claim: MusicClaim, ms = 600) {
   if (claim.id === token) stopMusic(ms);
 }
 
+// Jukebox ouvert : lui seul joue. Les pages restées derrière sa fenêtre ne lancent rien ; la dernière musique
+// demandée (ou celle qui jouait) reprend à sa fermeture, si sa page est toujours là et que rien ne l'a arrêtée.
+let guest: ((ms: number) => void) | null = null;
+let waiting: { appid: number; claim?: MusicClaim; id: number } | null = null;
+let lastClaim: MusicClaim | undefined;
+export function lendMusic(stop: (ms: number) => void) {
+  const was = audio && !audio.paused && current && current > 0 && !ducked ? current : 0;
+  const claim = lastClaim;
+  stopMusic(300);
+  guest = stop;
+  waiting = was ? { appid: was, claim, id: token } : null;
+  if (was && claim) claim.id = token;
+}
+export function takeMusicBack() {
+  const w = waiting;
+  guest = waiting = null;
+  if (w && w.id === token) playFor(w.appid, false, w.claim);
+}
+
 // Arrivée sur la fiche d'un jeu.
 export async function playFor(appid: number, force = false, claim?: MusicClaim) {
   const my = ++token;
   if (claim) claim.id = my;
+  if (guest) { waiting = { appid, claim, id: my }; return; }
+  lastClaim = claim;
   await refreshMusic(); // réglages à jour (changés depuis la page Musique ou un autre écran)
   if (my !== token) return;
   if (!force && (!enabled() || gameRunning())) return;
@@ -153,7 +176,7 @@ const notifyPlay = () => playListeners.forEach((l) => l());
 export const previewTicket = () => ++token;
 export const ticketValid = (my: number) => my === token;
 export async function previewUrl(url: string, my: number): Promise<boolean> {
-  if (my !== token || gameRunning()) return false;
+  if (my !== token || guest || gameRunning()) return false;
   const doc: Document | undefined = mainWindow()?.BrowserWindow?.document;
   if (!audio || audio.ownerDocument !== doc) { audio = (doc ?? document).createElement("audio"); audio.loop = true; }
   watchVisible(doc);
@@ -191,6 +214,7 @@ export function duckMusic(factor = 0.3, ms = 900): boolean {
 // Un jeu démarre (signal de Steam), quel que soit le bouton utilisé (Kumo, Steam, un autre plugin) : la musique
 // s'arrête. Lancé par Kumo, elle reste en sourdine jusqu'à la fin de l'écran de lancement, 20 s au plus.
 export function stopForGame() {
+  guest?.(800); // jukebox
   if (!ducked) { stopMusic(800); return; } // annule aussi tout playFor() en cours de chargement (token++)
   if (!audio || audio.paused) { token++; ducked = false; return; }
   const my = token;

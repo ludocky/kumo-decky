@@ -24,7 +24,7 @@ const appidFromPath = (): number | null => {
 const dur = (s: number) => (s > 0 ? `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}` : "");
 
 // Recherche YouTube : le morceau choisi est téléchargé (audio seul) et devient la musique du jeu.
-const YouTube: FC<{ appid: number; name: string; onDone: (msg: string) => void }> = ({ appid, name, onDone }) => {
+const YouTube: FC<{ appid: number; name: string; has: boolean; onDone: (msg: string) => void }> = ({ appid, name, has, onDone }) => {
   const [st, setSt] = useState<{ ready: boolean } | null>(null);
   const [q, setQ] = useState(`${name} OST theme`);
   const [items, setItems] = useState<M.YtItem[] | null>(null);
@@ -33,6 +33,8 @@ const YouTube: FC<{ appid: number; name: string; onDone: (msg: string) => void }
   const [playing, setPlaying] = useState("");
   const [loading, setLoading] = useState("");
   const [taking, setTaking] = useState("");
+  const [arm, setArm] = useState("");
+  useEffect(() => { if (!arm) return; const id = window.setTimeout(() => { setArm(""); setBusy(""); }, 4000); return () => window.clearTimeout(id); }, [arm]);
   // En partant, on n'arrête que l'extrait lancé ici : la page suivante a peut-être déjà lancé sa musique.
   const [claim] = useState(M.newClaim);
   useEffect(() => () => M.releaseMusic(claim, 200), []);
@@ -57,6 +59,9 @@ const YouTube: FC<{ appid: number; name: string; onDone: (msg: string) => void }
   };
   const take = async (it: M.YtItem) => {
     if (taking) return; // un téléchargement à la fois
+    // Une musique est déjà choisie : le téléchargement l'efface, un second appui le confirme (4 s).
+    if (has && arm !== it.id) { setArm(it.id); setBusy(t("Ce morceau remplacera la musique actuelle. Appuie encore pour confirmer.")); return; }
+    if (arm) { setArm(""); setBusy(""); }
     M.stopMusic(200); M.forgetMusic(appid); setPlaying("");
     setTaking(it.id);
     const r = await M.ytDownload(appid, it.id);
@@ -91,8 +96,8 @@ const YouTube: FC<{ appid: number; name: string; onDone: (msg: string) => void }
                   <Press className="kp-tab kp-yt-btn" onPress={() => listen(it)} label={t("Écouter {title}", { title: it.title })}>
                     {playing === it.id ? <><I.IcPause size={16} />{t("Arrêter")}</> : loading === it.id ? "…" : <><I.IcPlay size={14} />{t("Écouter")}</>}
                   </Press>
-                  <Press className={`kp-tab kp-yt-btn kp-yt-dlbtn ${got === it.id ? "kp-green" : ""} ${taking === it.id ? "kp-yt-busy" : ""}`} onPress={() => take(it)}
-                    label={got === it.id ? t("Musique choisie") : t("Télécharger {title}", { title: it.title })}>
+                  <Press className={`kp-tab kp-yt-btn kp-yt-dlbtn ${got === it.id || arm === it.id ? "kp-green" : ""} ${taking === it.id ? "kp-yt-busy" : ""}`} onPress={() => take(it)}
+                    label={got === it.id ? t("Musique choisie") : arm === it.id ? t("Confirmer ?") : t("Télécharger {title}", { title: it.title })}>
                     {taking === it.id ? <span className="kp-yt-spin" /> : got === it.id ? <I.IcCheck size={20} /> : <I.IcDownload size={20} />}
                   </Press>
                 </Focusable>
@@ -162,7 +167,7 @@ export const MusicPage: FC = () => {
       </div>
 
       <Focusable className="kp-art-tools" flow-children="row" noFocusRing>
-        <Press className="kp-tab" onPress={() => S.navigate(`/library/app/${g.appid}`)} label={t("Retour au jeu")}><KIcon n="retour" size={18} />{backText(t("‹ Retour"))}</Press>
+        <Press className="kp-tab" onPress={() => S.backTo(`/library/app/${g.appid}`)} label={t("Retour au jeu")}><KIcon n="retour" size={18} />{backText(t("‹ Retour"))}</Press>
         <Press className="kp-tab kp-green" onPress={pick} autoFocus><I.IcDisk size={18} />{t("Choisir un fichier")}</Press>
         {track && <Press className="kp-tab" onPress={listen}><Glyph b="top" />{playing ? <><I.IcPause size={18} />{t("Arrêter")}</> : <><I.IcPlay size={16} />{t("Écouter")}</>}</Press>}
         {track && <Press className="kp-tab kp-soft" onPress={async () => { if (!arm) { setArm(true); return; } setArm(false); M.stopMusic(200); setPlaying(false); await M.musicRemove(g.appid); M.forgetMusic(g.appid); setMsg(t("Musique retirée.")); reload(); }}>{arm ? t("Confirmer") : t("Retirer")}</Press>}
@@ -183,7 +188,7 @@ export const MusicPage: FC = () => {
         {msg && <span className="kp-muted">{msg}</span>}
       </div>
 
-      <YouTube appid={g.appid} name={g.name} onDone={(m) => { setMsg(m); reload(); }} />
+      <YouTube appid={g.appid} name={g.name} has={!!track} onDone={(m) => { setMsg(m); reload(); }} />
 
       <div className="kp-card kp-mus-card">
         <span className="kp-mus-label">{t("Pour tous les jeux")}</span>

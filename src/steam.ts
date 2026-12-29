@@ -321,10 +321,22 @@ export const openStorePage = (appid: number) =>
     menuStore()?.CloseSideMenus();
     w.DFL?.Navigation?.NavigateToSteamWeb?.(`https://store.steampowered.com/app/${appid}/`);
   }, undefined);
+const pathNow = (): string => safe(() => mainWindow()?.m_history?.location?.pathname, "") ?? "";
+let came: { from: string; to: string } | null = null; // dernière page ouverte par Kumo, et celle d'où l'on venait
 export const navigate = (route: string) =>
   safe(() => {
     menuStore()?.CloseSideMenus();
+    came = { from: pathNow(), to: route };
     mainWindow()?.Navigate(route);
+  }, undefined);
+// Bouton « ‹ Retour » : revient vraiment en arrière quand la page d'avant est la bonne ; sinon la page est remplacée.
+// Avant, il ajoutait une page de plus et B ramenait dans celle qu'on venait de quitter.
+export const backTo = (route: string) =>
+  safe(() => {
+    menuStore()?.CloseSideMenus();
+    const w = mainWindow(), c = came;
+    came = null;
+    if (c && c.from === route && c.to === pathNow()) w?.NavigateBack(); else w?.Navigate(route, true);
   }, undefined);
 
 // Passage d'un onglet Kumo à un autre (Accueil, Bibliothèque, Collections), par le bandeau ou LB / RB : la page

@@ -292,6 +292,93 @@ check(sounding(), "la page quittée coupe la musique de la suivante");
 await music.playFor(7, true, mine); await wait(20); music.releaseMusic(mine, 0);
 check(!sounding(), "la page quittée garde sa musique");
 
+// Jukebox : seul à jouer, enchaîne sans répéter, saute les fichiers illisibles, se tait pour un jeu et rend la musique.
+{
+  const js = {}; // réglages enregistrés
+  const boxes = [];
+  const bad = new Set(["data:,"]);
+  const jdoc = { hidden: false, addEventListener: (n, f) => { jdoc[n] = f; }, removeEventListener: (n) => { delete jdoc[n]; },
+    createElement: () => { const a = { paused: true, volume: 0, currentTime: 0, duration: 100, src: "", addEventListener: () => {}, removeEventListener: () => {}, removeAttribute: () => {}, load: () => {},
+      play: async () => { if (bad.has(a.src)) { setTimeout(() => a.onerror?.(), 0); throw new Error("illisible"); } a.paused = false; }, pause: () => { a.paused = true; } }; boxes.push(a); return a; } };
+  const overview = { 1: { app_type: 1 }, 2: { app_type: 1 }, 3: { app_type: 1 }, 4: { app_type: 4 }, 5: { app_type: 2 } };
+  const track = (appid, file = `${appid}/A # ${appid} [100%].mp3`) => ({ appid, title: `Jeu ${appid} - Main Theme`, volume: 1, offset: 0, file, seconds: 60 });
+  const juke = loadTs("src/jukebox.ts", {
+    "./library": { gameById: (id) => (overview[id] ? { appid: id, name: `Jeu ${id}`, minutes: 1, raw: overview[id] } : undefined), isPlayable: (r) => r?.app_type !== 4 },
+    "./music": { ...music, load: async () => null, musicLibrary: async () => [1, 2, 3, 4, 5, 6].map((i) => track(i)) },
+    "./steam": { mainWindow: () => ({ BrowserWindow: { document: jdoc } }) }, "./stores": { cleanTitle: (n) => n, emuInfo: () => null },
+  }, { window: { setInterval, clearInterval }, document: jdoc, localStorage: { getItem: (k) => js[k] ?? null, setItem: (k, v) => { js[k] = v; } } });
+  const loud = () => boxes.filter((a) => !a.paused).length;
+  steam.RunningApps = [];
+  await music.playFor(7, false); await wait(20);
+  check(sounding(), "musique de la page avant le jukebox");
+  await juke.openJukebox(); await wait(350);
+  const st = juke.jukeState;
+  check(!sounding() && loud() === 1, "jukebox ouvert : une seule musique à la fois");
+  check(st().list.length === 3 && st().list.every((x) => x.appid <= 3), "outils, logiciels et jeux disparus écartés");
+  check(boxes[0].src.endsWith(`/${st().now.appid}/A%20%23%20${st().now.appid}%20%5B100%25%5D.mp3`), "nom de fichier avec #, % et crochets");
+  check(st().now.title === "Main Theme", "nom du jeu retiré du titre");
+  await music.playFor(7, false); await wait(20);
+  check(!sounding(), "une page derrière la fenêtre ne lance pas sa musique");
+  const heard = [st().now.appid];
+  for (let i = 0; i < 2; i++) { boxes[0].onended(); await wait(5); heard.push(st().now.appid); }
+  check(new Set(heard).size === 3, "enchaîné sans répéter");
+  juke.setRepeat(true); const same = st().now.appid; boxes[0].onended(); await wait(5);
+  check(st().now.appid === same && loud() === 1, "« Répéter » rejoue le même morceau");
+  juke.setRepeat(false); juke.setShuffle(false);
+  check(st().list.map((x) => x.appid).join() === "1,2,3" && st().now.appid === same, "de A à Z sans couper le morceau");
+  juke.play(st().list[0]); bad.add(st().list[1].url); await wait(5); juke.next(); await wait(40);
+  check(st().now.appid === 3 && st().playing && loud() === 1, "fichier illisible : morceau suivant");
+  st().list.forEach((x) => bad.add(x.url)); juke.next(); await wait(120);
+  check(st().failed && !st().playing && !loud(), "tout est illisible : arrêt, sans tourner en boucle");
+  bad.clear(); bad.add("data:,"); juke.toggle(); await wait(5);
+  check(st().playing && loud() === 1 && !st().failed, "« Reprendre » après une panne");
+  juke.toggle(); check(!loud() && !st().playing, "pause"); juke.toggle(); await wait(5);
+  jdoc.hidden = true; jdoc.visibilitychange(); await wait(380); check(!loud(), "fenêtre réduite : silence");
+  jdoc.hidden = false; jdoc.visibilitychange(); await wait(5); check(loud() === 1, "fenêtre rétablie : reprise");
+  steam.RunningApps = [{}]; music.stopForGame(); await wait(900);
+  check(!loud() && !st().playing, "jeu lancé : le jukebox se tait");
+  steam.RunningApps = [];
+  juke.setVolume(0.35); check(js["kumo:juke-vol"] === "0.35", "volume retenu");
+  await music.playFor(7, false); juke.closeJukebox(0); await wait(20);
+  check(!loud() && sounding(), "fermeture : la musique de la page reprend");
+  music.stopMusic(0);
+  await juke.openJukebox(); await wait(5); juke.closeJukebox(0); await wait(20);
+  check(!loud() && !sounding(), "rien ne jouait avant : rien ne repart après");
+  steam.RunningApps = [{}]; await juke.openJukebox(); await wait(5);
+  check(!loud() && st().list.length === 3, "jeu ouvert : la liste s'affiche, rien ne démarre");
+  juke.closeJukebox(0); steam.RunningApps = [];
+  for (const [raw, game, want] of [["Clair Obscur - Expedition 33 - Main Menu Theme (Clair Obscur Expedition 33)", "Clair Obscur: Expedition 33", "Main Menu Theme (Clair Obscur Expedition 33)"],
+    ["Celeste", "Celeste", "Celeste"], ["Main Theme - Celeste OST", "Celeste", "Main Theme"], ["Celeste OST", "Celeste", "Celeste OST"], ["Celeste - OST Voyage of Promise", "Celeste", "Voyage of Promise"], ["Resurrections", "Celeste", "Resurrections"], ["Hades II - Moonlight Guide Us", "Hades II", "Moonlight Guide Us"]])
+    check(juke.trackTitle(raw, game) === want, `titre : ${raw} → ${juke.trackTitle(raw, game)}`);
+}
+
+// « ‹ Retour » : revient en arrière quand on vient de cette page, sinon remplace la page (jamais une de plus).
+{
+  const log = [];
+  const win = { m_history: { location: { pathname: "/library/app/7" } }, Navigate: (r, rep) => { log.push(rep ? `remplace ${r}` : `ouvre ${r}`); win.m_history.location.pathname = r; }, NavigateBack: () => { log.push("arrière"); } };
+  const any2 = new Proxy({}, { get: (_, k) => (k === "__esModule" ? false : () => undefined) });
+  const store2 = { WindowStore: { GamepadUIMainWindowInstance: win }, MenuStore: { CloseSideMenus: () => {} } };
+  const nav = loadTs("src/steam.ts", { "@decky/ui": any2, "@decky/api": any2, react: any2, "./i18n": { t: (x) => x } }, { window: { SteamUIStore: store2, SteamClient: {} }, document: {}, localStorage: { getItem: () => null, setItem: () => {} } });
+  nav.navigate("/kumo/musique/7"); nav.backTo("/library/app/7");
+  win.m_history.location.pathname = "/kumo/musique/7"; nav.backTo("/library/app/7");
+  check(log.join(" | ") === "ouvre /kumo/musique/7 | arrière | remplace /library/app/7", `retour : ${log.join(" | ")}`);
+}
+
+// Succès : Steam muet n'est pas « aucun succès ». Confirmations et bandeau Portable en place.
+{
+  const src = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
+  const load = src("src/ui/Hunt.tsx").match(/if \(!Array\.isArray\(j\?\.data\?\.rgAchievements\)\) throw/);
+  check(load && !/catch\(\(\) => live && setList\(\[\]\)\)/.test(src("src/ui/Hunt.tsx")), "panne de Steam distinguée d'une liste vide");
+  check(/if \(has && arm !== it\.id\)/.test(src("src/ui/Music.tsx")), "remplacer une musique demande confirmation");
+  check(/if \(arm !== kind\) \{ setArm\(kind\); return; \}/.test(src("src/ui/Artwork.tsx")), "revenir à l'original demande confirmation");
+  check(/querySelector<HTMLElement>\("\.kp-dice-play"\)/.test(src("src/ui/Dice.tsx")), "dé : départ sur « Jouer »");
+  const de = src("src/ui/Dice.tsx");
+  check(/if \(pane\) closePane\(\); else close\(\);/.test(de), "dé : B ferme d'abord le réglage ouvert");
+  check(/8: t\("Changer de source"\)/.test(de) && !/Source précédente/.test(de), "dé : pied de page sur une seule ligne en Portable");
+  check(!/kp-dice-(filters|scopes|scope-btn)/.test(de + src("src/styles.ts")), "dé : ancienne barre retirée");
+  check(/TopBar[^\n]*useCompact\(\) \? <PBand/.test(src("src/ui/Pages.tsx")), "Portable : bandeau Portable sur toutes les pages");
+}
+
 // Fenêtre des notifications : retrouvée une fois, pas rouverte toutes les 5 s (« Habiller le volet » coupé).
 let opens = 0;
 const toastWin = { closed: false, location: { href: "x" } };
