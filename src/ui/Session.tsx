@@ -3,12 +3,13 @@
 // B ferme, et elle part seule après 15 s.
 import { Focusable } from "@decky/ui";
 import { FC, useEffect, useRef, useState } from "react";
-import { locale, minutesText, t, tn } from "../i18n";
+import { locale, minutesText, pctSign, t, tn } from "../i18n";
 import * as L from "../library";
 import { dismissSession, endedSession, Ended, NewAch, onSessionEnd, sessionAchievements, sessionGame } from "../session";
 import { useCompact } from "../compact";
 import { useLogoTone } from "../logotone";
 import { Glyph } from "./glyphs";
+import { Img } from "./Img";
 import * as I from "./icons";
 import { Press } from "./Pages";
 import { openShots, Shot, shotsBetween } from "./Shots";
@@ -92,8 +93,8 @@ const SessionCard: FC<{ e: Ended }> = ({ e }) => {
               <div className="kp-session-col">
                 <span className="kp-session-sub">{tn(ach.list.length, "Nouveau succès", "Nouveaux succès")}</span>
                 {ach.list.slice(0, 3).map((a) => (
-                  <span key={a.name} className="kp-session-ach"><img src={a.img} alt="" /><span className="kp-session-ach-n">{a.name}</span>
-                    {a.pct !== null && <i>{`${a.pct.toLocaleString(locale, { maximumFractionDigits: 1 })} %`}</i>}</span>
+                  <span key={a.name} className="kp-session-ach"><Img src={a.img} alt="" /><span className="kp-session-ach-n">{a.name}</span>
+                    {a.pct !== null && <i>{pctSign(a.pct.toLocaleString(locale, { maximumFractionDigits: 1 }))}</i>}</span>
                 ))}
                 {ach.list.length > 3 && <span className="kp-session-plus">{tn(ach.list.length - 3, "et {n} autre", "et {n} autres")}</span>}
               </div>
@@ -101,7 +102,7 @@ const SessionCard: FC<{ e: Ended }> = ({ e }) => {
             {shots.length > 0 && (
               <div className="kp-session-col">
                 <span className="kp-session-sub">{tn(shots.length, "{n} capture prise", "{n} captures prises")}</span>
-                <div className="kp-session-shots">{shots.slice(0, 4).map((s) => <img key={s.handle} src={s.thumb} alt="" />)}</div>
+                <div className="kp-session-shots">{shots.slice(0, 4).map((s) => <Img key={s.handle} src={s.thumb} alt="" />)}</div>
               </div>
             )}
           </div>

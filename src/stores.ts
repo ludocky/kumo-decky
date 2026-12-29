@@ -344,10 +344,22 @@ const accountId = (): string => {
   try { return String(BigInt(w.App?.m_CurrentUser?.strSteamID ?? "0") - 76561197960265728n); } catch { return ""; }
 };
 
+let empties = 0; // réponses vides de suite
+let emptyOk = false; // Unifideck n'a vraiment aucun jeu : on ne redemande plus en boucle
+let soon: number | undefined;
+const again = () => { window.clearTimeout(soon); soon = window.setTimeout(refresh, 8000); };
 async function loadUnifideck() {
   if (!w.DeckyPluginLoader?.plugins?.some?.((p: any) => p.name === "Unifideck")) return;
   const r = await w.DeckyBackend?.call?.("loader/call_plugin_method", "Unifideck", "get_all_unifideck_games");
-  const list: any[] = r?.success ? r.data : Array.isArray(r) ? r : [];
+  const list: any[] | null = r?.success && Array.isArray(r.data) ? r.data : Array.isArray(r) ? r : null;
+  // Réponse vide ou illisible (Unifideck démarre encore) : on garde ce qu'on sait, et on redemande vite. Sans cela,
+  // ses jeux non installés passaient pour installés pendant deux minutes. Vide plusieurs fois de suite : c'est vrai.
+  if (!list?.length) {
+    if (!emptyOk && empties < 3) { empties++; again(); return; }
+    emptyOk = true;
+    if (!list) return;
+  } else emptyOk = false;
+  empties = 0;
   unifi.clear();
   for (const g of list) if (g && typeof g.app_id === "number") unifi.set(g.app_id >>> 0, { store: String(g.store ?? ""), installed: !!g.installed });
 }
@@ -380,4 +392,5 @@ export function startStores() {
 export function stopStores() {
   timer?.();
   timer = undefined;
+  window.clearTimeout(soon);
 }

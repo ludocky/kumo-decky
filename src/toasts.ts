@@ -16,6 +16,7 @@ const T: any = (UI as any).toastClasses ?? (window as any).DFL?.toastClasses ?? 
 let doc: Document | null = null;
 let stopTimer: (() => void) | null = null;
 let lastTry = 0;
+let seen: Document | null = null; // fenêtre retrouvée, gardée même quand « Habiller le volet » est coupé
 
 function css(): string {
   const tpl = [T.ShortTemplate, T.StandardTemplate].filter(Boolean).map((c: string) => `.${c}:not(.kumo-pad)`);
@@ -38,7 +39,8 @@ ${T.NewIndicator ? `.${T.NewIndicator}{background:#6C4CF1!important}` : ""}
 
 export function toastDoc(): Document | null { return find(); }
 function find(): Document | null {
-  if (doc?.defaultView && !doc.defaultView.closed) return doc;
+  if (seen?.defaultView && !seen.defaultView.closed) return seen;
+  seen = null;
   const tree = getGamepadNavigationTrees().find((t: any) => /^QuickAccess/.test(t?.m_ID ?? ""));
   const qa: Document | undefined = tree?.m_Root?.m_element?.ownerDocument;
   const m = qa?.title?.match(/^QuickAccess_(uid\d+)$/);
@@ -53,7 +55,8 @@ function find(): Document | null {
     if (w.location.href === "about:blank" || w.document.title !== name) { w.close(); return null; }
   } catch { return null; }
   lastTry = 0;
-  return w.document;
+  seen = w.document;
+  return seen;
 }
 
 function attach() {
@@ -77,6 +80,7 @@ export function startToastTheme() {
 export function stopToastTheme() {
   stopTimer?.();
   stopTimer = null;
-  try { doc?.getElementById(STYLE_ID)?.remove(); unthemeDoc(doc); } catch { /* fenêtre fermée */ }
+  // Les bulles de Kumo utilisent la même fenêtre : tant qu'elles sont là, elle garde l'apparence choisie.
+  try { doc?.getElementById(STYLE_ID)?.remove(); if (!doc?.getElementById("kumo-pad-style")) unthemeDoc(doc); } catch { /* fenêtre fermée */ }
   doc = null;
 }

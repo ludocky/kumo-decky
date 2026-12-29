@@ -29,6 +29,7 @@ const urls = new Map<number, { url: string; volume: number; offset: number; win:
 let token = 0;
 let owner = 0; // jeton de la dernière lecture lancée sur l'élément audio
 let ducked = false; // en sourdine pendant l'écran de lancement de Kumo
+let level = 0; // volume visé par la lecture en cours
 
 // Tant que ThemeDeck est installé, il joue déjà sa musique : Kumo attend qu'on l'active.
 const enabled = () => {
@@ -99,6 +100,7 @@ export async function playFor(appid: number, force = false, claim?: MusicClaim) 
     audio = (doc ?? document).createElement("audio");
     audio.loop = true;
   }
+  watchVisible(doc);
   const a = audio;
   const target = Math.max(0, Math.min(1, (state?.volume ?? 0.6) * (t.volume ?? 1)));
   const go = () => {
@@ -107,12 +109,40 @@ export async function playFor(appid: number, force = false, claim?: MusicClaim) 
     a.currentTime = t.offset || 0;
     a.volume = 0;
     current = appid;
-    owner = my; ducked = false;
+    owner = my; ducked = false; level = target; held = 0;
     // Lecture démarrée après un arrêt (retour rapide avec B) : pas de fondu d'arrivée, la musique reste coupée.
     a.play().then(() => { if (my === token && (force || !gameRunning())) { fadeTo(target, 900); notifyPlay(); } else if (owner === my) a.pause(); }).catch(() => { /* lecture refusée */ });
   };
   if (!a.paused) fadeTo(0, 300, go); else go();
 }
+
+// Big Picture réduit dans la barre des tâches du bureau : la musique se met en pause, et reprend au retour.
+// Pendant un lancement ou un jeu, rien ici : l'écran de lancement et stopForGame() s'en occupent.
+let held = 0; // jeton de la lecture mise en pause
+let unwatch: (() => void) | null = null;
+let watched: Document | undefined;
+function watchVisible(doc?: Document) {
+  if (!doc || watched === doc || typeof doc.addEventListener !== "function") return;
+  unwatch?.();
+  const onVis = () => {
+    const a = audio;
+    if (!a) return;
+    if (doc.hidden) {
+      if (a.paused || ducked || gameRunning()) return;
+      held = token;
+      fadeTo(0, 300, () => { if (doc.hidden && held) a.pause(); });
+    } else if (held) {
+      const mine = held === token;
+      held = 0;
+      if (!mine || gameRunning()) return; // autre page, musique arrêtée ou jeu lancé entre-temps
+      a.play().then(() => { fadeTo(level, 600); notifyPlay(); }).catch(() => { /* lecture refusée */ });
+    }
+  };
+  doc.addEventListener("visibilitychange", onVis);
+  watched = doc;
+  unwatch = () => { doc.removeEventListener("visibilitychange", onVis); watched = undefined; unwatch = null; };
+}
+export const stopMusicWatch = () => unwatch?.();
 
 const playListeners = new Set<() => void>();
 export const onMusicChange = (l: () => void) => { playListeners.add(l); return () => { playListeners.delete(l); }; };
@@ -126,12 +156,13 @@ export async function previewUrl(url: string, my: number): Promise<boolean> {
   if (my !== token || gameRunning()) return false;
   const doc: Document | undefined = mainWindow()?.BrowserWindow?.document;
   if (!audio || audio.ownerDocument !== doc) { audio = (doc ?? document).createElement("audio"); audio.loop = true; }
+  watchVisible(doc);
   const a = audio;
   const target = Math.max(0.05, state?.volume ?? 0.6);
   const go = () => {
     if (my !== token) return;
     a.src = url; a.currentTime = 0; a.volume = 0; current = -1;
-    owner = my; ducked = false;
+    owner = my; ducked = false; level = target; held = 0;
     a.play().then(() => { if (my === token) { fadeTo(target, 600); notifyPlay(); } else if (owner === my) a.pause(); }).catch(() => { /* lecture refusée */ });
   };
   if (!a.paused) fadeTo(0, 200, go); else go();
@@ -166,6 +197,7 @@ export function stopForGame() {
   window.setTimeout(() => { if (my === token && ducked && audio && !audio.paused) stopMusic(800); }, 20000);
 }
 
+export const isPreviewing = () => current === -1 && !!audio && !audio.paused;
 export const isPlaying = (appid: number) => current === appid && !!audio && !audio.paused;
 export const trackOf = (appid: number) => state?.tracks?.[String(appid)] ?? null;
 export const trackIds = () => Object.keys(state?.tracks ?? {}).map(Number);
@@ -193,7 +225,7 @@ export function forgetMusic(appid: number) {
   if (o) { try { o.win.URL.revokeObjectURL(o.url); } catch { /* rien */ } urls.delete(appid); }
 }
 export function setLiveVolume(v: number) {
-  if (audio && !audio.paused) { if (fadeTimer) { window.clearInterval(fadeTimer); fadeTimer = undefined; } audio.volume = Math.max(0, Math.min(1, v)); }
+  if (audio && !audio.paused) { if (fadeTimer) { window.clearInterval(fadeTimer); fadeTimer = undefined; } level = Math.max(0, Math.min(1, v)); audio.volume = level; }
 }
 // Accès de test (comme __kumoTheme) : bascule le réglage comme l'interrupteur du volet Decky.
 (window as any).__kumoHomeMusic = (on: boolean) => setHomeMusicOn(!!on);

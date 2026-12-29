@@ -8,6 +8,7 @@ import * as L from "../library";
 import * as M from "../music";
 import * as S from "../steam";
 import { zoomOf } from "./controls";
+import { Img } from "./Img";
 import { Glyph } from "./glyphs";
 import * as I from "./icons";
 import { backText, Page, Press, TopBar } from "./Pages";
@@ -32,10 +33,14 @@ const YouTube: FC<{ appid: number; name: string; onDone: (msg: string) => void }
   const [playing, setPlaying] = useState("");
   const [loading, setLoading] = useState("");
   const [taking, setTaking] = useState("");
-  useEffect(() => () => M.stopMusic(200), []);
+  // En partant, on n'arrête que l'extrait lancé ici : la page suivante a peut-être déjà lancé sa musique.
+  const [claim] = useState(M.newClaim);
+  useEffect(() => () => M.releaseMusic(claim, 200), []);
+  // Extrait coupé ailleurs (jeu lancé, autre musique) : le bouton redevient « Écouter ».
+  useEffect(() => M.onMusicChange(() => { if (!M.isPreviewing()) setPlaying(""); }), []);
   const listen = async (it: M.YtItem) => {
     if (playing === it.id) { M.stopMusic(300); setPlaying(""); return; }
-    const ticket = M.previewTicket();
+    const ticket = claim.id = M.previewTicket();
     setLoading(it.id); setBusy("");
     const r: { url?: string } = await M.ytStream(it.id).catch(() => ({}));
     setLoading((x) => (x === it.id ? "" : x)); // une autre écoute demandée depuis garde son attente
@@ -81,7 +86,7 @@ const YouTube: FC<{ appid: number; name: string; onDone: (msg: string) => void }
             <Focusable className="kp-yt-list" flow-children="column" noFocusRing>
               {items.map((it) => (
                 <Focusable key={it.id} className={`kp-yt-item ${got === it.id ? "kp-yt-on" : ""} ${playing === it.id ? "kp-yt-play" : ""} ${taking === it.id ? "kp-yt-dl" : ""}`} flow-children="row" noFocusRing>
-                  <img className="kp-yt-thumb" src={it.thumb} alt="" loading="lazy" />
+                  <Img className="kp-yt-thumb" src={it.thumb} alt="" loading="lazy" />
                   <span className="kp-yt-txt"><span className="kp-yt-title">{it.title}</span><span className="kp-yt-sub">{it.channel}{it.duration ? ` · ${dur(it.duration)}` : ""}</span></span>
                   <Press className="kp-tab kp-yt-btn" onPress={() => listen(it)} label={t("Écouter {title}", { title: it.title })}>
                     {playing === it.id ? <><I.IcPause size={16} />{t("Arrêter")}</> : loading === it.id ? "…" : <><I.IcPlay size={14} />{t("Écouter")}</>}
@@ -117,8 +122,13 @@ export const MusicPage: FC = () => {
   const [st, setSt] = useState<M.MusicState | null>(null);
   const [msg, setMsg] = useState("");
   const [playing, setPlaying] = useState(false);
+  const [arm, setArm] = useState(false); // « Retirer » demande de confirmer (4 s)
+  useEffect(() => { if (!arm) return; const id = window.setTimeout(() => setArm(false), 4000); return () => window.clearTimeout(id); }, [arm]);
+  // Musique coupée ailleurs (jeu lancé, volet, manette) : « Arrêter » redevient « Écouter ».
+  useEffect(() => M.onMusicChange(() => setPlaying(!!appid && M.isPlaying(appid))), [appid]);
   const reload = () => M.refreshMusic().then((s) => setSt(s));
-  useEffect(() => { reload(); return () => M.stopMusic(); }, []);
+  const [claim] = useState(M.newClaim);
+  useEffect(() => { reload(); return () => M.releaseMusic(claim); }, []);
   if (!g) return <Page underHeader><TopBar /><div className="kp-empty">{t("Jeu introuvable.")}</div></Page>;
 
   const track = st?.tracks?.[String(g.appid)];
@@ -126,7 +136,7 @@ export const MusicPage: FC = () => {
   const on = st ? (st.enabled ?? !themeDeck) : false;
   const listen = async () => {
     if (playing) { M.stopMusic(); setPlaying(false); return; }
-    await M.playFor(g.appid, true);
+    await M.playFor(g.appid, true, claim);
     setPlaying(M.isPlaying(g.appid) || !!track);
   };
   const pick = async () => {
@@ -155,7 +165,7 @@ export const MusicPage: FC = () => {
         <Press className="kp-tab" onPress={() => S.navigate(`/library/app/${g.appid}`)} label={t("Retour au jeu")}><KIcon n="retour" size={18} />{backText(t("‹ Retour"))}</Press>
         <Press className="kp-tab kp-green" onPress={pick} autoFocus><I.IcDisk size={18} />{t("Choisir un fichier")}</Press>
         {track && <Press className="kp-tab" onPress={listen}><Glyph b="top" />{playing ? <><I.IcPause size={18} />{t("Arrêter")}</> : <><I.IcPlay size={16} />{t("Écouter")}</>}</Press>}
-        {track && <Press className="kp-tab kp-soft" onPress={async () => { M.stopMusic(200); setPlaying(false); await M.musicRemove(g.appid); M.forgetMusic(g.appid); setMsg(t("Musique retirée.")); reload(); }}>{t("Retirer")}</Press>}
+        {track && <Press className="kp-tab kp-soft" onPress={async () => { if (!arm) { setArm(true); return; } setArm(false); M.stopMusic(200); setPlaying(false); await M.musicRemove(g.appid); M.forgetMusic(g.appid); setMsg(t("Musique retirée.")); reload(); }}>{arm ? t("Confirmer") : t("Retirer")}</Press>}
       </Focusable>
 
       <div className="kp-card kp-mus-card">

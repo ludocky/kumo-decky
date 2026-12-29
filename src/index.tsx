@@ -8,7 +8,7 @@ import { startQuickAccessTheme, stopQuickAccessTheme } from "./quickaccess";
 import { startToastTheme, stopToastTheme } from "./toasts";
 import { menuStore } from "./steam";
 import { KumoMark } from "./ui/icons";
-import { betaChannelOn, checkUpdate, installUpdate, notifyUpdate, onUpdatePending, setBetaChannelOn, UpdateInfo, updatePending } from "./update";
+import { betaChannelOn, checkUpdate, installUpdate, onUpdatePending, setBetaChannelOn, startUpdateWatch, stopUpdateWatch, UpdateInfo, updatePending } from "./update";
 import { showNotes, showUpdatePrompt } from "./ui/Notes";
 import { startSessions, stopSessions } from "./session";
 import { autoArtOn, autoArtState, missingCounts, onAutoArt, runAutoArt, setAutoArtOn, startAutoArt, stopAutoArt } from "./autoart";
@@ -18,7 +18,7 @@ import { startPower, stopPower } from "./power";
 import { patchesOn, setPatchesOn } from "./patches";
 import { GLYPH_STYLES, GlyphStyle, setGlyphStyle, useGlyphStyle } from "./ui/glyphs";
 import { legendOn, setLegendOn } from "./ui/theme";
-import { homeMusicOn, setHomeMusicOn } from "./music";
+import { homeMusicOn, setHomeMusicOn, stopMusicWatch } from "./music";
 import { BUBBLE_KINDS, bubbleOn, setBubbleOn, startPadToasts, stopPadToasts } from "./padtoasts";
 import { ABOUT_LANGS, setAboutLang, useAboutLang } from "./aboutLang";
 import { box3dOn, setBox3dOn } from "./ui/box3d";
@@ -386,7 +386,7 @@ export default definePlugin(() => {
   safeStart("padtoasts", startPadToasts); // manette connectée / déconnectée façon succès (si le réglage est actif)
   safeStart("qammodal", startQamModal); // Échap ferme l'aperçu d'une image du chat
   safeStart("remise en place", settleAfterReload); // après une mise à jour : pas de volet ouvert, page rouverte, voile effacé
-  const notifyTimer = window.setTimeout(() => { notifyUpdate(); }, 15000); // après le démarrage de Steam, sans le ralentir
+  safeStart("mises à jour", startUpdateWatch); // 15 s après le démarrage, puis toutes les 6 h
   return {
     name: "Kumo",
     titleView: <HiddenTitle />,
@@ -404,7 +404,8 @@ export default definePlugin(() => {
       safeStop("autoart", stopAutoArt);
       safeStop("qammodal", stopQamModal);
       safeStop("premier plan", stopFront);
-      window.clearTimeout(notifyTimer);
+      safeStop("mises à jour", stopUpdateWatch);
+      safeStop("musique", stopMusicWatch);
       releaseOwner();
     },
   };

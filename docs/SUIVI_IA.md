@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-28 (Claude, **`v0.4.60` publiée en stable** via GitHub Actions : finitions et logos de console réparés)
+> Dernière mise à jour : 2026-12-29 (Claude, **`v0.4.61` publiée en stable** via GitHub Actions : défauts mineurs du bilan)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.60` | [`v0.4.60`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.60) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.59 + logos de console, barre Portable, année, patchs vus, icônes, captures. |
+| **`main`** | `0.4.61` | [`v0.4.61`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.61) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.60 + défauts mineurs : affichage, bulles, musique, caches, publication. |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,15 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### AI. Stable `0.4.61` — défauts mineurs
+- **Affichage** : `Press.onHover` et `GameGrid` (la barre suit la souris, puis revient au jeu de la manette) ; `NoRecent` (accueil sans jeu récent) ; pastille « Toutes » en Portable ; `src/ui/Img.tsx` (image avec repli, à utiliser pour toute image distante) ; `pctSign` (« x % » / « x% ») ; « Réduire les animations » vise toutes les classes `kp-`.
+- **Illustrations** : `assetsKo` / `findKo`, une panne SteamGridDB n'est plus « aucune image » ni « jeu introuvable ».
+- **Musique** : `watchVisible` (`music.ts`) met en pause quand la fenêtre est réduite ; la page Musique réserve sa lecture (`newClaim`) et ne coupe plus celle de la page suivante.
+- **Bulles** : `isSystemNote` et `gameOf` (`padtoasts.ts`) reconnaissent les tournures de Steam ; `clean` rend la notification à Steam à l'arrêt ; `toasts.ts` garde la fenêtre retrouvée (`seen`).
+- **Vie du plugin** : `kumoGone` (`reload.ts`) retire le voile si Kumo est désactivé ou désinstallé ; `startUpdateWatch` et `patches.ts` revérifient toutes les 6 h ; mise à jour refusée sans empreinte sha256 ; `autoart.ts` s'arrête avec le réglage et attend la fin du jeu ; réponse vide d'Unifideck redemandée.
+- **`main.py`** : `about.json` note le nom (`nm`), un raccourci renommé est recherché de nouveau (durée de vie aussi) ; `_ss_media_prune` limite `ssmedia/` à 150 Mo.
+- **CI** : actions épinglées par empreinte, jeton d'écriture donné à la seule étape de publication. Tests : noms jamais définis et imports inutiles de `main.py`.
 
 ### AH. Stable `0.4.60` — finitions, logos de console réparés
 - **`consoleLogos.ts`** : les dessins Kumo passent par `iconSvg()` ; `ICON_SVG` ne contient plus que l'intérieur du `<svg>` pour la plupart des icônes, d'où cinq logos vides (Arcade, Saturn, DOS, ScummVM, Émulation). Un test refuse tout logo vide.
@@ -301,12 +310,9 @@ Détail complet dans [`docs/plan_ameliorations_ui_ux.md`](./plan_ameliorations_u
 
 ## 3. Ce qu'il reste à faire
 
-1. **Tests sur Steam Deck réel par l'utilisateur** :
-   - Valider le correctif overlay en jeu sur **`0.3.44`** (jeu ou app hors Steam comme Chrome → bouton Steam → onglet Profil → retour rail gauche).
-   - Tester **`0.4.0-beta.10`** via le **Canal bêta-test** (thèmes Clair & Sombre, modes Portable & TV, manette).
-2. **Corrections éventuelles post-test** : à faire sur `ui-ux-polish` en publiant `0.4.0-beta.11`, etc.
-3. **Tâche `5.4` (seule case encore `[ ]` dans le plan)** : mettre à jour les captures d'écran du `README.md` depuis le vrai Steam Deck.
-4. ~~Passage en stable `v0.4.0`~~ : fait le 24/12.
+1. **À vérifier avec une vraie partie ou une vraie manette** : veille du Deck pendant un jeu, lancement annulé, NAS endormi.
+2. **Captures** : refaire `nouveautes-light.png` quand un jeu installé aura un patch de moins de 7 jours (l'encadré « Nouveautés » qu'elle montre n'existe plus).
+3. **Réglages GitHub (choix de l'utilisateur)** : protéger `main` et les étiquettes `v*` ; supprimer les branches `ui-ux-polish` et `fix/audit-0.4.36`, entièrement fusionnées.
 
 ---
 

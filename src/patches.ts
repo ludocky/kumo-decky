@@ -9,6 +9,9 @@ const news = callable<[appid: number], Patch | null>("patch_news");
 
 const DAYS = 7;
 const known = new Map<number, Patch | null>();
+// Steam reste parfois ouvert (ou en veille) des jours : chaque jeu est redemandé au bout de 6 h.
+const AGAIN_MS = 6 * 3600 * 1000;
+const askedAt = new Map<number, number>();
 const waiting = new Set<number>();
 const queue: number[] = [];
 let running = 0;
@@ -49,13 +52,14 @@ function pump() {
     const appid = queue.shift()!;
     running++;
     news(appid)
-      .then((p) => { known.set(appid, p ?? null); emit(); })
+      .then((p) => { known.set(appid, p ?? null); askedAt.set(appid, Date.now()); emit(); })
       .catch(() => { /* réseau : on réessaiera à la prochaine visite */ })
       .finally(() => { running--; waiting.delete(appid); pump(); });
   }
 }
 export function loadPatch(appid: number) {
-  if (known.has(appid) || waiting.has(appid) || !patchesOn()) return;
+  if (waiting.has(appid) || !patchesOn()) return;
+  if (known.has(appid) && Date.now() - (askedAt.get(appid) ?? 0) < AGAIN_MS) return;
   waiting.add(appid);
   queue.push(appid);
   pump();

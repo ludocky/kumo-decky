@@ -13,7 +13,7 @@ import { mainWindow, menuStore, runningGame } from "./steam";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const VEIL_ID = "kumo-veil";
 const KEY = "kumo:reload-at";
-const VEIL_MAX = 15000; // installation ratée ou Kumo désactivé : le voile part de lui-même
+const VEIL_MAX = 15000; // installation ratée : le voile part de lui-même
 const GUARD_MS = 5000; // volets fermés et demandes d'ouverture ignorées, le temps que Decky finisse l'installation
 const BOOT_MS = 120000; // Kumo chargé plus tard que ça après le démarrage de Steam : c'est un rechargement
 
@@ -48,6 +48,33 @@ export function showReloadVeil() {
   (v.querySelector(".kv-t") as HTMLElement).textContent = t("Un instant…");
   d.body.appendChild(v);
   window.setTimeout(() => { if (v.isConnected) hideReloadVeil(); }, VEIL_MAX);
+  watchGone(v);
+}
+
+// Kumo désactivé ou désinstallé : aucune nouvelle version ne viendra, le voile et la retenue des volets partent tout
+// de suite. Decky note les plugins désactivés juste après leur arrêt ; désinstallé, Kumo manque dans sa liste.
+export function kumoGone(state: any, listed: string[] | null): boolean {
+  const names = (l: any): string[] => (Array.isArray(l) ? l.map((x) => (typeof x === "string" ? x : String(x?.name ?? ""))) : []);
+  return names(state?.disabledPlugins).includes("Kumo") || (!!listed && !listed.includes("Kumo"));
+}
+function watchGone(v: HTMLElement) {
+  const w = window as any;
+  const t0 = Date.now();
+  let missing = 0;
+  const look = async () => {
+    if (!v.isConnected || v.dataset.out) return;
+    let listed: string[] | null = null;
+    // Pendant une mise à jour, Kumo manque un court instant : la liste n'est lue qu'après 4 s, et deux fois de suite.
+    if (Date.now() - t0 > 4000) {
+      try { const l = await w.DeckyBackend.call("loader/get_plugins"); if (Array.isArray(l)) listed = l.map((x: any) => String(x?.name ?? "")); } catch { /* Decky occupé */ }
+    }
+    const st = (() => { try { return w.DeckyPluginLoader?.deckyState?.publicState?.(); } catch { return null; } })();
+    const disabled = kumoGone(st, null);
+    missing = !disabled && kumoGone(st, listed) ? missing + 1 : 0;
+    if (disabled || missing >= 2) { try { w[HOLD]?.(); } catch { /* rien */ } hideReloadVeil(); return; }
+    window.setTimeout(look, listed ? 1500 : 300);
+  };
+  window.setTimeout(look, 300);
 }
 
 // Entre le départ de l'ancienne version et l'arrivée de la nouvelle, Decky ouvre le volet : les volets restent

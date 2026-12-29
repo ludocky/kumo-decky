@@ -3,11 +3,12 @@
 // et ce qui reste « à portée de main » (les plus faciles d'abord). Données : Steam lui-même.
 import { Focusable, ModalRoot, showModal } from "@decky/ui";
 import { FC, FocusEvent, ReactNode, useEffect, useState } from "react";
-import { locale, t, tn } from "../i18n";
+import { locale, pct, pctSign, t, tn } from "../i18n";
 import * as L from "../library";
 import { achPct, achRarity } from "../rarity";
 import * as S from "../steam";
 import { Glyph, glyphLabel, useGlyphStyle } from "./glyphs";
+import { Img } from "./Img";
 import * as I from "./icons";
 import { Press } from "./Pages";
 
@@ -31,7 +32,7 @@ const tierClass = (p: number) => (p < ULTRA ? "kp-h-gold" : p < RARE ? "kp-h-vio
 const rareKey = (a: Ach) => a.pct ?? 1000;
 const Pill: FC<{ p: number | null }> = ({ p }) => (p === null ? null : <span className={`kp-h-pill ${tierClass(p)}`}>{pctText(p)}</span>);
 // Toujours une décimale (« 6,0 % » et pas « 6 % ») pour que les pastilles aient la même largeur.
-const pctText = (p: number) => `${p.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
+const pctText = (p: number) => pctSign(p.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
 const day = (s: number) => new Date(s * 1000).toLocaleDateString(locale, { day: "2-digit", month: "2-digit", year: "numeric" });
 const MAX_ROWS = 120;
 
@@ -46,7 +47,7 @@ const Row: FC<{ a: Ach; selected: boolean; revealed: boolean; onFocus: () => voi
   return (
     <Press className={`kp-h-row${selected ? " kp-h-sel" : ""}`} onFocus={onFocus} onPress={onPress}
       label={a.name} okLabel={!a.done && a.hidden ? (revealed ? t("Masquer") : t("Révéler")) : undefined}>
-      <img className={a.done ? "" : "kp-h-lock"} src={a.img} alt="" />
+      <Img className={a.done ? "" : "kp-h-lock"} src={a.img} alt="" />
       <span className="kp-h-txt">
         <span className="kp-h-name">{a.name}</span>
         <span className="kp-h-sub">{sub}</span>
@@ -65,7 +66,7 @@ const Ring: FC<{ done: number; total: number }> = ({ done, total }) => {
       <defs><linearGradient id={gid}><stop offset="0" stopColor="#FFC531" /><stop offset="1" stopColor="#FF9A4D" /></linearGradient></defs>
       <circle cx="50" cy="50" r={r} fill="none" stroke="var(--kh-track)" strokeWidth="10" />
       {f > 0 && <circle cx="50" cy="50" r={r} fill="none" stroke={`url(#${gid})`} strokeWidth="10" strokeLinecap="round" strokeDasharray={`${(c * f).toFixed(1)} 400`} transform="rotate(-90 50 50)" />}
-      <text x="50" y="50" textAnchor="middle" className="kp-h-big">{Math.round(f * 100)} %</text>
+      <text x="50" y="50" textAnchor="middle" className="kp-h-big">{pct(f)}</text>
       <text x="50" y="64" textAnchor="middle" className="kp-h-small">{t("{a} sur {b}", { a: done, b: total })}</text>
     </svg>
   );
@@ -129,7 +130,7 @@ export const HuntBody: FC<{ list: Ach[]; points?: [number, number] }> = ({ list,
       </div>
       {sel && (
         <div className="kp-h-detail">
-          <img className={sel.done ? "" : "kp-h-lock"} src={sel.img} alt="" />
+          <Img className={sel.done ? "" : "kp-h-lock"} src={sel.img} alt="" />
           <div className="kp-h-detail-txt">
             <div className="kp-h-detail-top">
               <span className="kp-h-detail-name">{sel.name}</span>

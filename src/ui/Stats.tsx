@@ -4,12 +4,13 @@
 import { Focusable, ModalRoot, showModal } from "@decky/ui";
 import { FC, useEffect, useMemo, useRef, useState } from "react";
 import { AchSummary, RecentAch, addedAt, cachedAchievements, noteFirstSeen, refreshAchievements } from "../achStats";
-import { locale, minutesText, t, tn } from "../i18n";
+import { locale, minutesText, pctSign, t, tn } from "../i18n";
 import * as L from "../library";
 import { achRarity } from "../rarity";
 import { isUnplayed } from "../smartFilters";
 import { EMU_STORES, StoreId, cleanTitle, emuInfo, installedOverride, storeOf } from "../stores";
 import { openDice } from "./Dice";
+import { Img } from "./Img";
 import { isHovering } from "./controls";
 import { Glyph } from "./glyphs";
 import { openHunt } from "./Hunt";
@@ -22,7 +23,7 @@ const title = (g: L.Game) => (emuInfo(g.raw) ? cleanTitle(g.name) : g.name);
 const twoWeeks = (g: L.Game): number => Number(g.raw?.minutes_playtime_last_two_weeks ?? 0);
 const day = (s: number, short = false) =>
   new Date(s * 1000).toLocaleDateString(locale, short ? { day: "2-digit", month: "2-digit" } : { day: "2-digit", month: "2-digit", year: "numeric" });
-const pctText = (p: number) => `${p.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
+const pctText = (p: number) => pctSign(p.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
 const tier = (p: number) => (p < 5 ? "kp-h-gold" : p < 20 ? "kp-h-vio" : "kp-h-com");
 const lastLine = (g: L.Game) => {
   const m = twoWeeks(g);
@@ -186,7 +187,7 @@ const StatsModal: FC<{ onClose: () => void; closeModal?: () => void }> = ({ onCl
                   <Press key={`${a.appid}-${a.id}`} className={`kp-st-ach${sel === a ? " kp-st-sel" : ""}`} autoFocus={i === 0}
                     label={a.name} okLabel={t("Voir les succès")} onFocus={() => setSel(a)}
                     onPress={() => { if (g) { close(); openHunt(g); } }}>
-                    <img className={`kp-st-achimg${p !== null ? ` ${tier(p)}` : ""}`} src={a.img} alt="" />
+                    <Img className={`kp-st-achimg${p !== null ? ` ${tier(p)}` : ""}`} src={a.img} alt="" />
                     <span className="kp-h-txt">
                       <span className="kp-h-name">{a.name}</span>
                       <span className="kp-h-sub">{g ? title(g) : ""} · {t("le {d}", { d: day(a.when) })}</span>

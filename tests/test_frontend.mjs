@@ -236,5 +236,106 @@ const { CONSOLE_LOGOS } = loadTs("src/consoleLogos.ts", { "./ui/iconset": iconse
 for (const [id, l] of Object.entries(CONSOLE_LOGOS)) check(/<(path|circle|rect|g|svg)\b[\s\S]*\bd="|<(circle|rect)\b/.test(l.inner), `logo de console vide : ${id}`);
 check(/stroke-width="2.5"/.test(CONSOLE_LOGOS.arcade.inner) && !/currentColor|class=/.test(CONSOLE_LOGOS.arcade.inner), "logo Arcade : trait et couleur du dessin");
 
+// Patchs : chaque jeu est redemandé au bout de 6 h (Steam reste parfois ouvert des jours).
+let asks = 0;
+patchClock = 2000 * DAY;
+const pat2 = loadTs("src/patches.ts", { react: any, "@decky/api": { callable: () => async () => { asks++; return null; } } }, { Date: PatchDate, localStorage: { getItem: () => null, setItem: () => {} } });
+pat2.loadPatch(1); await wait(5); pat2.loadPatch(1); await wait(5);
+check(asks === 1, "patch redemandé trop tôt");
+patchClock += 6 * 3600000; pat2.loadPatch(1); await wait(5);
+check(asks === 2, "patch jamais redemandé");
+
+// Mise à jour de Kumo : refusée sans empreinte, cherchée de nouveau au bout de 6 h, une seule annonce par version.
+const SHA = "ab".repeat(32), installs = [], toasts = [], modals = [], updStore = new Map();
+let updClock = 1e12, updInfo = { latest: "9.0.0", url: "u", newer: true, sha256: "" };
+class UpdDate extends Date { static now() { return updClock; } }
+const upd = loadTs("src/update.ts", { "@decky/api": { callable: () => async () => updInfo, toaster: { toast: (x) => toasts.push(x) } }, "./i18n": { t: (s) => s }, "./playing": { every: () => () => {} },
+  "./steam": { runningGame: () => null }, "./ui/Notes": { showUpdatePrompt: (v) => modals.push(v) } },
+{ window: { DeckyBackend: { call: async (...a) => { installs.push(a); } }, setTimeout: () => 0, clearTimeout: () => {} }, Date: UpdDate, console: { warn() {}, error() {} },
+  localStorage: { getItem: (k) => updStore.get(k) ?? null, setItem: (k, v) => updStore.set(k, v) } });
+check(!(await upd.installUpdate(updInfo)) && !installs.length, "mise à jour sans empreinte installée");
+await upd.notifyUpdate();
+check(!modals.length && !updStore.has("kumo:update-notified"), "mise à jour sans empreinte annoncée");
+updInfo = { ...updInfo, sha256: SHA };
+check((await upd.installUpdate(updInfo)) && installs[0][4] === SHA, "empreinte transmise à Decky");
+check(!upd.checkDue(), "nouvelle vérification trop tôt"); updClock += 6 * 3600000;
+check(upd.checkDue(), "aucune nouvelle vérification après 6 h");
+await upd.notifyUpdate(true); await upd.notifyUpdate(true);
+check(toasts.length === 1 && !modals.length, "vérification tardive : une seule bulle, pas de fenêtre au milieu de l'écran");
+
+// Bulles : tournures de Steam reconnues, messages d'amis laissés tranquilles.
+const pad = loadTs("src/padtoasts.ts", { "@decky/ui": { toastClasses: {} }, "./i18n": { t: (s) => s, isFr: true }, "./ui/iconset": { iconSvg: () => "" }, "./playing": { every: () => () => {} }, "./toasts": { toastDoc: () => null }, "./ui/theme": {}, "./fonts.generated": {} },
+  { window: {}, localStorage: { getItem: () => null, setItem: () => {} } });
+for (const s of ["vous a invité à jouer à Celeste", "vous a envoyé une proposition d'échange", "Offre d’échange", "Demande de chat vocal", "Vous avez reçu un cadeau !", "invited you to play Celeste", "sent you a trade offer"])
+  check(pad.isSystemNote(s), `notification prise pour un message : ${s}`);
+for (const s of ["je te fais un cadeau ?", "on échange nos jeux ?", "tu as vu la diffusion ?", "j'ai rejoint mon frère", "En jeu, je reviens", "nice gift!", "voice or text?", "je t'ai invité hier"])
+  check(!pad.isSystemNote(s), `message pris pour une notification : ${s}`);
+check(pad.gameOf("En jeu : Celeste") === "Celeste" && pad.gameOf("joue maintenant à Hades") === "Hades" && pad.gameOf("in-game: Hades") === "Hades" && pad.gameOf("en jeu") === "", "ami en jeu reconnu");
+check(pad.gameOf("En jeu, je reviens") === null && pad.gameOf("in game brb") === null, "message pris pour « En jeu »");
+
+// Musique : en pause quand Big Picture est réduit, reprise au retour, sauf si la page a changé.
+const vis = {}; doc.addEventListener = (n, f) => { vis[n] = f; }; doc.removeEventListener = (n) => { delete vis[n]; };
+const reduce = async (h) => { doc.hidden = h; vis.visibilitychange?.(); await wait(420); };
+await music.playFor(7, false); await wait(20);
+check(sounding() && vis.visibilitychange, "musique lancée");
+await reduce(true); check(!sounding(), "fenêtre réduite : la musique continue");
+await reduce(false); check(sounding(), "retour : la musique ne reprend pas");
+await reduce(true); music.stopMusic(0); await reduce(false);
+check(!sounding(), "musique arrêtée entre-temps : elle ne doit pas repartir");
+music.stopMusicWatch(); check(!vis.visibilitychange, "écouteur retiré à l'arrêt de Kumo");
+
+// Page Musique quittée : sa lecture s'arrête, pas celle que la page suivante vient de lancer.
+const mine = music.newClaim();
+await music.playFor(7, true, mine); await wait(20);
+await music.playFor(7, false); music.releaseMusic(mine, 0);
+check(sounding(), "la page quittée coupe la musique de la suivante");
+await music.playFor(7, true, mine); await wait(20); music.releaseMusic(mine, 0);
+check(!sounding(), "la page quittée garde sa musique");
+
+// Fenêtre des notifications : retrouvée une fois, pas rouverte toutes les 5 s (« Habiller le volet » coupé).
+let opens = 0;
+const toastWin = { closed: false, location: { href: "x" } };
+toastWin.document = { title: "notificationtoasts_uid0", defaultView: toastWin };
+const toastMod = loadTs("src/toasts.ts", { "@decky/ui": { toastClasses: {}, getGamepadNavigationTrees: () => [{ m_ID: "QuickAccess", m_Root: { m_element: { ownerDocument: { title: "QuickAccess_uid0" } } } }] }, "./fonts.generated": {}, "./playing": {}, "./ui/theme": {} },
+  { window: { open: () => { opens++; return toastWin; } } });
+for (let i = 0; i < 4; i++) toastMod.toastDoc();
+check(opens === 1, `fenêtre des notifications demandée ${opens} fois`);
+
+// Kumo désactivé ou désinstallé : le voile de rechargement part ; pendant une mise à jour, il reste.
+const reload = loadTs("src/reload.ts", { "./fonts.generated": {}, "./i18n": {}, "./steam": {} }, { window: {}, localStorage: {}, performance });
+check(reload.kumoGone({ disabledPlugins: [{ name: "Kumo" }] }, null) && reload.kumoGone({ disabledPlugins: [] }, ["Unifideck"]), "Kumo parti : voile gardé");
+check(!reload.kumoGone({ disabledPlugins: [] }, ["Kumo"]) && !reload.kumoGone(null, null) && !reload.kumoGone({ disabledPlugins: [{ name: "Unifideck" }] }, null), "Kumo présent : voile retiré");
+
+// Unifideck pas encore prêt : une réponse vide ne fait pas passer ses jeux pour installés.
+let ufd = { success: true, data: [{ app_id: 5, store: "epic", installed: false }] };
+const later = [];
+const sto = loadTs("src/stores.ts", { "@decky/api": { callable: () => async () => ({}) }, "./playing": { every: () => () => {} }, react: any, "./i18n": { t: (s) => s }, "simple-icons": new Proxy({}, { get: () => ({}) }), "./consoleLogos": { CONSOLE_LOGOS: new Proxy({}, { get: () => ({}) }) } },
+  { window: { DeckyPluginLoader: { plugins: [{ name: "Unifideck" }] }, DeckyBackend: { call: async () => ufd }, setTimeout: (f) => later.push(f), clearTimeout: () => {} }, localStorage: { getItem: () => null, setItem: () => {} } });
+sto.startStores(); await wait(5);
+check(sto.installedOverride(5) === false, "jeu Unifideck non installé");
+ufd = { success: true, data: [] }; sto.startStores(); await wait(5);
+check(sto.installedOverride(5) === false && later.length === 1, "réponse vide : état gardé, et redemandé vite");
+while (later.length) { later.shift()(); await wait(5); }
+check(sto.installedOverride(5) === undefined, "vide plusieurs fois de suite : c'est vrai");
+sto.startStores(); await wait(5);
+check(!later.length, "Unifideck sans jeu : pas de demandes en boucle");
+
+// Illustrations automatiques : arrêtées quand on coupe le réglage, en attente pendant une partie.
+const artStore = new Map([["kumo:auto-art", "1"]]); let searched = 0, inGame = false;
+const appStore = { allApps: Array.from({ length: 5 }, (_, i) => ({ appid: i + 1, app_type: 1073741824, display_name: `Jeu ${i}` })), GetCustomVerticalCapsuleURLs: () => [], GetCustomHeroImageURLs: () => ["x"], GetCustomLogoImageURLs: () => ["x"] };
+const art = loadTs("src/autoart.ts", { "@decky/api": { callable: (n) => async () => (n === "sgdb_has_key" ? true : (searched++, { games: [] })), toaster: { toast() {} } }, "./i18n": { tn: () => "" }, "./playing": { playing: () => inGame }, "./ui/Artwork": { applyArt: async () => true } },
+  { window: { appStore }, localStorage: { getItem: (k) => artStore.get(k) ?? null, setItem: (k, v) => artStore.set(k, v) }, setTimeout: (f, ms) => setTimeout(f, Math.min(ms, 20)) });
+inGame = true; const artRun = art.runAutoArt(false); await wait(60);
+check(searched === 0, "recherche d'illustrations pendant un jeu");
+inGame = false; while (searched < 2) await wait(5);
+art.setAutoArtOn(false); await artRun;
+check(searched <= 3 && !art.autoArtState().running, `réglage coupé : la recherche continue (${searched})`);
+
+// Pourcentages selon la langue, et animations réduites partout.
+const i18src = fs.readFileSync(path.join(ROOT, "src/i18n.ts"), "utf8");
+check(/pctSign = [^\n]*`\$\{n\} %` : `\$\{n\}%`/.test(i18src), "signe % selon la langue");
+for (const f of fs.readdirSync(path.join(ROOT, "src/ui")).filter((x) => x.endsWith(".tsx"))) check(!/\} %[`<]/.test(fs.readFileSync(path.join(ROOT, "src/ui", f), "utf8")), `« x % » écrit à la main dans ${f}`);
+check(/prefers-reduced-motion: reduce\)\{:is\(\[class\^="kp-"\]/.test(fs.readFileSync(path.join(ROOT, "src/styles.ts"), "utf8")), "animations réduites : toutes les fenêtres de Kumo");
+
 console.log("test_frontend.mjs: ALL PASSED");
 process.exit(0); // fondus en cours

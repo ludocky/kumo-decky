@@ -6,6 +6,7 @@ import { FC, useEffect, useRef, useState } from "react";
 import { locale, t } from "../i18n";
 import * as L from "../library";
 import { Glyph } from "./glyphs";
+import { Img } from "./Img";
 import * as I from "./icons";
 import { Press } from "./Pages";
 
@@ -79,12 +80,12 @@ const Viewer: FC<{ g: L.Game; shots: Shot[]; start: number; onClose: () => void;
           <span className="kp-shotv-count">{g.name} · {i + 1} / {n}</span>
           <span className="kp-shotv-close" onClick={close}>{t("Fermer")}<Glyph b="cancel" /></span>
         </div>
-        <img className="kp-shotv-big" src={s.url} alt="" />
+        <Img className="kp-shotv-big" src={s.url} alt="" />
         <div className="kp-shotv-date">{when(s.created)}</div>
         <Focusable className="kp-shotv-thumbs" flow-children="row" noFocusRing ref={thumbs}>
           {shots.map((x, k) => (
             <Press key={x.handle} className={`kp-shotv-thumb ${k === i ? "on" : ""}`} onFocus={() => setI(k)} onPress={() => setI(k)} autoFocus={k === start}>
-              <img src={x.thumb} alt="" />
+              <Img src={x.thumb} alt="" />
             </Press>
           ))}
         </Focusable>

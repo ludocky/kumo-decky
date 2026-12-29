@@ -10,6 +10,7 @@ import * as L from "../library";
 import * as S from "../steam";
 import { emuInfo, romFile, romStem } from "../stores";
 import { Glyph } from "./glyphs";
+import { Img } from "./Img";
 import * as I from "./icons";
 import { backText, Page, Press, TopBar } from "./Pages";
 import { KIcon } from "./iconset";
@@ -189,6 +190,8 @@ export const ArtworkPage: FC = () => {
   const [game, setGame] = useState<SGame | null>(null);
   const [search, setSearch] = useState<string | null>(null);
   const [assets, setAssets] = useState<Asset[] | null>(null);
+  const [assetsKo, setAssetsKo] = useState(false); // SteamGridDB n'a pas répondu pour les images…
+  const [findKo, setFindKo] = useState(false); // … ou pour la recherche du jeu
   const [page, setPage] = useState(0);
   const [more, setMore] = useState(false);
   const gridRef = useRef<HTMLDivElement>(null);
@@ -236,26 +239,26 @@ export const ArtworkPage: FC = () => {
   useEffect(() => {
     if (!g || !key) return;
     let live = true; // une réponse arrivée après un autre choix est ignorée
-    setFound(false);
+    setFound(false); setFindKo(false);
     findGames(g.appid, search ?? g.name, search === null && g.raw?.app_type !== SHORTCUT).then((r) => {
       if (!live) return;
       const list = r?.games ?? [];
       setGames(list);
       setGame(list[0] ?? null);
       setFound(true);
-      if (r?.error === "net") setStatus({ t: t("SteamGridDB ne répond pas. Vérifie la connexion.") });
-    }).catch(() => live && setStatus({ t: t("SteamGridDB ne répond pas. Vérifie la connexion.") }));
+      setFindKo(!r || r.error === "net"); // panne : ce n'est pas « jeu introuvable »
+    }).catch(() => { if (live) { setGames([]); setGame(null); setFound(true); setFindKo(true); } });
     return () => { live = false; };
   }, [g?.appid, key, search]);
   useEffect(() => {
-    setAssets(null); setPage(0); setMore(false);
+    setAssets(null); setAssetsKo(false); setPage(0); setMore(false);
     if (!game) return;
     let live = true;
     getAssets(game.id, kind, 0).then((r) => {
       if (!live) return;
       setAssets(r?.items ?? []); setMore((r?.items?.length ?? 0) >= 50);
-      if (r?.error) setStatus({ t: t("SteamGridDB ne répond pas. Vérifie la connexion.") });
-    }).catch(() => live && setAssets([]));
+      setAssetsKo(!r || !!r.error); // panne : ce n'est pas « aucune image »
+    }).catch(() => { if (live) { setAssets([]); setAssetsKo(true); } });
     return () => { live = false; };
   }, [game?.id, kind]);
 
@@ -444,7 +447,7 @@ export const ArtworkPage: FC = () => {
           {retro && !retro.error && retro.items.length === 0 && <div className="kp-empty">{t("Aucune image de ce type pour ce jeu dans RetroArch.")}</div>}
           {retro?.items.map((a, i) => (
             <Press key={a.id} className={`kp-art-item ${applied[kind] === a.id ? "kp-art-on" : ""}`} onPress={() => choose(a.url, a.id, a.thumb)} label={retroLabel(a)}>
-              <span className="kp-art-img"><img src={a.thumb} alt="" loading="lazy"
+              <span className="kp-art-img"><Img src={a.thumb} alt="" loading="lazy"
                 onLoad={i === 0 && wide ? (e) => { const im = e.currentTarget; setRetroSize(`${im.naturalWidth} × ${im.naturalHeight}`); } : undefined} /></span>
               <span className="kp-art-by">{retroLabel(a)}</span>
             </Press>
@@ -485,17 +488,17 @@ export const ArtworkPage: FC = () => {
       {src === "sgdb" && key && game && (
         <Focusable ref={gridRef} className={`kp-art-grid kp-art-${kind}`} flow-children="grid" noFocusRing onButtonDown={onButtonDown}>
           {assets === null && <div className="kp-empty">{t("Recherche des images…")}</div>}
-          {assets?.length === 0 && <div className="kp-empty">{t("Aucune image de ce type pour ce jeu.")}</div>}
+          {assets?.length === 0 && <div className="kp-empty">{assetsKo ? t("SteamGridDB ne répond pas. Vérifie la connexion.") : t("Aucune image de ce type pour ce jeu.")}</div>}
           {assets?.map((a) => (
             <Press key={a.id} className={`kp-art-item ${applied[kind] === a.id ? "kp-art-on" : ""}`} onPress={() => choose(a.url, a.id, a.thumb)} label={t("Image de {who}", { who: a.author || "SteamGridDB" })}>
-              <span className="kp-art-img"><img src={a.thumb} alt="" loading="lazy" /></span>
+              <span className="kp-art-img"><Img src={a.thumb} alt="" loading="lazy" /></span>
               <span className="kp-art-by">{a.author || " "}</span>
             </Press>
           ))}
           {more && <Press className="kp-tab kp-art-more" onPress={loadMore}>{t("Voir plus")}</Press>}
         </Focusable>
       )}
-      {src === "sgdb" && key && found && !game && games.length === 0 && <div className="kp-empty">{t("Ce jeu n'est pas trouvé sur SteamGridDB. Essaie « Chercher un autre jeu ».")}</div>}
+      {src === "sgdb" && key && found && !game && games.length === 0 && <div className="kp-empty">{findKo ? t("SteamGridDB ne répond pas. Vérifie la connexion.") : t("Ce jeu n'est pas trouvé sur SteamGridDB. Essaie « Chercher un autre jeu ».")}</div>}
 
       {status && <div key={status.t} className={`kp-sel kp-art-status ${status.ok ? "kp-art-ok" : ""} ${status.wait ? "" : "kp-art-toast"}`} role="status">{status.t}</div>}
     </Page>

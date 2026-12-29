@@ -4,6 +4,7 @@ import { FC, ReactNode, useEffect, useRef, useState } from "react";
 import { dec, locale, minutesText, pct, t } from "../i18n";
 import * as S from "../steam";
 import { Btn, hoverIn, hoverOut, LinkTile, SliderTile, SwitchTile } from "./controls";
+import { Img } from "./Img";
 import * as I from "./icons";
 import { Glyph, GlyphPreview, GlyphStyle, setGlyphStyle, useGlyphStyle } from "./glyphs";
 import { getKumoNight, setKumoNight, setTheme, useTheme } from "./theme";
@@ -112,7 +113,7 @@ export const Panel: FC<{ open: boolean; steamMenu: ReactNode }> = ({ open, steam
       <Focusable className="kumo-rail" flow-children="column" navEntryPreferPosition={4} noFocusRing ref={railRef}>
         <div className="kumo-logo" role="img" aria-label="Kumo"><I.KumoMark />kumo</div>
         <NavItem id="steam" tab={tab} setTab={pickTab} focusTab={focusTab} label={me.name}>
-          {me.avatar ? <img className="kumo-avatar" src={me.avatar} alt="" /> : <span className="kumo-avatar" />}
+          {me.avatar ? <Img className="kumo-avatar" src={me.avatar} alt="" /> : <span className="kumo-avatar" />}
         </NavItem>
         <NavItem id="reglages" tab={tab} setTab={pickTab} focusTab={focusTab} label={t("Réglages")}><I.IcSliders size={30} /></NavItem>
         <NavItem id="perf" tab={tab} setTab={pickTab} focusTab={focusTab} label={t("Performance")}><I.IcGauge size={30} /></NavItem>
@@ -204,7 +205,7 @@ const GameCard: FC<{ open: boolean }> = ({ open }) => {
   const icon = S.appIcon(g.appid);
   return (
     <Focusable className="kumo-card kumo-game" flow-children="row" noFocusRing>
-      {icon ? <img className="kumo-cover" src={icon} alt="" /> : <div className="kumo-cover" aria-hidden="true" />}
+      {icon ? <Img className="kumo-cover" src={icon} alt="" /> : <div className="kumo-cover" aria-hidden="true" />}
       <div className="kumo-col">
         <span className="kumo-t1">{g.name}</span>
         {arm ? <span className="kumo-t2 kumo-warn">{t("Appuie encore pour fermer le jeu")}</span>
@@ -426,7 +427,7 @@ const TelechTab: FC = () => {
       {c ? (
         <div className="kumo-tile kumo-cyan" style={{ gap: 12 }}>
           <div className="kumo-row" style={{ gap: 14 }}>
-            {S.appIcon(c.appid) ? <img className="kumo-cover" src={S.appIcon(c.appid)!} alt="" style={{ width: 60, height: 60 }} />
+            {S.appIcon(c.appid) ? <Img className="kumo-cover" src={S.appIcon(c.appid)!} alt="" style={{ width: 60, height: 60 }} />
               : <div className="kumo-cover" style={{ width: 60, height: 60 }} />}
             <div className="kumo-col">
               <span className="kumo-t1" style={{ fontSize: 20 }}>{c.name}</span>
@@ -450,7 +451,7 @@ const TelechTab: FC = () => {
       {d.queue.length > 0 && <span className="kumo-sub">{t("File d'attente ({n})", { n: d.queue.length })}</span>}
       {d.queue.map((q) => (
         <div key={q.appid} className="kumo-card kumo-list-item">
-          {S.appIcon(q.appid) ? <img className="kumo-cover" src={S.appIcon(q.appid)!} alt="" style={{ width: 46, height: 46 }} />
+          {S.appIcon(q.appid) ? <Img className="kumo-cover" src={S.appIcon(q.appid)!} alt="" style={{ width: 46, height: 46 }} />
             : <div className="kumo-cover" style={{ width: 46, height: 46 }} />}
           <div className="kumo-col">
             <span className="kumo-t1" style={{ fontSize: 17 }}>{q.name}</span>
@@ -491,7 +492,7 @@ const AmisTab: FC = () => {
         const [bg, fg] = AV_COLORS[i % AV_COLORS.length];
         return (
           <Focusable key={f.accountid} className="kumo-card kumo-list-item" flow-children="row" noFocusRing>
-            {f.avatar ? <img className="kumo-av" src={f.avatar} alt="" /> : <span className="kumo-av" style={{ background: bg, color: fg }}>{f.name.slice(0, 1).toUpperCase()}</span>}
+            {f.avatar ? <Img className="kumo-av" src={f.avatar} alt="" /> : <span className="kumo-av" style={{ background: bg, color: fg }}>{f.name.slice(0, 1).toUpperCase()}</span>}
             <div className="kumo-col">
               <span className="kumo-t1" style={{ fontSize: 17 }}>{f.name}</span>
               <span className="kumo-t2 kumo-row" style={{ gap: 6, color: st.text }}><span className="kumo-dot" style={{ background: st.dot }} />{st.label}</span>

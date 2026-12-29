@@ -3,6 +3,7 @@
 // le zip et demande confirmation avant de remplacer Kumo.
 import { callable, toaster } from "@decky/api";
 import { t } from "./i18n";
+import { every } from "./playing";
 import { runningGame } from "./steam";
 import { showUpdatePrompt } from "./ui/Notes";
 
@@ -61,6 +62,8 @@ export const checkUpdate = (force = false, beta = betaChannelOn()): Promise<Upda
 // L'empreinte sha256 publiée par GitHub est transmise à Decky, qui refuse un zip différent.
 export async function installUpdate(info: { url?: string | null; latest?: string; sha256?: string } | null | undefined): Promise<boolean> {
   if (!info?.url || !info.latest) return false;
+  // Sans empreinte, Decky installerait le fichier sans le contrôler : on refuse (elle est redemandée à GitHub ensuite).
+  if (!/^[0-9a-f]{64}$/i.test(info.sha256 ?? "")) { console.warn("[Kumo] mise à jour sans empreinte : refusée"); return false; }
   try {
     await (window as any).DeckyBackend.call("utilities/install_plugin", info.url, "Kumo", info.latest, info.sha256 || "", UPDATE);
     return true;
@@ -71,15 +74,16 @@ export async function installUpdate(info: { url?: string | null; latest?: string
 }
 
 // Au démarrage : une proposition centrée par nouvelle version (Oui / Non), pas à chaque lancement.
-// Si un jeu est déjà en cours, on n'interrompt pas la partie : simple toast discret.
-export async function notifyUpdate() {
+// Si un jeu est déjà en cours, ou pour une vérification faite plus tard (quiet), on n'interrompt rien : simple toast.
+export async function notifyUpdate(quiet = false) {
+  lastCheck = Date.now();
   const info = await checkUpdate(false, betaChannelOn());
-  if (!info?.newer || !info.latest || !info.url) return;
+  if (!info?.newer || !info.latest || !info.url || !info.sha256) return;
   try {
     if (localStorage.getItem("kumo:update-notified") === info.latest) return;
     localStorage.setItem("kumo:update-notified", info.latest);
   } catch { /* stockage indisponible : on prévient quand même */ }
-  if (runningGame()) {
+  if (quiet || runningGame()) {
     toaster.toast({
       title: info.prerelease ? t("Kumo {v} (bêta) est disponible", { v: info.latest }) : t("Kumo {v} est disponible", { v: info.latest }),
       body: t("Ouvre Kumo dans le menu Decky pour mettre à jour."),
@@ -91,4 +95,21 @@ export async function notifyUpdate() {
       toaster.toast({ title: "Kumo", body: t("La mise à jour n'a pas pu démarrer.") });
     }
   });
+}
+
+// 15 s après le démarrage (sans ralentir Steam), puis toutes les 6 heures si Steam reste ouvert.
+const CHECK_MS = 6 * 3600 * 1000;
+let lastCheck = 0;
+let firstTimer: number | undefined;
+let stopWatch: (() => void) | null = null;
+export const checkDue = (now = Date.now()) => lastCheck > 0 && now - lastCheck >= CHECK_MS;
+export function startUpdateWatch() {
+  stopUpdateWatch();
+  firstTimer = window.setTimeout(() => { notifyUpdate(); }, 15000);
+  stopWatch = every(10 * 60 * 1000, () => { if (checkDue()) notifyUpdate(true); });
+}
+export function stopUpdateWatch() {
+  window.clearTimeout(firstTimer);
+  stopWatch?.();
+  stopWatch = null;
 }

@@ -674,6 +674,31 @@ def _ss_ref(ep, keep):
 SS_MEDIA_TTL = 30 * 24 * 3600
 
 
+SS_MEDIA_MAX = 150 * 1024 * 1024  # place maximale des images ScreenScraper gardées sur le Deck
+
+
+def _ss_media_prune(keep=""):
+    """Efface les images périmées, puis les plus anciennes au-delà de SS_MEDIA_MAX (jusqu'à 80 %)."""
+    try:
+        now, files = time.time(), []
+        with os.scandir(_ss_media_dir()) as it:
+            for e in it:
+                if e.is_file(follow_symlinks=False) and e.path != keep:
+                    st = e.stat(follow_symlinks=False)
+                    # Fichier tout juste écrit : une autre demande est peut-être en train de le lire.
+                    if now - st.st_mtime > 60:
+                        files.append((st.st_mtime, st.st_size, e.path))
+        total = sum(f[1] for f in files)
+        limit = SS_MEDIA_MAX * 0.8 if total > SS_MEDIA_MAX else SS_MEDIA_MAX
+        for mtime, size, path in sorted(files):
+            if now - mtime < SS_MEDIA_TTL and total <= limit:
+                break
+            os.remove(path)
+            total -= size
+    except OSError as e:
+        decky.logger.info(f"ménage des images ScreenScraper : {type(e).__name__}")
+
+
 def _ss_media_dir():
     base = getattr(decky, "DECKY_PLUGIN_RUNTIME_DIR", None) or os.path.expanduser("~/homebrew/data/Kumo")
     d = os.path.join(base, "ssmedia")
@@ -727,6 +752,7 @@ def _ss_media_get(ref, full):
         with open(p + ".tmp", "wb") as f:
             f.write(data)
         os.replace(p + ".tmp", p)
+        _ss_media_prune(p)
     with open(p, "rb") as f:
         raw = f.read()
     png = raw[:4] == b"\x89PNG"
@@ -2478,7 +2504,7 @@ class Plugin:
             or time.time() - c.get("at", 0) > 6 * 3600
             or not c.get("latest")
             or "notes" not in c
-            or "sha256" not in c
+            or not c.get("sha256")  # empreinte absente (GitHub la calcule après l'envoi du fichier) : redemandée
             or (beta and not c.get("hasBeta"))
         )
         if need:
@@ -3388,6 +3414,10 @@ class Plugin:
         # Choix manuel (« Pas le bon jeu ? ») : toujours conservé jusqu'à réinitialisation.
         if c and c.get("manual"):
             return c
+        # Raccourci renommé : l'ancien texte peut décrire un autre jeu, on cherche avec le nouveau nom.
+        # (Entrée d'avant la 0.4.61 : sans nom noté, elle est gardée jusqu'à son terme.)
+        if c and c.get("nm") not in (None, str(name)):
+            c = None
         # Jeu Epic, GOG… : numéro Steam donné par Unifideck (un résultat gardé sans ce lien est refait une fois).
         sid = 0 if emulated else await _bg(_store_steam_id, appid)
         # v12 : correspondance stricte anti-mauvais jeu + repli complet ScreenScraper → Wikipédia → Steam → IGDB.
@@ -3405,6 +3435,7 @@ class Plugin:
             return c
         out["at"] = time.time()
         out["v"] = 12
+        out["nm"] = str(name)
         if sid:
             out["ufd"] = sid
         _json_store("about.json", key, out, 1500)
@@ -3519,6 +3550,8 @@ class Plugin:
         # Choix manuel (« Pas le bon jeu ? ») : toujours conservé jusqu'à réinitialisation.
         if c and not other and c.get("manual"):
             return c
+        if c and not c.get("manual") and c.get("name") != name:
+            c = None  # raccourci renommé : durées cherchées avec le nouveau nom
         # Jeu Epic, GOG… : IGDB interrogé par le numéro Steam donné par Unifideck.
         sid = 0 if console else await _bg(_store_steam_id, appid)
         # v3 : filtrage strict anti-suites numérotées (ex. Mario Kart Arcade GP ≠ Mario Kart Arcade GP 2).

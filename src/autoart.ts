@@ -4,6 +4,7 @@
 // jamais remplacée. Un jeu introuvable sur SteamGridDB n'est pas recherché à nouveau avant 7 jours.
 import { callable, toaster } from "@decky/api";
 import { tn } from "./i18n";
+import { playing } from "./playing";
 import { applyArt } from "./ui/Artwork";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -15,6 +16,7 @@ const hasKey = callable<[], boolean>("sgdb_has_key");
 const findGames = callable<[appid: number, name: string, steam: boolean], { games?: { id: number; name: string }[]; error?: string }>("sgdb_find");
 const getAssets = callable<[gameId: number, kind: string, page: number], { items?: { url: string }[]; error?: string }>("sgdb_assets");
 
+let aborted = false; // arrêt demandé (réglage coupé, Kumo déchargé)
 type Kind = "capsule" | "hero" | "logo";
 const TYPE: Record<Kind, number> = { capsule: 0, hero: 1, logo: 2 };
 
@@ -22,7 +24,11 @@ const TYPE: Record<Kind, number> = { capsule: 0, hero: 1, logo: 2 };
 const KEY_ON = "kumo:auto-art";
 const KEY_TRIED = "kumo:auto-art-tried";
 export const autoArtOn = (): boolean => { try { return localStorage.getItem(KEY_ON) === "1"; } catch { return false; } };
-export const setAutoArtOn = (v: boolean) => { try { localStorage.setItem(KEY_ON, v ? "1" : "0"); } catch { /* sans stockage */ } if (v) runAutoArt(false); };
+export const setAutoArtOn = (v: boolean) => {
+  try { localStorage.setItem(KEY_ON, v ? "1" : "0"); } catch { /* sans stockage */ }
+  if (!v) { aborted = true; return; } // coupé en route : la recherche s'arrête au jeu suivant
+  if (state.running) aborted = false; else runAutoArt(false); // remis aussitôt : elle continue
+};
 const tried = (): Record<string, number> => { try { return JSON.parse(localStorage.getItem(KEY_TRIED) || "{}"); } catch { return {}; } };
 const markTried = (appid: number) => { try { const m = tried(); m[appid] = Date.now(); localStorage.setItem(KEY_TRIED, JSON.stringify(m)); } catch { /* sans stockage */ } };
 
@@ -78,6 +84,7 @@ async function fillOne(g: { appid: number; name: string; kinds: Kind[] }): Promi
     const id = want ? r?.games?.find((x) => nameKey(x.name) === want || base(x.name) === want || base(g.name) === nameKey(x.name))?.id : undefined;
     if (id) {
       for (const k of g.kinds) {
+        if (aborted) return got;
         const a = await getAssets(id, k, 0);
         const src = a?.items?.[0]?.url;
         if (src && (await applyArt(g.appid, TYPE[k], src))) got.push(k);
@@ -91,7 +98,6 @@ async function fillOne(g: { appid: number; name: string; kinds: Kind[] }): Promi
 // Réglage de test : un seul jeu (window.__kumoAutoArtOne(appid)).
 w.__kumoAutoArtOne = (appid: number) => { const g = missingArt().find((x) => x.appid === appid); return g ? fillOne(g) : Promise.resolve([]); };
 
-let aborted = false;
 // all : « Compléter maintenant » (aussi les jeux introuvables la dernière fois) ; sinon seulement les nouveaux.
 export async function runAutoArt(all: boolean): Promise<void> {
   if (state.running) return;
@@ -103,6 +109,8 @@ export async function runAutoArt(all: boolean): Promise<void> {
   emit({ running: true, done: 0, total: list.length, added: { capsule: 0, hero: 0, logo: 0 }, nokey: false });
   const added = { capsule: 0, hero: 0, logo: 0 };
   for (const g of list) {
+    // Lancée toute seule, elle attend la fin de la partie (réseau et processeur au jeu) ; demandée à la main, elle continue.
+    while (!all && !aborted && playing()) await pause(5000);
     if (aborted) break;
     const got = await fillOne(g);
     if (aborted) break;

@@ -10,6 +10,7 @@ import { useLogoTone } from "../logotone";
 import { logScreen } from "../diag";
 import { useCompact } from "../compact";
 import { gridFirst, gridRecall, gridRemember, refocusRecalled } from "./gridMemory";
+import { Img } from "./Img";
 import { SessionOverlay } from "./Session";
 import { endedSession, onSessionEnd, sessionGame } from "../session";
 import { ConsoleMark, PBand, PortableCollection, PortableCollections, PortableHome, PortableLibrary, useSources } from "./Portable";
@@ -230,7 +231,7 @@ const LaunchOverlay: FC = () => {
         <Focusable ref={boxRef} className="kp-launch-box" noFocusRing onActivate={() => {}} onCancel={() => { L.hideLaunch(); return true; }}
           {...({ onMoveUp: () => true, onMoveDown: () => true, onMoveLeft: () => true, onMoveRight: () => true } as any)}
           onCancelActionDescription={t("Masquer")}>
-          {cover && <img className="kp-launch-cover" src={cover} />}
+          {cover && <Img className="kp-launch-cover" src={cover} />}
           <div className="kp-launch-txt">
             <div className="kp-launch-kicker">{launch.failed ? t("Oups") : t("Lancement")}</div>
             {logo && !logoBad ? <img className={`kp-launch-logo${logoTone ? ` kp-logo-${logoTone}` : ""}`} src={logo} alt={g.name} onError={() => setLogoBad(true)} />
@@ -254,8 +255,8 @@ const LaunchOverlay: FC = () => {
 };
 
 
-export const Press: FC<{ className: string; onPress?: () => void; onFocus?: () => void; onMenu?: (evt: any) => void; label?: string; okLabel?: string; role?: string; ariaChecked?: boolean; style?: any; autoFocus?: boolean; preferred?: boolean; y?: PadAction; children: ReactNode }> = ({
-  className, onPress, onFocus, onMenu, label, okLabel, role, ariaChecked, style, autoFocus, preferred, y, children,
+export const Press: FC<{ className: string; onPress?: () => void; onFocus?: () => void; onHover?: (on: boolean) => void; onMenu?: (evt: any) => void; label?: string; okLabel?: string; role?: string; ariaChecked?: boolean; style?: any; autoFocus?: boolean; preferred?: boolean; y?: PadAction; children: ReactNode }> = ({
+  className, onPress, onFocus, onHover, onMenu, label, okLabel, role, ariaChecked, style, autoFocus, preferred, y, children,
 }) => {
   const run = useOnce(onPress);
   const extra: any = { onGamepadFocus: onFocus, "data-kumo-autofocus": autoFocus ? "" : undefined };
@@ -270,7 +271,10 @@ export const Press: FC<{ className: string; onPress?: () => void; onFocus?: () =
   // sans que la page entière ait à se redessiner.
   if (y) { extra.onOptionsButton = y.run; extra.onOptionsActionDescription = y.label; }
   return (
-    <Focusable className={className} onActivate={run} onClick={run} onMouseEnter={hoverIn} onMouseLeave={hoverOut} onFocus={padFocus} onBlur={padBlur} aria-label={label} style={style} noFocusRing {...extra}>
+    <Focusable className={className} onActivate={run} onClick={run} onFocus={padFocus}
+      onMouseEnter={onHover ? (e: any) => { hoverIn(e); if (isHovering()) onHover(true); } : hoverIn}
+      onMouseLeave={onHover ? (e: any) => { hoverOut(e); if (!isHovering()) onHover(false); } : hoverOut}
+      onBlur={padBlur} aria-label={label} style={style} noFocusRing {...extra}>
       {children}
     </Focusable>
   );
@@ -524,7 +528,7 @@ function unwatchCap(cap: HTMLElement) {
 // Jaquette verticale ; si l'image manque, on garde le dégradé avec le nom du jeu.
 // play : dans la bibliothèque et les collections, A lance un jeu installé (Y ouvre sa fiche), comme en Portable.
 // play : jaquette de la Bibliothèque ou de l'Accueil, où A affiche « Fiche du jeu » et Y lance le jeu installé.
-const CoverInner: FC<{ g: L.Game; onFocus?: () => void; autoFocus?: boolean; play?: boolean }> = ({ g, onFocus, autoFocus, play }) => {
+const CoverInner: FC<{ g: L.Game; onFocus?: () => void; onHover?: (on: boolean) => void; autoFocus?: boolean; play?: boolean }> = ({ g, onFocus, onHover, autoFocus, play }) => {
   const [broken, setBroken] = useState(false);
   const src = L.verticalImage(g);
   const capRef = useRef<HTMLSpanElement>(null);
@@ -549,7 +553,7 @@ const CoverInner: FC<{ g: L.Game; onFocus?: () => void; autoFocus?: boolean; pla
   };
   return (
     // A ouvre toujours la fiche (le réflexe : voir les infos du jeu) ; dans la grille, Y lance le jeu.
-    <Press className="kp-game" label={g.name} onPress={() => openGame(g.appid)} onFocus={focus} autoFocus={autoFocus}
+    <Press className="kp-game" label={g.name} onPress={() => openGame(g.appid)} onFocus={focus} onHover={onHover} autoFocus={autoFocus}
       okLabel={play ? t("Fiche du jeu") : undefined} y={play && g.installed && !L.downloadOf(g.appid) ? { label: t("Jouer"), run: () => L.playGame(g) } : undefined}
       onMenu={(e) => S.openKumoGameMenu(g.appid, e?.currentTarget)}>
       <div className="kp-cover">
@@ -751,6 +755,13 @@ const PressMenu: FC<{ appid: number }> = ({ appid }) => {
   return <Press className="kp-tab kp-hero-round" label={t("Options du jeu")} onPress={open} onMenu={open}><span ref={ref} style={{ display: "contents" }}><I.IcGear size={20} /></span></Press>;
 };
 
+// Rien de lancé récemment (Steam tout neuf) : un bouton vers la bibliothèque, pour que la manette ait un point de départ.
+export const NoRecent: FC = () => (
+  <div className="kp-card kp-empty kp-norecent">
+    <span>{t("Aucun jeu lancé récemment")}</span>
+    <Press className="kp-tab kp-green" onPress={() => S.navigateTab("/library", TAB_ROUTES)} autoFocus>{t("Bibliothèque")}</Press>
+  </div>
+);
 export const HomePage: FC = () => (useCompact() ? <PortableHome /> : <DockHome />);
 // Accueil : redessiné seulement si les jeux récents, les collections, les amis ou la batterie ont changé.
 const homeSig = () => {
@@ -778,7 +789,7 @@ const DockHome: FC = () => {
             <Press className="kp-card kp-widget kp-widget-btn" label={t("Amis")} okLabel={t("Contacts et chat")} onPress={() => S.openQuickAccess(QuickAccessTab.Friends)}>
               <div style={{ display: "flex" }}>
                 {friends.slice(0, 3).map((f, i) =>
-                  f.avatar ? <img key={f.accountid} src={f.avatar} alt="" style={{ width: 40, height: 40, borderRadius: "50%", border: "3px solid #fff", marginLeft: i ? -12 : 0 }} />
+                  f.avatar ? <Img key={f.accountid} src={f.avatar} alt="" style={{ width: 40, height: 40, borderRadius: "50%", border: "3px solid #fff", marginLeft: i ? -12 : 0 }} />
                     : <span key={f.accountid} style={{ width: 40, height: 40, borderRadius: "50%", border: "3px solid #fff", background: "#E6DEFF", marginLeft: i ? -12 : 0 }} />
                 )}
               </div>
@@ -792,7 +803,7 @@ const DockHome: FC = () => {
           </Focusable>
         </Focusable>
       ) : (
-        <div className="kp-card kp-empty">{t("Aucun jeu lancé récemment")}</div>
+        <NoRecent />
       )}
 
       {rest.length > 0 && <h2 className="kp-sec">{t("Récemment joués")}</h2>}
@@ -863,7 +874,7 @@ const GameGrid: FC<{ games: L.Game[]; header: ReactNode; sub?: ReactNode; sectio
   // Jeu sélectionné : gardé hors de l'état de la grille. Avant, chaque déplacement redessinait toute la page
   // (bandeau, onglets, des centaines de jaquettes) pour changer la seule barre du jeu sélectionné (~85 ms).
   const sel = useRef<number | null>(recalled); // numéro du jeu : la liste peut être relue entre-temps
-  const showSel = useRef<((appid: number) => void) | null>(null);
+  const showSel = useRef<((appid: number | null) => void) | null>(null);
   // Les grandes bibliothèques (1 500 jeux…) se chargent par paquets, à mesure qu'on descend :
   // à l'ouverture, juste un peu plus que l'écran (la page s'affiche plus vite), puis 60 de plus
   // dès que la sélection approche de la fin.
@@ -912,6 +923,8 @@ const GameGrid: FC<{ games: L.Game[]; header: ReactNode; sub?: ReactNode; sectio
     const l = limitRef.current;
     if (i > l - 24 && l < total.current) setLimit(l + 60);
   };
+  // Souris : la barre suit le jeu survolé, puis revient au jeu de la manette quand le curseur s'en va.
+  const onCoverHover = (appid: number, on: boolean) => showSel.current?.(on ? appid : sel.current);
   const start = recalled != null && shownIdx.has(recalled) ? recalled : shown[0]?.appid;
   useEffect(() => (recalled != null ? refocusRecalled(scrollRef.current, () => landed.current && lastFocus.current !== recalled) : undefined), []);
   return (
@@ -936,7 +949,7 @@ const GameGrid: FC<{ games: L.Game[]; header: ReactNode; sub?: ReactNode; sectio
       <Focusable ref={scrollRef} className="kp-grid-scroll" flow-children="column" noFocusRing>
         <Focusable className="kp-grid" flow-children="grid" noFocusRing>
           {shown.map((x) => (
-            <Cover key={x.appid} g={x} play autoFocus={x.appid === start} onFocus={() => onCoverFocus(x.appid)} />
+            <Cover key={x.appid} g={x} play autoFocus={x.appid === start} onFocus={() => onCoverFocus(x.appid)} onHover={(on) => onCoverHover(x.appid, on)} />
           ))}
         </Focusable>
       </Focusable>
@@ -946,7 +959,7 @@ const GameGrid: FC<{ games: L.Game[]; header: ReactNode; sub?: ReactNode; sectio
 };
 
 // Barre du jeu sélectionné : seule à se redessiner quand la manette passe d'une jaquette à l'autre.
-const SelBar: FC<{ shown: L.Game[]; first: number | null; api: { current: ((appid: number) => void) | null } }> = ({ shown, first, api }) => {
+const SelBar: FC<{ shown: L.Game[]; first: number | null; api: { current: ((appid: number | null) => void) | null } }> = ({ shown, first, api }) => {
   const [id, setId] = useState<number | null>(first);
   useEffect(() => { api.current = setId; return () => { api.current = null; }; }, []);
   const g = shown.find((x) => x.appid === id) ?? shown[0] ?? null;
@@ -1581,7 +1594,7 @@ const IcStar: FC<{ size: number }> = ({ size }) => <KIcon n="note" size={size} /
 const CineChips: FC<{ g: L.Game; d: any; emu: ReturnType<typeof emuInfo>; patch?: import("../patches").Patch | null; players?: string; modes?: string }> = ({ g, d, emu, patch, players, modes }) => {
   const pm = playersMax(players);
   const rt = useRating(g, emu);
-  const notes = [rt?.igdb ? `${rt.igdb} %` : "", rt?.ss ? `${rt.ss}/20` : ""].filter(Boolean).join(" · ");
+  const notes = [rt?.igdb ? pctText(rt.igdb / 100) : "", rt?.ss ? `${rt.ss}/20` : ""].filter(Boolean).join(" · ");
   const tier = useTier(g, true);
   const dev: string = d?.strDeveloperName ?? "";
   const tool: string = emu?.emulator || d?.strCompatToolDisplayName || "";
@@ -1687,7 +1700,7 @@ const CineDock: FC<{ g: L.Game; d: any; missing: Missing | null; onSteam: () => 
 const CineShots: FC<{ g: L.Game; shots: Shot[]; mi: number }> = ({ g, shots, mi }) => (
   <Press className="kp-cine-shots" label={t("Captures")} onPress={() => openShots(g, shots, 0)}>
     <span className="kp-cine-fan" aria-hidden="true">
-      {shots.slice(0, 3).map((s, i) => <img key={s.handle} className={`f${i}`} src={s.thumb} alt="" />)}
+      {shots.slice(0, 3).map((s, i) => <Img key={s.handle} className={`f${i}`} src={s.thumb} alt="" />)}
     </span>
     <span className="kp-cine-chip kp-cine-shots-cap"><span className="kp-cine-mi kp-ci-ink"><Ci n="cam" size={mi} /></span>{t("Captures")} · {shots.length}</span>
   </Press>

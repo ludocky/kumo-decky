@@ -1,5 +1,6 @@
 // Icônes des boutons de la manette : Xbox par défaut, au choix Steam Deck, PlayStation ou Nintendo.
 // Le choix est gardé dans le stockage local et toutes les vues se mettent à jour ensemble.
+import { t } from "../i18n";
 import { FC, useEffect, useState } from "react";
 import { iconSvg, IconId, KIcon, PAD_COLORS } from "./iconset";
 
@@ -61,10 +62,10 @@ const cls0 = (s: GlyphStyle, b: GlyphButton) => `kg kg-${s} kg-${b} ${isBump(b) 
 export const Glyph: FC<{ b: GlyphButton; cls?: string; onClick?: () => void; title?: string }> = ({ b, cls = "kp-gl", onClick, title }) => {
   const s = useGlyphStyle();
   const sym = symOf(s, b);
-  const t = LABELS[s][b];
+  const txt = LABELS[s][b];
   return (
-    <span className={`${cls} ${cls0(s, b)}`} onClick={onClick} title={title} aria-label={t === "✕" ? "Croix" : t === "○" ? "Rond" : t === "△" ? "Triangle" : t === "□" ? "Carré" : t}>
-      {sym ? <KIcon n={sym} size={SYM_PX} /> : t}
+    <span className={`${cls} ${cls0(s, b)}`} onClick={onClick} title={title} aria-label={txt === "✕" ? t("Croix") : txt === "○" ? t("Rond") : txt === "△" ? t("Triangle") : txt === "□" ? t("Carré") : txt}>
+      {sym ? <KIcon n={sym} size={SYM_PX} /> : txt}
     </span>
   );
 };

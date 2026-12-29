@@ -16,7 +16,7 @@ import { iconSvg, KIcon } from "./iconset";
 import { Glyph } from "./glyphs";
 import { openDice } from "./Dice";
 import { openStats } from "./Stats";
-import { collIcon, openCollection, MusicButton, openGame, Page, Press, ROUTE_COLLECTIONS, splitName, TAB_ROUTES, useAimDiag, useHomeMusic, wheelX } from "./Pages";
+import { collIcon, openCollection, MusicButton, NoRecent, openGame, Page, Press, ROUTE_COLLECTIONS, splitName, TAB_ROUTES, useAimDiag, useHomeMusic, wheelX } from "./Pages";
 import { gridFirst, gridRecall, gridRemember, keptSelection, refocusRecalled } from "./gridMemory";
 
 const SHORTCUT_TYPE = 1073741824;
@@ -184,7 +184,7 @@ export const PortableHome: FC = () => {
       <PBand on="accueil" />
       {/* Retour sur la vitrine : Y vise de nouveau son jeu, pas la dernière jaquette survolée. */}
       {last ? <div style={{ display: "contents" }} onFocus={() => aim(null)}><Vitrine g={last} /></div>
-        : <div className="kp-card kp-empty">{t("Aucun jeu lancé récemment")}</div>}
+        : <NoRecent />}
       {rest.length > 0 && <div className="kp-psep" role="separator" />}
       {rest.length > 0 && (
         <Focusable className="kp-row kp-prow" flow-children="row" noFocusRing onFocusCapture={() => undefined} onWheel={wheelX}>
@@ -233,10 +233,10 @@ export const PortableLibrary: FC<{ games: L.Game[]; shelf: L.Shelf; setShelf: (s
     return [...m.entries()].sort((x, y) => STORES[x[0]].label.localeCompare(STORES[y[0]].label, "fr", { sensitivity: "base" }));
   }, [all, shelf]);
   const [cons, setConsState] = useState<StoreId | null>(lastConsole);
-  const setCons = (c: StoreId) => { lastConsole = c; setConsState(c); };
+  const setCons = (c: StoreId | null) => { lastConsole = c; setConsState(c); };
   const [smart, setSmartState] = useState<SmartFilter | null>(lastPortableSmart);
   const setSmart = (f: SmartFilter | null) => { lastPortableSmart = f; setSmartState(f); };
-  const pick = groups.find(([id]) => id === cons)?.[0] ?? groups[0]?.[0] ?? null;
+  const pick = groups.find(([id]) => id === cons)?.[0] ?? null; // rien de choisi : « Toutes », comme en TV
   const scounts = useMemo(() => (shelf !== "consoles" ? smartCounts(all, sm) : null), [all, shelf, sm]);
   const smartChips = useMemo(() => (scounts ? SMART_DEFS.filter((d) => scounts[d.k] > 0 || smart === d.k) : []), [scounts, smart]);
   const activeSmart = shelf !== "consoles" && smart && smartChips.some((d) => d.k === smart) ? smart : null;
@@ -346,8 +346,13 @@ export const PortableLibrary: FC<{ games: L.Game[]; shelf: L.Shelf; setShelf: (s
         <div className="kp-plibmain">
         {shelf === "consoles" && groups.length > 0 && (
           <Focusable className="kp-pchips" flow-children="row" noFocusRing onWheel={wheelX}>
+            {groups.length > 1 && (
+              <Press className={`kp-pchip ${!pick ? "kp-on" : ""}`} onPress={() => setCons(null)}>
+                {t("Toutes")}<i>{all.length}</i>
+              </Press>
+            )}
             {groups.map(([id, n]) => (
-              <Press key={id} className={`kp-pchip ${id === pick ? "kp-on" : ""}`} label={STORES[id].label} onPress={() => setCons(id)}>
+              <Press key={id} className={`kp-pchip ${id === pick || groups.length === 1 ? "kp-on" : ""}`} label={STORES[id].label} onPress={() => setCons(id)}>
                 <ConsoleMark id={id} size={26} glyph={16} />{STORES[id].label}<i>{n}</i>
               </Press>
             ))}
@@ -596,7 +601,7 @@ html:not([data-kumo-theme=dark]) .kp-pvit-logo.kp-logo-light{filter:drop-shadow(
 html[data-kumo-theme=dark] .kp-pvit-logo.kp-logo-dark{filter:drop-shadow(0 0 1px rgba(238,234,251,.9)) drop-shadow(0 0 1px rgba(238,234,251,.9)) drop-shadow(0 3px 8px rgba(0,0,0,.4))}
 .kp-pvit-title{margin:0;padding:0 14px;font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:27px;line-height:31px;text-align:center;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .kp-pvit-act{display:flex;align-items:center;gap:9px;padding:6px;margin:-6px}
-.kp-pplay{height:42px;max-width:168px;box-sizing:border-box;padding:0 18px 0 8px;border-radius:999px;background:#17A352;color:#fff;display:flex;align-items:center;gap:8px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:17px;overflow:hidden;text-overflow:ellipsis;transition:transform .15s,box-shadow .15s}
+.kp-pplay{height:42px;max-width:168px;box-sizing:border-box;padding:0 18px 0 8px;border-radius:999px;background:#3FD07A;color:#14301F;display:flex;align-items:center;gap:8px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:17px;overflow:hidden;text-overflow:ellipsis;transition:transform .15s,box-shadow .15s}
 .kp-pmini{width:40px;height:40px;box-sizing:border-box;border-radius:50%;border:2px solid color-mix(in srgb,var(--ink) 25%,transparent);color:var(--ink);display:flex;align-items:center;justify-content:center;transition:transform .15s,box-shadow .15s}
 .kp-pmini.kp-on-music{background:#3FD07A;border-color:var(--pv-edge);color:#14301F}
 .kp-pmini-dice{background:linear-gradient(135deg,#4F7BFF,#8A5CFF);border-color:transparent;color:#fff}

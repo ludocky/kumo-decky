@@ -57,7 +57,9 @@ html[data-kumo-theme=dark] .kumo-pad .kpd-p{background-color:#1C1738!important;b
 .kumo-pad .kpd-r::before,.kumo-pad .kpd-r::after{content:"";position:absolute;border-radius:50%;border:3px solid #B9A6FF;inset:-5px;opacity:0;animation:kpd-wave 1s ease-out .15s both}
 .kumo-pad .kpd-r::after{border-width:2px;animation-delay:.3s}
 /* « Réduire les animations » : plus d'ondes autour du rond (la bulle elle-même s'ouvre et se ferme toujours). */
-@media (prefers-reduced-motion: reduce){.kumo-pad .kpd-r::before,.kumo-pad .kpd-r::after{animation:none!important;opacity:0!important}}
+@media (prefers-reduced-motion: reduce){.kumo-pad .kpd-r::before,.kumo-pad .kpd-r::after{animation:none!important;opacity:0!important}
+  .kumo-pad .kpd-r{animation:none!important}.kumo-pad .kpd-p{animation:none!important;width:calc(100% + 4px);border-radius:30px 0 0 30px;border-right-width:0}
+  .kumo-pad .kpd-t{animation:none!important;opacity:1}}
 .kumo-pad .kpd-t{display:flex;flex-direction:column;gap:2px;min-width:0;overflow:hidden;padding:0 24px 0 10px;opacity:0;animation:kpd-txt 6.4s ease-out forwards}
 .kumo-pad .kpd-t b{font-family:"Kumo Fredoka",sans-serif!important;font-weight:700;font-size:14.5px;line-height:1.15;color:#2A1F3D!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 html[data-kumo-theme=dark] .kumo-pad .kpd-t b{color:#EEEAFB!important}
@@ -131,12 +133,25 @@ const pattern = (k: string): RegExp | null => {
 };
 const ONLINE_FB = [/^(?:est\s+(?:maintenant\s+)?)?en\s+ligne$/i, /^(?:is\s+(?:now\s+)?)?online$/i];
 const GAME_FB = [
-  /^(?:joue\s+(?:maintenant\s+)?à|en\s+jeu(?:\s*[:·-]\s*)?)\s*(.+)$/i,
-  /^(?:is\s+(?:now\s+)?playing|in-?game(?:\s*[:·-]\s*)?)\s*(.+)$/i,
+  // « En jeu : Celeste », pas « En jeu, je reviens » (message d'un ami) : la ponctuation de Steam est exigée.
+  /^(?:joue\s+(?:maintenant\s+)?à\s+|en\s+jeu\s*[:·-]\s*)(.+)$/i,
+  /^(?:is\s+(?:now\s+)?playing\s+|in-?game\s*[:·-]\s*)(.+)$/i,
   /^(?:en\s+jeu|in-?game)$/i,
 ];
-// Notifications d'amis avec avatar qui ne sont pas des messages de chat (invitations, demandes, etc.).
-const NON_MSG_FRIEND = /\b(invit(?:e|ation|é)|demande d'ami|friend request|comment(?:aire)?|diffusion|broadcast|remote play|vocal|voice|trade|échange|cadeau|gift|wishlist|souhaits|rejoint|joined)\b/i;
+// Notifications avec avatar qui ne sont pas des messages : invitation, échange, cadeau, commentaire, diffusion…
+// On reconnaît les tournures de Steam, pas des mots isolés : « je te fais un cadeau ? » écrit par un ami reste un
+// message. (« \b » ne voit pas les lettres accentuées : « vous a invité » et « échange » passaient au travers.)
+const NON_MSG_FRIEND = new RegExp([
+  "vous\\s+(?:a|ont)\\s+(?:invité|envoyé|offert|proposé|ajouté)", "vous\\s+invite\\s+à", "^(?:nouvelle\\s+)?invitation(?!\\p{L})",
+  "^(?:nouvelles?\\s+)?demandes?\\s+(?:de\\s+contact|d['’]ami|de\\s+chat|d['’]échange)", "(?:offre|proposition)\\s+d['’]échange",
+  "a\\s+(?:commenté|laissé\\s+un\\s+commentaire)", "^nouveau\\s+commentaire", "a\\s+(?:lancé|commencé)\\s+une\\s+diffusion", "a\\s+rejoint\\s+(?:votre|la|le)(?!\\p{L})",
+  "liste\\s+de\\s+souhaits", "^cadeau$", "reçu\\s+un\\s+cadeau", "remote\\s+play",
+  "invited\\s+you", "(?:has\\s+)?sent\\s+you\\s+an?\\s+(?:friend|trade|gift|invite)", "^(?:new\\s+)?(?:friend\\s+request|invite|invitation)(?!\\p{L})", "trade\\s+offer",
+  "voice\\s+chat\\s+request", "incoming\\s+voice", "(?:commented|left\\s+a\\s+comment)\\s+on", "^new\\s+comment", "started\\s+(?:a\\s+)?broadcast", "has\\s+joined\\s+(?:your|the)(?!\\p{L})",
+  "on\\s+your\\s+wishlist", "^gift$", "received\\s+a\\s+gift",
+].join("|"), "iu");
+export const isSystemNote = (text: string) => NON_MSG_FRIEND.test(norm(text));
+export const gameOf = (text: string): string | null => { for (const r of GAME_FB) { const m = r.exec(norm(text)); if (m) return m[1] ?? ""; } return null; };
 const norm = (s: string) => s.replace(/[\u00a0\u202f\u2009]/g, " ").replace(/\s+/g, " ").trim();
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string));
 const ICONS: Record<string, string> = {
@@ -233,7 +248,7 @@ function decorate(root: HTMLElement) {
       const g = gameMatch && gameMatch.length > 1 ? norm(gameMatch[gameMatch.length - 1] ?? "") : "";
       chip = gameMatch ? t("En jeu") : t("En ligne");
       text = g ? t("joue à {g}", { g }) : gameMatch ? t("En jeu") : t("vient de se connecter");
-    } else if (avatar && title && body && !NON_MSG_FRIEND.test(body) && !NON_MSG_FRIEND.test(title)) {
+    } else if (avatar && title && body && !isSystemNote(body) && !isSystemNote(title)) {
       kind = "msg"; chip = t("Message"); two = true;
     }
     if (!bubbleOn(kind)) continue;
@@ -256,9 +271,9 @@ function decorate(root: HTMLElement) {
 function attach() {
   const d = toastDoc();
   if (!d) return;
+  themeDoc(d); // relu à chaque passage : l'apparence a pu être retirée avec « Habiller le volet »
   if (obsDoc === d && observer) return;
   observer?.disconnect();
-  themeDoc(d);
   let st = d.getElementById(STYLE_ID) as HTMLStyleElement | null;
   if (!st) { st = d.createElement("style"); st.id = STYLE_ID; d.head.appendChild(st); }
   if (st.textContent !== CSS) st.textContent = CSS;
@@ -282,12 +297,17 @@ export function startPadToasts() {
   try { attach(); } catch (e) { console.error("[Kumo] manette", e); }
   stopTimer = every(5000, () => { try { attach(); } catch { /* réessai */ } }, 5000);
 }
+const clean = (root: ParentNode) => {
+  root.querySelectorAll(".kpd").forEach((b) => b.remove());
+  root.querySelectorAll<HTMLElement>(".kumo-pad,[data-kumo-sig]").forEach((c) => { c.classList.remove("kumo-pad"); delete c.dataset.kumoPad; delete c.dataset.kumoSig; });
+};
 export function stopPadToasts() {
   stopTimer?.();
   stopTimer = null;
   observer?.disconnect();
   observer = null;
-  try { obsDoc?.getElementById(STYLE_ID)?.remove(); if (obsDoc && !obsDoc.getElementById("kumo-toast-style")) unthemeDoc(obsDoc); } catch { /* fenêtre fermée */ }
+  // Bulle encore à l'écran : la notification de Steam reprend sa forme (sinon les deux textes s'affichaient ensemble).
+  try { if (obsDoc) clean(obsDoc); obsDoc?.getElementById(STYLE_ID)?.remove(); if (obsDoc && !obsDoc.getElementById("kumo-toast-style")) unthemeDoc(obsDoc); } catch { /* fenêtre fermée */ }
   obsDoc = null;
 }
 // Accès de test : fait comme si Steam affichait une notification (titre, texte, image) et dit ce que Kumo en fait.

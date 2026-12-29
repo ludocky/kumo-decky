@@ -411,4 +411,102 @@ with _tmp.TemporaryDirectory() as _d:
 for k, v in _real.items():
     setattr(M, k, v)
 
+# 20. Raccourci renommé, images ScreenScraper limitées, mise à jour sans empreinte.
+with _tmp.TemporaryDirectory() as _d20:
+    _olds = {k: getattr(M, k) for k in ("_game_about", "_store_steam_id", "_ss_media_dir", "SS_MEDIA_MAX", "_http", "_load", "_update", "_plugin_version", "_igdb_dev", "_life_find")}
+    decky.DECKY_PLUGIN_SETTINGS_DIR = _d20
+    M._json_mem.clear()
+    p20, asked = M.Plugin(), []
+    M._store_steam_id = lambda appid: 0
+
+    def _ga(name, *a):
+        asked.append(name)
+        return {"src": "wiki", "text": f"Texte de {name}"}
+
+    M._game_about = _ga
+    ab = lambda name: asyncio.run(p20.game_about(9, name, "fr"))
+    assert ab("Celeste")["text"] == ab("Celeste")["text"] == "Texte de Celeste" and asked == ["Celeste"]
+    assert ab("Hades")["text"] == "Texte de Hades", "raccourci renommé : le texte de l'ancien jeu reste"
+
+    def _ga_down(*a):
+        raise OSError("hors ligne")
+
+    M._game_about = _ga_down
+    assert ab("Tunic") == {"error": "net"}, "renommé pendant une panne : pas le texte d'un autre jeu"
+    assert ab("Hades")["text"] == "Texte de Hades"
+    asyncio.run(p20.about_pick(9, "fr", {"src": "wiki", "text": "Choisi", "title": "X"}))
+    assert ab("Encore un nom")["text"] == "Choisi", "un choix fait à la main survit au changement de nom"
+
+    M._igdb_dev, M._life_find = (lambda: True), (lambda i, name, console: [{"id": len(name), "name": name, "year": None, "main": 5, "plus": 0, "full": 0}])
+    lf = lambda name: asyncio.run(p20.life_get(9, name))["items"][0]["name"]
+    assert (lf("Celeste"), lf("Hades")) == ("Celeste", "Hades"), "durée de vie de l'ancien nom"
+
+    _img = os.path.join(_d20, "img")
+    os.makedirs(_img)
+    M._ss_media_dir, M.SS_MEDIA_MAX = (lambda: _img), 1000
+    now20 = M.time.time()
+
+    def _put(n, size, age):
+        q = os.path.join(_img, n)
+        open(q, "wb").write(b"x" * size)
+        os.utime(q, (now20 - age, now20 - age))
+        return q
+
+    for i in range(10):
+        _put(f"a{i}", 100, 1000 - i)
+    M._ss_media_prune()
+    assert len(os.listdir(_img)) == 10, "sous la limite : rien n'est effacé"
+    _put("perime", 1, M.SS_MEDIA_TTL + 10)
+    _put("b", 150, 500)
+    _put("neuf", 900, 0)
+    M._ss_media_prune(_put("garde", 10, 2000))
+    left = set(os.listdir(_img))
+    assert {"garde", "neuf", "b", "a9"} <= left and not {"perime", "a0", "a1"} & left, left
+    assert sum(os.path.getsize(os.path.join(_img, f)) for f in left - {"garde", "neuf"}) <= 800
+
+    _st, _hits = {}, []
+    _rel = {"tag_name": "v9.9.9", "assets": [{"name": "Kumo.zip", "browser_download_url": "https://x/Kumo.zip"}]}
+
+    def _gh(url, *a):
+        _hits.append(url)
+        return _json.dumps(_rel).encode(), ""
+
+    M._http, M._load, M._update, M._plugin_version = _gh, (lambda: dict(_st)), (lambda f: f(_st)), (lambda: "0.4.60")
+    up = lambda **k: asyncio.run(p20.update_check(**k))
+    r20 = up()
+    assert r20["latest"] == "9.9.9" and r20["newer"] and not r20["sha256"]
+    _rel["assets"][0]["digest"] = "sha256:" + "ab" * 32
+    assert up()["sha256"] == "ab" * 32 and len(_hits) == 2, "empreinte absente : redemandée"
+    assert up()["sha256"] and len(_hits) == 2, "empreinte connue : GitHub n'est pas redemandé avant 6 h"
+    _rel["tag_name"] = "v0.4.59"
+    assert not up(force=True)["newer"], "version plus ancienne : pas proposée"
+
+    def _gh_down(*a):
+        raise OSError("hors ligne")
+
+    M._http = _gh_down
+    assert up(force=True)["error"] == "net" and _st["update"]["latest"] == "0.4.59"
+    for k, v in _olds.items():
+        setattr(M, k, v)
+
+# 21. Noms jamais définis dans main.py (faute de frappe, constante oubliée) : invisibles jusqu'à l'appel de la fonction.
+import builtins  # noqa: E402
+_known = set(dir(builtins)) | {"__file__"}
+for n in ast.walk(tree):
+    if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+        _known.add(n.name)
+    elif isinstance(n, ast.arg):
+        _known.add(n.arg)
+    elif isinstance(n, ast.alias):
+        _known.add((n.asname or n.name).split(".")[0])
+    elif isinstance(n, ast.ExceptHandler) and n.name:
+        _known.add(n.name)
+    elif isinstance(n, ast.Name) and not isinstance(n.ctx, ast.Load):
+        _known.add(n.id)
+_unknown = sorted({n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)} - _known)
+assert not _unknown, f"Noms jamais définis dans main.py : {_unknown}"
+_used = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
+_imports = {(a.asname or a.name).split(".")[0] for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names}
+assert not _imports - _used, f"Imports inutiles dans main.py : {_imports - _used}"
+
 print("test_backend.py: ALL PASSED")
