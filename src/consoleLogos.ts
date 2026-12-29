@@ -2,16 +2,17 @@
 // Sources : Simple Icons (CC0), logos de Wikimedia Commons (domaine public), dessins Kumo.
 // Fichier généré à partir de la maquette : ne pas retoucher à la main (sauf les 5 dessins Kumo ci-dessous).
 // wide : le logo dépasse un peu du carré 24×24 pour remplir le rond.
-import { ICON_SVG, IconId } from "./ui/iconset";
+import { IconId, iconSvg } from "./ui/iconset";
 
 // Dessins Kumo (Saturn, Arcade, DOS, ScummVM, Émulation) : icônes « console-* » du jeu d'icônes, style A.
 // Leur couleur (contraste ≥ 4,5:1 sur le rond blanc) remplace currentColor, car le <svg> qui les porte a pour
 // couleur celle des logos de marque. Boîte agrandie de 62 % à 74 % du rond : le dessin (2 → 22) pèse alors
 // autant qu'un logo de marque voisin.
 function kumo(id: IconId, color: string): { inner: string } {
-  const m = (ICON_SVG[id] as string).match(/^<svg([^>]*)>([\s\S]*)<\/svg>$/);
+  // iconSvg donne toujours l'icône complète : le jeu d'icônes ne garde que le contenu du <svg> pour la plupart.
+  const m = iconSvg(id).match(/^<svg([^>]*)>([\s\S]*)<\/svg>$/);
   if (!m) return { inner: "" };
-  const attrs = m[1].replace(/\s*viewBox="[^"]*"/, "");
+  const attrs = m[1].replace(/\s*(?:viewBox|xmlns|class|aria-hidden|focusable)="[^"]*"/g, "");
   const body = `<g transform="translate(12 12) scale(1.19) translate(-12 -12)"${attrs}>${m[2]}</g>`;
   return { inner: body.replace(/currentColor/g, color) };
 }

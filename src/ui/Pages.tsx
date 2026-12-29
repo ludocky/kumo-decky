@@ -2168,7 +2168,7 @@ const CineTiles: FC<{ g: L.Game; sc: GameAbout | null; setSc?: (v: GameAbout | n
   const ab = useAbout(g, sc);
   useEffect(() => { if (ab) shareAbout(g.appid, ab); });
   const ti = compact ? 17 : 22;
-  const when = g.lastPlayed ? new Date(g.lastPlayed * 1000).toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" }) : "";
+  const when = L.lastPlayedDay(g);
   const it = life.it;
   // Rien trouvé ou pas de réponse : la tuile reste, avec de quoi chercher soi-même ou réessayer (elle disparaissait).
   const lifeTile = life.err !== "nodev" && (

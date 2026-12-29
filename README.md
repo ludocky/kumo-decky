@@ -19,7 +19,7 @@
 
 | | |
 |:---:|:---:|
-| <img src="docs/screenshots/batterie-dark.png" alt="Accueil, thème Sombre : tuile batterie colorée selon la charge, autonomie estimée pour le jeu à reprendre, pastille Nouveau patch sur une jaquette" width="420"> | <img src="docs/screenshots/nouveautes-light.png" alt="Fiche d'un jeu, thème Clair : pastille Mise à jour dans la bannière et encadré Nouveautés" width="420"> |
+| <img src="docs/screenshots/batterie-dark.png" alt="Accueil, thème Sombre : jeu à reprendre en grand, amis en ligne, tuile batterie colorée selon la charge, jeux récents et collections" width="420"> | <img src="docs/screenshots/nouveautes-light.png" alt="Fiche d'un jeu, thème Clair : pastille Mise à jour dans la bannière et encadré Nouveautés" width="420"> |
 | Batterie en couleur, autonomie par jeu, pastille « Nouveau patch » | Fiche d'un jeu : les nouveautés du dernier patch |
 | <img src="docs/screenshots/game-dark.png" alt="Fiche d'un jeu, thème Sombre : vitrine, actions en boutons ronds, temps de jeu, dernière partie, durée de vie IGDB et À propos" width="420"> | <img src="docs/screenshots/game-light.png" alt="Fiche d'un jeu, thème Clair" width="420"> |
 | Fiche d'un jeu : avis Steam, Metacritic et durée de vie en capsules légères | La même en thème Clair |
@@ -29,7 +29,7 @@
 | Mes stats : ton jeu n°1, tes succès, ton top 5, tes derniers ajouts | À propos : la boîte 3D et toutes les notes dessous |
 | <img src="docs/screenshots/library-dark.png" alt="Bibliothèque avec le logo de la boutique et la note ProtonDB sur chaque jaquette" width="420"> | <img src="docs/screenshots/collections-light.png" alt="Collections sur un seul écran" width="420"> |
 | Bibliothèque : boutique d'origine, note ProtonDB, pastille Deck | Collections sur un seul écran |
-| <img src="docs/screenshots/lancement-dark.png" alt="Écran de lancement de Street Fighter 6 : capture du jeu en fond, logo, « Le jeu s'ouvre… depuis 0:53 », étapes passées, tuiles temps de jeu, dernière partie et succès, musique en sourdine" width="420"> | <img src="docs/screenshots/consoles-dark.png" alt="Bibliothèque, onglet Consoles : logo de la console dans un petit rond blanc en bas de chaque jaquette (GameCube, Xbox 360)" width="420"> |
+| <img src="docs/screenshots/lancement-dark.png" alt="Écran de lancement de Street Fighter 6 : capture du jeu en fond, logo, « Le jeu s'ouvre… depuis 0:46 », étapes passées, tuiles durée de vie, ProtonDB et place sur le disque, musique en sourdine" width="420"> | <img src="docs/screenshots/consoles-dark.png" alt="Bibliothèque, onglet Consoles : logo de la console dans un petit rond blanc en bas de chaque jaquette (GameCube, Xbox 360)" width="420"> |
 | Écran de lancement : il tient jusqu'à l'arrivée du jeu | Jeux émulés : le logo de la console sur la jaquette |
 | <img src="docs/screenshots/artwork-dark.png" alt="Choix des illustrations depuis SteamGridDB" width="420"> | <img src="docs/screenshots/music-light.png" alt="Musique d'un jeu : fichier, recherche YouTube, volume" width="420"> |
 | Illustrations depuis SteamGridDB, sans autre plugin | Musique de chaque jeu |
@@ -58,9 +58,9 @@ En mode Jeu, Steam agrandit son interface sur l'écran du Deck : Kumo passe alor
 |:---:|:---:|
 | <img src="docs/screenshots/deck-portable-bibliotheque.png" alt="Bibliothèque Portable : filtres en boutons ronds de couleur et 4 grandes jaquettes par rangée" width="420"> | <img src="docs/screenshots/deck-portable-collections.png" alt="Collections Portable : 6 grandes tuiles de couleur avec trois jaquettes en éventail" width="420"> |
 | Bibliothèque : filtres ronds, 4 grandes jaquettes par rangée | Collections : 6 grandes tuiles, jaquettes en éventail |
-| <img src="docs/screenshots/deck-portable-fiche.png" alt="Fiche d'un jeu Portable : vitrine en diagonale, actions en boutons ronds, temps de jeu, à propos et durée de vie" width="420"> | <img src="docs/screenshots/deck-portable-panneau.png" alt="Panneau Kumo ouvert avec le bouton Steam : réglages rapides" width="420"> |
+| <img src="docs/screenshots/deck-portable-fiche.png" alt="Fiche d'un jeu Portable : grande vitrine, actions en boutons ronds, temps de jeu, à propos et durée de vie" width="420"> | <img src="docs/screenshots/deck-portable-panneau.png" alt="Panneau Kumo ouvert avec le bouton Steam : réglages rapides" width="420"> |
 | Fiche d'un jeu : tout sur un écran | Panneau Kumo (bouton Steam) |
-| <img src="docs/screenshots/deck-portable-consoles.png" alt="Bibliothèque Portable, filtre Consoles : pastilles Nintendo GameCube 69, Xbox 360 40, PlayStation 3 16, Arcade 4, Nintendo Switch" width="420"> | <img src="docs/screenshots/deck-portable-fiche-emu.png" alt="Fiche d'Animal Crossing émulé : rond GameCube sur l'image, tuile Console, Nintendo GameCube · Dolphin · roms/gc" width="420"> |
+| <img src="docs/screenshots/deck-portable-consoles.png" alt="Bibliothèque Portable, filtre Consoles : pastilles Arcade 4, GameCube 69, PlayStation 2 3, PlayStation 3 16, PlayStation 4 1" width="420"> | <img src="docs/screenshots/deck-portable-fiche-emu.png" alt="Fiche d'Animal Crossing émulé : rond GameCube sur l'image, Dolphin, dossier roms/gc, note et description" width="420"> |
 | Filtre Consoles : une pastille et le logo de chaque machine | Fiche d'un jeu émulé : console, émulateur, dossier |
 | <img src="docs/screenshots/deck-portable-lancement.png" alt="Écran de lancement en mode Portable : capture du jeu en fond, compteur et tuiles d'infos" width="420"> | |
 | Écran de lancement en Portable | |
@@ -107,7 +107,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.59**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/fFhunpGNCkI).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.60**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/fFhunpGNCkI).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -119,6 +119,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.60** — **Finitions** : logos Arcade, Saturn, DOS, ScummVM et Émulation de retour ; « Magasin » n'est plus caché par la loupe en Portable ; année affichée sur « Dernière partie » ; la pastille « Nouveau patch » ne revient plus sur un patch déjà vu ; changement d'icône sans risque de perdre l'ancienne ; nouvelles captures.
 - **0.4.59** — **Boîtes 3D assorties** : la tranche prend la couleur dominante de la jaquette, le titre sa teinte (clair ou foncé pour rester lisible), et l'icône du jeu est en bas de la tranche ; pli net entre la tranche et la face.
 - **0.4.58** — **Plus solide** : la veille du Deck n'est plus comptée comme du temps de jeu ; une coupure réseau n'est plus gardée comme « aucune description » ou « note 0 », et les autres sources prennent le relais si ScreenScraper est en panne ; les tuiles « À propos » et « Durée de vie » restent là quand rien n'est trouvé, pour chercher le jeu à la main ; l'écran de lancement se retire si le lancement est annulé ; un NAS endormi ne bloque plus Kumo ; yt-dlp installé par Kumo se met à jour ; licences des polices dans le zip.
 - **0.4.57** — **Six corrections** : « Pas le bon jeu ? » d'À propos retrouve ScreenScraper, Wikipédia et Steam (seul IGDB répondait) ; en Portable, Y lance bien le jeu sélectionné après L2/R2 ; Y et X n'agissent plus sous l'écran de lancement ni sous « Partie terminée » ; la musique de l'Accueil et les extraits YouTube ne démarrent plus par-dessus un jeu ; copie de secours des réglages.

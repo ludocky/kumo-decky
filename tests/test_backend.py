@@ -378,6 +378,36 @@ with _tmp.TemporaryDirectory() as d:
             ev.set()
 
     assert asyncio.run(_sleepy())
+
+# 19. Nouvelle icône : si l'écriture échoue, l'ancienne reste ; sinon elle est remplacée sans reste.
+with _tmp.TemporaryDirectory() as _d:
+    _grid = os.path.join(_d, "grid")
+    os.makedirs(_grid)
+    _old = os.path.join(_grid, "42_icon.jpg")
+    open(_old, "wb").write(b"ancienne")
+    _keep = {k: getattr(M, k) for k in ("_shortcuts_file", "_load", "_save", "_shortcut_icon")}
+    M._shortcuts_file = lambda account="": os.path.join(_d, "shortcuts.vdf")
+    M._load = lambda: {"icons_orig": {"42": ""}}
+    M._save = lambda st: None
+
+    class _Icon(M.Plugin):
+        async def image_b64(self, src=""):
+            return {"data": "bm91dmVsbGU=", "ext": "png"}
+
+    def _full(a, b):
+        raise OSError("disque plein")
+
+    _replace = os.replace
+    os.replace = _full
+    try:
+        assert asyncio.run(_Icon().icon_save(42, "x")) == {"error": "write"}
+    finally:
+        os.replace = _replace
+    assert os.listdir(_grid) == ["42_icon.jpg"] and open(_old, "rb").read() == b"ancienne"
+    assert asyncio.run(_Icon().icon_save(42, "x"))["path"].endswith("42_icon.png")
+    assert os.listdir(_grid) == ["42_icon.png"] and open(os.path.join(_grid, "42_icon.png"), "rb").read() == b"nouvelle"
+    for k, v in _keep.items():
+        setattr(M, k, v)
 for k, v in _real.items():
     setattr(M, k, v)
 

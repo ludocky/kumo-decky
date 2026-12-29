@@ -2954,11 +2954,23 @@ class Plugin:
                     cur = keep
                 orig[str(appid)] = cur
                 _save(st)
-            for old in glob.glob(os.path.join(grid, f"{appid}_icon.*")):
-                os.remove(old)
+            # La nouvelle icône est écrite en entier à côté, puis mise en place ; l'ancienne ne part qu'après.
+            # (Disque plein ou écriture coupée : le jeu garde son icône.)
             path = os.path.join(grid, f"{appid}_icon.{img['ext']}")
-            with open(path, "wb") as f:
-                f.write(base64.b64decode(img["data"]))
+            tmp = os.path.join(grid, f".kumo_{appid}_icon.tmp")
+            try:
+                with open(tmp, "wb") as f:
+                    f.write(base64.b64decode(img["data"]))
+                os.replace(tmp, path)
+            finally:
+                if os.path.exists(tmp):
+                    os.remove(tmp)
+            for old in glob.glob(os.path.join(grid, f"{appid}_icon.*")):
+                if old != path:
+                    try:
+                        os.remove(old)
+                    except OSError:
+                        pass  # un reste sans effet : Steam reçoit le chemin de la nouvelle
             return {"path": path}
         except Exception as e:
             decky.logger.warning(f"icône non enregistrée : {e}")

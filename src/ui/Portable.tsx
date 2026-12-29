@@ -572,6 +572,10 @@ html[data-kumo-portable] [data-kumo-hdr=search]:is([data-kumo-open],:focus-withi
 .kp-page.kp-portable>.kp-pband{position:relative;top:0;margin:0;height:44px;padding:0 18px;gap:8px;border-radius:0 0 18px 18px}
 .kp-pband-logo{display:flex;position:relative;z-index:1;margin-right:4px}
 .kp-ptabs{display:flex;align-items:center;gap:8px;position:relative;z-index:1}
+/* Avec LB / RB, les rubriques sont resserrées : « Magasin » passait sous la loupe de Steam. */
+.kp-ptabs:has(>.kp-pnav-bump){gap:5px;margin-left:-4px}
+.kp-ptabs:has(>.kp-pnav-bump)>.kp-ptab{padding:0 8px}
+.kp-ptabs:has(>.kp-pnav-bump)>.kp-ptab.kp-on{padding:0 10px}
 .kp-pnav-bump.kg.kg-bump{min-width:26px;height:20px;padding:0 5px;font-size:10px;background:rgba(20,14,45,.55)!important;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35)!important;flex:none}
 .kp-ptab{height:28px;padding:0 10px;border-radius:999px;color:#fff;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13.5px;display:flex;align-items:center;white-space:nowrap;transition:background .15s,transform .15s}
 .kp-ptab.kp-on{background:#fff;color:#2A1F3D;padding:0 12px}

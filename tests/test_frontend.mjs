@@ -208,5 +208,33 @@ for (let r = 0; r <= 255; r += 51) for (let g = 0; g <= 255; g += 51) for (let b
 }
 check(worst >= 4.4, `titre de la tranche toujours lisible (pire contraste ${worst.toFixed(2)} pour ${worstAt})`);
 
+// Dernière partie : l'année n'est écrite que si ce n'est pas la nôtre.
+const at = (y, m, d) => ({ lastPlayed: new Date(y, m, d, 12).getTime() / 1000 });
+const now29 = new Date(2026, 11, 29);
+check(/2025/.test(lib.lastPlayedDay(at(2025, 10, 7), now29)), "partie de l'an dernier : année affichée");
+check(!/2026/.test(lib.lastPlayedDay(at(2026, 10, 7), now29)) && lib.lastPlayedDay({ lastPlayed: 0 }, now29) === "", "partie de cette année : sans l'année");
+
+// Patchs déjà vus : la pastille ne revient pas, même avec beaucoup de jeux ; les vieux souvenirs partent.
+const box = new Map([["kumo:patch-seen", JSON.stringify({ 5: "g5" })]]); // « g5 » : noté par une version d'avant
+const DAY = 86400000;
+let patchClock = 1000 * DAY;
+class PatchDate extends Date { static now() { return patchClock; } }
+const pat = loadTs("src/patches.ts", { react: any, "@decky/api": { callable: () => async (id) => ({ gid: `g${id}`, date: 1000 * 86400, title: "", url: "", lines: [] }) } },
+  { Date: PatchDate, localStorage: { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, v) } });
+for (let id = 1; id <= 400; id++) pat.loadPatch(id);
+await new Promise((r) => setTimeout(r, 60));
+check(pat.showBadge(1) && !pat.showBadge(5), "patch non vu : pastille ; vu avec une version d'avant : pas de pastille");
+for (let id = 1; id <= 400; id++) pat.markSeen(id);
+check(Array.from({ length: 400 }, (_, i) => i + 1).every((id) => !pat.showBadge(id)), "400 patchs vus : aucune pastille ne revient");
+check(pat.showCard(1), "patch vu mais pas masqué : l'encadré reste");
+patchClock += 6 * DAY; pat.hidePatch(7);
+check(!pat.showBadge(1) && !pat.showCard(7), "six jours après : toujours vu et masqué");
+
+// Logos des consoles : aucun rond vide (les cinq dessins Kumo l'étaient après l'allègement du jeu d'icônes).
+const iconset = loadTs("src/ui/iconset.tsx", { react: any }, {});
+const { CONSOLE_LOGOS } = loadTs("src/consoleLogos.ts", { "./ui/iconset": iconset }, {});
+for (const [id, l] of Object.entries(CONSOLE_LOGOS)) check(/<(path|circle|rect|g|svg)\b[\s\S]*\bd="|<(circle|rect)\b/.test(l.inner), `logo de console vide : ${id}`);
+check(/stroke-width="2.5"/.test(CONSOLE_LOGOS.arcade.inner) && !/currentColor|class=/.test(CONSOLE_LOGOS.arcade.inner), "logo Arcade : trait et couleur du dessin");
+
 console.log("test_frontend.mjs: ALL PASSED");
 process.exit(0); // fondus en cours

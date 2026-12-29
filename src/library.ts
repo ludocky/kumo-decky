@@ -286,6 +286,13 @@ export function lastPlayedText(g: Game): string {
   const d = Math.round(s / 86400);
   return d === 1 ? t("Hier") : t("Il y a {n} jours", { n: d });
 }
+// Jour de la dernière partie : « vendredi 7 novembre » cette année, « 7 novembre 2025 » avant.
+export function lastPlayedDay(g: Pick<Game, "lastPlayed">, now = new Date()): string {
+  if (!g.lastPlayed) return "";
+  const d = new Date(g.lastPlayed * 1000);
+  return d.toLocaleDateString(locale, d.getFullYear() === now.getFullYear()
+    ? { weekday: "long", day: "numeric", month: "long" } : { day: "numeric", month: "long", year: "numeric" });
+}
 export const playtimeText = (g: Game): string =>
   t("{d} au total", { d: minutesText(g.minutes) });
 

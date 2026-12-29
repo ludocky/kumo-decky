@@ -24,13 +24,19 @@ export function setPatchesOn(on: boolean) {
   emit();
 }
 
-const readMap = (k: string): Record<string, string> => { try { return JSON.parse(localStorage.getItem(k) || "{}"); } catch { return {}; } };
+// Patchs déjà vus ou masqués : { jeu: "patch@jour" }. Un patch de plus de 7 jours ne s'affiche plus : son souvenir ne sert
+// que ce temps-là. (Une limite à 300 jeux oubliait toujours les plus anciens de Steam : leur pastille revenait.)
+const readMap = (k: string): Record<string, string> => { try { return JSON.parse(localStorage.getItem(k) || "{}") ?? {}; } catch { return {}; } };
+const today = () => Math.floor(Date.now() / 86400000);
+const noted = (k: string, appid: number) => String(readMap(k)[appid] ?? "").split("@")[0];
 const writeMap = (k: string, appid: number, gid: string) => {
   const m = readMap(k);
-  m[appid] = gid;
-  // On ne garde que les 300 derniers jeux.
-  const keys = Object.keys(m);
-  if (keys.length > 300) keys.slice(0, keys.length - 300).forEach((x) => delete m[x]);
+  m[appid] = `${gid}@${today()}`;
+  for (const x of Object.keys(m)) {
+    const day = Number(String(m[x]).split("@")[1]);
+    if (!day) m[x] = `${m[x]}@${today()}`; // noté par une version d'avant, sans date
+    else if (today() - day > DAYS + 1) delete m[x];
+  }
   try { localStorage.setItem(k, JSON.stringify(m)); } catch { /* stockage indisponible */ }
   emit();
 };
@@ -60,9 +66,9 @@ export const patchOf = (appid: number): Patch | null => {
   const p = known.get(appid);
   return patchesOn() && fresh(p) ? p : null;
 };
-export const showBadge = (appid: number) => { const p = patchOf(appid); return !!p && readMap(SEEN)[appid] !== p.gid; };
-export const showCard = (appid: number) => { const p = patchOf(appid); return !!p && readMap(HIDDEN)[appid] !== p.gid; };
-export const markSeen = (appid: number) => { const p = patchOf(appid); if (p && readMap(SEEN)[appid] !== p.gid) writeMap(SEEN, appid, p.gid); };
+export const showBadge = (appid: number) => { const p = patchOf(appid); return !!p && noted(SEEN, appid) !== p.gid; };
+export const showCard = (appid: number) => { const p = patchOf(appid); return !!p && noted(HIDDEN, appid) !== p.gid; };
+export const markSeen = (appid: number) => { const p = patchOf(appid); if (p && noted(SEEN, appid) !== p.gid) writeMap(SEEN, appid, p.gid); };
 export const hidePatch = (appid: number) => { const p = patchOf(appid); if (p) writeMap(HIDDEN, appid, p.gid); };
 
 // Redessine le composant quand une note arrive ou qu'une pastille change.
