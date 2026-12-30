@@ -716,6 +716,78 @@ def _videos_test():
 
 _videos_test()
 
+
+def _autre_jeu_test():
+    """Fiche au bon nom à un sous-titre près : refusée si IGDB y voit un autre jeu, et sa vidéo avec ; secours par Steam."""
+    import json, tempfile, time as _t
+    noms = ("_ss_call", "_igdb_dev", "_igdb_search", "_igdb_steam", "_igdb_q", "_steam_id_by_name", "_video_find_steam", "_wiki_fetch_extracts", "_wiki_api")
+    olds = {k: getattr(M, k) for k in noms}
+    old_set = decky.DECKY_PLUGIN_SETTINGS_DIR
+    fiche = lambda n: {"id": "9", "noms": [{"region": "wor", "text": n}], "medias": []}
+    base = {"pvz": [{"id": 1, "name": "Plants vs. Zombies"}, {"id": 2, "name": "Plants vs. Zombies: Garden Warfare"}],
+            "mm9": [{"id": 3, "name": "Mega Man 9"}, {"id": 4, "name": "Mega Man 9: Hero Mode"}],
+            "tr": [{"id": 5, "name": "Tomb Raider"}]}
+    with tempfile.TemporaryDirectory() as tmp:
+        try:
+            decky.DECKY_PLUGIN_SETTINGS_DIR = os.path.join(tmp, "set"); decky.DECKY_PLUGIN_RUNTIME_DIR = os.path.join(tmp, "data")
+            os.makedirs(os.path.join(tmp, "set")); os.makedirs(os.path.join(tmp, "data", "videos"))
+            M._json_mem.clear()
+            asks = []
+            M._ss_call = lambda ep, q, **k: (asks.append(q), {"jeux": [fiche("Plants vs Zombies : Garden Warfare" if "lants" in q["recherche"] else "Mega Man 9 : The Ambition's Revival")]})[1]
+            M._igdb_dev = lambda: {"client_id": "x"}
+            M._igdb_search = lambda n, c="", f="": [] if "Ambition" in n else base["pvz" if "lants" in n else "tr" if "Tomb" in n else "mm9"]
+            # Fiche gardée d'avant la vérification : relue, refusée, et la vidéo de l'autre jeu effacée.
+            key, ici = "v8|33||Plants Vs Zombies", lambda n: os.path.join(tmp, "set", n)
+            json.dump({key: {"at": _t.time(), "game": {"id": "9", "name": "Plants vs Zombies : Garden Warfare", "sys": 33}}}, open(ici("screenscraper.json"), "w"))
+            json.dump({"3000000009": {"at": _t.time(), "nm": "Plants Vs Zombies", "src": "ss", "ep": "e", "q": [], "size": 4},
+                       "3000000010": {"at": _t.time(), "nm": "Autre", "src": "ss", "ep": "e", "q": [], "size": 4}}, open(ici("videos.json"), "w"))
+            for a in ("3000000009", "3000000010"):
+                open(os.path.join(tmp, "data", "videos", a + ".mp4"), "wb").write(b"abcd")
+            assert M._ss_game("xbox360", "", "Plants Vs Zombies") is None, "Garden Warfare est un autre jeu"
+            assert os.listdir(os.path.join(tmp, "data", "videos")) == ["3000000010.mp4"] and list(M._json_file("videos.json")) == ["3000000010"], "seule sa vidéo est effacée"
+            n = len(asks)
+            assert M._ss_game("xbox360", "", "Plants Vs Zombies") is None and len(asks) == n, "réponse gardée"
+            assert M._ss_game("xbox360", "", "Mega Man 9")["id"] == "9", "un simple autre nom reste accepté"
+            n = len(asks)
+            assert M._ss_game("xbox360", "", "Mega Man 9") and len(asks) == n, "fiche vérifiée une seule fois"
+            # IGDB muet : fiche gardée un jour seulement.
+            def _muet(*a, **k):
+                raise M.IGDBError("pause")
+            bon, M._igdb_search = M._igdb_search, _muet
+            assert M._ss_game("xbox360", "", "Mega Man  9")["id"] == "9"
+            c = M._json_file("screenscraper.json")["v8|33||Mega Man  9"]
+            assert "doubt" not in c["game"] and abs(c["at"] + M.SS_TTL - _t.time() - 86400) < 60
+            # Wikipédia : même vérification, l'article de l'autre jeu est écarté.
+            M._igdb_search, vus = bon, []
+            M._wiki_fetch_extracts = lambda wl, t, target, max_rank=2: (vus.append(t), {"title": t[0]} if max_rank == 3 else None)[1]
+            M._wiki_api = lambda wl, p: {"list": 1, "search": [{"title": "Plants vs. Zombies: Garden Warfare"}] if "lants" in p["srsearch"] else [{"title": "Mega Man 9: The Ambition's Revival"}]}
+            assert M._wiki_about("Plants Vs Zombies", ["fr"], console="xbox360") is None, vus
+            assert M._wiki_about("Mega Man 9", ["fr"], console="xbox360")["title"].startswith("Mega Man 9")
+            # Vidéo de Steam en secours : même jeu (ou son édition), jamais un homonyme.
+            M._igdb_search, M._steam_id_by_name = bon, lambda n, **k: {"P": "3590", "T": "203160"}[n[0]]
+            M._igdb_steam = lambda sid: {3590: 7, 203160: 8}[sid]
+            M._igdb_q = lambda ep, q: [{"id": 7, "version_parent": 1}] if "= 7" in q else [{"id": 8}]
+            assert M._steam_same_game("Plants Vs Zombies", "xbox360") == 3590, "édition GOTY du même jeu"
+            assert M._steam_same_game("Tomb Raider", "psx") == 0, "Tomb Raider de 2013 refusé pour la PlayStation"
+            g = {"appid": 3000000009, "name": "Plants Vs Zombies", "console": "xbox360", "emu": True, "rom": ""}
+            M._video_find_steam = lambda g: {"src": "steam", "url": "u", "size": 5}
+            M._video_find(g)
+            assert M._video_state(g, {}, {}) == {"state": "found", "src": "steam", "size": 5}
+            M._json_delete("videos.json", "3000000009")
+            M._video_find_steam = _muet
+            c = M._video_find(g)
+            assert not c["src"] and M._video_known({**g}) and _t.time() - c["at"] > M.VIDEO_NONE - 86400 - 60, "Steam muet : redemandée demain"
+            assert M._match_rank("Plants vs. Zombies GOTY Edition", "Plants Vs Zombies") == 2
+        finally:
+            for k, v in olds.items():
+                setattr(M, k, v)
+            decky.DECKY_PLUGIN_SETTINGS_DIR = old_set
+            del decky.DECKY_PLUGIN_RUNTIME_DIR
+            M._json_mem.clear()
+
+
+_autre_jeu_test()
+
 # 21. Noms jamais définis dans main.py (faute de frappe, constante oubliée) : invisibles jusqu'à l'appel de la fonction.
 import builtins  # noqa: E402
 _known = set(dir(builtins)) | {"__file__"}

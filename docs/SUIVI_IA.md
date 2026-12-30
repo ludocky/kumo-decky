@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-30 (Claude, **`v0.4.71` publiée en stable** via GitHub Actions : accueil Portable redessiné, badges, pingouin)
+> Dernière mise à jour : 2026-12-30 (Claude, **`v0.4.72` publiée en stable** via GitHub Actions : jeux d'une même série, vidéo Steam en secours)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.71` | [`v0.4.71`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.71) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.70 avec l'accueil Portable redessiné, les badges sur la grande tuile et le pingouin « Non Steam ». |
+| **`main`** | `0.4.72` | [`v0.4.72`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.72) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.71 avec la vérification des jeux d'une même série et la vidéo Steam en secours. |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,13 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### AT. Stable `0.4.72` — jeux d'une même série, vidéo de secours
+- **Défaut** : « Plants Vs Zombies » (Xbox 360) prenait la fiche ScreenScraper et l'article Wikipédia de « Garden Warfare » (titre égal à un sous-titre près, rang 3 de `_match_rank`).
+- **`_other_game`** (`main.py`) : au rang 3, la fiche est refusée si IGDB connaît les deux titres comme deux jeux distincts ; gardée si le sous-titre n'est qu'un autre nom (Mega Man 9). IGDB muet : fiche gardée un jour (`doubt`).
+- **Fiches déjà gardées** au rang 3 : vérifiées une fois (champ `ok` de `screenscraper.json`) ; une fiche refusée efface aussi sa vidéo (`_ss_drop_video`).
+- **Vidéo** : jeu émulé sans vidéo ScreenScraper → extrait de Steam, si `_steam_same_game` confirme le même jeu (numéro IGDB, ou son `version_parent`). La source affichée est celle de la réponse gardée.
+- **Limites** : les résumés et les notes déjà gardés ne sont relus qu'à leur échéance ; un jeu noté « sans vidéo » est redemandé au bout de 14 jours.
 
 ### AS. Stable `0.4.71` — accueil Portable, badges, pingouin
 - **Accueil Portable** (maquette AM) : `.kp-ptop` = `Vitrine` + `Trio` (trois `.kp-ptile`, largeur d'une jaquette) ; `navEntryPreferPosition={3}` pour arriver sur la tuile à la même hauteur. Logo Kumo retiré de `PBand` (toutes les pages Portable).

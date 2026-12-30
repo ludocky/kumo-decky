@@ -105,7 +105,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.71**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/fFhunpGNCkI).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.72**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/fFhunpGNCkI).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -117,6 +117,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.72** — **Bon jeu, bonne vidéo** : un jeu émulé n'est plus confondu avec un autre de la même série (vidéo, résumé, note) ; si ScreenScraper n'a pas de vidéo, la borne propose celle de Steam quand c'est bien le même jeu.
 - **0.4.71** — **Accueil Portable redessiné** : « Au hasard », « Mes stats » et « Jukebox » en trois tuiles à côté du dernier jeu, badges et boutique sur les jaquettes, recherche dans la barre du bas (touche X). TV et Portable : badges sur la grande tuile, pingouin « Non Steam » sur les jeux sans boutique connue.
 - **0.4.70** — **Jeu en cours, plus sûr** : la manette se pose sur « Reprendre », un double appui ne ferme plus la partie, « Fermeture… » pendant que le jeu se ferme, « Reprendre » ramène au jeu depuis la fiche et le panneau ; « Tout télécharger » (vidéos de la borne) survit à une panne de ScreenScraper.
 - **0.4.69** — **Le volet de droite en couleurs** : une couleur et un titre par rubrique, émoticônes et fenêtres de discussion redessinées, page Unifideck refaite (0.7.3 à 0.8.1) ; choix de la manette affichée avec quatre dessins (Steam Deck, Xbox, PlayStation, Nintendo) ; « Quitter » et « Reprendre » sur la fiche d'un jeu en cours ; « Vidéos de la borne » plus claire.

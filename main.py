@@ -1,5 +1,6 @@
 import asyncio
 import base64
+import functools
 import glob
 import http.client
 import json
@@ -889,8 +890,42 @@ _ss_game_guard = threading.Lock()
 def _ss_cached(key):
     c = _json_file("screenscraper.json").get(key)
     if c and time.time() - c.get("at", 0) < (SS_TTL if c.get("game") else 3 * 24 * 3600):
+        # Fiche d'avant la vérification d'IGDB, au bon nom à un sous-titre près : cherchée de nouveau, une fois.
+        if c.get("game") and not c.get("ok") and _match_rank(c["game"].get("name", ""), _title_from_rom(key.split("|", 3)[-1])) == 3:
+            return None
         return c
     return None
+
+
+@functools.lru_cache(maxsize=256)
+def _other_game(titles, name, console):
+    """Fiche ou article (ses titres) au bon nom à un sous-titre près : est-ce un autre jeu de la série ? Oui si IGDB connaît les deux
+    titres comme deux jeux (« Plants vs. Zombies » et « … Garden Warfare ») ; non si le sous-titre n'est qu'un autre nom
+    (« Mega Man 9 : The Ambition's Revival »)."""
+    if not _igdb_dev():
+        return False
+    want = _title_from_rom(name)
+    rows = _igdb_search(want, console)
+    same = {r["id"] for r in rows if 0 < _match_rank(r.get("name", ""), want) <= 2}
+    if not same:
+        return False
+    for full in dict.fromkeys(titles):
+        if _match_rank(full, want) != 3:
+            continue
+        for r in rows + _igdb_search(full, console):
+            if r["id"] not in same and 0 < _match_rank(r.get("name", ""), full) <= 2:
+                return True
+    return False
+
+
+def _ss_drop_video(name):
+    """Fiche refusée : la vidéo de l'autre jeu, déjà prise pour ce nom, est effacée (elle sera cherchée de nouveau)."""
+    for a, c in list(_json_file("videos.json").items()):
+        if c.get("nm") == name and c.get("src") == "ss":
+            f = _video_files().get(a)
+            if f:
+                os.remove(os.path.join(_video_dir(), f[0]))
+            _json_delete("videos.json", a)
 
 
 def _ss_migrate():
@@ -944,7 +979,7 @@ def _ss_rom_usable(rom):
     return len(stem) >= 3 and not _GENERIC_ROM.match(stem)
 
 
-def _ss_search_sys(sysid, rom, name, max_q=5):
+def _ss_search_sys(sysid, rom, name, max_q=5, console=""):
     if _ss_rom_usable(rom):
         try:
             resp = _ss_call("jeuInfos.php", {"systemeid": sysid, "romtype": "rom", "romnom": rom})
@@ -971,15 +1006,27 @@ def _ss_search_sys(sysid, rom, name, max_q=5):
         except SSError as e:
             if str(e) != "notfound":
                 raise
-    return _ss_pack(best[2], sysid) if best else None
+    if not best:
+        return None
+    game = _ss_pack(best[2], sysid)
+    if best[0] == 3:
+        try:
+            if _other_game(tuple(x.get("text", "") for x in (best[2].get("noms") or [])), name, console):
+                _ss_drop_video(name)
+                return None
+        except Exception as e:
+            decky.logger.warning(f"vérification IGDB « {name} » : {type(e).__name__}")
+            game["doubt"] = True  # IGDB muet : fiche gardée un jour seulement
+    return game
 
 
 def _ss_game_fetch(sysid, key, rom, name, console=""):
-    game = _ss_search_sys(sysid, rom, name)
+    game = _ss_search_sys(sysid, rom, name, console=console)
     fb = _SS_FALLBACK.get(console)
     if not game and fb and fb != sysid:
-        game = _ss_search_sys(fb, rom, name, max_q=2)
-    _json_store("screenscraper.json", key, {"at": time.time(), "game": game}, 3000)
+        game = _ss_search_sys(fb, rom, name, max_q=2, console=console)
+    doubt = bool(game and game.pop("doubt", False))
+    _json_store("screenscraper.json", key, {"at": time.time() - (SS_TTL - 24 * 3600 if doubt else 0), "game": game, "ok": 1}, 3000)
     return game
 
 
@@ -1411,14 +1458,14 @@ def _video_known(g):
 
 def _video_state(g, files, es):
     """État affiché : ready (à lire), found (à télécharger), none (aucune vidéo), new (pas encore cherchée)."""
-    a, src = str(g["appid"]), "ss" if g["console"] else "steam"
+    c = _video_known(g)
+    a, src = str(g["appid"]), (c or {}).get("src") or ("ss" if g["console"] else "steam")
     if a in files:
         return {"state": "ready", "src": src, "file": files[a][0], "size": files[a][1]}
     if a in es:
         return {"state": "ready", "src": "es", "file": es[a], "size": 0}
     if g["emu"] and not g["console"]:  # console inconnue de ScreenScraper
         return {"state": "none", "src": src, "size": 0}
-    c = _video_known(g)
     if not c:
         return {"state": "new", "src": src, "size": 0}
     return {"state": "found" if c.get("src") else "none", "src": src, "size": c.get("size", 0)}
@@ -1482,8 +1529,21 @@ def _steam_start(url):
     return parts if head and len(parts) > 1 and all(map(ok, parts)) else []
 
 
+def _steam_same_game(name, console):
+    """Numéro Steam d'un jeu émulé : même titre, et même jeu pour IGDB (le « Tomb Raider » de 1996 n'est pas celui de 2013)."""
+    sid = int(_steam_id_by_name(name, allow_tails=False, allow_sub=False) or 0) if _igdb_dev() else 0
+    gid = _igdb_steam(sid) if sid else None
+    if not gid:
+        return 0
+    want = _title_from_rom(name)
+    same = {r["id"] for r in _igdb_search(want, console) if 0 < _match_rank(r.get("name", ""), want) <= 2}
+    if gid not in same:  # édition (« GOTY ») : comparée par son jeu d'origine
+        gid = next((r.get("version_parent") for r in _igdb_q("games", f"fields version_parent; where id = {gid};")), None)
+    return sid if gid in same else 0
+
+
 def _video_find_steam(g):
-    sid = g["appid"] if g["appid"] < 0x80000000 else _store_steam_id(g["appid"]) or int(_steam_id_by_name(g["name"], allow_sub=False) or 0)
+    sid = _steam_same_game(g["name"], g["console"]) if g["console"] else g["appid"] if g["appid"] < 0x80000000 else _store_steam_id(g["appid"]) or int(_steam_id_by_name(g["name"], allow_sub=False) or 0)
     if not sid:
         return None
     # « movies » seul revient parfois vide alors que le jeu a des bandes-annonces.
@@ -1521,7 +1581,15 @@ def _video_find(g):
         return c
     # Console inconnue de ScreenScraper : pas de vidéo, plutôt que celle d'un autre jeu sur Steam.
     hit = _video_find_ss(g) if g["console"] else None if g["emu"] else _video_find_steam(g)
-    c = {"at": time.time(), "nm": g["name"], **(hit or {"src": "", "size": 0})}
+    at = time.time()
+    if g["console"] and not hit:
+        # ScreenScraper n'en a pas : l'extrait de Steam, si c'est bien le même jeu.
+        try:
+            hit = _video_find_steam(g)
+        except Exception as e:
+            decky.logger.warning(f"vidéo Steam « {g['name']} » : {type(e).__name__}")
+            at -= VIDEO_NONE - 24 * 3600  # Steam ou IGDB muet : redemandée demain
+    c = {"at": at, "nm": g["name"], **(hit or {"src": "", "size": 0})}
     _json_store("videos.json", str(g["appid"]), c, 3000)
     return c
 
@@ -2041,7 +2109,7 @@ def _loose_key(name):
 _EDITION_RE = re.compile(
     r"\b(the game|remastered|remaster|hd remaster|hd|definitive edition|deluxe edition|complete edition|"
     r"enhanced edition|anniversary edition|special edition|ultimate edition|director'?s cut|"
-    r"game of the year( edition)?|goty|recomp|intergrade)\b",
+    r"game of the year( edition)?|goty( edition)?|recomp|intergrade)\b",
     re.I,
 )
 _LEAD_ART_RE = re.compile(rf"^(?:{_ARTICLES})\s+", re.I)
@@ -2368,7 +2436,7 @@ def _wiki_fetch_extracts(wl, titles, target, max_rank=2):
     return best[2] if best else None
 
 
-def _wiki_about(name, order, allow_tails=False):
+def _wiki_about(name, order, allow_tails=False, console=""):
     primary = _about_primary_names(name)
     if not primary:
         return None
@@ -2410,6 +2478,12 @@ def _wiki_about(name, order, allow_tails=False):
                             continue
                         rt = h.get("redirecttitle", "")
                         rs = [r for r in (_match_rank(ht, n), _match_rank(rt, n) if rt else 0) if r]
+                        try:
+                            if rs and min(rs) == 3 and _other_game((ht, rt), n, console):
+                                continue  # article d'un autre jeu de la série
+                        except Exception:
+                            _failed()
+                            continue
                         if rs:
                             scored.append((min(rs), idx, ht))
                     if not scored:
@@ -2502,7 +2576,7 @@ def _game_about_find(name, lang, emulated, console="", rom="", sid=0):
         except Exception as e:  # réponse inattendue : les autres sources sont essayées quand même
             decky.logger.warning(f"résumé ScreenScraper « {name} » : {type(e).__name__}")
             ss_meta["retry"] = "net"
-    wk = _wiki_about(name, order, allow_tails=False)
+    wk = _wiki_about(name, order, allow_tails=False, console=console)
     if wk:
         return {**ss_meta, **wk}
     st = _steam_about_by_name(name, lang, allow_tails=False, allow_sub=False)
