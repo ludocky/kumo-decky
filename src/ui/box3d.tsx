@@ -9,8 +9,9 @@ const KEY = "kumo:box3d";
 export const box3dOn = (): boolean => { try { return localStorage.getItem(KEY) !== "0"; } catch { return true; } };
 export const setBox3dOn = (v: boolean) => { try { localStorage.setItem(KEY, v ? "1" : "0"); } catch { /* réglage non gardé */ } };
 
-interface Tones { bg1: string; bg2: string; ink: string }
-const FALLBACK: Tones = { bg1: "#2A2350", bg2: "#120E28", ink: "#FFFFFF" };
+// hi, lo : teinte de la jaquette, vive et profonde (bas de la borne du jukebox).
+interface Tones { bg1: string; bg2: string; ink: string; hi: string; lo: string }
+const FALLBACK: Tones = { bg1: "#2A2350", bg2: "#120E28", ink: "#FFFFFF", hi: "#8E6BFF", lo: "#4A2FA8" };
 const tones = new Map<string, Tones>();
 
 function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
@@ -106,7 +107,8 @@ export function tonesOf(data: ArrayLike<number>): Tones {
     const c = hslToRgb(h, dark ? sat : Math.min(0.6, sat), l);
     if (contrast(c, bg) >= READ && contrast(c, foot) >= READ) { ink = c; break; }
   }
-  return { bg1: css(bg), bg2: css(foot), ink: css(ink) };
+  const hue = a?.[0] ?? 256, vivid = a ? Math.min(0.85, Math.max(0.5, a[1])) : 0.8;
+  return { bg1: css(bg), bg2: css(foot), ink: css(ink), hi: css(hslToRgb(hue, vivid, 0.62)), lo: css(hslToRgb(hue > 38 && hue < 75 ? 30 : hue, vivid * 0.7, 0.36)) }; // jaune profond : orangé, pas olive
 }
 function measure(url: string): Promise<Tones> {
   return new Promise((done) => {
@@ -128,7 +130,7 @@ function measure(url: string): Promise<Tones> {
   });
 }
 
-function useTones(url: string, want: boolean): Tones {
+export function useTones(url: string, want: boolean): Tones {
   const [t, setT] = useState<Tones>(tones.get(url) ?? FALLBACK);
   useEffect(() => {
     if (!want) return;

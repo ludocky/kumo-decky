@@ -512,6 +512,104 @@ with _tmp.TemporaryDirectory() as _d20:
     for k, v in _olds.items():
         setattr(M, k, v)
 
+assert M._match_rank("FINAL FANTASY VII REMAKE INTERGRADE", "Final Fantasy VII Remake") == 2 and not M._match_rank("FINAL FANTASY VII", "Final Fantasy VII Remake")
+# 20 bis. Vidéos de la borne : sources, choix de la version SD, liens vers ES-DE, réponse gardée, identifiants jamais notés.
+def _videos_test():
+    import asyncio
+    import io
+    import json
+    import tempfile
+    _names = ("_shortcuts_file", "_ufd_cached", "_http", "_ss_call", "_ss_dev", "_load", "_ss_fetch", "_ss_game", "_in_home")
+    olds = {k: getattr(M, k) for k in _names}
+    with tempfile.TemporaryDirectory() as tmp:
+        decky.DECKY_PLUGIN_RUNTIME_DIR, decky.DECKY_USER_HOME = os.path.join(tmp, "data"), tmp
+        old_set, decky.DECKY_PLUGIN_SETTINGS_DIR = decky.DECKY_PLUGIN_SETTINGS_DIR, os.path.join(tmp, "set")
+        os.makedirs(decky.DECKY_PLUGIN_SETTINGS_DIR)
+        try:
+            media = os.path.join(tmp, "Emulation", "tools", "downloaded_media", "gc", "videos")
+            os.makedirs(media)
+            open(os.path.join(media, "SSX 3 (Europe).mp4"), "wb").write(b"0000ftypmp42")
+            rom = os.path.join(tmp, "Emulation", "roms", "gc", "OK", "SSX 3 (Europe).rvz")
+            M._shortcuts_file, M._ufd_cached = (lambda a: "x"), (lambda *a: {"3000000001": rom})
+            M._load, M._ss_dev = (lambda: {"ss_user": "u"}), (lambda: {"devid": "D", "devpassword": "P"})
+            pl = M.Plugin()
+            run = lambda f, *a: asyncio.run(f(*a))
+            g1 = {"appid": 3000000001, "name": "SSX 3", "console": "gc", "rom": "SSX 3 (Europe).rvz"}
+            g2 = {"appid": 3000000002, "name": "Autre", "console": "gc", "rom": "Autre.rvz"}
+            g3 = {"appid": 3000000003, "name": "Jeu X", "console": "consoleinconnue", "rom": ""}
+            r = run(pl.video_library, [g1, g2, g3, {"appid": 620, "name": "Portal 2"}])["items"]
+            assert (r["3000000001"]["state"], r["3000000001"]["src"]) == ("ready", "es"), "vidéo d'ES-DE retrouvée même si le jeu a changé de dossier"
+            assert os.path.islink(os.path.join(tmp, "data", "videos", r["3000000001"]["file"]))
+            assert r["3000000002"]["state"] == "new" and r["3000000003"]["state"] == "none" and r["620"]["src"] == "steam"
+            url = "https://x/mediaVideoJeu.php?devid=D&devpassword=P&ssid=u&sspassword=S&systemeid=13&jeuid=7&media="
+            jeu = {"id": "7", "medias": [{"type": "video", "url": url + "video", "size": "13300000", "parent": "jeu"},
+                                          {"type": "video-normalized", "url": url + "video-normalized", "size": "3400000", "parent": "jeu"}]}
+            v = M._ss_video(jeu)
+            assert v["size"] == 3400000 and ["media", "video-normalized"] in [list(x) for x in v["q"]], "version SD d'abord"
+            assert not M._ss_video({"medias": [{"type": "video", "url": url, "size": str(M.VIDEO_MAX + 1)}]}), "vidéo trop lourde refusée"
+            # Fiche gardée d'avant les vidéos : relue par son numéro, une seule fois.
+            asks = []
+            M._ss_game = lambda *a: {"id": "7", "sys": 13, "name": "Autre"}
+            M._ss_call = lambda ep, q, **k: (asks.append(q), {"jeu": jeu})[1]
+            assert run(pl.video_find, g2) == {"state": "found", "src": "ss", "size": 3400000}
+            run(pl.video_find, g2)
+            assert len(asks) == 1 and asks[0]["gameid"] == "7", "réponse gardée"
+            note = open(os.path.join(tmp, "set", "videos.json"), encoding="utf-8").read()
+            assert not any(k in note for k in ("devid", "devpassword", "ssid", "sspassword")), "identifiants notés avec la vidéo"
+            assert not any("sspassword" in x or "devid" in x for x in json.dumps(run(pl.video_library, [g2])).split('"'))
+
+            def _gone(*a, **k):
+                raise M.SSError("notfound")
+            M._ss_fetch = _gone
+            assert run(pl.video_get, g2)["state"] == "none" and not M._vid["appid"], "vidéo retirée : notée comme absente"
+            # Bande-annonce récente, sans court extrait : on prend ses 12 premières secondes, en petite taille.
+            _old = M._http, M._head_size, M.urllib.request.urlopen
+            base = "https://video.akamai.steamstatic.com/t/"
+            pages = {base + "m.m3u8?t=1": "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=5800000,RESOLUTION=1920x1080\nbig.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=1000000,RESOLUTION=640x360\nsmall.m3u8\n",
+                     base + "small.m3u8": '#EXTM3U\n#EXT-X-MAP:URI="d/init.m4s"\n' + "".join(f"#EXTINF:3\nd/{i}.m4s\n" for i in range(1, 9))}
+            def _page(url, *a):
+                if "appdetails" in url:
+                    return json.dumps({"3000": {"data": {"movies": [{"id": 5, "hls_h264": base + "m.m3u8?t=1"}]}}}).encode(), ""
+                return pages[url].encode(), ""
+            def _size(url):
+                if "microtrailer" in url:
+                    raise M.urllib.error.HTTPError(url, 404, "", {}, None)
+                return 10
+            bouts = []
+            def _open(req, **k):
+                bouts.append(req.full_url)
+                r = io.BytesIO(b"\0\0\0\x20ftypisom"[:10] if "init" in req.full_url else b"y" * 10)
+                r.headers = {"Content-Length": "10"}
+                return r
+            try:
+                M._http, M._head_size, M.urllib.request.urlopen = _page, _size, _open
+                g3k = {"appid": 3000, "name": "Récent"}
+                assert run(pl.video_find, g3k) == {"state": "found", "src": "steam", "size": 50}
+                assert run(pl.video_get, g3k)["file"] == "3000.mp4" and bouts == [base + "d/init.m4s"] + [f"{base}d/{i}.m4s" for i in range(1, 5)]
+                assert os.path.getsize(os.path.join(tmp, "data", "videos", "3000.mp4")) == 50
+                assert M._steam_start("https://ailleurs.example/m.m3u8") == [], "adresse hors de Steam refusée"
+            finally:
+                M._http, M._head_size, M.urllib.request.urlopen = _old
+            os.remove(os.path.join(tmp, "data", "videos", "3000.mp4"))
+            # Sans NAS : EmuDeck en mémoire interne ou sur la carte SD, et dossier choisi dans ES-DE.
+            sd = "/run/media/mmcblk0p1/Emulation"
+            assert sd + "/tools/downloaded_media" in M._es_media_roots(sd) and M._in_home(sd + "/tools/downloaded_media/gc/videos/a.mp4")
+            os.makedirs(os.path.join(tmp, "ES-DE", "settings"))
+            open(os.path.join(tmp, "ES-DE", "settings", "es_settings.xml"), "w").write('<string name="MediaDirectory" value="~/Médias" />')
+            assert M._es_media_roots(sd)[0] == os.path.join(tmp, "Médias")
+            # Effacer ne touche ni aux vidéos d'ES-DE, ni à leurs liens.
+            open(os.path.join(tmp, "data", "videos", "620.webm"), "wb").write(b"x" * 10)
+            assert run(pl.video_library, [])["used"] == 10 and run(pl.video_clear)
+            assert sorted(os.listdir(os.path.join(tmp, "data", "videos"))) == ["es-3000000001.mp4"] and os.listdir(media) == ["SSX 3 (Europe).mp4"]
+        finally:
+            for k, v in olds.items():
+                setattr(M, k, v)
+            decky.DECKY_PLUGIN_SETTINGS_DIR = old_set
+            del decky.DECKY_PLUGIN_RUNTIME_DIR, decky.DECKY_USER_HOME
+
+
+_videos_test()
+
 # 21. Noms jamais définis dans main.py (faute de frappe, constante oubliée) : invisibles jusqu'à l'appel de la fonction.
 import builtins  # noqa: E402
 _known = set(dir(builtins)) | {"__file__"}

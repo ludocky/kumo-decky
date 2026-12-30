@@ -1,14 +1,18 @@
-// « Jukebox » façon borne à néons (maquette AE2), dans le cadre de la fenêtre Succès : les disques défilent sous
-// l'arche (croix gauche / droite, molette ou clic), A écoute celui du centre ; commandes, avancement et suite en dessous.
+// « Jukebox » dans le cadre de la fenêtre Succès : les disques défilent autour d'une borne d'arcade en TV (maquettes
+// AH1 à AH3, Cabinet.tsx), sous une arche à néons en Portable (maquette AE2) (croix gauche / droite, molette ou clic), A écoute celui du centre ; commandes, avancement et suite en dessous.
 import { Focusable, ModalRoot, showModal } from "@decky/ui";
-import { FC, useEffect, useState } from "react";
+import { FC, useEffect, useRef, useState } from "react";
+import { useCompact } from "../compact";
 import { minutesText, pct, t, tn } from "../i18n";
 import * as J from "../jukebox";
 import * as L from "../library";
+import * as V from "../videos";
+import { CAB_CSS, Cabinet, CabSun, Push } from "./Cabinet";
 import { hoverIn, hoverOut, zoomOf } from "./controls";
 import { Glyph, glyphLabel, useGlyphStyle } from "./glyphs";
 import { Img } from "./Img";
-import { FooterLegend, Press } from "./Pages";
+import { FooterLegend, Marquee, Press } from "./Pages";
+import { useVideos, VIDEO_CSS, VideoChip, VideosButton } from "./Videos";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const PATHS = {
@@ -117,15 +121,23 @@ const JukeModal: FC<{ onClose: () => void; closeModal?: () => void }> = ({ onClo
   const close = () => { onClose(); closeModal?.(); };
   const s = useJuke();
   const pad = useGlyphStyle();
+  const tv = !useCompact();
   const [pick, setPick] = useState<J.JukeItem | null>(null); // disque amené au centre sans l'écouter (null : celui qui joue)
   useEffect(() => { J.openJukebox(); return () => J.closeJukebox(); }, []);
 
   const list = s.list ?? [], n = list.length;
   const center = pick ?? s.now ?? list[0] ?? null;
+  // Vidéos de la borne : seulement en TV. Celle du jeu affiché est cherchée quand on s'y arrête.
+  useVideos();
+  useEffect(() => { if (!tv || !n) return; V.openVideos(J.jukeState().list ?? []); return V.closeVideos; }, [tv, n > 0]);
+  const vid = center ? V.vidState().items[center.appid]?.state : undefined;
+  useEffect(() => { if (!tv || !center || vid !== "new") return; const id = setTimeout(() => V.findVideo(center), 700); return () => clearTimeout(id); }, [tv, center?.appid, vid]);
   const browsing = !!center && center.appid !== s.now?.appid;
   const ci = center ? list.findIndex((x) => x.appid === center.appid) : -1;
-  const browse = (d: number) => { if (n > 1) { const x = list[(ci + d + n) % n]; setPick(x.appid === s.now?.appid ? null : x); } };
+  const push = useRef<Push>({ d: 1, at: 0 }), lean = (d: number) => { push.current = { d, at: Date.now() }; }; // sens du joystick de la borne
+  const browse = (d: number) => { if (n > 1) { lean(d); const x = list[(ci + d + n) % n]; setPick(x.appid === s.now?.appid ? null : x); } };
   const go = (f: () => void) => { setPick(null); f(); };
+  const prev = () => { lean(-1); go(J.previous); }, skip = () => { lean(1); go(J.next); };
   const listen = () => { if (!center) return; if (browsing) go(() => J.play(center)); else J.toggle(); };
   const next = J.upNext();
   // Trois disques de chaque côté, moins si la liste est courte (jamais deux fois le même).
@@ -138,7 +150,7 @@ const JukeModal: FC<{ onClose: () => void; closeModal?: () => void }> = ({ onClo
     const b = e?.detail?.button;
     if (b !== 5 && b !== 6 && b !== 7 && b !== 8) return;
     e.preventDefault?.(); e.stopPropagation?.();
-    if (b === 5) go(J.previous); else if (b === 6) go(J.next); else J.setVolume(s.volume + (b === 8 ? 0.1 : -0.1));
+    if (b === 5) prev(); else if (b === 6) skip(); else J.setVolume(s.volume + (b === 8 ? 0.1 : -0.1));
   };
   const keys: any = n ? {
     // Touches expliquées dans la pastille du pied de page (JukeKeys), pas à droite de la barre de Steam.
@@ -155,6 +167,7 @@ const JukeModal: FC<{ onClose: () => void; closeModal?: () => void }> = ({ onClo
           <span className="kp-h-title"><span className="kp-h-ic kp-jb-ic"><Svg n="note" size={22} /></span>{t("Jukebox")}</span>
           <span className="kp-h-game">{sub}</span>
           <Focusable className="kp-h-meta" flow-children="row" noFocusRing>
+            {tv && n > 0 && <VideosButton list={list} />}
             <span className="kp-h-close" onClick={close}>{t("Fermer")}<Glyph b="cancel" /></span>
           </Focusable>
         </div>
@@ -165,37 +178,45 @@ const JukeModal: FC<{ onClose: () => void; closeModal?: () => void }> = ({ onClo
             <span>{t("Ouvre la fiche d'un jeu, puis « Musique », pour lui choisir un morceau. Il arrivera ici.")}</span>
           </Press>
         ) : (<>
-          <Press className="kp-jb-stage" autoFocus label={center.name} okLabel={browsing ? t("Écouter") : s.playing ? t("Pause") : t("Reprendre")} onPress={listen}
+          <Press className={`kp-jb-stage${tv ? " kp-jb-tv" : ""}`} autoFocus label={center.name} okLabel={browsing ? t("Écouter") : s.playing ? t("Pause") : t("Reprendre")} onPress={listen}
             pad={{ onMoveLeft: () => { browse(-1); return true; }, onMoveRight: () => { browse(1); return true; }, onWheel: (e: any) => browse((e.deltaY || e.deltaX) > 0 ? 1 : -1) }}>
+            <div className="kp-jb-view">
             {L.heroImage(center.g) && <Img key={center.appid} className="kp-jb-bg" src={L.heroImage(center.g)!} alt="" />}
             <i className="kp-jb-glow" />
             <div className="kp-jb-in">
-              <Neon />
-              <span className={`kp-jb-vinyl${browsing ? " kp-jb-stop" : ""}`} aria-hidden="true"><Cover key={center.appid} it={center} className="kp-jb-label" /><i /></span>
+              {tv ? <CabSun /> : <>
+                <Neon />
+                <span className={`kp-jb-vinyl${browsing ? " kp-jb-stop" : ""}`} aria-hidden="true"><Cover key={center.appid} it={center} className="kp-jb-label" /><i /></span>
+              </>}
               {around.map(({ it, o }) => (
                 <span key={it.appid} className="kp-jb-disc" data-o={o} onClick={o ? (e: any) => { e.stopPropagation(); browse(o); } : undefined}>
                   <Cover it={it} className="kp-jb-img" />
                 </span>
               ))}
             </div>
-            <i className="kp-jb-floor" /><Bars /><Bars right />
+            <i className="kp-jb-floor" />{tv && <i className="kp-jb-ground" />}<Bars /><Bars right />
+            </div>
+            {tv && <Cabinet g={center.g} name={center.name} push={push} paused={!browsing && !!s.now && !s.playing && !s.failed} video={V.videoUrl(center.appid)} onBadVideo={() => V.brokenVideo(center)} />}
             <span className="kp-jb-key kp-jb-lb">{glyphLabel("lb", pad)}</span><span className="kp-jb-key kp-jb-rb">{glyphLabel("rb", pad)}</span>
           </Press>
 
           <Focusable className="kp-jb-desk" flow-children="row" noFocusRing>
             <div className="kp-jb-who">
+              <Focusable className="kp-vc-row" flow-children="row" noFocusRing>
               <span className={`kp-jb-chip${browsing ? " kp-jb-chip-pick" : ""}`}>{!browsing && s.playing && <MiniBars />}
                 {browsing ? t("À écouter") : s.failed ? t("Lecture impossible") : s.playing ? t("En lecture") : t("En pause")}</span>
+              {tv && <VideoChip key={center.appid} it={center} />}
+              </Focusable>
               <span className={`kp-jb-name${center.name.length > 16 ? " kp-jb-long" : ""}`}>{center.name}</span>
-              <span className="kp-jb-title">{center.title}</span>
+              <Marquee key={center.appid} className="kp-jb-title" text={center.title} />
               {center.g.minutes > 0 && <span className="kp-jb-time-played">{t("Tu y as joué {t}", { t: minutesText(center.g.minutes) })}</span>}
             </div>
             <Focusable className="kp-jb-mid" flow-children="column" noFocusRing>
               <Focusable className="kp-jb-btns" flow-children="row" noFocusRing>
                 <Press className={`kp-jb-btn kp-jb-s${s.shuffle ? " kp-jb-on" : ""}`} label={t("Aléatoire")} okLabel={t("Aléatoire")} onPress={() => J.setShuffle(!s.shuffle)}><Svg n="shuffle" size={21} /></Press>
-                <Press className="kp-jb-btn" label={t("Précédente")} okLabel={t("Précédente")} onPress={() => go(J.previous)}><Svg n="prev" size={24} /></Press>
+                <Press className="kp-jb-btn" label={t("Précédente")} okLabel={t("Précédente")} onPress={prev}><Svg n="prev" size={24} /></Press>
                 <Press className="kp-jb-btn kp-jb-play" preferred label={s.playing ? t("Pause") : t("Reprendre")} okLabel={s.playing ? t("Pause") : t("Reprendre")} onPress={J.toggle}><Svg n={s.playing ? "pause" : "play"} size={32} /></Press>
-                <Press className="kp-jb-btn" label={t("Suivante")} okLabel={t("Suivante")} onPress={() => go(J.next)}><Svg n="next" size={24} /></Press>
+                <Press className="kp-jb-btn" label={t("Suivante")} okLabel={t("Suivante")} onPress={skip}><Svg n="next" size={24} /></Press>
                 <Press className={`kp-jb-btn kp-jb-s${s.repeat ? " kp-jb-on" : ""}`} label={t("Répéter ce morceau")} okLabel={t("Répéter")} onPress={() => J.setRepeat(!s.repeat)}><Svg n="repeat" size={21} /></Press>
               </Focusable>
               <Progress now={s.now} playing={s.playing} />
@@ -206,8 +227,8 @@ const JukeModal: FC<{ onClose: () => void; closeModal?: () => void }> = ({ onClo
                   <Cover key={side.appid} it={side} className="kp-jb-thumb" />
                   <span className="kp-h-txt">
                     <span className="kp-h-lab">{browsing ? (s.playing ? t("En lecture") : t("En pause")) : t("À suivre")}</span>
-                    <span className="kp-jb-n1">{side.name}</span>
-                    <span className="kp-jb-n2">{side.title}{side.seconds > 0 ? ` · ${clock(side.seconds)}` : ""}</span>
+                    <Marquee className="kp-jb-n1" text={side.name} />
+                    <Marquee className="kp-jb-n2" text={`${side.title}${side.seconds > 0 ? ` · ${clock(side.seconds)}` : ""}`} />
                   </span>
                 </Press>
               )}
@@ -251,7 +272,9 @@ html[data-kumo-theme=dark] .kp-hunt.kp-jb{--kh-row:#2E2650;--kh-muted:#A9A1C6;--
 @media (max-height:780px){.kp-hunt.kp-jb{--jb-k:.8;--jb-h:300px}}
 .kp-jb svg{display:block;flex:none}
 .kp-h-ic.kp-jb-ic{background:linear-gradient(135deg,#FF5FA2,#FF8A3D);color:#2A0F1E}
-.kp-jb-stage{position:relative;height:var(--jb-h);flex:none;border-radius:20px;overflow:hidden;border:2px solid var(--kh-line);box-sizing:border-box;background:#140F2E;cursor:pointer}
+.kp-jb-stage{position:relative;height:var(--jb-h);flex:none;border-radius:20px;cursor:pointer}
+/* La scène coupe ce qui dépasse ; la borne, elle, sort du cadre par le haut. */
+.kp-jb-view{position:absolute;inset:0;border-radius:20px;overflow:hidden;border:2px solid var(--kh-line);box-sizing:border-box;background:#140F2E}
 .kp-jb-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.32;filter:blur(3px);transform:scale(1.03)}
 .kp-jb-glow{position:absolute;inset:0;background:radial-gradient(ellipse 60% 90% at 50% 40%,rgba(123,92,255,.42),rgba(20,15,46,.86) 78%)}
 .kp-jb-in{position:absolute;left:50%;top:0;width:0;height:0;transform:scale(var(--jb-k));transform-origin:0 0}
@@ -265,6 +288,14 @@ ${[1, -1].map((s) => px(s, 238, -17, 0.959) + px(2 * s, 362, -3, 0.846) + px(3 *
 .kp-jb-disc:is([data-o="1"],[data-o="-1"]){z-index:3}.kp-jb-disc:is([data-o="1"],[data-o="-1"])::after{opacity:.12}
 .kp-jb-disc:is([data-o="2"],[data-o="-2"]){z-index:2}.kp-jb-disc:is([data-o="2"],[data-o="-2"])::after{opacity:.34}
 .kp-jb-disc:is([data-o="3"],[data-o="-3"]){z-index:1}.kp-jb-disc:is([data-o="3"],[data-o="-3"])::after{opacity:.54}
+/* TV : la borne tient la place du disque du centre, qui s'y glisse en disparaissant. */
+.kp-jb-tv{z-index:2}
+.kp-jb-tv .kp-jb-disc[data-o="0"]{z-index:0;opacity:0;transform:translate(0,-10px) scale(.5);transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s}
+${[1, -1].map((s) => px(s, 246, -8, 0.919) + px(2 * s, 368, 5, 0.813) + px(3 * s, 474, 17, 0.715)).join("\n").replace(/\.kp-jb-disc/g, ".kp-jb-tv .kp-jb-disc")}
+.kp-jb-tv .kp-jb-bars{width:calc(50% - 22px - 191px * var(--jb-k))}
+.kp-jb-tv .kp-jb-bg{opacity:.22;filter:blur(6px);transform:scale(1.04)}
+.kp-jb-tv .kp-jb-glow{background:radial-gradient(ellipse 62% 95% at 50% 42%,rgba(123,92,255,.4),rgba(20,15,46,.9) 80%)}
+.kp-jb-ground{position:absolute;left:50%;bottom:-12px;width:460px;height:52px;margin-left:-230px;border-radius:50%;background:radial-gradient(ellipse 62% 23% at 50% 50%,rgba(6,3,18,.85),transparent 100%),radial-gradient(ellipse at 50% 50%,rgba(255,150,130,.5),rgba(123,92,255,.25) 45%,transparent 70%)}
 .kp-jb-img{width:100%;height:100%;object-fit:cover;display:block}
 .kp-jb-init{display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#6C4CF1,#2A2350);color:#fff;font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:44px}
 .kp-jb-thumb.kp-jb-init{font-size:18px}
@@ -294,6 +325,12 @@ ${[1, -1].map((s) => px(s, 238, -17, 0.959) + px(2 * s, 362, -3, 0.846) + px(3 *
 .kp-jb-name{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:28px;line-height:34px}
 /* Long titre : deux lignes plus petites au lieu d'être coupé. */
 .kp-jb-name.kp-jb-long{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:23px;line-height:26px}
+/* Morceau au nom trop long : il défile (Marquee). La marge garde la première lettre alignée et hors du fondu de gauche. */
+.kp-jb .kp-mq.kp-mq-on{max-width:none;margin-left:-6px;padding-left:6px}
+/* Tuile « À suivre » : elle ne défile que sélectionnée, sinon points de suspension. */
+.kp-jb-next:not(.gpfocus,:hover) .kp-mq.kp-mq-on{text-overflow:ellipsis;-webkit-mask-image:none;mask-image:none}
+.kp-jb-next:not(.gpfocus,:hover) .kp-mq-on .kp-mq-in{display:inline;animation:none}
+.kp-jb-next:not(.gpfocus,:hover) .kp-mq-on .kp-mq-dup{display:none}
 .kp-jb-title{font-weight:800;font-size:15px;line-height:19px;color:var(--kh-muted)}
 .kp-jb-time-played{font-weight:700;font-size:13px;line-height:17px;color:var(--kh-muted)}
 .kp-jb-mid{min-width:0;display:flex;flex-direction:column;align-items:center;gap:13px}
@@ -340,4 +377,5 @@ html[data-kumo-compact] .kp-jb-side{gap:4px}
 .kp-coll-pic.kp-juke-pic{display:flex;align-items:center;justify-content:center;background:#fff;color:#C2286B}
 .kp-pmini.kp-pmini-juke{background:linear-gradient(135deg,#FF5FA2,#FF8A3D);border-color:transparent;color:#2A0F1E}
 .kp-pmini.kp-pmini-juke.gpfocus{background:var(--k-focus-bg);border-color:var(--k-focus-bg);color:#fff}
-`;
+${CAB_CSS}
+${VIDEO_CSS}`;

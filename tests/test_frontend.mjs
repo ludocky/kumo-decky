@@ -295,6 +295,7 @@ check(!sounding(), "la page quittée garde sa musique");
 // Jukebox : seul à jouer, enchaîne sans répéter, saute les fichiers illisibles, se tait pour un jeu et rend la musique.
 {
   const js = {}; // réglages enregistrés
+  let halted = 0;
   const boxes = [];
   const bad = new Set(["data:,"]);
   const jdoc = { hidden: false, addEventListener: (n, f) => { jdoc[n] = f; }, removeEventListener: (n) => { delete jdoc[n]; },
@@ -305,7 +306,7 @@ check(!sounding(), "la page quittée garde sa musique");
   const juke = loadTs("src/jukebox.ts", {
     "./library": { gameById: (id) => (overview[id] ? { appid: id, name: `Jeu ${id}`, minutes: 1, raw: overview[id] } : undefined), isPlayable: (r) => r?.app_type !== 4 },
     "./music": { ...music, load: async () => null, musicLibrary: async () => [1, 2, 3, 4, 5, 6].map((i) => track(i)) },
-    "./steam": { mainWindow: () => ({ BrowserWindow: { document: jdoc } }) }, "./stores": { cleanTitle: (n) => n, emuInfo: () => null },
+    "./steam": { mainWindow: () => ({ BrowserWindow: { document: jdoc } }) }, "./stores": { cleanTitle: (n) => n, emuInfo: () => null }, "./videos": { stopVideos: () => { halted++; } },
   }, { window: { setInterval, clearInterval }, document: jdoc, localStorage: { getItem: (k) => js[k] ?? null, setItem: (k, v) => { js[k] = v; } } });
   const loud = () => boxes.filter((a) => !a.paused).length;
   steam.RunningApps = [];
@@ -337,6 +338,7 @@ check(!sounding(), "la page quittée garde sa musique");
   jdoc.hidden = false; jdoc.visibilitychange(); await wait(5); check(loud() === 1, "fenêtre rétablie : reprise");
   steam.RunningApps = [{}]; music.stopForGame(); await wait(900);
   check(!loud() && !st().playing, "jeu lancé : le jukebox se tait");
+  check(halted > 0, "jeu lancé : les téléchargements de vidéos s'arrêtent");
   steam.RunningApps = [];
   juke.setVolume(0.35); check(js["kumo:juke-vol"] === "0.35", "volume retenu");
   await music.playFor(7, false); juke.closeJukebox(0); await wait(20);
@@ -380,6 +382,25 @@ check(!sounding(), "la page quittée garde sa musique");
   check(own.length === 3 && own[0].startsWith("/customimages/42_icon.png?v=") && !lib.ownIcons({ appid: 42, raw: { app_type: 1 } }).length, "icône d'un jeu hors Steam : cherchée aussi dans le dossier d'images personnalisées");
   check((src("src/ui/Pages.tsx").match(/useGameIcon\(g\)/g) ?? []).length === 2 && !/L\.iconImage\(/.test(src("src/ui/Pages.tsx") + src("src/ui/Artwork.tsx")), "À propos et Illustrations : même recherche d'icône");
   const jk = src("src/ui/Jukebox.tsx");
+  const cab = loadTs("src/ui/Cabinet.tsx", { "../library": any, "../i18n": any, "./box3d": any, "./Img": any, react: any }, {});
+  {
+    // Une image posée par matrix3d tombe exactement sur les quatre coins demandés.
+    const q = [[-80, 10], [90, 12], [110, 150], [-95, 140]], m = cab.matrixFor(800, 560, q).slice(9, -1).split(",").map(Number);
+    const put = (x, y) => { const k = m[3] * x + m[7] * y + m[15]; return [(m[0] * x + m[4] * y + m[12]) / k, (m[1] * x + m[5] * y + m[13]) / k]; };
+    const ok = [[0, 0], [800, 0], [800, 560], [0, 560]].every(([x, y], i) => Math.hypot(put(x, y)[0] - q[i][0], put(x, y)[1] - q[i][1]) < 0.1);
+    const half = (y, z) => cab.project([0.46, y, z])[0];
+    check(ok && half(0, 0.3) > half(1.71, 0.49) && cab.project([0, 1, 0])[0] === 0, "borne du jukebox : images bien posées, vue d'en bas (plus étroite en haut)");
+  }
+  {
+    // Ce que la fenêtre utilise : chaque animation et chaque dégradé de la borne existe bien.
+    const cb = src("src/ui/Cabinet.tsx"), css = cab.CAB_CSS, made = new Set([...(css + jk).matchAll(/@keyframes (kp-[\w-]+)/g)].map((m) => m[1]));
+    const used = [...css.matchAll(/animation:(kp-[\w-]+)/g)].map((m) => m[1]).concat(["kp-cab-amp", "kp-cab-ray1", "kp-cab-ray2", "kp-cab-keya", "kp-cab-keyb", "kp-cab-keyc"]);
+    check(used.every((n) => made.has(n)) && !/NaN|undefined/.test(css), "borne du jukebox : toutes ses animations sont définies");
+    check(/kp-cab-paused \.kp-cab-scene\{filter:grayscale\(1\)/.test(css) && /t\("PAUSE"\)/.test(cb) && !/kp-cab-ring/.test(cb), "borne du jukebox : image en gris et « PAUSE » à l'arrêt, pas de cadre autour de l'écran");
+    check(/onPress=\{prev\}/.test(jk) && /b === 5\) prev\(\); else if \(b === 6\) skip\(\)/.test(jk), "borne du jukebox : le joystick suit le sens du changement de jeu");
+  }
+  check(/\{tv && <Cabinet /.test(jk) && /tv \? <CabSun \/> : <>\s*<Neon \/>/.test(jk), "jukebox : borne en TV, arche en Portable");
+  check(/<Marquee key=\{center\.appid\} className="kp-jb-title"/.test(jk) && /kp-jb-next:not\(\.gpfocus,:hover\) \.kp-mq-on \.kp-mq-in\{display:inline;animation:none\}/.test(jk), "jukebox : un titre trop long défile, « À suivre » seulement sélectionné");
   check(/onMenuButton: \(\) => J\.setRepeat\(!s\.repeat\)/.test(jk) && /b="menu"[^\n]*t\("Répéter"\)/.test(jk), "jukebox : « Répéter » à la manette et dans le pied de page");
   check(/>\.kp-legend:not\(\.kp-legend-juke\)\{display:none!important\}/.test(jk), "jukebox : la légende des jaquettes laisse sa place");
   const ix = src("src/index.tsx");
@@ -398,6 +419,42 @@ for (let i = 0; i < 4; i++) toastMod.toastDoc();
 check(opens === 1, `fenêtre des notifications demandée ${opens} fois`);
 
 // Kumo désactivé ou désinstallé : le voile de rechargement part ; pendant une mise à jour, il reste.
+// Vidéos de la borne : une à la fois, panne et quota respectés, rien sans demande, arrêt à la fermeture.
+{
+  const store = {}, calls = [];
+  const lib = { 1: { state: "ready", src: "es", size: 0, file: "es-1.mp4" }, 2: { state: "new", src: "steam", size: 0 }, 3: { state: "new", src: "ss", size: 0 }, 4: { state: "found", src: "steam", size: 2e6 }, 5: { state: "none", src: "ss", size: 0 }, 6: { state: "new", src: "ss", size: 0 } };
+  let active = 0, most = 0, answer = (g) => ({ state: "ready", src: lib[g.appid].src, size: 1e6, file: `${g.appid}.mp4` });
+  const api = {
+    video_library: async () => ({ items: JSON.parse(JSON.stringify(lib)), used: 0, ss: true, nas: true }),
+    video_find: async (g) => { calls.push(`find${g.appid}`); return { state: "found", src: lib[g.appid].src, size: 3e6 }; },
+    video_get: async (g) => { calls.push(`get${g.appid}`); most = Math.max(most, ++active); await wait(5); active--; return answer(g); },
+    video_progress: async () => ({ appid: 0, got: 0, size: 0 }), video_stop: async () => { calls.push("stop"); return true; }, video_clear: async () => { calls.push("clear"); return true; },
+  };
+  const V = loadTs("src/videos.ts", { "@decky/api": { callable: (n) => api[n] }, "./stores": { emuInfo: () => null, romFile: () => "" } }, { localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } } });
+  const list = [1, 2, 3, 4, 5, 6].map((appid) => ({ appid, name: `Jeu ${appid}`, g: { name: `Jeu ${appid}`, raw: {} } }));
+  await V.openVideos(list);
+  check(calls.length === 0 && V.videoUrl(1)?.endsWith("/videos/es-1.mp4") && !V.videoUrl(2), "vidéos : rien n'est cherché ni téléchargé sans demande");
+  const c = V.videoCount();
+  check(c.ready === 1 && c.es === 1 && c.todo === 4 && c.none === 1 && c.size === 2e6 + V.GUESS.steam + 2 * V.GUESS.ss, "vidéos : nombres et poids annoncés");
+  await V.findVideo(list[1]); await V.findVideo(list[1]);
+  check(calls.join() === "find2" && V.vidState().items[2].size === 3e6, "vidéos : un jeu n'est cherché qu'une fois");
+  V.getAllVideos(list); V.getVideo(list[5]); await wait(80);
+  check(calls.slice(1).join() === "get2,get6,get3,get4" && most === 1, "vidéos : une à la fois, le jeu demandé passe devant");
+  check(V.videoCount().ready === 5 && V.vidState().used === 4e6 && !V.vidState().run && !V.vidState().cur, "vidéos : tout est prêt, le compteur s'arrête");
+  V.brokenVideo(list[0]);
+  check(V.vidState().items[1].state === "new" && !V.videoUrl(1), "vidéo illisible : l'image revient");
+  V.setVideosOn(false); check(!V.videoUrl(2) && store["kumo:juke-video"] === "0", "vidéos coupées : réglage retenu"); V.setVideosOn(true);
+  calls.length = 0; answer = (g) => (lib[g.appid].src === "ss" ? { error: "quota" } : { state: "ready", src: "steam", size: 1e6, file: "x.webm" });
+  await V.openVideos(list); V.getAllVideos([list[2], list[5], list[3]]); await wait(60);
+  check(calls.join() === "get3,get4" && V.vidState().error === "quota", "quota ScreenScraper atteint : les jeux Steam continuent");
+  calls.length = 0; await V.openVideos(list); V.getAllVideos(list); await wait(1); V.closeVideos(); await wait(40);
+  check(calls.join() === "get2,stop" && !V.vidState().run, "jukebox fermé : le téléchargement s'arrête");
+}
+{
+  const cb = fs.readFileSync(path.join(ROOT, "src/ui/Cabinet.tsx"), "utf8");
+  check(/v\.muted = true/.test(cb) && /muted loop playsInline/.test(cb) && /if \(paused\) v\.pause\(\)/.test(cb), "vidéo de la borne : sans le son, en boucle, figée en pause");
+}
+
 const reload = loadTs("src/reload.ts", { "./fonts.generated": {}, "./i18n": {}, "./steam": {} }, { window: {}, localStorage: {}, performance });
 check(reload.kumoGone({ disabledPlugins: [{ name: "Kumo" }] }, null) && reload.kumoGone({ disabledPlugins: [] }, ["Unifideck"]), "Kumo parti : voile gardé");
 check(!reload.kumoGone({ disabledPlugins: [] }, ["Kumo"]) && !reload.kumoGone(null, null) && !reload.kumoGone({ disabledPlugins: [{ name: "Unifideck" }] }, null), "Kumo présent : voile retiré");

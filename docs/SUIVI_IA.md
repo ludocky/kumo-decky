@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-29 (Claude, **`v0.4.64` publiée en stable** via GitHub Actions : touches du jukebox, icônes des jeux hors Steam)
+> Dernière mise à jour : 2026-12-30 (Claude, **`v0.4.65` publiée en stable** via GitHub Actions : borne d'arcade du jukebox et vidéos des jeux)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.64` | [`v0.4.64`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.64) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.63 + touches du jukebox dans le pied de page, icônes des jeux hors Steam, tuile de mise à jour. |
+| **`main`** | `0.4.65` | [`v0.4.65`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.65) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.64 + borne d'arcade en TV, vidéos des jeux dans son écran, titres longs qui défilent. |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -20,11 +20,18 @@
 
 ## 2. Ce qui a été livré récemment
 
+### AM. Stable `0.4.65` — borne d'arcade du jukebox, vidéos des jeux
+- **Borne (TV seulement)** : `src/ui/Cabinet.tsx`. Un petit modèle 3D est projeté une fois : faces en SVG, écran, logo et enseigne en `matrix3d`. Chaque lumière animée a son propre calque. Couleur du bas : `useTones` (`box3d.tsx`, teintes `hi` / `lo`). Le Portable garde l'arche et le vinyle.
+- **Vidéos** : `src/videos.ts` (état, file d'attente, réglage `kumo:juke-video`), `src/ui/Videos.tsx` (bouton du jeu, fenêtre « Vidéos de la borne »), section « Vidéos de l'écran de la borne » de `main.py`. Fichiers dans `~/homebrew/data/Kumo/videos`, réponses gardées dans `videos.json` (jamais d'identifiants). Le téléchargement s'arrête quand on ferme le jukebox ou qu'on lance un jeu.
+- **Sources, dans l'ordre** : ES-DE (lien `es-<appid>`, sans copie ; dossier de ses réglages, puis `Emulation/tools/downloaded_media`, puis `~/ES-DE/downloaded_media`), ScreenScraper pour les jeux émulés (`video-normalized` d'abord), sinon Steam : `microtrailer.webm`, ou à défaut les 12 premières secondes de la bande-annonce en 640×360 (morceaux HLS mis bout à bout). `appdetails` : demander `filters=basic,movies`, car `movies` seul revient parfois vide.
+- **Lecture** : l'image reste 2,5 s, puis fondu ; figée en pause.
+- **Nom Steam** : « Intergrade » compte comme une édition (Final Fantasy VII Remake).
+- **Pas encore vérifié** : vidéos à la manette, et vidéos d'ES-DE sur un Deck sans NAS (couvert par les tests seulement).
+
 ### AL. Stable `0.4.64` — touches du jukebox, icônes des jeux hors Steam
 - **Pied de page du jukebox** : `FooterLegend` (`Pages.tsx`, ex-`CoverLegendInner`) reçoit son contenu ; `JukeKeys` (`Jukebox.tsx`, classe `kp-legend-juke`) y met les touches et masque la légende des jaquettes, en TV comme en Portable. Les descriptions X, Y, LB et RB ne passent plus par la barre de Steam. ☰ (`onMenuButton`, glyphe `menu`) répète le morceau.
 - **Icônes** : `useGameIcon` (`Img.tsx`) prend l'icône de Steam, sinon `/customimages/<appid>_icon.png|jpg|ico`, essayée avant d'être affichée. Steam ne donne les icônes des raccourcis qu'à la demande, et parfois jamais. Ne pas appeler `GetIconURLForApp` sur toute la bibliothèque : Steam garde alors des centaines de Mo d'icônes en mémoire.
 - **Tuile de mise à jour** : « Nouveau » est passé à côté de la version, l'action garde toute sa ligne.
-- **Pas encore vérifié avec une vraie manette** : la touche ☰ du jukebox.
 
 ### AK. Stable `0.4.63` — bouton « ← Retour » du menu Decky
 - `BackRow` (`src/index.tsx`), sous le titre « Kumo » : la barre de titre de Decky étant masquée (`HiddenTitle`), rien ne ramenait à la liste des plugins au doigt. Il appelle `deckyState.closeActivePlugin()` (état interne de Decky) et ne s'affiche pas si cette fonction disparaît. Icône `fleche-gauche`.

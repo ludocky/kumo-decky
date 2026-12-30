@@ -5,6 +5,7 @@ import { gameById, Game, isPlayable } from "./library";
 import { gameRunning, lendMusic, load, musicLibrary, takeMusicBack } from "./music";
 import { mainWindow } from "./steam";
 import { cleanTitle, emuInfo } from "./stores";
+import { stopVideos } from "./videos";
 
 export interface JukeItem { appid: number; g: Game; name: string; title: string; volume: number; offset: number; url: string; seconds: number }
 
@@ -157,7 +158,7 @@ export function seek(to: number) {
 }
 
 // Un jeu se lance : le jukebox se tait et attend qu'on le relance.
-const hush = (ms: number) => { turn++; fadeOut(ms); set({ playing: false }); };
+const hush = (ms: number) => { turn++; stopVideos(); fadeOut(ms); set({ playing: false }); };
 
 function watchVisible(doc: Document) {
   let held = false;

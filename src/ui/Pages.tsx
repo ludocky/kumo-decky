@@ -2164,7 +2164,7 @@ const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onWrong?: () => void; onClose: (
 
 // Texte trop long pour sa place : il défile en boucle (le texte part à gauche, sa copie revient par la droite,
 // vitesse constante) ; assez court, il reste immobile. Remesuré si la place change.
-const Marquee: FC<{ text: string; className?: string }> = ({ text, className = "" }) => {
+export const Marquee: FC<{ text: string; className?: string }> = ({ text, className = "" }) => {
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -2172,7 +2172,8 @@ const Marquee: FC<{ text: string; className?: string }> = ({ text, className = "
     const win = el.ownerDocument.defaultView as any;
     const check = () => {
       const loop = (el.querySelector(".kp-mq-t") as HTMLElement | null)?.offsetWidth ?? 0;
-      const long = el.clientWidth > 0 && loop - el.clientWidth > 2;
+      const room = el.clientWidth - parseFloat(win.getComputedStyle(el).paddingLeft || "0");
+      const long = room > 0 && loop - room > 2;
       if (el.classList.contains("kp-mq-on") !== long) el.classList.toggle("kp-mq-on", long);
       el.style.setProperty("--kp-shift", `${loop + 40}px`);
       el.style.setProperty("--kp-dur", `${((loop + 40) / 36).toFixed(1)}s`);

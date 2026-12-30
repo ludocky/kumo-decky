@@ -592,10 +592,10 @@ def _ss_check():
         raise SSError("quota")
 
 
-def _ss_fetch(url, limit=MAX_IMAGE, login=False):
+def _ss_fetch(url, limit=MAX_IMAGE, login=False, get=None):
     """Toutes les demandes à ScreenScraper (fiches et images) : une à la fois, quota et pannes respectés.
     login : vérification d'un compte à la demande de l'utilisateur, toujours tentée. L'adresse contient les
-    identifiants : elle ne sort jamais d'ici, même dans une erreur."""
+    identifiants : elle ne sort jamais d'ici, même dans une erreur. get : autre façon de lire l'adresse (vidéos)."""
     if not login:
         _ss_check()
     with _ss_lock:
@@ -603,7 +603,7 @@ def _ss_fetch(url, limit=MAX_IMAGE, login=False):
             _ss_check()  # l'état a pu changer pendant l'attente du verrou
         for attempt in (0, 1):
             try:
-                return _http(url, None, limit)[0]
+                return get(url) if get else _http(url, None, limit)[0]
             except urllib.error.HTTPError as e:
                 code = SS_HTTP.get(e.code, "net")
                 if code in ("quota", "quotako") and not login:
@@ -761,6 +761,19 @@ def _ss_media_get(ref, full):
     return {"data": b64, "ext": "png" if png else "jpg", "uri": f"data:image/{'png' if png else 'jpeg'};base64,{b64}", "w": w, "h": h}
 
 
+def _ss_video(jeu):
+    """Vidéo d'une fiche ScreenScraper : la version normalisée (SD, 30 s, environ 3 Mo) d'abord, sans identifiants."""
+    best = None
+    for m in jeu.get("medias") or []:
+        kind = {"video-normalized": 0, "video": 1}.get(m.get("type"))
+        if kind is None or m.get("parent") not in (None, "jeu") or not m.get("url") or (best and best[0] <= kind):
+            continue
+        ep, keep = _ss_media_query(m["url"])
+        size = str(m.get("size") or "")
+        best = (kind, {"ep": ep, "q": keep, "size": int(size) if size.isdigit() else 0})
+    return best[1] if best and best[1]["size"] <= VIDEO_MAX else None
+
+
 def _ss_pack(jeu, sysid):
     names = jeu.get("noms") or []
     name = next((n.get("text") for n in names if n.get("region") in ("wor", "eu", "fr", "us")), None) or (names[0].get("text") if names else "")
@@ -791,7 +804,7 @@ def _ss_pack(jeu, sysid):
     players = str((jeu.get("joueurs") or {}).get("text") or "")
     # Note des membres de ScreenScraper, sur 20 (propre à chaque machine).
     note = str((jeu.get("note") or {}).get("text") or "")
-    return {"id": str(jeu.get("id") or ""), "name": name, "syn": syn, "medias": medias, "sys": sysid,
+    return {"id": str(jeu.get("id") or ""), "name": name, "syn": syn, "medias": medias, "sys": sysid, "video": _ss_video(jeu),
             "year": years[0] if years else "", "dates": dates, "genres": genres, "players": players,
             "note": int(note) if note.isdigit() and 0 < int(note) <= 20 else 0}
 
@@ -1222,6 +1235,332 @@ def _audio_seconds(path):
         return round(s, 1) if 0 < s < 86400 else 0
     except (OSError, IndexError, ValueError):
         return 0
+
+
+# ---------- Vidéos de l'écran de la borne (jukebox en TV) ----------
+# Trois sources : les vidéos déjà récupérées par ES-DE (lues là où elles sont, souvent sur le NAS), ScreenScraper pour
+# les jeux émulés (version SD) et les courts extraits du magasin Steam pour les autres. Rien n'est téléchargé sans que
+# l'utilisateur le demande.
+VIDEO_EXT = (".mp4", ".webm")
+VIDEO_MAX = 40 * 1024 * 1024   # une vidéo plus lourde n'est pas prise
+VIDEO_FREE = 500 * 1024 * 1024  # place toujours laissée libre sur le Deck
+VIDEO_TTL = 90 * 24 * 3600
+VIDEO_NONE = 14 * 24 * 3600    # jeu sans vidéo : redemandé au bout de deux semaines
+STEAM_TRAILERS = "https://video.akamai.steamstatic.com/store_trailers/"
+_vid = {"appid": 0, "got": 0, "size": 0, "stop": False}
+
+
+class VideoError(Exception):
+    pass
+
+
+def _video_dir():
+    base = getattr(decky, "DECKY_PLUGIN_RUNTIME_DIR", None) or os.path.expanduser("~/homebrew/data/Kumo")
+    d = os.path.join(base, "videos")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def _video_files():
+    """Vidéos téléchargées : numéro du jeu → (fichier, poids). Les liens vers les vidéos d'ES-DE ne comptent pas."""
+    out = {}
+    with os.scandir(_video_dir()) as it:
+        for e in it:
+            stem, ext = os.path.splitext(e.name)
+            if ext in VIDEO_EXT and stem.isdigit() and e.is_file(follow_symlinks=False):
+                out[stem] = (e.name, e.stat(follow_symlinks=False).st_size)
+    return out
+
+
+def _vdf_roms(path):
+    """Raccourci (numéro) → chemin complet du jeu émulé."""
+    with open(path, "rb") as f:
+        root = _read_vdf(f.read())
+    out = {}
+    for sc in (root.get("shortcuts") or {}).values():
+        if isinstance(sc, dict):
+            rom = _rom_path(str(sc.get("Exe") or sc.get("exe") or "") + " " + str(sc.get("LaunchOptions") or sc.get("launchoptions") or ""))
+            if rom and "/roms/" in rom.lower():
+                out[str((sc.get("appid") or sc.get("AppID") or 0) & 0xFFFFFFFF)] = rom
+    return out
+
+
+def _es_media_roots(rom_base):
+    """Dossiers de médias d'ES-DE : celui de ses réglages, celui d'EmuDeck (à côté de « roms »), celui par défaut."""
+    home = getattr(decky, "DECKY_USER_HOME", None) or os.path.expanduser("~")
+    out = []
+    try:
+        with open(os.path.join(home, "ES-DE", "settings", "es_settings.xml"), encoding="utf-8") as f:
+            m = re.search(r'name="MediaDirectory"\s+value="([^"]+)"', f.read())
+        if m:
+            import html
+            out.append(re.sub(r"^~(?=/|$)", home, html.unescape(m.group(1))))
+    except OSError:
+        pass
+    out += [os.path.join(rom_base, "tools", "downloaded_media"), os.path.join(home, "ES-DE", "downloaded_media")]
+    return list(dict.fromkeys(os.path.normpath(p) for p in out))
+
+
+_es_mem = {}
+
+
+def _es_index(folder):
+    """Vidéos d'une console, par nom de fichier sans extension (relu au plus toutes les 10 minutes)."""
+    hit = _es_mem.get(folder)
+    if hit and time.monotonic() - hit[0] < 600:
+        return hit[1]
+    out = {}
+    for d, dirs, files in os.walk(folder):
+        if d[len(folder):].count(os.sep) >= 3:
+            dirs[:] = []
+        for f in files:
+            stem, ext = os.path.splitext(f)
+            if ext.lower() in VIDEO_EXT and not f.startswith("."):
+                out.setdefault(stem.lower(), os.path.join(d, f))
+    _es_mem[folder] = (time.monotonic(), out)
+    return out
+
+
+def _es_video(rom):
+    """Vidéo d'ES-DE pour ce fichier de jeu : même nom, où qu'il soit rangé dans le dossier de sa console."""
+    m = re.match(r"(.*)/roms/([^/]+)/(.+)$", rom, re.I)
+    if not m:
+        return None
+    stem = os.path.splitext(os.path.basename(m.group(3)))[0].lower()
+    parent = m.group(3).split("/")[0].lower() if "/" in m.group(3) else ""  # jeu en dossier (PS3…) : ES-DE le nomme d'après lui
+    for root in _es_media_roots(m.group(1)):
+        idx = _es_index(os.path.join(root, m.group(2), "videos"))
+        hit = idx.get(stem) or (idx.get(parent) if parent and _GENERIC_ROM.match(stem) else None)
+        if hit and _in_home(os.path.realpath(hit)):
+            return hit
+    return None
+
+
+def _es_link(appid, path):
+    """Lien dans le dossier de Kumo : Decky peut servir la vidéo du NAS sans la copier."""
+    name = f"es-{appid}{os.path.splitext(path)[1].lower()}"
+    p = os.path.join(_video_dir(), name)
+    if not (os.path.islink(p) and os.readlink(p) == path):
+        if os.path.lexists(p):
+            os.remove(p)
+        os.symlink(path, p)
+    return name
+
+
+def _on_network(path):
+    """Ce fichier est-il sur un partage réseau (NAS) ?"""
+    try:
+        with open("/proc/mounts", encoding="utf-8") as f:
+            mounts = [x.split()[1:3] for x in f]
+        real = os.path.realpath(path)
+        best, kind = 0, ""
+        for m, k in mounts:
+            m = m.replace("\\040", " ").rstrip("/") + "/"
+            if real.startswith(m) and len(m) >= best:  # à égalité, le dernier monté (autofs, puis le vrai partage)
+                best, kind = len(m), k
+        return kind.startswith(("cifs", "smb", "nfs", "fuse.sshfs", "fuse.kio"))
+    except (OSError, ValueError):
+        return False
+
+
+def _video_es(appids):
+    """Jeux dont ES-DE a déjà la vidéo : numéro → nom du lien."""
+    vdf = _shortcuts_file("")
+    roms = _ufd_cached("roms", vdf, _vdf_roms) if vdf else {}
+    out = {}
+    for a in appids:
+        rom = roms.get(str(a))
+        hit = _es_video(rom) if rom else None
+        if hit:
+            out[str(a)] = _es_link(a, hit)
+    return out
+
+
+def _video_known(g):
+    """Réponse gardée pour ce jeu, si elle est encore bonne (un raccourci renommé est cherché de nouveau)."""
+    c = _json_file("videos.json").get(str(g["appid"]))
+    if c and c.get("nm") == g["name"] and time.time() - c.get("at", 0) < (VIDEO_TTL if c.get("src") else VIDEO_NONE):
+        return c
+    return None
+
+
+def _video_state(g, files, es):
+    """État affiché : ready (à lire), found (à télécharger), none (aucune vidéo), new (pas encore cherchée)."""
+    a, src = str(g["appid"]), "ss" if g["console"] else "steam"
+    if a in files:
+        return {"state": "ready", "src": src, "file": files[a][0], "size": files[a][1]}
+    if a in es:
+        return {"state": "ready", "src": "es", "file": es[a], "size": 0}
+    if g["emu"] and not g["console"]:  # console inconnue de ScreenScraper
+        return {"state": "none", "src": src, "size": 0}
+    c = _video_known(g)
+    if not c:
+        return {"state": "new", "src": src, "size": 0}
+    return {"state": "found" if c.get("src") else "none", "src": src, "size": c.get("size", 0)}
+
+
+def _video_game(g):
+    g = g if isinstance(g, dict) else {}
+    console = str(g.get("console") or "")
+    return {"appid": int(g.get("appid") or 0) & 0xFFFFFFFF, "name": str(g.get("name") or "").strip()[:120],
+            "console": console if console in SS_SYSTEMS else "", "emu": bool(console), "rom": str(g.get("rom") or "").strip()[:200]}
+
+
+def _video_find_ss(g):
+    game = _ss_game(g["console"], g["rom"], g["name"])
+    if not game:
+        return None
+    if "video" not in game:
+        # Fiche gardée d'avant les vidéos : relue par son numéro (une seule demande), le reste ne change pas.
+        try:
+            jeu = _ss_call("jeuInfos.php", {"systemeid": game["sys"], "gameid": game["id"]}).get("jeu") or {}
+        except SSError as e:
+            if str(e) != "notfound":
+                raise
+            jeu = {}
+        game = {**game, "video": _ss_video(jeu)}
+        key = f"v8|{SS_SYSTEMS[g['console']]}|{g['rom']}|{g['name']}"
+        old = _json_file("screenscraper.json").get(key)
+        if old and old.get("game"):
+            _json_store("screenscraper.json", key, {**old, "game": game}, 3000)
+    v = game["video"]
+    return {"src": "ss", "ep": v["ep"], "q": v["q"], "size": v["size"]} if v else None
+
+
+def _head_size(url):
+    req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=12, context=SSL_CTX) as r:
+        return int(r.headers.get("Content-Length") or 0)
+
+
+def _steam_start(url):
+    """Début (12 s environ, sans le son) d'une bande-annonce Steam récente, dans sa plus petite taille : adresses des morceaux à mettre bout à bout."""
+    ok = lambda u: urllib.parse.urlsplit(u).scheme == "https" and (urllib.parse.urlsplit(u).hostname or "").endswith(".steamstatic.com")
+    if not ok(url):
+        return []
+    text = _http(url, None, 65536)[0].decode("utf-8", "replace")
+    sizes = re.findall(r"#EXT-X-STREAM-INF:[^\n]*?BANDWIDTH=(\d+)[^\n]*\n([^#\s]+)", text)
+    if not sizes:
+        return []
+    page = urllib.parse.urljoin(url, min(sizes, key=lambda x: int(x[0]))[1])
+    if not ok(page):
+        return []
+    text = _http(page, None, 262144)[0].decode("utf-8", "replace")
+    head = re.search(r'#EXT-X-MAP:URI="([^"]+)"', text)
+    parts, secs = [head.group(1)] if head else [], 0.0
+    for d, u in re.findall(r"#EXTINF:([\d.]+)[^\n]*\n([^#\s]+)", text):
+        if secs >= 12:
+            break
+        parts.append(u)
+        secs += float(d)
+    parts = [urllib.parse.urljoin(page, u) for u in parts]
+    return parts if head and len(parts) > 1 and all(map(ok, parts)) else []
+
+
+def _video_find_steam(g):
+    sid = g["appid"] if g["appid"] < 0x80000000 else _store_steam_id(g["appid"]) or int(_steam_id_by_name(g["name"], allow_sub=False) or 0)
+    if not sid:
+        return None
+    # « movies » seul revient parfois vide alors que le jeu a des bandes-annonces.
+    data, _ = _http(f"https://store.steampowered.com/api/appdetails?appids={sid}&filters=basic,movies", None, 4 * 1024 * 1024)
+    d = ((json.loads(data) or {}).get(str(sid)) or {}).get("data")
+    films = [x for x in ((d.get("movies") if isinstance(d, dict) else None) or []) if str(x.get("id", "")).isdigit()]
+    movies = [int(x["id"]) for x in films]
+    # Les bandes-annonces récentes n'ont plus de court extrait : on regarde aussi les plus anciennes du jeu.
+    for mid in list(dict.fromkeys(movies[:3] + movies[-4:])):
+        url = f"{STEAM_TRAILERS}{mid}/microtrailer.webm"
+        try:
+            size = _head_size(url)
+            if 0 < size <= VIDEO_MAX:
+                return {"src": "steam", "url": url, "size": size}
+        except urllib.error.HTTPError as e:
+            if e.code not in (403, 404):
+                raise
+    # Toujours rien : le début de la bande-annonce elle-même.
+    for x in films[:2]:
+        try:
+            parts = _steam_start(str(x.get("hls_h264") or ""))
+            size = sum(_head_size(u) for u in parts)
+            if 0 < size <= VIDEO_MAX:
+                return {"src": "steam", "parts": parts, "size": size}
+        except urllib.error.HTTPError as e:
+            if e.code not in (403, 404):
+                raise
+    return None
+
+
+def _video_find(g):
+    """Cherche la vidéo d'un jeu (sans la télécharger) ; la réponse est gardée, sauf en cas de panne."""
+    c = _video_known(g)
+    if c:
+        return c
+    # Console inconnue de ScreenScraper : pas de vidéo, plutôt que celle d'un autre jeu sur Steam.
+    hit = _video_find_ss(g) if g["console"] else None if g["emu"] else _video_find_steam(g)
+    c = {"at": time.time(), "nm": g["name"], **(hit or {"src": "", "size": 0})}
+    _json_store("videos.json", str(g["appid"]), c, 3000)
+    return c
+
+
+def _video_save(url, dst):
+    """Écrit la vidéo à côté, puis la met en place d'un coup ; l'avancement est lu par video_progress.
+    `url` peut être une liste de morceaux, écrits bout à bout."""
+    urls = url if isinstance(url, list) else [url]
+    tmp = dst + ".part"
+    try:
+        _vid["got"] = 0
+        with open(tmp, "wb") as f:
+            for u in urls:
+                req = urllib.request.Request(u, headers={"User-Agent": UA})
+                with urllib.request.urlopen(req, timeout=20, context=SSL_CTX) as r:
+                    if len(urls) == 1:
+                        _vid["size"] = int(r.headers.get("Content-Length") or 0) or _vid["size"]
+                    while True:
+                        if _vid["stop"]:
+                            raise VideoError("stop")
+                        b = r.read(65536)
+                        if not b:
+                            break
+                        if not _vid["got"] and not (b[4:8] == b"ftyp" or b[:4] == b"\x1aE\xdf\xa3"):
+                            raise VideoError("notfound")  # réponse en texte : pas de média
+                        _vid["got"] += len(b)
+                        if _vid["got"] > VIDEO_MAX:
+                            raise VideoError("notfound")
+                        f.write(b)
+        if not _vid["got"] or (_vid["size"] and _vid["got"] < _vid["size"]):
+            raise VideoError("net")  # coupée en route
+        os.replace(tmp, dst)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+
+
+def _video_get(g):
+    _vid.update({"appid": g["appid"], "got": 0, "size": 0})
+    try:
+        c = _video_find(g)
+        if _vid["stop"]:
+            raise VideoError("stop")
+        if not c.get("src"):
+            return
+        if shutil.disk_usage(_video_dir()).free < VIDEO_FREE + c.get("size", 0):
+            raise VideoError("place")
+        _vid["size"] = c.get("size", 0)
+        dst = os.path.join(_video_dir(), f"{g['appid']}{'.webm' if c.get('url') else '.mp4'}")
+        try:
+            if c["src"] == "steam":
+                _video_save(c.get("parts") or c["url"], dst)
+            else:
+                if not _load().get("ss_user"):
+                    raise SSError("nouser")
+                _ss_fetch(_ss_media_url(c["ep"], c["q"]), get=lambda url: _video_save(url, dst))
+        except (VideoError, SSError, urllib.error.HTTPError) as e:
+            # Retirée depuis la recherche : notée comme absente.
+            if str(e) == "notfound" or getattr(e, "code", 0) in (403, 404):
+                _json_store("videos.json", str(g["appid"]), {"at": time.time(), "nm": g["name"], "src": "", "size": 0}, 3000)
+                return
+            raise
+    finally:
+        _vid.update({"appid": 0, "got": 0, "size": 0})
 
 
 # Morceaux du Jukebox : titre, durée et chemin dans le dossier de Kumo (Decky le sert sur le Deck lui-même).
@@ -1673,7 +2012,7 @@ def _loose_key(name):
 _EDITION_RE = re.compile(
     r"\b(the game|remastered|remaster|hd remaster|hd|definitive edition|deluxe edition|complete edition|"
     r"enhanced edition|anniversary edition|special edition|ultimate edition|director'?s cut|"
-    r"game of the year( edition)?|goty|recomp)\b",
+    r"game of the year( edition)?|goty|recomp|intergrade)\b",
     re.I,
 )
 _LEAD_ART_RE = re.compile(rf"^(?:{_ARTICLES})\s+", re.I)
@@ -2700,6 +3039,12 @@ class Plugin:
                         os.chmod(f, 0o600)
             except Exception:
                 pass
+            try:
+                for f in os.scandir(_video_dir()):
+                    if f.name.endswith(".part"):  # téléchargement interrompu
+                        os.remove(f.path)
+            except Exception:
+                pass
             # Ménage : images ScreenScraper de plus de 30 jours, boîtes 3D de plus de 90 jours, téléchargements YouTube
             # interrompus (dossiers dl-* de plus d'une heure).
             for d, ttl in ((_ss_media_dir(), SS_MEDIA_TTL), (_box_dir(), SS_TTL)):
@@ -2738,6 +3083,7 @@ class Plugin:
             decky.logger.warning(f"ménage au démarrage : {type(e).__name__}")
 
     async def _unload(self):
+        _vid["stop"] = True
         for k in list(_pools):
             try:
                 _pools.pop(k).shutdown(wait=False, cancel_futures=True)
@@ -3120,6 +3466,64 @@ class Plugin:
 
     async def music_library(self):
         return await _fbg(30, _music_library, dict(_load().get("music") or {}))
+
+    # Vidéos de la borne : ce qui est prêt, trouvé ou absent pour les jeux du jukebox (aucune demande à Internet).
+    async def video_library(self, games: list = None):
+        games = [_video_game(g) for g in (games or [])[:3000]]
+        try:
+            es = await _fbg(12, _video_es, [g["appid"] for g in games if g["emu"]])
+        except Exception as e:  # NAS endormi ou absent : les autres sources restent
+            decky.logger.info(f"vidéos ES-DE : {type(e).__name__}")
+            es = {}
+        def read():
+            files = _video_files()
+            return {"items": {str(g["appid"]): _video_state(g, files, es) for g in games}, "used": sum(s for _, s in files.values()),
+                    "ss": bool(_ss_dev() and _load().get("ss_user")), "nas": bool(es) and _on_network(os.path.join(_video_dir(), next(iter(es.values()))))}
+        return await _fbg(20, read)
+
+    async def _video_run(self, fn, game):
+        g = _video_game(game)
+        if not g["appid"]:
+            return {"error": "net"}
+        try:
+            await (_sbg if g["console"] else _bg)(fn, g)
+        except (SSError, VideoError) as e:
+            return {"error": str(e)}
+        except Exception as e:
+            decky.logger.warning(f"vidéo « {g['name']} » : {type(e).__name__}")  # jamais l'adresse (identifiants)
+            return {"error": "net"}
+        return await _bg(lambda: _video_state(g, _video_files(), {}))
+
+    # Cherche la vidéo d'un jeu : son poids est annoncé avant le téléchargement.
+    async def video_find(self, game: dict = None):
+        return await self._video_run(_video_find, game)
+
+    # Télécharge la vidéo d'un jeu (une à la fois : l'interface tient la liste d'attente).
+    async def video_get(self, game: dict = None):
+        if _vid["appid"]:
+            return {"error": "busy"}
+        _vid["stop"] = False
+        return await self._video_run(_video_get, game)
+
+    async def video_progress(self):
+        return {k: _vid[k] for k in ("appid", "got", "size")}
+
+    async def video_stop(self):
+        _vid["stop"] = True
+        return True
+
+    # Efface les vidéos téléchargées ; celles d'ES-DE ne sont pas à Kumo : seuls ses liens vers elles sont refaits.
+    async def video_clear(self):
+        def clear():
+            for name, _ in _video_files().values():
+                os.remove(os.path.join(_video_dir(), name))
+        _vid["stop"] = True
+        try:
+            await _bg(clear)
+            return True
+        except OSError as e:
+            decky.logger.warning(f"vidéos non effacées : {type(e).__name__}")
+            return False
 
     async def music_settings(self, enabled: bool = True, volume: float = 0.6):
         data = _load(); data["music_on"] = bool(enabled); data["music_volume"] = max(0.0, min(1.0, float(volume))); _save(data)
