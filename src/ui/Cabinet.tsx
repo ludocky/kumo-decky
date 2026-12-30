@@ -134,7 +134,6 @@ const at = (w: number, h: number, q: P3[]) => ({ width: w, height: h, transform:
 const LOW_AT = at(800, 392, face(FOOT, KNEE)), SCREEN_AT = at(800, 560, face(GLASS, BROW)), SIGN_AT = at(800, 230, face(SIGN, TOP));
 
 const Layer: FC<{ svg: string; anim?: string }> = ({ svg, anim }) => <svg className={`kp-cab-svg${anim ? " kp-cab-an" : ""}`} style={anim ? { animation: anim } : undefined} width="10" height="10" fill="none" dangerouslySetInnerHTML={{ __html: svg }} />;
-const BARS = [[22, "#7B5CFF"], [40, "#6AD2F5"], [30, "#6AD2F5"], [54, "#FF5FA2"], [36, "#FF5FA2"], [48, "#FF8A3D"], [26, "#FFC531"], [44, "#FF8A3D"], [32, "#FF5FA2"], [20, "#7B5CFF"]] as [number, string][];
 
 // Première image qui se charge ; null quand aucune ne répond.
 function useFirst(list: (string | null)[]): [string | null, () => void] {
@@ -193,8 +192,6 @@ export const Cabinet: FC<{ g: L.Game; name: string; paused: boolean; push: Mutab
         <div className="kp-cab-crt" style={{ "--g": tone.hi } as any /* eslint-disable-line @typescript-eslint/no-explicit-any */}>
           {scene && <img key={id} className="kp-cab-scene" src={scene} alt="" onError={sceneKo} />}
           {video && <CabVideo key={video} src={video} paused={paused} since={last.current.at} onBad={() => onBadVideo?.()} />}
-          <i className="kp-cab-foot" />
-          <span className="kp-cab-bars">{BARS.map(([h, c], i) => <i key={i} style={{ height: h, background: c, animationDuration: `${0.7 + 0.09 * i}s`, animationDelay: `-${(i * 0.23).toFixed(2)}s` }} />)}</span>
           <span className="kp-cab-pause"><b>{t("PAUSE")}</b></span>
           <i className="kp-cab-lines" /><i className="kp-cab-roll" /><i className="kp-cab-shine" />
         </div>
@@ -246,7 +243,6 @@ export const CAB_CSS = `
 .kp-cab-scene{position:absolute;left:-2%;top:-2%;width:104%;height:104%;object-fit:cover;filter:grayscale(0) saturate(1.25) contrast(1.06) brightness(1.08);transition:filter .4s;display:block;animation:kp-cab-in .35s ease-out}
 .kp-cab-scene.kp-cab-video{opacity:0;animation:none;transition:filter .4s,opacity 1.1s ease-in-out}
 .kp-cab-scene.kp-cab-live{opacity:1}
-.kp-cab-foot{position:absolute;left:0;right:0;bottom:0;height:150px;background:linear-gradient(0deg,rgba(12,6,36,.8),transparent)}
 /* Pause : image en gris, barres masquées, « PAUSE » au centre ; les lumières de la borne continuent. */
 .kp-cab-pause{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse 60% 46% at 50% 50%,rgba(10,6,28,.5),transparent);opacity:0;transition:opacity .3s}
 .kp-cab-pause b{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:136px;line-height:1;letter-spacing:.06em;text-indent:.06em;white-space:nowrap;color:#fff;text-shadow:0 0 30px rgba(255,255,255,.5),0 7px 0 rgba(20,12,46,.7)}
@@ -254,9 +250,6 @@ export const CAB_CSS = `
 .kp-cab-paused .kp-cab-pause b{animation:kp-cab-breath 3.4s ease-in-out infinite}
 .kp-cab-paused .kp-cab-scene{filter:grayscale(1) saturate(1) contrast(1.04) brightness(.78)}
 .kp-cab-paused .kp-cab-crt{box-shadow:0 0 0 6px #05030C,0 0 46px rgba(220,215,240,.28)}
-.kp-cab-paused .kp-cab-bars{opacity:0}
-.kp-cab-bars{position:absolute;left:38px;bottom:28px;display:flex;align-items:flex-end;gap:7px;height:54px;transition:opacity .3s}
-.kp-cab-bars i{width:15px;border-radius:3px;transform-origin:bottom;animation:kp-jb-rise 1s ease-in-out infinite alternate}
 /* Lignes assez larges pour rester régulières une fois l'écran réduit. */
 .kp-cab-lines{position:absolute;inset:0;background:repeating-linear-gradient(180deg,rgba(0,0,0,.14) 0 5px,transparent 7px 12px,rgba(0,0,0,.14) 14px),repeating-linear-gradient(90deg,rgba(255,0,80,.025) 0 2px,rgba(0,255,160,.02) 2px 4px,rgba(60,120,255,.03) 4px 6px)}
 .kp-cab-roll{position:absolute;left:0;right:0;top:-120px;height:120px;background:linear-gradient(180deg,transparent,rgba(255,255,255,.045),transparent);animation:kp-cab-roll 12s linear infinite}
@@ -293,6 +286,6 @@ ${[["a", 8, 20, 60, 70, 5, 6], ["b", 30, 45, 80, 87, 5, 5], ["c", 15, 24, 42, 56
 .kp-cab-sun i{position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(from 0deg,transparent 0deg,rgba(255,170,120,.24) 7.5deg,transparent 15deg,transparent 30deg);animation:kp-jb-spin 160s steps(1600) infinite}
 .kp-cab-sun i+i{background:repeating-conic-gradient(from 9deg,transparent 0deg,rgba(255,95,162,.17) 5deg,transparent 10deg,transparent 20deg);animation-duration:220s;animation-timing-function:steps(2200);animation-direction:reverse}
 .kp-cab-sun>b{position:absolute;inset:19%;background:radial-gradient(circle,rgba(255,214,160,.62),rgba(255,140,120,.34) 26%,rgba(255,95,162,.18) 45%,transparent 70%)}
-.kp-jb-still :is(.kp-cab-bars i,.kp-cab-sun i){animation-play-state:paused}
+.kp-jb-still .kp-cab-sun i{animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){:is(.kp-cab-roll,.kp-cab-sun i,.kp-cab-joy,.kp-cab-pause b){animation:none!important}.kp-cab .kp-cab-an{animation:none!important}.kp-cab-an[style*=key]{opacity:0}}
 `;

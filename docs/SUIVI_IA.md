@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-30 (Claude, **`v0.4.65` publiée en stable** via GitHub Actions : borne d'arcade du jukebox et vidéos des jeux)
+> Dernière mise à jour : 2026-12-30 (Claude, **`v0.4.66` publiée en stable** via GitHub Actions : écran de la borne dégagé)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.65` | [`v0.4.65`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.65) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.64 + borne d'arcade en TV, vidéos des jeux dans son écran, titres longs qui défilent. |
+| **`main`** | `0.4.66` | [`v0.4.66`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.66) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.65 sans les barres de son dans l'écran de la borne. |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,9 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### AN. Stable `0.4.66` — écran de la borne dégagé
+- **`Cabinet.tsx`** : barres de son (`kp-cab-bars`) et dégradé sombre du bas (`kp-cab-foot`) retirés de l'écran, à la demande de l'utilisateur. Les barres de chaque côté de la borne (`Jukebox.tsx`) restent.
 
 ### AM. Stable `0.4.65` — borne d'arcade du jukebox, vidéos des jeux
 - **Borne (TV seulement)** : `src/ui/Cabinet.tsx`. Un petit modèle 3D est projeté une fois : faces en SVG, écran, logo et enseigne en `matrix3d`. Chaque lumière animée a son propre calque. Couleur du bas : `useTones` (`box3d.tsx`, teintes `hi` / `lo`). Le Portable garde l'arche et le vinyle.
