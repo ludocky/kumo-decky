@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-30 (Claude, **`v0.4.66` publiée en stable** via GitHub Actions : écran de la borne dégagé)
+> Dernière mise à jour : 2026-12-30 (Claude, **`v0.4.67` publiée en stable** via GitHub Actions : images moins coupées sur la borne)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.66` | [`v0.4.66`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.66) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.65 sans les barres de son dans l'écran de la borne. |
+| **`main`** | `0.4.67` | [`v0.4.67`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.67) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.66 avec les fonds de jeux moins coupés sur l'écran de la borne. |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -20,6 +20,11 @@
 
 ## 2. Ce qui a été livré récemment
 
+### AO. Stable `0.4.67` — images moins coupées sur la borne
+- **`Cabinet.tsx`, `CabImage`** : les fonds de Steam (3,1:1) remplissaient l'écran (1,68:1 à l'œil) et perdaient près de la moitié. L'image fait maintenant 140 % de la largeur (environ 70 % visibles) ; la même image floue (`kp-cab-halo`) prolonge le haut et le bas, bords fondus par un masque calculé au chargement (`WIDE`).
+- **Proportions** : `scaleY(1.132)` compense la perspective, qui tassait images et vidéos en hauteur.
+- **Chargement** : image cachée (`kp-cab-wait`) tant qu'elle n'est pas entière. Les vidéos remplissent toujours l'écran.
+
 ### AN. Stable `0.4.66` — écran de la borne dégagé
 - **`Cabinet.tsx`** : barres de son (`kp-cab-bars`) et dégradé sombre du bas (`kp-cab-foot`) retirés de l'écran, à la demande de l'utilisateur. Les barres de chaque côté de la borne (`Jukebox.tsx`) restent.
 
@@ -29,7 +34,7 @@
 - **Sources, dans l'ordre** : ES-DE (lien `es-<appid>`, sans copie ; dossier de ses réglages, puis `Emulation/tools/downloaded_media`, puis `~/ES-DE/downloaded_media`), ScreenScraper pour les jeux émulés (`video-normalized` d'abord), sinon Steam : `microtrailer.webm`, ou à défaut les 12 premières secondes de la bande-annonce en 640×360 (morceaux HLS mis bout à bout). `appdetails` : demander `filters=basic,movies`, car `movies` seul revient parfois vide.
 - **Lecture** : l'image reste 2,5 s, puis fondu ; figée en pause.
 - **Nom Steam** : « Intergrade » compte comme une édition (Final Fantasy VII Remake).
-- **Pas encore vérifié** : vidéos à la manette, et vidéos d'ES-DE sur un Deck sans NAS (couvert par les tests seulement).
+- **Pas encore vérifié** : vidéos d'ES-DE sur un Deck sans NAS (couvert par les tests seulement).
 
 ### AL. Stable `0.4.64` — touches du jukebox, icônes des jeux hors Steam
 - **Pied de page du jukebox** : `FooterLegend` (`Pages.tsx`, ex-`CoverLegendInner`) reçoit son contenu ; `JukeKeys` (`Jukebox.tsx`, classe `kp-legend-juke`) y met les touches et masque la légende des jaquettes, en TV comme en Portable. Les descriptions X, Y, LB et RB ne passent plus par la barre de Steam. ☰ (`onMenuButton`, glyphe `menu`) répète le morceau.

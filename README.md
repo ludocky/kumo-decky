@@ -105,7 +105,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.66**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/fFhunpGNCkI).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.67**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/fFhunpGNCkI).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -117,6 +117,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.67** — **Images moins coupées sur la borne** : on voit environ 70 % du fond du jeu au lieu de la moitié, avec les bonnes proportions.
 - **0.4.66** — **Écran de la borne dégagé** : plus de barres de son ni de voile sombre devant la vidéo du jeu.
 - **0.4.65** — **Borne d'arcade et vidéos** : sur la télé, le jukebox devient une vraie borne d'arcade animée ; son écran joue la vidéo du jeu sans le son, reprise d'ES-DE ou téléchargée à la demande, pour un jeu ou pour tous ; les titres de morceaux trop longs défilent ; Final Fantasy VII Remake n'est plus confondu avec le jeu de 1997.
 - **0.4.64** — **Jukebox à la manette et icônes retrouvées** : pendant le jukebox, ses touches remplacent la légende des icônes dans la barre du bas, et ☰ répète le morceau ; l'icône d'un jeu hors Steam s'affiche dans À propos et Illustrations même quand Steam ne la donne pas ; « Mettre à jour » n'est plus coupé dans le menu Decky.

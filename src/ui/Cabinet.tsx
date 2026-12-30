@@ -170,6 +170,19 @@ const CabVideo: FC<{ src: string; paused: boolean; since: number; onBad: () => v
     onError={() => { if (ref.current?.getAttribute("src")) onBad(); }} />;
 };
 
+// Image du jeu. Les fonds de Steam sont deux fois plus larges que l'écran : on en montre une bonne partie plutôt que de
+// tout remplir, et la même image, floue, prolonge le haut et le bas. WIDE : proportions de la zone de l'image.
+const WIDE = 2.3;
+const CabImage: FC<{ src: string; onBad: () => void }> = ({ src, onBad }) => {
+  const [edge, setEdge] = useState(-1); // part vide au-dessus de l'image (en %), pour fondre ses bords ; -1 : pas encore chargée
+  const mask = edge > 0.5 ? `linear-gradient(180deg,transparent ${n1(edge)}%,#000 ${n1(edge + 7)}%,#000 ${n1(93 - edge)}%,transparent ${n1(100 - edge)}%)` : undefined;
+  return <>
+    {edge >= 0 && <img className="kp-cab-halo" src={src} alt="" />}
+    <img className={`kp-cab-scene kp-cab-wide${edge < 0 ? " kp-cab-wait" : ""}`} src={src} alt="" style={{ WebkitMaskImage: mask, maskImage: mask }} onError={onBad}
+      onLoad={(e) => { const i = e.currentTarget; setEdge(Math.max(0, 50 - (50 * WIDE * i.naturalHeight) / (i.naturalWidth || 1))); }} />
+  </>;
+};
+
 export const Cabinet: FC<{ g: L.Game; name: string; paused: boolean; push: MutableRefObject<Push>; video?: string | null; onBadVideo?: () => void }> = ({ g, name, paused, push, video, onBadVideo }) => {
   const cover = L.verticalImage(g);
   const [logo, logoKo] = useFirst([L.logoImage(g)]);
@@ -190,7 +203,7 @@ export const Cabinet: FC<{ g: L.Game; name: string; paused: boolean; push: Mutab
       </div>
       <div className="kp-cab-tex kp-cab-glass" style={SCREEN_AT}>
         <div className="kp-cab-crt" style={{ "--g": tone.hi } as any /* eslint-disable-line @typescript-eslint/no-explicit-any */}>
-          {scene && <img key={id} className="kp-cab-scene" src={scene} alt="" onError={sceneKo} />}
+          {scene && <CabImage key={`${id}${scene}`} src={scene} onBad={sceneKo} />}
           {video && <CabVideo key={video} src={video} paused={paused} since={last.current.at} onBad={() => onBadVideo?.()} />}
           <span className="kp-cab-pause"><b>{t("PAUSE")}</b></span>
           <i className="kp-cab-lines" /><i className="kp-cab-roll" /><i className="kp-cab-shine" />
@@ -240,7 +253,13 @@ export const CAB_CSS = `
 .kp-cab-lowshade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,6,28,.55),transparent 26%,transparent 70%,rgba(10,6,28,.55))}
 .kp-cab-glass{background:linear-gradient(180deg,#2A2050,#0D081E 22%,#0D081E 80%,#231A47)}
 .kp-cab-crt{position:absolute;inset:40px 44px;border-radius:46px/40px;overflow:hidden;background:#1A0F48;box-shadow:0 0 0 6px #05030C,0 0 46px color-mix(in srgb,var(--g) 50%,transparent);transition:box-shadow .4s}
-.kp-cab-scene{position:absolute;left:-2%;top:-2%;width:104%;height:104%;object-fit:cover;filter:grayscale(0) saturate(1.25) contrast(1.06) brightness(1.08);transition:filter .4s;display:block;animation:kp-cab-in .35s ease-out}
+/* scaleY : la perspective tasse l'écran en hauteur ; sans elle, images et vidéos paraissent étirées en largeur. */
+.kp-cab-scene{position:absolute;left:50%;top:50%;width:104%;height:92%;max-width:none;object-fit:cover;transform:translate(-50%,-50%) scaleY(1.132);filter:grayscale(0) saturate(1.25) contrast(1.06) brightness(1.08);transition:filter .4s;display:block;animation:kp-cab-in .35s ease-out}
+.kp-cab-scene.kp-cab-wide{width:140%;height:90.2%;object-fit:contain}
+/* Rien tant que l'image n'est pas entière : sinon elle se remplit ligne par ligne. */
+.kp-cab-scene.kp-cab-wait{visibility:hidden;animation:none}
+/* Petit puis agrandi : le flou coûte bien moins cher. */
+.kp-cab-halo{position:absolute;left:50%;top:50%;width:25%;height:25%;max-width:none;object-fit:cover;transform:translate(-50%,-50%) scale(4.7);filter:blur(4px) saturate(1.3) brightness(.7);transition:filter .4s;animation:kp-cab-in .35s ease-out}
 .kp-cab-scene.kp-cab-video{opacity:0;animation:none;transition:filter .4s,opacity 1.1s ease-in-out}
 .kp-cab-scene.kp-cab-live{opacity:1}
 /* Pause : image en gris, barres masquées, « PAUSE » au centre ; les lumières de la borne continuent. */
@@ -249,6 +268,7 @@ export const CAB_CSS = `
 .kp-cab-paused .kp-cab-pause{opacity:1}
 .kp-cab-paused .kp-cab-pause b{animation:kp-cab-breath 3.4s ease-in-out infinite}
 .kp-cab-paused .kp-cab-scene{filter:grayscale(1) saturate(1) contrast(1.04) brightness(.78)}
+.kp-cab-paused .kp-cab-halo{filter:blur(4px) grayscale(1) brightness(.5)}
 .kp-cab-paused .kp-cab-crt{box-shadow:0 0 0 6px #05030C,0 0 46px rgba(220,215,240,.28)}
 /* Lignes assez larges pour rester régulières une fois l'écran réduit. */
 .kp-cab-lines{position:absolute;inset:0;background:repeating-linear-gradient(180deg,rgba(0,0,0,.14) 0 5px,transparent 7px 12px,rgba(0,0,0,.14) 14px),repeating-linear-gradient(90deg,rgba(255,0,80,.025) 0 2px,rgba(0,255,160,.02) 2px 4px,rgba(60,120,255,.03) 4px 6px)}
