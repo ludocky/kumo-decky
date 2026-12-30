@@ -463,7 +463,7 @@ check(!reload.kumoGone({ disabledPlugins: [] }, ["Kumo"]) && !reload.kumoGone(nu
 let ufd = { success: true, data: [{ app_id: 5, store: "epic", installed: false }] };
 const later = [];
 const sto = loadTs("src/stores.ts", { "@decky/api": { callable: () => async () => ({}) }, "./playing": { every: () => () => {} }, react: any, "./i18n": { t: (s) => s }, "simple-icons": new Proxy({}, { get: () => ({}) }), "./consoleLogos": { CONSOLE_LOGOS: new Proxy({}, { get: () => ({}) }) } },
-  { window: { DeckyPluginLoader: { plugins: [{ name: "Unifideck" }] }, DeckyBackend: { call: async () => ufd }, setTimeout: (f) => later.push(f), clearTimeout: () => {} }, localStorage: { getItem: () => null, setItem: () => {} } });
+  { window: { DeckyPluginLoader: { plugins: [{ name: "Unifideck" }] }, DeckyBackend: { call: async () => ufd }, setTimeout: (f) => { later.push(f); return f; }, clearTimeout: (f) => { if (later.includes(f)) later.splice(later.indexOf(f), 1); } }, localStorage: { getItem: () => null, setItem: () => {} } });
 sto.startStores(); await wait(5);
 check(sto.installedOverride(5) === false, "jeu Unifideck non installé");
 ufd = { success: true, data: [] }; sto.startStores(); await wait(5);
@@ -472,6 +472,14 @@ while (later.length) { later.shift()(); await wait(5); }
 check(sto.installedOverride(5) === undefined, "vide plusieurs fois de suite : c'est vrai");
 sto.startStores(); await wait(5);
 check(!later.length, "Unifideck sans jeu : pas de demandes en boucle");
+// Unifideck bloqué : la lecture des raccourcis se termine quand même (la fiche l'attend).
+const mute = [];
+const stoMute = loadTs("src/stores.ts", { "@decky/api": { callable: () => async () => ({}) }, "./playing": { every: () => () => {} }, react: any, "./i18n": { t: (s) => s }, "simple-icons": new Proxy({}, { get: () => ({}) }), "./consoleLogos": { CONSOLE_LOGOS: new Proxy({}, { get: () => ({}) }) } },
+  { window: { DeckyPluginLoader: { plugins: [{ name: "Unifideck" }] }, DeckyBackend: { call: () => new Promise(() => {}) }, setTimeout: (f, ms) => { mute.push([f, ms]); return f; }, clearTimeout: () => {} }, localStorage: { getItem: () => null, setItem: () => {} } });
+stoMute.startStores(); await wait(5);
+check(!stoMute.shortcutsReady() && mute.some(([, ms]) => ms === 5000), "Unifideck bloqué : attente limitée à 5 s");
+mute.filter(([, ms]) => ms === 5000).forEach(([f]) => f()); await wait(5);
+check(stoMute.shortcutsReady(), "Unifideck bloqué : le reste de Kumo continue");
 
 // Illustrations automatiques : arrêtées quand on coupe le réglage, en attente pendant une partie.
 const artStore = new Map([["kumo:auto-art", "1"]]); let searched = 0, inGame = false;

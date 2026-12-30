@@ -88,6 +88,15 @@ with _tmp.TemporaryDirectory() as d:
     with open(meta, "w") as f:
         _json.dump({"data": {"epic:2a86": {"steam_appid": 1607680}, "gog:1": {"steam_appid": None},
                              "gog:2": {"steam_appid": "42"}, "gog:3": {"steam_appid": -5}, "gog:4": "x"}}, f)
+    # Ligne de lancement : gardée si Steam est en train de réécrire le fichier (vide ou coupé), relue s'il a changé.
+    _lg = lambda: M._shortcut_launch(vdf, (-1000) & 0xFFFFFFFF)
+    assert _lg() == "/x/unifideck-launcher -L core.so rom.iso" and M._shortcut_launch(vdf, 5) == ""
+    _full = open(vdf, "rb").read()
+    for _cut in (b"", _full[:90]):
+        open(vdf, "wb").write(_cut)
+        assert _lg().endswith("rom.iso")
+    open(vdf, "wb").write(_full.replace(b"rom.iso", b"jeu2.iso"))
+    assert _lg().endswith("jeu2.iso") and M._shortcut_launch(d + "/absent.vdf", 5) == ""
     assert M._ufd_steam_ids(meta) == {"epic:2a86": 1607680, "gog:2": 42}
     with open(meta, "w") as f:
         f.write("{pas du json")
@@ -117,7 +126,7 @@ _keep = {k: getattr(M, k) for k in ("_http", "_ss_call", "_ss_dev", "_load", "_i
 _down = set()
 
 
-def _fake_http(url, key=None, limit=0):
+def _fake_http(url, key=None, limit=0, timeout=20):
     if "wikipedia.org" in url:
         if "wiki" in _down:
             raise OSError("hors ligne")
@@ -160,7 +169,7 @@ assert _wk == ["Crazy Taxi (jeu vidéo)", "Crazy Taxi 2"], _wk  # ni film, ni st
 _asked = []
 
 
-def _busy_http(url, key=None, limit=0):
+def _busy_http(url, key=None, limit=0, timeout=20):
     if "wikipedia.org" in url:
         _asked.append(url)
         raise M.urllib.error.HTTPError("x", 429, "Too Many Requests", {"Retry-After": "13"}, None)
@@ -170,6 +179,45 @@ def _busy_http(url, key=None, limit=0):
 M._http = _busy_http
 assert _srcs() == {x for x in _all if x[0] != "wiki"} and len(_asked) == 1, _asked
 assert 10 < M._wiki_wait[0] - M.time.time() <= 13
+# Recherche automatique (À propos) : même pause après un refus, même si Wikipédia est muette (délai dépassé).
+for _hush in (_busy_http, None):
+    def _mute_http(url, key=None, limit=0, timeout=20):
+        _asked.append(timeout)
+        raise M.urllib.error.URLError(TimeoutError("délai dépassé"))
+    M._http, M._wiki_wait[0] = _hush or _mute_http, 0.0
+    _asked.clear()
+    assert M._wiki_about("Crazy Taxi: High Roller", ["fr", "en"]) is None and len(_asked) == 1, _asked
+assert _asked == [M.QUICK] and 50 < M._wiki_wait[0] - M.time.time() <= M.QUIET
+# Réseau coupé (échec immédiat) : pas de pause, tout repart dès le retour de la connexion.
+M._wiki_wait[0] = 0.0
+_down = {"wiki"}
+M._http = _fake_http
+assert M._wiki_about("Crazy Taxi", ["fr"]) is None and M._wiki_wait[0] == 0.0
+_down = set()
+# IGDB muet : une seule attente, puis une pause.
+_uo, _tok = M.urllib.request.urlopen, dict(M._igdb)
+M._igdb.update(token="t", until=M.time.time() + 999, down=0.0)
+M._igdb_dev = lambda: {"client_id": "x", "client_secret": "y"}
+
+
+def _mute_open(req, timeout=0, context=None):
+    _asked.append(timeout)
+    raise TimeoutError("délai dépassé")
+
+
+M.urllib.request.urlopen = _mute_open
+_asked.clear()
+for _ in range(3):
+    try:
+        M._igdb_q("games", "x")
+        raise AssertionError("IGDB muet : une erreur est attendue")
+    except (OSError, M.IGDBError):
+        pass
+assert _asked == [M.QUICK], _asked
+M.urllib.request.urlopen = _uo
+M._igdb.clear()
+M._igdb.update(_tok)
+M._igdb_dev = lambda: ("x", "y")
 M._http, M._wiki_wait[0] = _fake_http, 0.0
 for one in ("ss", "wiki", "steam", "igdb"):
     _down = {one}
@@ -259,7 +307,7 @@ _real = {k: getattr(M, k) for k in ("_http", "_ss_dev", "_load", "_igdb_dev", "_
 _n = []
 
 
-def _dead(url, key=None, limit=0):
+def _dead(url, key=None, limit=0, timeout=20):
     _n.append(url)
     raise TimeoutError("délai dépassé")
 
@@ -284,7 +332,7 @@ assert len(_n) == 2
 M._ss_down[0] = 0.0
 
 
-def _over(url, key=None, limit=0):
+def _over(url, key=None, limit=0, timeout=20):
     _n.append(url)
     raise M.urllib.error.HTTPError(url, 430, "quota", {}, None)
 
@@ -308,7 +356,7 @@ with _tmp.TemporaryDirectory() as d:
 
     def _net(up):
         """up : sources qui répondent (ScreenScraper et IGDB en panne dans tous les cas)."""
-        def http(url, key=None, limit=0):
+        def http(url, key=None, limit=0, timeout=20):
             if "wikipedia" in url and "wiki" in up:
                 ok = "titles=" in url and url.startswith("https://fr.")
                 page = {"title": "Crazy Taxi (jeu vidéo)", "extract": "Crazy Taxi est un jeu vidéo développé par Hitmaker."}
@@ -372,7 +420,7 @@ with _tmp.TemporaryDirectory() as d:
     open(own, "wb").write(b"ancien")
     M._python = lambda: "/usr/bin/python3"
     good = [hashlib.sha256(b"nouveau").hexdigest()]
-    M._http = lambda url, key=None, limit=0: ((good[0] + "  yt-dlp\nabc  yt-dlp_linux\n").encode() if url == M.YTDLP_SUMS else b"nouveau", "")
+    M._http = lambda url, key=None, limit=0, timeout=20: ((good[0] + "  yt-dlp\nabc  yt-dlp_linux\n").encode() if url == M.YTDLP_SUMS else b"nouveau", "")
     runs = []
 
     async def _fake_run(cmd, env, timeout):
@@ -389,6 +437,33 @@ with _tmp.TemporaryDirectory() as d:
     assert asyncio.run(M._yt_run(["x"], 5))[0] == 1 and open(own, "rb").read() == b"ancien"
     M._yt_state.update(tried=0.0, busy=1, lock=None)
     assert asyncio.run(M._yt_fresh(failed=True)) is False
+
+    # Seulement la copie d'un autre plugin : rien tant qu'elle marche, celle de Kumo est installée au premier échec.
+    os.remove(own)
+    good[0] = hashlib.sha256(b"nouveau").hexdigest()
+    _tool, runs2 = M._yt_tool, []
+    M._yt_tool = lambda: (["kumo" if os.path.isfile(own) else "themedeck"], {}, "")
+
+    async def _run2(cmd, env, timeout):
+        runs2.append(cmd[0])
+        return (0, "ok", "") if cmd[0] == "kumo" or len(runs2) == 1 else (1, "", "trop vieux")
+
+    M._run = _run2
+    M._yt_state.update(tried=0.0, busy=0, lock=None)
+    assert asyncio.run(M._yt_run(["x"], 5))[1] == "ok" and not os.path.exists(own)
+    assert asyncio.run(M._yt_run(["x"], 5))[1] == "ok" and runs2 == ["themedeck", "themedeck", "kumo"], runs2
+    M._yt_tool = _tool
+
+    # Jukebox : un disque réseau endormi ne cache plus les musiques rangées par Kumo.
+    _ml, _fb, _md = M._music_library, M._fbg, M._music_dir
+
+    async def _asleep(timeout, fn, *a):
+        raise asyncio.TimeoutError()
+
+    M._music_library, M._fbg, M._music_dir = (lambda m: sorted(m)), _asleep, (lambda: d + "/m")
+    M._load = lambda: {"music": {"1": {"path": d + "/m/1/a.mp3"}, "2": {"path": "/nas/b.mp3"}}}
+    assert asyncio.run(M.Plugin().music_library()) == ["1"]
+    M._music_library, M._fbg, M._music_dir = _ml, _fb, _md
 
     # 18. Disque endormi : la réponse est abandonnée, le reste de Kumo continue.
     async def _sleepy():

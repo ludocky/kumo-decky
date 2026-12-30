@@ -1,7 +1,7 @@
 // « Mes stats » façon vitrine (maquette AD2), dans le cadre de la fenêtre Succès : bannière du jeu le plus joué avec
 // sa jaquette en 3D et quatre chiffres clés, puis trois cartes : derniers succès (détail du succès sélectionné en bas),
 // jeux les plus joués (et une invitation à jouer au hasard), derniers jeux ajoutés.
-import { Focusable, ModalRoot, showModal } from "@decky/ui";
+import { Focusable, ModalRoot } from "@decky/ui";
 import { FC, useEffect, useMemo, useRef, useState } from "react";
 import { AchSummary, RecentAch, addedAt, cachedAchievements, noteFirstSeen, refreshAchievements } from "../achStats";
 import { locale, minutesText, pctSign, t, tn } from "../i18n";
@@ -9,6 +9,7 @@ import * as L from "../library";
 import { achRarity } from "../rarity";
 import { isUnplayed } from "../smartFilters";
 import { EMU_STORES, StoreId, cleanTitle, emuInfo, installedOverride, storeOf } from "../stores";
+import { openModal } from "./Safe";
 import { openDice } from "./Dice";
 import { Img } from "./Img";
 import { isHovering } from "./controls";
@@ -259,8 +260,7 @@ const StatsModal: FC<{ onClose: () => void; closeModal?: () => void }> = ({ onCl
 };
 
 export const openStats = () => {
-  let h: { Close: () => void } | null = null;
-  h = showModal(<StatsModal onClose={() => h?.Close()} />);
+  openModal("fenêtre stats", (close) => <StatsModal onClose={close} />);
 };
 
 // Dès le démarrage de Kumo : la date d'ajout des jeux hors Steam se note sans attendre l'ouverture des stats.

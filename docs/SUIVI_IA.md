@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-30 (Claude, **`v0.4.67` publiée en stable** via GitHub Actions : images moins coupées sur la borne)
+> Dernière mise à jour : 2026-12-30 (Claude, **`v0.4.68` publiée en stable** via GitHub Actions : corrections de l'audit complet)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.67` | [`v0.4.67`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.67) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.66 avec les fonds de jeux moins coupés sur l'écran de la borne. |
+| **`main`** | `0.4.68` | [`v0.4.68`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.68) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.67 avec les corrections de l'audit : pannes de services, fenêtres protégées, loupe en portable. |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,16 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### AP. Stable `0.4.68` — corrections de l'audit complet
+- **Barre du haut en Portable** : `tuneTabs` (`pages.tsx`) compare la largeur normale des rubriques à la place de la loupe de Steam et pose `data-kumo-tight` (`1` : resserrées ; `2` : LB / RB cachés, cloche et conversation vocale ensemble).
+- **Services muets** : `_mute` reconnaît un délai dépassé (une coupure de réseau échoue tout de suite, sans pause). Wikipédia et IGDB : 8 s (`QUICK`), puis 60 s de pause (`QUIET`). La recherche classée de Wikipédia passe aussi par `_wiki_api` et respecte son 429. Unifideck : abandonné après 5 s (`stores.ts`).
+- **Fenêtres** : toujours ouvrir par `openModal` (`ui/Safe.tsx`), jamais par `showModal` : une erreur referme la fenêtre au lieu de remonter dans Steam.
+- **yt-dlp** : la copie d'un autre plugin (ThemeDeck) est relayée par celle de Kumo au premier échec (`_yt_fresh`, empreinte vérifiée).
+- **Jukebox** : les musiques du dossier de Kumo sont lues sans attendre celles d'un disque réseau.
+- **`_shortcut_launch`** : garde le résultat tant que `shortcuts.vdf` n'a pas changé, et la dernière lecture complète si Steam est en train de l'écrire.
+- **Divers** : image de repli pour les succès sans icône (`Img`), message de connexion dans À propos hors ligne, une seule demande `steam_about` par fiche, `LIFE_MAX` 3000.
+- **Pas encore vérifié** : manette, vrai mode Jeu, vraies pannes (simulées dans les tests) ; À propos hors ligne et logos de consoles au démarrage n'ont pas de test.
 
 ### AO. Stable `0.4.67` — images moins coupées sur la borne
 - **`Cabinet.tsx`, `CabImage`** : les fonds de Steam (3,1:1) remplissaient l'écran (1,68:1 à l'œil) et perdaient près de la moitié. L'image fait maintenant 140 % de la largeur (environ 70 % visibles) ; la même image floue (`kp-cab-halo`) prolonge le haut et le bas, bords fondus par un masque calculé au chargement (`WIDE`).

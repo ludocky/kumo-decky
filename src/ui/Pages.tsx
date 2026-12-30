@@ -1,6 +1,6 @@
 import { callable, toaster } from "@decky/api";
 import { every, useSigTick } from "../playing";
-import { Focusable, footerClasses, ModalRoot, QuickAccessTab, showModal, TextField } from "@decky/ui";
+import { Focusable, footerClasses, ModalRoot, QuickAccessTab, TextField } from "@decky/ui";
 import { createPortal } from "react-dom";
 import { FC, FocusEvent, memo, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import * as L from "../library";
@@ -9,6 +9,7 @@ import { usePowerEstimate } from "../power";
 import { useLogoTone } from "../logotone";
 import { logScreen } from "../diag";
 import { useCompact } from "../compact";
+import { openModal } from "./Safe";
 import { gridFirst, gridRecall, gridRemember, refocusRecalled } from "./gridMemory";
 import { Img, useGameIcon } from "./Img";
 import { SessionOverlay } from "./Session";
@@ -1183,7 +1184,16 @@ const reviewColor = (pct: number, score: number) => (pct > 0
 // Les avis et Metacritic viennent des données que Steam a déjà ; seule la description est
 // demandée à l'API publique de la boutique (gardée 7 jours). Rien pour un jeu hors Steam.
 type SteamGenre = { id: number; name: string };
-const steamAbout = callable<[appid: number, lang: string], { text?: string; cats?: number[]; genres?: SteamGenre[]; error?: string }>("steam_about");
+interface SteamAbout { text?: string; cats?: number[]; genres?: SteamGenre[]; error?: string }
+const steamAboutCall = callable<[appid: number, lang: string], SteamAbout>("steam_about");
+// La tuile À propos et la pastille des modes demandent la même chose en même temps : une seule demande pour les deux.
+const aboutPending = new Map<string, Promise<SteamAbout>>();
+function steamAbout(appid: number, lang: string): Promise<SteamAbout> {
+  const k = `${appid}:${lang}`;
+  let p = aboutPending.get(k);
+  if (!p) { p = steamAboutCall(appid, lang).finally(() => aboutPending.delete(k)); aboutPending.set(k, p); }
+  return p;
+}
 // Avis des joueurs d'un jeu de la boutique qui n'est pas dans la bibliothèque (jeu Epic, GOG… relié à sa fiche Steam).
 const steamReviews = callable<[appid: number], { score?: number; pct?: number; error?: string }>("steam_reviews");
 // Genres de la boutique Steam : au plus deux (« Action · RPG »), l'icône du premier.
@@ -1473,10 +1483,11 @@ function useLife(g: L.Game) {
   return { done: !!r && !r.loading, retrying: !!r?.loading, err: r?.error ?? "", it: items[r?.pick ?? 0] ?? null, items, manual: !!r?.manual, many: n > 1, pos: (r?.pick ?? 0) + 1, n, emuId, setR, reload: () => { setR((x) => (x?.error ? { loading: true } : x)); load(0); } };
 }
 // À propos : description de la boutique Steam, résumé ScreenScraper, Wikipédia ou IGDB.
-interface AboutInfo { text: string | null; src: string; meta: number; score: number; pct: number; open: (() => void) | null; act: string; ss?: boolean;
+interface AboutInfo { text: string | null; err?: boolean; src: string; meta: number; score: number; pct: number; open: (() => void) | null; act: string; ss?: boolean;
   kind: "steam" | "wiki" | "ss" | "igdb"; year?: string; region?: string; genre?: string; genreKey?: string; players?: string; modes?: string }
 function useAbout(g: L.Game, sc: GameAbout | null): AboutInfo | null {
   const [text, setText] = useState<string | null>(null);
+  const [err, setErr] = useState(false); // boutique injoignable, à distinguer d'un jeu sans description
   const [cats, setCats] = useState<number[] | undefined>(undefined);
   const [sgen, setSgen] = useState<SteamGenre[] | undefined>(undefined);
   const cur = useRef(g.appid); cur.current = g.appid;
@@ -1493,14 +1504,14 @@ function useAbout(g: L.Game, sc: GameAbout | null): AboutInfo | null {
   }, [linked]);
   const lrv = rv && rv.id === linked ? rv : { score: 0, pct: 0 };
   useEffect(() => {
-    setText(null);
+    setText(null); setErr(false);
     if (!a0.steam) return;
     const id = g.appid;
-    steamAbout(id, STEAM_L[lang] ?? "english").then((r) => { if (cur.current === id) { setText(r?.text ?? ""); setCats(r?.cats); setSgen(r?.genres); } }).catch(() => cur.current === id && setText(""));
+    steamAbout(id, STEAM_L[lang] ?? "english").then((r) => { if (cur.current === id) { setErr(!!r?.error); setText(r?.text ?? ""); setCats(r?.cats); setSgen(r?.genres); } }).catch(() => { if (cur.current === id) { setErr(true); setText(""); } });
   }, [g.appid, lang]);
   const rel = Number(g.raw?.rt_original_release_date || g.raw?.rt_steam_release_date || 0);
   const year = rel > 0 ? String(new Date(rel * 1000).getFullYear()) : "";
-  if (a0.steam) return { text, src: t("Boutique Steam"), meta: a0.meta, score: a0.score, pct: a0.pct, open: () => S.openStorePage(g.appid), act: t("Voir sur la boutique"), kind: "steam", year, modes: modesLabel(cats), ...steamGenre(sgen) };
+  if (a0.steam) return { text, err, src: t("Boutique Steam"), meta: a0.meta, score: a0.score, pct: a0.pct, open: () => S.openStorePage(g.appid), act: t("Voir sur la boutique"), kind: "steam", year, modes: modesLabel(cats), ...steamGenre(sgen) };
   const ssMeta = { year: sc?.year, region: sc?.year_region, genre: sc?.genre, genreKey: genreKeyFromEn(sc?.genre_en), players: sc?.players };
   if (sc?.src === "steam" && sc.sid) {
     const sg = steamGenre(sc.genres);
@@ -1521,7 +1532,7 @@ function useAbout(g: L.Game, sc: GameAbout | null): AboutInfo | null {
 // Fenêtre À propos ouverte avant l'arrivée du texte : elle reçoit la suite (elle restait sur « Pas de description »).
 let aboutLive: { appid: number; ab: AboutInfo } | null = null;
 const aboutLiveSubs = new Set<() => void>();
-const aboutSig = (a: AboutInfo) => [a.text, a.src, a.score, a.pct, a.meta, a.genre, a.modes, a.year].join("|");
+const aboutSig = (a: AboutInfo) => [a.text, a.err, a.src, a.score, a.pct, a.meta, a.genre, a.modes, a.year].join("|");
 function shareAbout(appid: number, ab: AboutInfo) {
   const same = aboutLive?.appid === appid && aboutSig(aboutLive.ab) === aboutSig(ab);
   aboutLive = { appid, ab };
@@ -1532,7 +1543,7 @@ function useLiveAbout(appid: number, first: AboutInfo): AboutInfo {
   useEffect(() => { const f = () => bump((n) => n + 1); aboutLiveSubs.add(f); return () => { aboutLiveSubs.delete(f); }; }, []);
   return aboutLive?.appid === appid ? aboutLive.ab : first;
 }
-const aboutText = (a: AboutInfo) => (a.text === null ? t("Chargement…") : a.text || t("Pas de description sur la boutique."));
+const aboutText = (a: AboutInfo) => (a.text === null ? t("Chargement…") : a.text || (a.err ? t("Pas de réponse : vérifie la connexion.") : t("Pas de description sur la boutique.")));
 
 // En haut à droite : la console d'un jeu émulé, ou la boutique (Steam, Epic, GOG…). Pour un jeu Steam, la
 // compatibilité Steam Deck s'ajoute en petit badge sur le logo et en ligne de texte sous le nom.
@@ -1801,8 +1812,7 @@ const AboutPickModal: FC<{ g: L.Game; sc: GameAbout | null; onPicked: (v: GameAb
   );
 };
 function openAboutPickModal(g: L.Game, sc: GameAbout | null, onPicked: (v: GameAbout) => void, onReset: () => void) {
-  let h: { Close: () => void } | null = null;
-  h = showModal(<AboutPickModal g={g} sc={sc} onPicked={onPicked} onReset={onReset} onClose={() => h?.Close()} />);
+  openModal("fenêtre choix À propos", (close) => <AboutPickModal g={g} sc={sc} onPicked={onPicked} onReset={onReset} onClose={close} />);
 }
 
 // Fenêtre « Pas le bon jeu ? » pour Durée de vie (IGDB) : montre tous les candidats + recherche manuelle IGDB.
@@ -1874,8 +1884,7 @@ const LifePickModal: FC<{ g: L.Game; initial: LifeItem[]; manual: boolean; emuId
   );
 };
 function openLifePickModal(g: L.Game, initial: LifeItem[], manual: boolean, emuId: string, onPicked: (r: LifeResp) => void, onReset: () => void) {
-  let h: { Close: () => void } | null = null;
-  h = showModal(<LifePickModal g={g} initial={initial} manual={manual} emuId={emuId} onPicked={onPicked} onReset={onReset} onClose={() => h?.Close()} />);
+  openModal("fenêtre choix de la durée", (close) => <LifePickModal g={g} initial={initial} manual={manual} emuId={emuId} onPicked={onPicked} onReset={onReset} onClose={close} />);
 }
 
 // Modale « À propos » : lit le résumé complet sans quitter Kumo, avec lien vers la boutique / Wikipédia.
@@ -1964,8 +1973,7 @@ const AboutModal: FC<{ g: L.Game; ab: AboutInfo; onWrong?: () => void; onClose: 
 };
 // TV : la fenêtre « Carte » (maquette N1) ; Portable : la fenêtre simple.
 function openAboutModal(g: L.Game, ab: AboutInfo, compact?: boolean, onWrong?: () => void) {
-  let h: { Close: () => void } | null = null;
-  h = showModal(compact ? <AboutModal g={g} ab={ab} onWrong={onWrong} onClose={() => h?.Close()} /> : <AboutCard g={g} ab={ab} onWrong={onWrong} onClose={() => h?.Close()} />);
+  openModal("fenêtre À propos", (close) => compact ? <AboutModal g={g} ab={ab} onWrong={onWrong} onClose={close} /> : <AboutCard g={g} ab={ab} onWrong={onWrong} onClose={close} />);
 }
 
 // Fenêtre À propos en TV (maquette N1) : la jaquette penchée comme une carte, la console en autocollant sur
@@ -2391,8 +2399,7 @@ const RetroModal: FC<{ g: L.Game; onClose: () => void; closeModal?: () => void }
   );
 };
 function openRetroModal(g: L.Game) {
-  let h: { Close: () => void } | null = null;
-  h = showModal(<RetroModal g={g} onClose={() => h?.Close()} />);
+  openModal("fenêtre succès rétro", (close) => <RetroModal g={g} onClose={close} />);
 }
 
 const PGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null; sc: GameAbout | null; setSc: (v: GameAbout | null) => void; reloadAbout: () => void; missing: Missing | null; onSteam: () => void }> = ({ g, d, patch, sc, setSc, reloadAbout, missing, onSteam }) => {

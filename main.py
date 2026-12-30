@@ -220,17 +220,29 @@ def _ra_call(endpoint, key, **params):
     return json.loads(data)
 
 
+_launch_mem = {}  # fichier → (date et taille, {numéro du raccourci: ligne de lancement})
+
+
 def _shortcut_launch(vdf, appid):
-    """Exe et options de lancement d'un raccourci (pour trouver la console de la ROM)."""
+    """Exe et options de lancement d'un raccourci (pour trouver la console de la ROM). Le fichier n'est relu que s'il a
+    changé ; surpris pendant que Steam l'écrit (coupé, vide), la dernière lecture complète sert encore."""
+    old = _launch_mem.get(vdf)
     try:
-        with open(vdf, "rb") as f:
-            root = _read_vdf(f.read())
-        for sc in (root.get("shortcuts") or {}).values():
-            if isinstance(sc, dict) and ((sc.get("appid") or sc.get("AppID") or 0) & 0xFFFFFFFF) == appid:
-                return (sc.get("Exe") or sc.get("exe") or "") + " " + (sc.get("LaunchOptions") or sc.get("launchoptions") or "")
+        st = os.stat(vdf)
+        sig = (st.st_mtime_ns, st.st_size)
+        if not old or old[0] != sig:
+            with open(vdf, "rb") as f:
+                raw = f.read()
+            if not old or raw.endswith(b"\x08\x08"):
+                rows = {}
+                for sc in (_read_vdf(raw).get("shortcuts") or {}).values():
+                    if isinstance(sc, dict):
+                        rows.setdefault((sc.get("appid") or sc.get("AppID") or 0) & 0xFFFFFFFF, (sc.get("Exe") or sc.get("exe") or "") + " " + (sc.get("LaunchOptions") or sc.get("launchoptions") or ""))
+                old = (sig if raw.endswith(b"\x08\x08") else None, rows)
+                _launch_mem[vdf] = old
     except Exception:
         pass
-    return ""
+    return old[1].get(appid, "") if old else ""
 
 
 # ---------- Jeux des boutiques PC ajoutés par Unifideck (Epic, GOG, Amazon, Ubisoft) ----------
@@ -400,7 +412,7 @@ def _write_json(p, data, sync=False, **kw):
     fd, tmp = tempfile.mkstemp(prefix=os.path.basename(p) + ".", suffix=".tmp", dir=os.path.dirname(p))
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, **kw)
+            f.write(json.dumps(data, ensure_ascii=False, **kw))  # json.dump écrit par petits bouts : 2 à 4 fois plus lent
             if sync:
                 f.flush()
                 os.fsync(f.fileno())
@@ -445,9 +457,9 @@ def _ssl_context():
 SSL_CTX = _ssl_context()
 
 
-def _http(url, key=None, limit=MAX_IMAGE):
+def _http(url, key=None, limit=MAX_IMAGE, timeout=20):
     req = urllib.request.Request(url, headers={"User-Agent": UA, **({"Authorization": f"Bearer {key}"} if key else {})})
-    with urllib.request.urlopen(req, timeout=20, context=SSL_CTX) as r:
+    with urllib.request.urlopen(req, timeout=timeout, context=SSL_CTX) as r:
         data = r.read(limit + 1)
         if len(data) > limit:
             raise ValueError("image trop lourde")
@@ -461,6 +473,15 @@ def _sgdb(path, key, params=None):
     if not j.get("success", False):
         raise ValueError("; ".join(j.get("errors") or ["réponse refusée"]))
     return j.get("data")
+
+
+QUICK = 8       # secondes laissées à Wikipédia et IGDB, demandés plusieurs fois de suite pour un même jeu
+QUIET = 60      # service muet : secondes sans nouvelle demande, au lieu d'attendre à chaque fois
+
+
+def _mute(e):
+    """Le service ne répond plus (délai dépassé) ? Une coupure de réseau, elle, échoue tout de suite : pas de pause."""
+    return isinstance(e, TimeoutError) or isinstance(getattr(e, "reason", None), TimeoutError)
 
 
 async def _bg(fn, *args, **kwargs):
@@ -1681,16 +1702,18 @@ _yt_state = {"tried": 0.0, "busy": 0, "lock": None}
 
 
 def _yt_update(own):
-    """Met à jour la copie de yt-dlp de Kumo si une autre version est publiée (empreinte vérifiée). True si remplacée."""
+    """Met à jour la copie de yt-dlp de Kumo si une autre version est publiée (empreinte vérifiée), ou l'installe si elle
+    manque. True si remplacée."""
     import hashlib
     sums, _ = _http(YTDLP_SUMS, None, 1024 * 1024)
     want = next((l.split()[0].lower() for l in sums.decode("utf-8", "replace").splitlines() if len(l.split()) == 2 and l.split()[1].lstrip("*") == "yt-dlp"), "")
     if not re.fullmatch(r"[0-9a-f]{64}", want):
         raise ValueError("empreinte introuvable")
-    with open(own, "rb") as f:
-        if hashlib.sha256(f.read()).hexdigest() == want:
-            os.utime(own)  # date de la dernière vérification
-            return False
+    if os.path.isfile(own):
+        with open(own, "rb") as f:
+            if hashlib.sha256(f.read()).hexdigest() == want:
+                os.utime(own)  # date de la dernière vérification
+                return False
     data, _ = _http(YTDLP_URL, None, 60 * 1024 * 1024)
     if hashlib.sha256(data).hexdigest() != want:
         raise ValueError("empreinte différente")
@@ -1702,9 +1725,11 @@ def _yt_update(own):
 
 async def _yt_fresh(failed=False):
     """YouTube change souvent : un yt-dlp ancien finit par ne plus rien trouver. Ne touche que la copie de Kumo, jamais
-    pendant qu'elle sert, et n'empêche jamais la recherche (hors ligne : on garde la version en place)."""
+    pendant qu'elle sert, et n'empêche jamais la recherche (hors ligne : on garde la version en place). La copie d'un
+    autre plugin (ThemeDeck), que plus rien ne met à jour, est relayée par celle de Kumo au premier échec."""
     own = os.path.join(_yt_dir(), "yt-dlp")
-    if not os.path.isfile(own) or not _python():
+    mine = os.path.isfile(own)
+    if not _python() or not (mine or failed):
         return False
     if not _yt_state["lock"]:
         _yt_state["lock"] = asyncio.Lock()
@@ -1716,7 +1741,7 @@ async def _yt_fresh(failed=False):
         try:
             new = await asyncio.wait_for(_bg(_yt_update, own), 45)
             if new:
-                decky.logger.info("yt-dlp mis à jour")
+                decky.logger.info("yt-dlp mis à jour" if mine else "yt-dlp de Kumo installé")
             return new
         except Exception as e:
             decky.logger.warning(f"mise à jour de yt-dlp : {type(e).__name__}")
@@ -1755,7 +1780,7 @@ def _yt_base():
 # Twitch de Kumo, chiffrées dans le zip comme celles de ScreenScraper (tools/igdb-dev.sh).
 IGDB_API = "https://api.igdb.com/v4/"
 LIFE_TTL = 30 * 24 * 3600
-LIFE_MAX = 600  # jeux gardés en cache au plus
+LIFE_MAX = 3000  # jeux gardés en cache au plus
 # Machines (noms des dossiers EmuDeck, comme SS_SYSTEMS) → plateformes IGDB.
 IGDB_PLATFORMS = {
     "nes": [18, 99], "snes": [19, 58], "n64": [4], "gc": [21], "wii": [5], "wiiu": [41], "switch": [130], "gb": [33], "gbc": [22],
@@ -1766,7 +1791,7 @@ IGDB_PLATFORMS = {
     "intellivision": [67], "vectrex": [70], "msx": [27, 53], "amiga": [16], "amstradcpc": [25], "commodore": [15],
     "zxspectrum": [26], "atarist": [63], "dos": [13], "scummvm": [6, 13], "arcade": [52], "capcom": [52], "segaarcade": [52],
 }
-_igdb = {"token": None, "until": 0.0, "last": 0.0}
+_igdb = {"token": None, "until": 0.0, "last": 0.0, "down": 0.0}  # down : fin de la pause (horloge monotone)
 _igdb_lock = threading.Lock()
 _igdb_dev_cache = []
 
@@ -2260,12 +2285,13 @@ _wiki_wait = [0.0]  # heure jusqu'à laquelle Wikipédia demande d'attendre
 
 
 def _wiki_api(wl, params):
-    """Demande à Wikipédia. Trop de demandes (429) : plus aucune jusqu'à l'heure indiquée, au lieu d'insister."""
+    """Demande à Wikipédia. Trop de demandes (429) : plus aucune jusqu'à l'heure indiquée, au lieu d'insister ;
+    plus de réponse du tout : une pause aussi."""
     if time.time() < _wiki_wait[0]:
         raise SSError("pause demandée par Wikipédia")
     url = f"https://{wl}.wikipedia.org/w/api.php?" + urllib.parse.urlencode({"action": "query", "format": "json", **params})
     try:
-        r = json.loads(_http(url, None, 512 * 1024)[0])
+        r = json.loads(_http(url, None, 512 * 1024, timeout=QUICK)[0])
         if r.get("error"):  # refus dans une réponse « réussie » (serveur occupé…)
             raise SSError(f"Wikipédia : {str(r['error'].get('code'))[:60]}")
         return r.get("query") or {}
@@ -2273,6 +2299,10 @@ def _wiki_api(wl, params):
         if e.code == 429:
             wait = str((e.headers or {}).get("Retry-After") or "")
             _wiki_wait[0] = time.time() + (min(120, int(wait)) if wait.isdigit() else 15)
+        raise
+    except OSError as e:
+        if _mute(e):
+            _wiki_wait[0] = time.time() + QUIET
         raise
 
 
@@ -2365,10 +2395,7 @@ def _wiki_about(name, order, allow_tails=False):
             for n in group:
                 for sq in (n + hint, n):
                     try:
-                        q = urllib.parse.urlencode({"action": "query", "list": "search", "srsearch": sq, "srlimit": 8,
-                                                    "srprop": "redirecttitle", "format": "json"})
-                        data, _ = _http(f"https://{wl}.wikipedia.org/w/api.php?{q}", None, 512 * 1024)
-                        hits = (json.loads(data).get("query") or {}).get("search") or []
+                        hits = _wiki_api(wl, {"list": "search", "srsearch": sq, "srlimit": 8, "srprop": "redirecttitle"}).get("search") or []
                     except Exception:
                         _failed()
                         continue
@@ -2634,7 +2661,7 @@ def _igdb_token(refresh=False):
     body = urllib.parse.urlencode({"client_id": dev["client_id"], "client_secret": dev["client_secret"], "grant_type": "client_credentials"}).encode()
     try:
         req = urllib.request.Request("https://id.twitch.tv/oauth2/token", data=body, method="POST")
-        with urllib.request.urlopen(req, timeout=20, context=SSL_CTX) as r:
+        with urllib.request.urlopen(req, timeout=QUICK, context=SSL_CTX) as r:
             j = json.loads(r.read(64 * 1024))
     except urllib.error.HTTPError as e:
         raise IGDBError(f"token {e.code}")
@@ -2646,23 +2673,35 @@ def _igdb_token(refresh=False):
 
 
 def _igdb_q(endpoint, query):
-    """Requête Apicalypse sur IGDB : 4 par seconde au plus (une à la fois, 0,3 s d'écart)."""
+    """Requête Apicalypse sur IGDB : 4 par seconde au plus (une à la fois, 0,3 s d'écart). IGDB muet : une pause
+    (le dé, qui cherche la durée de plusieurs jeux, attendait jusqu'à deux minutes)."""
+    with _igdb_lock:
+        if time.monotonic() < _igdb["down"]:  # l'état a pu changer pendant l'attente du verrou
+            raise IGDBError("pause")
+        try:
+            return _igdb_ask(endpoint, query)
+        except OSError as e:
+            if _mute(e):
+                _igdb["down"] = time.monotonic() + QUIET
+            raise
+
+
+def _igdb_ask(endpoint, query):
     for attempt in range(2):
-        with _igdb_lock:
-            cid, tok = _igdb_token(refresh=attempt > 0)
-            wait = _igdb["last"] + 0.3 - time.time()
-            if wait > 0:
-                time.sleep(wait)
-            _igdb["last"] = time.time()
-            req = urllib.request.Request(IGDB_API + endpoint, data=query.encode(), method="POST",
-                                         headers={"Client-ID": cid, "Authorization": f"Bearer {tok}", "Accept": "application/json"})
-            try:
-                with urllib.request.urlopen(req, timeout=20, context=SSL_CTX) as r:
-                    return json.loads(r.read(2 * 1024 * 1024))
-            except urllib.error.HTTPError as e:
-                if e.code == 401 and attempt == 0:
-                    continue  # jeton expiré : on en redemande un
-                raise IGDBError(f"{endpoint} {e.code}")
+        cid, tok = _igdb_token(refresh=attempt > 0)
+        wait = _igdb["last"] + 0.3 - time.time()
+        if wait > 0:
+            time.sleep(wait)
+        _igdb["last"] = time.time()
+        req = urllib.request.Request(IGDB_API + endpoint, data=query.encode(), method="POST",
+                                     headers={"Client-ID": cid, "Authorization": f"Bearer {tok}", "Accept": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=QUICK, context=SSL_CTX) as r:
+                return json.loads(r.read(2 * 1024 * 1024))
+        except urllib.error.HTTPError as e:
+            if e.code == 401 and attempt == 0:
+                continue  # jeton expiré : on en redemande un
+            raise IGDBError(f"{endpoint} {e.code}")
     raise IGDBError("auth")
 
 
@@ -3465,7 +3504,18 @@ class Plugin:
                 "themedeck": len([k for k in td if k not in tracks])}
 
     async def music_library(self):
-        return await _fbg(30, _music_library, dict(_load().get("music") or {}))
+        # Les morceaux rangés par Kumo n'attendent pas ceux d'un disque réseau endormi (le jukebox s'ouvrait vide).
+        music = dict(_load().get("music") or {})
+        base = os.path.abspath(_music_dir()) + os.sep
+        own = {k: t for k, t in music.items() if os.path.abspath(t.get("path", "")).startswith(base)}
+        far = {k: t for k, t in music.items() if k not in own}
+        out = await _bg(_music_library, own)
+        if far:
+            try:
+                out += await _fbg(12, _music_library, far)
+            except Exception as e:
+                decky.logger.info(f"musiques hors du dossier de Kumo : {type(e).__name__}")
+        return out
 
     # Vidéos de la borne : ce qui est prêt, trouvé ou absent pour les jeux du jukebox (aucune demande à Internet).
     async def video_library(self, games: list = None):
@@ -3728,14 +3778,14 @@ class Plugin:
     # La console du jeu est-elle prise en charge par RetroAchievements ? (la fiche cache sinon le bouton Succès)
     async def ra_supported(self, appid: int = 0, account: str = ""):
         vdf = _shortcuts_file("".join(c for c in str(account) if c.isdigit()))
-        launch = _shortcut_launch(vdf, int(appid) & 0xFFFFFFFF) if vdf else ""
+        launch = await _bg(_shortcut_launch, vdf, int(appid) & 0xFFFFFFFF) if vdf else ""
         return bool(_ra_console(launch)[0])
 
     async def ra_game(self, appid: int = 0, name: str = "", account: str = "", other: int = 0):
         import time
         appid = int(appid) & 0xFFFFFFFF
         vdf = _shortcuts_file("".join(c for c in str(account) if c.isdigit()))
-        launch = _shortcut_launch(vdf, appid) if vdf else ""
+        launch = await _bg(_shortcut_launch, vdf, appid) if vdf else ""
         cons, m = _ra_console(launch)
         if not cons:
             return {"unsupported": True}

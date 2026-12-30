@@ -1,12 +1,13 @@
 // Chasseurs de succès : écran « tableau de chasse » ouvert par le bouton Succès de la fiche.
 // Progression en anneau, succès par rareté (pourcentage mondial de Steam), tes plus rares,
 // et ce qui reste « à portée de main » (les plus faciles d'abord). Données : Steam lui-même.
-import { Focusable, ModalRoot, showModal } from "@decky/ui";
+import { Focusable, ModalRoot } from "@decky/ui";
 import { FC, FocusEvent, ReactNode, useEffect, useState } from "react";
 import { locale, pct, pctSign, t, tn } from "../i18n";
 import * as L from "../library";
 import { achPct, achRarity } from "../rarity";
 import * as S from "../steam";
+import { openModal } from "./Safe";
 import { Glyph, glyphLabel, useGlyphStyle } from "./glyphs";
 import { Img } from "./Img";
 import * as I from "./icons";
@@ -197,6 +198,5 @@ const Hunt: FC<{ g: L.Game; onClose: () => void; closeModal?: () => void }> = ({
 };
 
 export function openHunt(g: L.Game) {
-  let h: { Close: () => void } | null = null;
-  h = showModal(<Hunt g={g} onClose={() => h?.Close()} />);
+  openModal("fenêtre succès", (close) => <Hunt g={g} onClose={close} />);
 }

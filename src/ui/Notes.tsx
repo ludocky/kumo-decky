@@ -1,9 +1,10 @@
 // Notes de version : le texte de la release GitHub, dans la langue de Steam, affiché dans une fenêtre
 // ouverte depuis le menu Decky de Kumo. Seules les puces sont gardées (pas les consignes d'installation).
-import { ConfirmModal, Focusable, showModal } from "@decky/ui";
+import { ConfirmModal, Focusable } from "@decky/ui";
 import { Fragment, ReactNode, useEffect, useRef, useState } from "react";
 import { isFr, t } from "../i18n";
 import { Glyph } from "./glyphs";
+import { openModal } from "./Safe";
 
 interface Item { text: string; sub: boolean }
 
@@ -82,18 +83,18 @@ const NotesList = ({ items, maxHeight }: { items: Item[]; maxHeight: string }) =
 
 export function showNotes(version: string, body: string) {
   const items = parseNotes(body);
-  showModal(
+  openModal("fenêtre des nouveautés", () => (
     <ConfirmModal strTitle={t("Kumo {v} · Nouveautés", { v: version })} strOKButtonText={t("Fermer")} bAlertDialog>
       {items.length === 0 ? t("Pas de notes pour cette version.") : <NotesList items={items} maxHeight="50vh" />}
-    </ConfirmModal>,
-  );
+    </ConfirmModal>
+  ));
 }
 
 // Fenêtre centrée proposant la mise à jour au démarrage (Oui / Non, en français et en anglais).
 export function showUpdatePrompt(version: string, body: string, prerelease: boolean, onConfirm: () => void) {
   const items = parseNotes(body);
   const title = prerelease ? t("Kumo {v} (bêta) est disponible", { v: version }) : t("Kumo {v} est disponible", { v: version });
-  showModal(
+  openModal("fenêtre des nouveautés", () => (
     <ConfirmModal
       strTitle={title}
       strOKButtonText={t("Oui, mettre à jour")}
@@ -101,6 +102,6 @@ export function showUpdatePrompt(version: string, body: string, prerelease: bool
       onOK={onConfirm}>
       <p style={{ margin: "0 0 12px" }}>{t("Voulez-vous mettre à jour Kumo maintenant ?")}</p>
       {items.length > 0 && <NotesList items={items} maxHeight="38vh" />}
-    </ConfirmModal>,
-  );
+    </ConfirmModal>
+  ));
 }

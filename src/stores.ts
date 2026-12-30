@@ -350,7 +350,12 @@ let soon: number | undefined;
 const again = () => { window.clearTimeout(soon); soon = window.setTimeout(refresh, 8000); };
 async function loadUnifideck() {
   if (!w.DeckyPluginLoader?.plugins?.some?.((p: any) => p.name === "Unifideck")) return;
-  const r = await w.DeckyBackend?.call?.("loader/call_plugin_method", "Unifideck", "get_all_unifideck_games");
+  // Unifideck bloqué : abandonné après 5 s (la fiche des jeux hors Steam attendait sa réponse sans fin).
+  let late: number | undefined;
+  const r = await Promise.race([
+    w.DeckyBackend?.call?.("loader/call_plugin_method", "Unifideck", "get_all_unifideck_games"),
+    new Promise<never>((_, no) => { late = window.setTimeout(() => no(new Error("Unifideck muet")), 5000); }),
+  ]).finally(() => window.clearTimeout(late));
   const list: any[] | null = r?.success && Array.isArray(r.data) ? r.data : Array.isArray(r) ? r : null;
   // Réponse vide ou illisible (Unifideck démarre encore) : on garde ce qu'on sait, et on redemande vite. Sans cela,
   // ses jeux non installés passaient pour installés pendant deux minutes. Vide plusieurs fois de suite : c'est vrai.

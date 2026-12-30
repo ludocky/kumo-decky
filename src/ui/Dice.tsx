@@ -3,12 +3,13 @@
 // ses choix s'affichent dessous (maquette AF1). La durée de vie (IGDB) et la note ProtonDB ne sont
 // demandées qu'aux jeux tirés, pendant que les jaquettes défilent.
 import { callable } from "@decky/api";
-import { Focusable, ModalRoot, showModal } from "@decky/ui";
+import { Focusable, ModalRoot } from "@decky/ui";
 import { FC, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { dec, locale, t, tn } from "../i18n";
 import * as L from "../library";
 import { cachedTier, loadTier, TIERS, Tier } from "../protondb";
 import { EMU_STORES as EMU, emuInfo, installedOverride, storeOf, StoreId, STORES } from "../stores";
+import { openModal } from "./Safe";
 import { hoverIn, hoverOut, isHovering, useOnce } from "./controls";
 import { Glyph } from "./glyphs";
 import * as I from "./icons";
@@ -431,6 +432,5 @@ const DiceModal: FC<{ closeModal?: () => void; onClose: () => void }> = ({ close
 };
 
 export const openDice = () => {
-  let h: { Close: () => void } | null = null;
-  h = showModal(<DiceModal onClose={() => h?.Close()} />);
+  openModal("fenêtre dé", (close) => <DiceModal onClose={close} />);
 };

@@ -1,10 +1,11 @@
 // Captures d'écran d'un jeu (Steam + R1) : éventail de vignettes dans la bannière de la fiche,
 // et visionneuse plein écran (LB / RB pour passer d'une capture à l'autre).
 // Les images viennent de Steam lui-même (SteamClient.Screenshots), rien n'est copié.
-import { Focusable, ModalRoot, showModal } from "@decky/ui";
+import { Focusable, ModalRoot } from "@decky/ui";
 import { FC, useEffect, useRef, useState } from "react";
 import { locale, t } from "../i18n";
 import * as L from "../library";
+import { openModal } from "./Safe";
 import { Glyph } from "./glyphs";
 import { Img } from "./Img";
 import * as I from "./icons";
@@ -99,6 +100,5 @@ const Viewer: FC<{ g: L.Game; shots: Shot[]; start: number; onClose: () => void;
 };
 
 export function openShots(g: L.Game, shots: Shot[], start: number) {
-  let h: { Close: () => void } | null = null;
-  h = showModal(<Viewer g={g} shots={shots} start={start} onClose={() => h?.Close()} />);
+  openModal("fenêtre captures", (close) => <Viewer g={g} shots={shots} start={start} onClose={close} />);
 }

@@ -1,10 +1,11 @@
 // Vidéos de la borne (maquettes AJ1 à AJ3) : bouton « Vidéo » du jeu affiché, et fenêtre pour tout télécharger ou effacer.
-import { Focusable, ModalRoot, showModal } from "@decky/ui";
+import { Focusable, ModalRoot } from "@decky/ui";
 import { FC, ReactNode, useEffect, useRef, useState } from "react";
 import { dec, pct, t } from "../i18n";
 import type { JukeItem } from "../jukebox";
 import * as L from "../library";
 import * as V from "../videos";
+import { openModal } from "./Safe";
 import { Glyph } from "./glyphs";
 import { Press } from "./Pages";
 
@@ -142,8 +143,7 @@ const VideosModal: FC<{ list: JukeItem[]; onClose: () => void; closeModal?: () =
 };
 
 export function openVideosWindow(list: JukeItem[]) {
-  let h: { Close: () => void } | null = null;
-  h = showModal(<VideosModal list={list} onClose={() => h?.Close()} />);
+  openModal("fenêtre vidéos", (close) => <VideosModal list={list} onClose={close} />);
 }
 
 export const VIDEO_CSS = `

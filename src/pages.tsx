@@ -120,6 +120,27 @@ function scheduleHeader() {
 }
 let hdrRetryAt = 0, footRetryAt = 0; // barres introuvables : prochain essai (5 s)
 let hadSearchResults = false;
+// Portable : la cloche de notifications (et une conversation vocale) pousse la loupe de Steam sur « Magasin ». Largeur
+// normale des rubriques mesurée une fois par texte, puis comparée à la place de la loupe : resserrées si elles se touchent.
+let tabsKey = "", tabsRight = 0;
+function tuneTabs(doc: Document) {
+  const html = doc.documentElement;
+  const tabs = html.hasAttribute("data-kumo-portable") ? doc.querySelector<HTMLElement>(".kp-ptabs:has(>.kp-pnav-bump)") : null;
+  const search = doc.querySelector<HTMLElement>("[data-kumo-hdr=search]");
+  if (!tabs || !search) { html.removeAttribute("data-kumo-tight"); return; }
+  if (search.contains(doc.activeElement)) return; // recherche ouverte : la loupe n'est plus à sa place
+  const loupe = Array.from(search.querySelectorAll("svg")).pop()?.getBoundingClientRect().left ?? 0;
+  if (!loupe) return;
+  const key = `${tabs.textContent}|${tabs.querySelector(".kp-on")?.textContent ?? ""}`;
+  if (key !== tabsKey) {
+    html.removeAttribute("data-kumo-tight");
+    tabsKey = key;
+    tabsRight = tabs.lastElementChild!.getBoundingClientRect().right;
+  }
+  const over = tabsRight + 6 - loupe;
+  const want = over <= 0 ? null : over <= 44 ? "1" : "2";
+  if (html.getAttribute("data-kumo-tight") !== want) want ? html.setAttribute("data-kumo-tight", want) : html.removeAttribute("data-kumo-tight");
+}
 const badgeSeen = new WeakSet<Element>();
 const searchBgSeen = new WeakSet<Element>();
 function tuneHeader() {
@@ -210,6 +231,7 @@ function tuneHeader() {
       av.style.setProperty("--kumo-shift", `${Math.ceil(w - max + 6)}px`);
     }
   }
+  tuneTabs(doc);
   // Conteneur de la recherche Steam : le parent du champ de saisie de la barre du haut.
   const bar = doc.querySelector<HTMLElement>("[data-kumo-hdr=bar]");
   const field = bar?.querySelector<HTMLElement>("input")?.parentElement;

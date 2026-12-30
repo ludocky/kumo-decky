@@ -1,12 +1,13 @@
 // « Jukebox » dans le cadre de la fenêtre Succès : les disques défilent autour d'une borne d'arcade en TV (maquettes
 // AH1 à AH3, Cabinet.tsx), sous une arche à néons en Portable (maquette AE2) (croix gauche / droite, molette ou clic), A écoute celui du centre ; commandes, avancement et suite en dessous.
-import { Focusable, ModalRoot, showModal } from "@decky/ui";
+import { Focusable, ModalRoot } from "@decky/ui";
 import { FC, useEffect, useRef, useState } from "react";
 import { useCompact } from "../compact";
 import { minutesText, pct, t, tn } from "../i18n";
 import * as J from "../jukebox";
 import * as L from "../library";
 import * as V from "../videos";
+import { openModal } from "./Safe";
 import { CAB_CSS, Cabinet, CabSun, Push } from "./Cabinet";
 import { hoverIn, hoverOut, zoomOf } from "./controls";
 import { Glyph, glyphLabel, useGlyphStyle } from "./glyphs";
@@ -246,8 +247,7 @@ const JukeModal: FC<{ onClose: () => void; closeModal?: () => void }> = ({ onClo
 };
 
 export const openJukeboxWindow = () => {
-  let h: { Close: () => void } | null = null;
-  h = showModal(<JukeModal onClose={() => h?.Close()} />);
+  openModal("fenêtre jukebox", (close) => <JukeModal onClose={close} />);
 };
 
 const px = (o: number, x: number, y: number, k: number): string => {

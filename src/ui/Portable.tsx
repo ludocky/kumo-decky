@@ -99,6 +99,7 @@ export const PBand: FC<{ on?: Sec; bumpers?: boolean }> = ({ on, bumpers = true 
 // A ouvre la fiche du jeu (Y le lance, géré par la page), comme en TV. info : marques de la Bibliothèque.
 const PCoverInner: FC<{ g: L.Game; info?: boolean; autoFocus?: boolean; onFocus?: () => void }> = ({ g, info, autoFocus, onFocus }) => {
   const [broken, setBroken] = useState(false);
+  useSources(); // logo de console et « installé » : connus un peu après le démarrage
   const src = L.verticalImage(g);
   const emu = info ? emuInfo(g.raw) : null;
   const inst = isInst(g);
@@ -585,6 +586,12 @@ html[data-kumo-compact] .kp-page:not(.kp-portable)>.kp-pband{zoom:calc(1 / var(-
 .kp-ptabs:has(>.kp-pnav-bump){gap:5px;margin-left:-4px}
 .kp-ptabs:has(>.kp-pnav-bump)>.kp-ptab{padding:0 8px}
 .kp-ptabs:has(>.kp-pnav-bump)>.kp-ptab.kp-on{padding:0 10px}
+/* Cloche de notifications affichée : la loupe de Steam recule, les rubriques se resserrent encore (repéré par pages.tsx).
+   2 (cloche et conversation vocale) : LB / RB laissent leur place. */
+html[data-kumo-tight] .kp-ptabs:has(>.kp-pnav-bump){gap:3px}
+html[data-kumo-tight] .kp-ptabs:has(>.kp-pnav-bump)>.kp-ptab{padding:0 5px;font-size:13px}
+html[data-kumo-tight] .kp-ptabs:has(>.kp-pnav-bump)>.kp-ptab.kp-on{padding:0 8px}
+html[data-kumo-tight="2"] .kp-pnav-bump.kg.kg-bump{display:none}
 .kp-pnav-bump.kg.kg-bump{min-width:26px;height:20px;padding:0 5px;font-size:10px;background:rgba(20,14,45,.55)!important;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35)!important;flex:none}
 .kp-ptab{height:28px;padding:0 10px;border-radius:999px;color:#fff;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13.5px;display:flex;align-items:center;white-space:nowrap;transition:background .15s,transform .15s}
 .kp-ptab.kp-on{background:#fff;color:#2A1F3D;padding:0 12px}

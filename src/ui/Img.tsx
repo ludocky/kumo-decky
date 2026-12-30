@@ -7,7 +7,7 @@ import { Game, iconImage, ownIcons } from "../library";
 const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
 export const Img: FC<ImgHTMLAttributes<HTMLImageElement>> = ({ src, style, ...rest }) => {
   const [bad, setBad] = useState<string | undefined>();
-  const ko = !!src && bad === src;
+  const ko = src === "" || (!!src && bad === src); // vide : succès caché dont Steam ne donne pas l'image
   return <img {...rest} src={ko ? BLANK : src} style={ko ? { ...style, background: "rgba(124,92,255,.22)" } : style} onError={ko ? undefined : () => setBad(src)} />;
 };
 
