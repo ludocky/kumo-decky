@@ -201,11 +201,25 @@ export function runningGame(): RunningGame | null {
   return { appid, name: app.display_name ?? appName(appid), playedMs: performance.now() - firstSeen.get(appid)! };
 }
 // Steam attend l'identifiant de jeu complet (64 bits) : pour un raccourci hors Steam, ce n'est pas l'appid.
+const longId = (appid: number): string => {
+  const run = (w.SteamUIStore?.RunningApps ?? []).find((a: any) => Number(a.appid) >>> 0 === appid >>> 0);
+  return String(run?.m_gameid ?? w.appStore?.GetAppOverviewByAppID(appid)?.m_gameid ?? appid);
+};
+// Comme Steam : un jeu encore en train de se lancer (état 1) s'annule, un jeu ouvert se ferme.
 export const quitGame = (appid: number) => safe(() => {
-  const o = w.appStore?.GetAppOverviewByAppID(appid);
-  const run = (w.SteamUIStore?.RunningApps ?? []).find((a: any) => a.appid === appid);
-  SC().Apps.TerminateApp(String(run?.m_gameid ?? o?.m_gameid ?? appid), false);
+  const starting = w.appStore?.GetAppOverviewByAppID(appid)?.local_per_client_data?.display_status === 1;
+  if (starting && SC().Apps.CancelLaunch) SC().Apps.CancelLaunch(longId(appid));
+  else SC().Apps.TerminateApp(longId(appid), false);
 }, undefined);
+// Mode Jeu : Steam l'écrit dans l'adresse de sa fenêtre (absent en Big Picture depuis le bureau).
+const inGamescope = () => safe(() => /[?&]IN_GAMESCOPE=(true|1)\b/.test(mainWindow().BrowserWindow.location.href), false);
+// Retour à un jeu ouvert, avec les gestes du bouton « Reprendre » de Steam.
+export const resumeGame = (appid: number) => {
+  if (inGamescope()) safe(() => mainWindow().NavigateToRunningApp(), undefined);
+  safe(() => w.SteamUIStore.SetRunningApp(appid), undefined);
+  safe(() => w.SteamUIStore.WindowStore.GetOverlayInstances(appid).forEach((o: any) => o.NavigateToRunningApp()), undefined);
+  safe(() => SC().Apps.RaiseWindowForGame(longId(appid)), undefined);
+};
 export const appName = (appid: number): string =>
   safe(() => w.appStore?.GetAppOverviewByAppID(appid)?.display_name, null as any) ?? `Jeu ${appid}`;
 export const appIcon = (appid: number): string | null =>

@@ -1143,7 +1143,8 @@ def _music_dir(appid=None):
 
 
 # Fichier rangé dans le dossier de Kumo : lien physique quand c'est possible (aucune place en plus
-# sur le disque), sinon copie.
+# sur le disque), sinon copie. L'ancienne musique n'est retirée qu'ensuite (_clean_audio), une fois la nouvelle
+# enregistrée : une copie trop lente, abandonnée, ne laisse pas le jeu sans musique.
 def _store_audio(appid, src):
     src = os.path.realpath(os.path.expanduser(src))
     ext = os.path.splitext(src)[1].lower().lstrip(".")
@@ -1151,8 +1152,8 @@ def _store_audio(appid, src):
         raise ValueError("format")
     d = os.path.realpath(_music_dir(appid))
     dst = os.path.join(d, os.path.basename(src))
-    # La nouvelle musique est d'abord copiée à côté : si la copie échoue, l'ancienne reste en place.
-    tmp = os.path.join(d, ".kumo-new")
+    # Copiée à côté, puis renommée. Un nom par copie : une copie abandonnée ne se mêle pas à la suivante.
+    tmp = os.path.join(d, f".kumo-new-{threading.get_ident()}")
     if src != dst:
         try:
             if os.path.exists(tmp):
@@ -1161,22 +1162,25 @@ def _store_audio(appid, src):
                 os.link(src, tmp)
             except OSError:
                 shutil.copy2(src, tmp)
-        except Exception:
+            os.replace(tmp, dst)
+        finally:  # échec, ou même fichier déjà rangé (le système ne renomme alors rien)
             try:
                 os.remove(tmp)
             except OSError:
                 pass
-            raise
+    return dst
+
+
+# Une seule musique par jeu : tout le reste de son dossier est retiré.
+def _clean_audio(appid, keep):
+    d = os.path.realpath(_music_dir(appid))
     for f in os.listdir(d):
         p = os.path.join(d, f)
-        if p != src and p != tmp:  # le fichier choisi peut déjà être dans ce dossier : on le garde
+        if p != keep:
             try:
                 os.remove(p)
             except OSError:
                 pass
-    if src != dst:
-        os.replace(tmp, dst)
-    return dst
 
 
 # Durée d'un morceau (secondes), lue dans l'en-tête du fichier : mp3 (nombre d'images annoncé, sinon débit) et
@@ -3600,6 +3604,7 @@ class Plugin:
         old = music.get(str(int(appid))) or {}
         music[str(int(appid))] = {"path": dst, "title": _title(dst), "volume": old.get("volume", 1.0), "offset": 0.0}
         _save(data)
+        await _bg(_clean_audio, int(appid), dst)
         return _title(dst)
 
     async def music_set_volume(self, appid: int = 0, volume: float = 1.0):
@@ -3632,6 +3637,8 @@ class Plugin:
                 continue
             new[appid] = {"path": dst, "title": _title(dst), "volume": float(t.get("volume", 1.0)), "offset": float(t.get("start_offset", 0.0))}
         _update(lambda d: d.setdefault("music", {}).update(new))
+        for appid, t in new.items():
+            await _bg(_clean_audio, int(appid), t["path"])
         return len(new)
 
     # --- YouTube ---

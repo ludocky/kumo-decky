@@ -184,6 +184,35 @@ await wait(60);
 check(lib.currentLaunch(), "jeu lancé : l'écran attend sa fenêtre");
 lib.hideLaunch();
 
+// Jeu ouvert, en fermeture, en cours de lancement : mêmes gestes que Steam.
+{
+  const did = [];
+  const o = { appid: 7, m_gameid: "700", local_per_client_data: { display_status: 0 } };
+  const win = { BrowserWindow: { location: { href: "https://x/index.html?IS_STEAMOS=true" } }, NavigateToRunningApp: () => did.push("nav") };
+  const store = { RunningApps: [], WindowStore: { GamepadUIMainWindowInstance: win, GetOverlayInstances: () => [], RemoveRunningAppWindowIDs: () => did.push("ghost") }, ScopeRunningApps: () => {}, SetRunningApp: (id) => did.push(`devant ${id}`) };
+  const apps = { TerminateApp: (id) => did.push(`ferme ${id}`), CancelLaunch: (id) => did.push(`annule ${id}`), RaiseWindowForGame: (id) => did.push(`montre ${id}`), RunGame: (id) => did.push(`lance ${id}`), RegisterForGameActionTaskChange: () => ({}), RegisterForGameActionEnd: () => ({}) };
+  const window = { SteamUIStore: store, SteamClient: { Apps: apps, System: { UI: { RegisterForFocusChangeEvents: () => ({}) } }, GameSessions: { RegisterForAppLifetimeNotifications: () => ({}) } }, downloadsStore: { QueuedTransfers: [] },
+    appStore: { GetAppOverviewByAppID: () => o, allApps: [] }, setTimeout: () => 0, setInterval: () => 0, clearTimeout: () => {} };
+  const env = { window, localStorage: { getItem: () => null, setItem: () => {} }, document: {}, setTimeout: () => 0, clearInterval: () => {}, clearTimeout: () => {}, performance };
+  const steamTs = loadTs("src/steam.ts", { "@decky/ui": any, react: any, "./i18n": i18n }, env);
+  const l2 = loadTs("src/library.ts", { "./i18n": new Proxy(i18n, { get: (x, k) => x[k] ?? ((v) => v) }), "./music": any, "./stores": any, "./steam": steamTs, "./rarity": any, react: any, "@decky/api": any, "@decky/ui": any }, env);
+  const jeu = { appid: 7, gameid: "700", name: "Jeu" };
+  const status = (n, open) => { o.local_per_client_data.display_status = n; store.RunningApps = open ? [{ appid: 7, m_gameid: "700" }] : []; did.length = 0; };
+  status(4, true); steamTs.quitGame(7);
+  check(did.join() === "ferme 700", "« Quitter » un jeu ouvert : fermé avec son identifiant complet");
+  status(1, true); steamTs.quitGame(7);
+  check(did.join() === "annule 700", "« Quitter » pendant le lancement : lancement annulé");
+  status(4, true); window.downloadsStore.QueuedTransfers = [{ appid: 7 }]; l2.playGame(jeu);
+  check(did.join() === "devant 7,montre 700" && !l2.currentLaunch(), `« Reprendre » : retour au jeu, sans le relancer, même avec une mise à jour en attente (${did})`);
+  window.downloadsStore.QueuedTransfers = [];
+  win.BrowserWindow.location.href += "&IN_GAMESCOPE=true"; did.length = 0; steamTs.resumeGame(7);
+  check(did.join() === "nav,devant 7,montre 700", "« Reprendre » en mode Jeu : la page du jeu est ouverte");
+  status(36, true); l2.playGame(jeu);
+  check(l2.isClosing(jeu) && !did.length && !l2.currentLaunch(), "jeu en train de se fermer : pas relancé");
+  status(0, false); l2.playGame(jeu);
+  check(did.join() === "lance 700,devant 7" && l2.currentLaunch(), "deuxième jeu lancé : il passe devant");
+}
+
 // Tranche de la boîte 3D : couleur dominante de la jaquette ; titre dans sa teinte, toujours lisible.
 const { tonesOf } = loadTs("src/ui/box3d.tsx", { react: any, "./Portable": any }, { window: {}, document: {}, localStorage: {} });
 const cover3 = (...parts) => parts.flatMap(([n, ...rgb]) => Array.from({ length: n }, () => [...rgb, 255]).flat());
@@ -449,6 +478,16 @@ check(opens === 1, `fenêtre des notifications demandée ${opens} fois`);
   check(calls.join() === "get3,get4" && V.vidState().error === "quota", "quota ScreenScraper atteint : les jeux Steam continuent");
   calls.length = 0; await V.openVideos(list); V.getAllVideos(list); await wait(1); V.closeVideos(); await wait(40);
   check(calls.join() === "get2,stop" && !V.vidState().run, "jukebox fermé : le téléchargement s'arrête");
+  // ScreenScraper en panne : une attente (sa pause de 60 s, ici accélérée), un nouvel essai, puis les jeux Steam continuent.
+  let down = 1;
+  answer = (g) => (lib[g.appid].src === "ss" && down-- > 0 ? { error: "net" } : { state: "ready", src: lib[g.appid].src, size: 1e6, file: "x.mp4" });
+  const V2 = loadTs("src/videos.ts", { "@decky/api": { callable: (n) => api[n] }, "./stores": { emuInfo: () => null, romFile: () => "" } }, { localStorage: { getItem: () => null, setItem: () => {} }, setTimeout: (f, ms) => setTimeout(f, ms >= 1000 ? 1 : ms) });
+  calls.length = 0; await V2.openVideos(list); V2.getAllVideos([list[2], list[5], list[3]]); await wait(300);
+  check(calls.join() === "get3,get3,get6,get4" && !V2.vidState().error, `panne courte de ScreenScraper : tout est téléchargé (${calls})`);
+  down = 99; calls.length = 0; await V2.openVideos(list); V2.getAllVideos([list[2], list[5], list[3]]); await wait(300);
+  check(calls.join() === "get3,get3,get4" && V2.vidState().error === "ss", `ScreenScraper reste muet : les jeux Steam continuent (${calls})`);
+  calls.length = 0; await V2.openVideos(list); V2.getAllVideos([list[2], list[3]]); await wait(15); V2.stopVideos(); await wait(120);
+  check(calls.join() === "get3,stop" && !V2.vidState().run && !V2.vidState().cur, `arrêt pendant l'attente : respecté (${calls})`);
 }
 {
   const cb = fs.readFileSync(path.join(ROOT, "src/ui/Cabinet.tsx"), "utf8");

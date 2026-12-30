@@ -1,5 +1,6 @@
 import { dec, locale, minutesText, t } from "./i18n";
 import { duckMusic, stopMusic } from "./music";
+import { resumeGame } from "./steam";
 import { EMU_STORES, installedOverride, storeOf } from "./stores";
 // Jeux et collections de la bibliothèque Steam, pour l'accueil et les collections de Kumo.
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -214,12 +215,13 @@ export const downloadText = (d: { pct: number; paused: boolean }) =>
 export const openDownloads = () => safe(() => w.SteamUIStore?.WindowStore?.GamepadUIMainWindowInstance?.Navigate?.("/library/downloads"), undefined);
 
 export function playGame(g: Game) {
+  if (isClosing(g)) return; // la partie précédente finit de se fermer
+  if (launch && !launch.failed && launch.game.appid === g.appid) return; // déjà en cours de lancement
+  // Jeu déjà ouvert : on y retourne, pas d'écran de lancement (sauf jeu fantôme, retiré d'abord).
+  clearGhost(g.appid);
+  if (isRunning(g)) { stopMusic(300); resumeGame(g.appid); return; }
   // En cours de téléchargement : la page Téléchargements de Steam, pas l'écran de lancement.
   if (downloadOf(g.appid)) { openDownloads(); return; }
-  if (launch && !launch.failed && launch.game.appid === g.appid) return; // déjà en cours de lancement
-  // Jeu déjà ouvert : Steam y retourne directement, pas d'écran de lancement (sauf jeu fantôme, retiré d'abord).
-  clearGhost(g.appid);
-  if (isRunning(g)) { stopMusic(300); safe(() => w.SteamClient.Apps.RunGame(g.gameid, "", -1, 100), undefined); return; }
   watchLaunch();
   launchAction = null; launchReady = false;
   // La musique de la fiche baisse et continue jusqu'à ce que le jeu s'affiche.
@@ -232,6 +234,8 @@ export function playGame(g: Game) {
   // Filet de sécurité : jeu toujours invisible après 5 min, on rend la main.
   launchTimer = window.setTimeout(() => { if (launch?.game === g) endLaunch("5 minutes"); }, 300000);
   safe(() => w.SteamClient.Apps.RunGame(g.gameid, "", -1, 100), undefined);
+  // Un autre jeu est resté ouvert : celui-ci passe devant, comme avec le bouton de Steam (sans effet s'il est seul).
+  safe(() => w.SteamUIStore.SetRunningApp(g.appid), undefined);
 }
 // Réglage de test : affiche l'écran de lancement d'un jeu sans le démarrer (window.__kumoLaunchTest(appid), sans
 // argument pour le retirer). Comme window.__kumoPlaying, il ne sert qu'à vérifier l'écran.
@@ -242,6 +246,9 @@ w.__kumoLaunchTest = (appid?: number, music = false) => {
   emitLaunch();
 };
 export const isRunning = (g: Game): boolean => runningNow(g);
+// Fermeture en cours (état 36 de Steam) : ni « Jouer » ni « Quitter » n'ont de sens.
+export const isClosing = (g: Game): boolean =>
+  safe(() => w.appStore.GetAppOverviewByAppID(g.appid).local_per_client_data.display_status === 36, false);
 // Jeu fantôme : hors du mode Jeu, Big Picture garde parfois la fenêtre d'un raccourci (Dolphin en flatpak…)
 // dans sa liste après la fin du jeu. Il le croit alors encore ouvert : son écran de fermeture (logo qui
 // tourne, « forcer la fermeture ») reste affiché, et le lancement suivant ne fait que montrer cet écran.

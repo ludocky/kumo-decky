@@ -300,6 +300,37 @@ with _tmp.TemporaryDirectory() as d:
     assert [(t["appid"], t["file"]) for t in _lib] == [(7, "7/variable #1.mp3"), (9, "")] and _lib[0]["title"] == "T", _lib
     M._music_dir = _dirs
 
+# 12 ter. Nouvelle musique : l'ancienne n'est retirée qu'après l'enregistrement ; copie trop lente abandonnée : rien n'est perdu.
+with _tmp.TemporaryDirectory() as d:
+    import asyncio as _aio
+    _keep = {k: getattr(M, k) for k in ("_music_dir", "_in_home", "_load", "_save", "_fbg")}
+    _set = {"music": {}}
+    _mdir = os.path.join(d, "music", "7")
+    os.makedirs(_mdir)
+    M._music_dir = lambda appid=None: os.path.join(d, "music", *([str(appid)] if appid else []))
+    M._in_home, M._load = lambda p: True, lambda: _set
+    _seen = []
+    M._save = lambda data: _seen.append(sorted(os.listdir(_mdir)))
+    for _n in ("ancien.mp3", "nouveau.mp3"):
+        open(os.path.join(d, _n), "wb").write(_n.encode())
+    _plug = M.Plugin()
+    assert _aio.run(_plug.music_set_file(7, os.path.join(d, "ancien.mp3"))) and os.listdir(_mdir) == ["ancien.mp3"]
+
+    async def _slow(secs, fn, *args):  # la copie finit, mais trop tard : l'attente est déjà abandonnée
+        fn(*args)
+        raise TimeoutError
+
+    M._fbg = _slow
+    assert _aio.run(_plug.music_set_file(7, os.path.join(d, "nouveau.mp3"))) == ""
+    assert os.path.isfile(_set["music"]["7"]["path"]) and _set["music"]["7"]["path"].endswith("ancien.mp3"), "ancienne musique perdue"
+    M._fbg = _keep["_fbg"]
+    assert _aio.run(_plug.music_set_file(7, os.path.join(d, "nouveau.mp3")))
+    assert _seen[-1] == ["ancien.mp3", "nouveau.mp3"] and os.listdir(_mdir) == ["nouveau.mp3"] and _set["music"]["7"]["path"].endswith("nouveau.mp3")
+    # Le même fichier choisi de nouveau, depuis le dossier de Kumo : gardé.
+    assert _aio.run(_plug.music_set_file(7, os.path.join(_mdir, "nouveau.mp3"))) and os.listdir(_mdir) == ["nouveau.mp3"]
+    for _k, _v in _keep.items():
+        setattr(M, _k, _v)
+
 # 13. ScreenScraper en panne : une pause, sans nouvelle demande ; quota épuisé : fiches et images s'arrêtent.
 import asyncio  # noqa: E402
 

@@ -41,6 +41,8 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let session = 0;
 let queue: JukeItem[] = [];
 let busy = false;
+let stops = 0; // arrêts demandés : une attente en cours s'interrompt
+const SS_PAUSE = 62; // secondes : le moteur laisse ScreenScraper tranquille 60 s après une panne
 const tried = new Set<number>(); // recherches déjà faites pendant cette ouverture
 
 const put = (appid: number, r: Answer) => {
@@ -57,7 +59,7 @@ export async function openVideos(list: JukeItem[]) {
   if (r && my === session) set({ items: r.items, used: r.used, ss: r.ss, nas: r.nas, known: true });
 }
 export function stopVideos() {
-  queue = [];
+  queue = []; stops++;
   if (st.cur) halt().catch(() => false);
   if (st.run || st.waiting.length) set({ run: null, waiting: [] });
 }
@@ -99,9 +101,9 @@ async function work() {
   if (busy) return;
   busy = true;
   const my = session;
-  let fails = 0;
+  let fails = 0, waited = false;
   while (queue.length && my === session) {
-    const it = queue.shift()!;
+    const it = queue.shift()!, stop = stops;
     set({ cur: { it, got: 0, size: st.items[it.appid]?.size ?? 0 }, waiting: st.waiting.filter((x) => x !== it.appid) });
     const id = setInterval(() => {
       progress().then((p) => { if (my === session && p.appid === it.appid && st.cur?.it.appid === it.appid) set({ cur: { it, got: p.got, size: p.size } }); }).catch(() => undefined);
@@ -111,11 +113,22 @@ async function work() {
     for (let i = 0; i < 25 && r.error === "busy" && my === session; i++) { if (i) await wait(400); r = await fetchOne(asked(it)).catch((): Answer => ({ error: "net" })); }
     clearInterval(id);
     if (my !== session) break;
-    const e = r.error;
-    if (!e) { fails = 0; put(it.appid, r); }
+    const e = r.error, ss = st.items[it.appid]?.src === "ss";
+    if (!e) { fails = 0; if (ss) waited = false; put(it.appid, r); }
     else if (e === "stop") { /* arrêté par l'utilisateur */ }
     else if (e === "place") { queue = []; set({ error: e }); }
     else if (SOURCE_DOWN.includes(e)) { queue = queue.filter((x) => st.items[x.appid]?.src !== "ss"); set({ error: e }); }
+    else if (ss && st.run) {
+      // ScreenScraper en panne pendant « Tout télécharger » : on attend la fin de sa pause et on réessaie une fois.
+      // Toujours muet : ses jeux sont laissés de côté, ceux de Steam continuent.
+      if (waited) { queue = queue.filter((x) => st.items[x.appid]?.src !== "ss"); set({ error: "ss" }); }
+      else {
+        waited = true;
+        for (let i = 0; i < SS_PAUSE && my === session && stop === stops; i++) await wait(1000);
+        if (my !== session) break;
+        if (stop === stops) queue.unshift(it);
+      }
+    }
     else { set({ error: "net" }); if (++fails >= 4) queue = []; }
     set({ cur: null, run: st.run && queue.length ? { ...st.run, done: st.run.total - queue.length } : null, waiting: queue.length ? st.waiting : [] });
   }

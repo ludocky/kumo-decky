@@ -105,7 +105,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.69**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/fFhunpGNCkI).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.70**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/fFhunpGNCkI).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -117,6 +117,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.70** — **Jeu en cours, plus sûr** : la manette se pose sur « Reprendre », un double appui ne ferme plus la partie, « Fermeture… » pendant que le jeu se ferme, « Reprendre » ramène au jeu depuis la fiche et le panneau ; « Tout télécharger » (vidéos de la borne) survit à une panne de ScreenScraper.
 - **0.4.69** — **Le volet de droite en couleurs** : une couleur et un titre par rubrique, émoticônes et fenêtres de discussion redessinées, page Unifideck refaite (0.7.3 à 0.8.1) ; choix de la manette affichée avec quatre dessins (Steam Deck, Xbox, PlayStation, Nintendo) ; « Quitter » et « Reprendre » sur la fiche d'un jeu en cours ; « Vidéos de la borne » plus claire.
 - **0.4.68** — **Kumo plus solide** : en portable, la loupe ne recouvre plus « Magasin » quand la cloche de notifications est là ; un service en panne (Wikipédia, IGDB, Unifideck, NAS) ne fait plus attendre ; une fenêtre qui plante se referme toute seule ; l'outil YouTube reste à jour.
 - **0.4.67** — **Images moins coupées sur la borne** : on voit environ 70 % du fond du jeu au lieu de la moitié, avec les bonnes proportions.

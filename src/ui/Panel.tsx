@@ -207,7 +207,7 @@ const GameCard: FC<{ open: boolean }> = ({ open }) => {
           : <span className="kumo-t2">{t("En cours depuis {d}", { d: duration(g.playedMs / 1000) })}</span>}
       </div>
       <div className="kumo-game-act">
-        <Btn className="kumo-icon kumo-green" label={t("Reprendre")} onPress={S.closeMenus}><I.IcPlay size={16} /></Btn>
+        <Btn className="kumo-icon kumo-green" label={t("Reprendre")} onPress={() => { S.closeMenus(); S.resumeGame(g.appid); }}><I.IcPlay size={16} /></Btn>
         <Btn className="kumo-icon kumo-soft" label={t("Manette")} onPress={() => S.navigate(`/app/${g.appid}/controllerconfigurator`)}><I.IcPad size={20} /></Btn>
         <Btn className={`kumo-red${arm ? " kumo-armed" : ""}`} onPress={quit} onBlur={disarm}><I.IcClose size={18} />{arm ? t("Confirmer") : t("Quitter")}</Btn>
       </div>

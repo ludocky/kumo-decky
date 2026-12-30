@@ -655,6 +655,7 @@ const EN: Record<string, string> = {
   "Système": "System",
   "Stockage": "Storage",
   "Espace disque et jeux": "Disk space and games",
+  "Fermeture…": "Closing…",
   "Fermeture en pause": "Auto-close paused",
   "Toute la bibliothèque": "Full library",
   "Source : {s}": "Source: {s}",

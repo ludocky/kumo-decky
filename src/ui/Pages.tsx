@@ -34,7 +34,7 @@ import { JukeIcon, openJukeboxWindow } from "./Jukebox";
 import { openShots, Shot, shotsFor } from "./Shots";
 import { Ach, HuntBody, HuntShell, openHunt } from "./Hunt";
 import { useLegendOn } from "./theme";
-import { useFocusReturn } from "./focus";
+import { restoreFocus, useFocusReturn } from "./focus";
 import { siSteam, siWikipedia } from "simple-icons";
 import { IconId, iconSvg, KIcon } from "./iconset";
 
@@ -1665,8 +1665,8 @@ const CineFav: FC<{ g: L.Game; ic: number }> = ({ g, ic }) => {
 };
 
 // Actions : Jouer, puis des boutons ronds avec leur nom dessous.
-const CineRb: FC<{ c: string; label: string; onPress: () => void; soft?: boolean; children: ReactNode }> = ({ c, label, onPress, soft, children }) => (
-  <Press className={`kp-cine-rb${soft ? " kp-cine-rb-soft" : ""}`} label={label} onPress={onPress}>
+const CineRb: FC<{ c: string; label: string; onPress: () => void; soft?: boolean; autoFocus?: boolean; children: ReactNode }> = ({ c, label, onPress, soft, autoFocus, children }) => (
+  <Press className={`kp-cine-rb${soft ? " kp-cine-rb-soft" : ""}`} label={label} onPress={onPress} autoFocus={autoFocus}>
     <span className="kp-cine-rb-c" style={{ color: c }}>{children}</span><span className="kp-cine-rb-l">{label}</span>
   </Press>
 );
@@ -1694,12 +1694,19 @@ function useAchievements(g: L.Game, d: any): { nTotal: number; nAchieved: number
 }
 
 // Jeu en cours : « Quitter » en deux temps, comme dans le panneau (le 1er appui demande de confirmer pendant 4 s).
+// Un double appui ne ferme pas la partie : la confirmation ne compte qu'après 0,6 s, et quitter le bouton l'annule.
 const CineQuit: FC<{ g: L.Game; onMenu: () => void; ic: number }> = ({ g, onMenu, ic }) => {
   const [arm, setArm] = useState(false);
+  const since = useRef(0);
+  const press = () => {
+    if (!arm) { since.current = Date.now(); setArm(true); return; }
+    if (Date.now() - since.current < 600) return;
+    setArm(false); S.quitGame(g.appid); L.watchGhost(g.appid);
+  };
   useEffect(() => { if (!arm) return; const id = window.setTimeout(() => setArm(false), 4000); return () => window.clearTimeout(id); }, [arm]);
   return (
-    <Press className={`kp-cine-play kp-quit${arm ? " kp-arm" : ""}`} onMenu={onMenu} autoFocus label={arm ? t("Appuie encore pour fermer le jeu") : t("Quitter")}
-      onPress={() => { if (arm) S.quitGame(g.appid); setArm(!arm); }}>
+    <Press className={`kp-cine-play kp-quit${arm ? " kp-arm" : ""}`} onMenu={onMenu} label={arm ? t("Appuie encore pour fermer le jeu") : t("Quitter")}
+      okLabel={arm ? t("Confirmer") : t("Quitter")} onPress={press} pad={{ onBlur: (e: any) => { padBlur(e); setArm(false); } }}>
       <span className="kp-cine-pc"><I.IcClose size={ic} /></span>{arm ? t("Confirmer") : t("Quitter")}
     </Press>
   );
@@ -1710,18 +1717,26 @@ const CineDock: FC<{ g: L.Game; d: any; missing: Missing | null; onSteam: () => 
   const menu = () => S.openKumoGameMenu(g.appid, ref.current?.querySelector<HTMLElement>(".kp-cine-rb") ?? undefined);
   const ach = useAchievements(g, d);
   const raOk = useRaSupported(g.appid, !!onRetro);
-  useSigTick(1500, () => `${L.isRunning(g)}${JSON.stringify(L.downloadOf(g.appid))}`);
+  useSigTick(1500, () => `${L.isRunning(g)}${L.isClosing(g)}${JSON.stringify(L.downloadOf(g.appid))}`);
   const dl = g.installed ? L.downloadOf(g.appid) : null;
-  const running = L.isRunning(g);
+  const closing = L.isClosing(g);
+  const running = !closing && L.isRunning(g);
+  // Le bouton principal change (lancement, fin du jeu) : la sélection de la manette, partie avec l'ancien, est rendue.
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    restoreFocus(null, ref.current?.ownerDocument);
+  }, [running, closing]);
   const pc = <span className="kp-cine-pc"><Ci n={g.installed && !dl ? "play" : "dl"} size={Math.round(ic * 0.9)} /></span>;
   return (
     <Focusable className="kp-cine-dock" flow-children="row" noFocusRing>
-      {running ? <CineQuit g={g} onMenu={menu} ic={ic} />
+      {closing ? <Press className="kp-cine-play kp-off" onMenu={menu} autoFocus>{pc}{t("Fermeture…")}</Press>
+        : running ? <CineQuit g={g} onMenu={menu} ic={ic} />
         : !g.installed ? <Press className="kp-cine-play" onPress={onSteam} onMenu={menu} autoFocus>{pc}{t("Installer")}</Press>
         : dl ? <Press className="kp-cine-play kp-dl" onPress={L.openDownloads} onMenu={menu} autoFocus label={t("Page Téléchargements de Steam")}>{pc}{L.downloadText(dl)}</Press>
         : missing ? <Press className="kp-cine-play kp-off" onPress={() => toMissingCard()} onMenu={menu} label={t("Fichier du jeu introuvable")}>{pc}{t("Jouer")}</Press>
         : <Press className="kp-cine-play" onPress={() => L.playGame(g)} onMenu={menu} autoFocus>{pc}{t("Jouer")}</Press>}
-      {running && <CineRb c="#3FD07A" label={t("Reprendre")} onPress={() => L.playGame(g)}><Ci n="play" size={ic} /></CineRb>}
+      {running && <CineRb c="#3FD07A" label={t("Reprendre")} onPress={() => L.playGame(g)} autoFocus><Ci n="play" size={ic} /></CineRb>}
       <CineFav g={g} ic={ic} />
       {ach && ach.nTotal > 0 ? <CineRb c="#FF9A4D" label={t("Succès")} onPress={() => openHunt(g)}><Ci n="trophy" size={ic} /></CineRb>
         : onRetro && raOk && <CineRb c="#FFC531" label={t("Succès")} onPress={onRetro}><Ci n="trophy" size={ic} /></CineRb>}

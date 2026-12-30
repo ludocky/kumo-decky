@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-30 (Claude, **`v0.4.69` publiée en stable** via GitHub Actions : volet de droite, choix de la manette, « Quitter » sur la fiche)
+> Dernière mise à jour : 2026-12-30 (Claude, **`v0.4.70` publiée en stable** via GitHub Actions : jeu en cours, file de vidéos, musiques)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.69` | [`v0.4.69`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.69) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.68 avec le volet de droite en couleurs, le choix de la manette, « Quitter » / « Reprendre » sur la fiche et la page Unifideck 0.8.1. |
+| **`main`** | `0.4.70` | [`v0.4.70`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.70) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.69 avec les corrections du second audit : « Quitter », « Reprendre », fermeture, file de vidéos, musiques. |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,16 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### AR. Stable `0.4.70` — jeu en cours, file de vidéos, musiques
+- **Reprendre** : `S.resumeGame` (`steam.ts`) reprend les gestes de Steam (`NavigateToRunningApp` en mode Jeu seulement, `SetRunningApp`, `RaiseWindowForGame`) ; ne plus rappeler `RunGame` sur un jeu ouvert. Mode Jeu : `IN_GAMESCOPE=true` dans l'adresse de la fenêtre de Steam (déduit du code de Steam, à confirmer en vrai).
+- **Quitter** : `S.quitGame` annule un lancement (`CancelLaunch`, état 1) ou ferme le jeu (`TerminateApp`). `CineQuit` : confirmation ignorée pendant 0,6 s, annulée quand le bouton perd la sélection.
+- **Fermeture** : état 36 (`L.isClosing`) → « Fermeture… », et `playGame` ne relance rien.
+- **Deux jeux** : `SetRunningApp` après `RunGame`, pour que le dernier lancé passe devant.
+- **Sélection** : `CineDock` la rend par `restoreFocus` quand le bouton principal change.
+- **Vidéos** (`videos.ts`) : panne de ScreenScraper pendant « Tout télécharger » → 62 s d'attente, un nouvel essai, puis ses jeux sont laissés de côté.
+- **Musiques** (`main.py`) : `_store_audio` n'efface plus rien ; `_clean_audio` passe après l'enregistrement des réglages.
+- **Pas encore vérifié** : vrai jeu (reprise, fermeture, deux jeux ouverts), vrai mode Jeu, manette, vraie panne de ScreenScraper.
 
 ### AQ. Stable `0.4.69` — volet de droite, choix de la manette, « Quitter »
 - **Volet de droite** (`quickaccess.ts`) : une couleur par rubrique, titre centré dans cette couleur, sans bulle ; LB / RB restent affichés après un clic de souris ; survol de la ligne de batterie arrondi.
