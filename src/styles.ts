@@ -251,8 +251,6 @@ html[data-kumo-theme=dark] .kp-trig.kg.kg-bump{background:#2D2650!important;box-
 .kp-hero{flex:1 1 760px;min-width:0;position:relative;display:flex;overflow:hidden}
 .kp-hero-pic{position:absolute;left:0;top:0;bottom:0;width:56%;clip-path:polygon(0 0,100% 0,70% 100%,0 100%)}
 .kp-hero-img{display:block;width:100%;height:100%;object-fit:cover;background:linear-gradient(150deg,#3B2A7A,#E36C8E 65%,#FFB37A)}
-.kp-hero-deck{position:absolute;z-index:2;left:14px;top:14px;width:32px;height:32px;border-radius:50%;background:#2A1F3D;color:#fff;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 0 0 3px #fff,0 4px 12px rgba(0,0,0,.3)}
-html[data-kumo-theme=dark] .kp-hero-deck{background:#EEEAFB;color:#231D3D;box-shadow:0 0 0 3px #231D3D,0 4px 12px rgba(0,0,0,.35)}
 .kp-hero-info{position:relative;z-index:1;margin-left:auto;width:48%;min-width:0;box-sizing:border-box;padding:18px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px}
 .kp-hero-logo{display:block;flex:0 1 auto;min-height:0;max-width:100%;max-height:108px;width:auto;height:auto;object-fit:contain}
 .kp-h1.kp-hero-title{text-align:center;font-size:34px;line-height:42px}
@@ -274,7 +272,6 @@ html[data-kumo-theme=dark] .kp-tab.kp-hero-round.kp-on-music.gpfocus{background:
 html[data-kumo-theme=dark] .kp-tab.kp-hero-round.gpfocus{background:var(--k-focus-bg);border-color:#fff;color:#fff}
 html:not([data-kumo-theme=dark]) .kp-hero-logo.kp-logo-light{filter:drop-shadow(0 0 1px rgba(42,31,61,.95)) drop-shadow(0 0 1px rgba(42,31,61,.95)) drop-shadow(0 3px 8px rgba(42,31,61,.35))}
 html[data-kumo-theme=dark] .kp-hero-logo.kp-logo-dark{filter:drop-shadow(0 0 1px rgba(238,234,251,.9)) drop-shadow(0 0 1px rgba(238,234,251,.9)) drop-shadow(0 3px 8px rgba(0,0,0,.4))}
-html[data-kumo-theme=dark] .kp-hero-deck{box-shadow:0 0 0 3px #231D3D,0 4px 12px rgba(0,0,0,.35)}
 .kp-h1{margin:0;font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:28px;line-height:32px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .kp-muted{font-weight:700;font-size:14px;color:var(--muted)}
 .kp-widgets{flex:0 1 436px;display:flex;flex-direction:column;gap:16px}
@@ -295,12 +292,17 @@ html[data-kumo-theme=dark] .kp-hero-deck{box-shadow:0 0 0 3px #231D3D,0 4px 12px
 /* Boutique d'origine : logo blanc à droite du filet du bas de la jaquette. */
 .kp-strip .kp-store{margin-left:auto;flex:none;width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;color:#fff}
 .kp-strip .kp-store svg{width:15px;height:15px;fill:currentColor}
+.kp-strip .kp-store-linux svg{flex:none;width:18px;height:18px} /* étroit : un peu plus grand que les logos ronds */
 .kp-strip .kp-store-cons{width:20px;height:20px;background:#fff;border-radius:50%}
 .kp-strip .kp-store-cons svg{width:13px;height:13px}
 /* Filet du bas de la jaquette : compatibilité Deck et note ProtonDB, sur fond sombre translucide. */
 .kp-strip{position:absolute;left:0;right:0;bottom:0;z-index:1;height:28px;display:flex;align-items:center;gap:7px;padding:0 9px;box-sizing:border-box;
   background:linear-gradient(to top,rgba(14,10,32,.9),rgba(14,10,32,.72));color:#fff}
 .kp-strip:not(:has(.kp-deck,.kp-store,.kp-pdbtag:not(.kp-pdb-none))){display:none}
+/* Grande tuile du dernier jeu joué (TV et Portable) : les mêmes badges, à la même taille, en pastille. */
+.kp-strip.kp-strip-top{left:14px;right:auto;top:14px;bottom:auto;z-index:2;padding:0 8px;border-radius:14px;background:rgba(14,10,32,.8)}
+.kp-strip-top .kp-store{margin-left:0}
+.kp-strip-top .kp-pdb-none{position:absolute}
 .kp-deck{flex:none;width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center}
 .kp-deck svg{width:10px;height:10px}
 /* Jeu non installé : jaquette grisée. */
@@ -1355,7 +1357,8 @@ html[data-kumo-theme=dark] :is(.kp-tab.kp-off,.kp-pplay.kp-off){background:#3A31
 .kp-legend .kp-lg-store{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.6)}
 .kp-legend .kp-lg-store svg{width:9px;height:9px;fill:#fff;stroke:none}
 .kp-legend .kp-lg-patch{border-radius:0;width:12px;height:12px;background:#E8407F;clip-path:polygon(0 0,100% 0,100% 100%)}
-.kp-legend .kp-lg-off{border-radius:4px;width:12px;height:16px;background:linear-gradient(160deg,#8C8799,#55506A)}
+.kp-legend .kp-lg-tux{width:15px;border-radius:0}
+.kp-legend .kp-lg-tux svg{flex:none;width:17px;height:17px;fill:#fff;stroke:none}
 
 ${NIGHT_CSS}
 ${GLYPH_CSS}

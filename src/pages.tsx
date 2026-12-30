@@ -5,15 +5,16 @@ import { decorateMenus, menuCss, undecorateMenus } from "./menus";
 import { routerHook } from "@decky/api";
 import { stopLaunchWatch } from "./library";
 import { startStores, stopStores } from "./stores";
-import { mainWindow, me } from "./steam";
+import { mainWindow, me, openSearch } from "./steam";
 import { PAGE_CSS } from "./styles";
 import { ArtworkPage, ROUTE_ARTWORK } from "./ui/Artwork";
 import { RetroAccountPage, ROUTE_RA } from "./ui/Retro";
 import { MusicPage, ROUTE_MUSIC } from "./ui/Music";
 import { stopMusic } from "./music";
-import { getGlyphStyle } from "./ui/glyphs";
+import { getGlyphStyle, glyphHtml } from "./ui/glyphs";
 import { iconSvg, IconId, PAD_COLORS } from "./ui/iconset";
 import { Safe, safeRoute } from "./ui/Safe";
+import { t } from "./i18n";
 import { themeDoc, unthemeDoc } from "./ui/theme";
 import { compactDoc, COMPACT_CSS, uncompactDoc } from "./compact";
 import { PORTABLE_CSS } from "./ui/Portable";
@@ -137,9 +138,35 @@ function tuneTabs(doc: Document) {
     tabsKey = key;
     tabsRight = tabs.lastElementChild!.getBoundingClientRect().right;
   }
-  const over = tabsRight + 6 - loupe;
+  // Accueil : pas de loupe en haut, la place va jusqu'à l'icône suivante.
+  const over = tabsRight + 6 - loupe - (html.hasAttribute("data-kumo-find") ? 24 : 0);
   const want = over <= 0 ? null : over <= 44 ? "1" : "2";
   if (html.getAttribute("data-kumo-tight") !== want) want ? html.setAttribute("data-kumo-tight", want) : html.removeAttribute("data-kumo-tight");
+}
+// Accueil Portable : « Rechercher un jeu » dans la barre du bas, au milieu de la place que Steam laisse entre Menu et
+// les touches de droite. Posé dans cet espace vide (un bloc sans contenu) : il suit sa largeur sans rien mesurer.
+function tuneFind(doc: Document) {
+  const html = doc.documentElement;
+  const foot = doc.querySelector(".kp-phome") ? doc.querySelector<HTMLElement>("[data-kumo-hdr=foot]") : null;
+  const gap = foot && (Array.from(foot.querySelectorAll<HTMLElement>(":scope > div, :scope > div > div"))).find((c) => c.dataset.kumoHdr === "footgap" || !c.childNodes.length);
+  if (!gap || !doc.querySelector("[data-kumo-hdr=search] input")) { clearFind(doc); return; }
+  gap.dataset.kumoHdr = "footgap";
+  let el = gap.querySelector<HTMLElement>(".kp-find");
+  if (!el) {
+    el = doc.createElement("div");
+    el.className = "kp-find";
+    el.addEventListener("click", openSearch);
+    gap.appendChild(el);
+  }
+  if (el.dataset.g !== getGlyphStyle()) {
+    el.dataset.g = getGlyphStyle();
+    el.innerHTML = `${glyphHtml("left")}<span data-l="l">${t("Rechercher un jeu")}</span><span data-l="s">${t("Rechercher")}</span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20.5 20.5"/></svg>`;
+  }
+  html.setAttribute("data-kumo-find", "");
+}
+function clearFind(doc: Document) {
+  doc.documentElement.removeAttribute("data-kumo-find");
+  doc.querySelectorAll(".kp-find").forEach((e) => e.remove());
 }
 const badgeSeen = new WeakSet<Element>();
 const searchBgSeen = new WeakSet<Element>();
@@ -231,6 +258,7 @@ function tuneHeader() {
       av.style.setProperty("--kumo-shift", `${Math.ceil(w - max + 6)}px`);
     }
   }
+  tuneFind(doc);
   tuneTabs(doc);
   // Conteneur de la recherche Steam : le parent du champ de saisie de la barre du haut.
   const bar = doc.querySelector<HTMLElement>("[data-kumo-hdr=bar]");
@@ -410,6 +438,7 @@ function clearSearchResults(doc: Document) {
   doc.querySelectorAll<HTMLElement>("[data-kumo-media],[data-kumo-pad],[data-kumo-cardbox]").forEach((e) => { e.removeAttribute("data-kumo-media"); e.removeAttribute("data-kumo-pad"); e.removeAttribute("data-kumo-cardbox"); });
 }
 function restoreHeader(doc: Document) {
+  clearFind(doc);
   doc.querySelectorAll<HTMLElement>("[data-kumo-hdr]").forEach((e) => { delete e.dataset.kumoHdr; e.removeAttribute("data-kumo-open"); });
   clearSearchResults(doc);
   doc.documentElement.removeAttribute("data-kumo-onpage");

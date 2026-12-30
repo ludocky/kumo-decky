@@ -375,7 +375,5 @@ html[data-kumo-compact] .kp-jb-side{gap:4px}
 .kp-coll.kp-juke-tile{background:linear-gradient(135deg,#FF5FA2,#FF8A3D)!important}
 .kp-juke-tile .kp-coll-name,.kp-juke-tile .kp-coll-count{color:#2A0F1E}
 .kp-coll-pic.kp-juke-pic{display:flex;align-items:center;justify-content:center;background:#fff;color:#C2286B}
-.kp-pmini.kp-pmini-juke{background:linear-gradient(135deg,#FF5FA2,#FF8A3D);border-color:transparent;color:#2A0F1E}
-.kp-pmini.kp-pmini-juke.gpfocus{background:var(--k-focus-bg);border-color:var(--k-focus-bg);color:#fff}
 ${CAB_CSS}
 ${VIDEO_CSS}`;

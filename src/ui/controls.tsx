@@ -3,6 +3,7 @@ import { FC, ReactNode, useRef, useState } from "react";
 import { Glyph } from "./glyphs";
 import { iconSvg } from "./iconset";
 import { pct, t } from "../i18n";
+import { menuStore } from "../steam";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -78,6 +79,23 @@ const unhover = () => {
   hovered = null;
   if (el) { hideHint(el.ownerDocument); el.classList.remove("gpfocus"); }
 };
+// Volet de Steam (amis, menu…) refermé d'un clic à côté : Steam redonne sa sélection au dernier bouton utilisé, et son
+// contour blanc restait affiché à la souris. On l'éteint une fois ; le premier bouton de la manette le rallume.
+let muteOff: (() => void) | null = null;
+const muteReturn = (doc: Document) => {
+  muteOff?.();
+  const el = doc.activeElement as HTMLElement | null;
+  if (!el?.closest(".kp-page")) return;
+  let muted = false;
+  const mo = new (doc.defaultView as any).MutationObserver(() => {
+    if (hovered !== el && el.classList.contains("gpfocus")) { muted = true; el.classList.remove("gpfocus"); }
+  });
+  mo.observe(el, { attributes: true, attributeFilter: ["class"] });
+  const timer = setTimeout(() => mo.disconnect(), 1000);
+  const onPad = () => { muteOff?.(); if (muted && doc.activeElement === el) el.classList.add("gpfocus"); };
+  doc.addEventListener("vgp_onbuttondown", onPad, true);
+  muteOff = () => { muteOff = null; mo.disconnect(); clearTimeout(timer); doc.removeEventListener("vgp_onbuttondown", onPad, true); };
+};
 function hookDoc(doc: Document) {
   // Un seul écouteur par document, même après plusieurs rechargements du plugin (l'ancien est retiré).
   if ((doc as any).__kumoHoverMod === hookDoc) return;
@@ -85,13 +103,16 @@ function hookDoc(doc: Document) {
   // La manette (ou un clic ailleurs) reprend la main : l'aspect « survolé » s'en va. Pas quand la souris est la
   // source : Steam remet alors son focus sur le dernier élément, ce n'est pas un geste de l'utilisateur.
   const onIn = (ev: Event) => { if (hovered && ev.target !== hovered && navSource()?.Value !== false) unhover(); };
+  const onDown = () => { if (menuStore()?.m_eOpenSideMenu) muteReturn(doc); };
   doc.addEventListener("focusin", onIn, true);
+  doc.addEventListener("mousedown", onDown, true);
   (doc as any).__kumoHoverMod = hookDoc;
-  (doc as any).__kumoHoverOff = () => { doc.removeEventListener("focusin", onIn, true); delete (doc as any).__kumoHoverMod; };
+  (doc as any).__kumoHoverOff = () => { doc.removeEventListener("focusin", onIn, true); doc.removeEventListener("mousedown", onDown, true); delete (doc as any).__kumoHoverMod; };
 }
 // À l'arrêt du plugin : écouteurs retirés.
 export function stopHover(doc?: Document | null) {
   unhover();
+  muteOff?.();
   (doc as any)?.__kumoHoverOff?.();
 }
 export const isHovering = () => { if (hovered && !hovered.isConnected) unhover(); return !!hovered; };

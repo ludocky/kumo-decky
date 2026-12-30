@@ -41,6 +41,8 @@ export const SNES = "M6.5 7h11a5 5 0 0 1 0 10h-11a5 5 0 0 1 0-10zM6 9.6v1.6H4.4v
 // Console : son logo en couleurs (fichier consoleLogos.ts, fait d'après la maquette validée).
 const logo = (label: string, id: string): StoreInfo => ({ label, path: "", fg: "#2A1F3D", inner: CONSOLE_LOGOS[id].inner, wide: CONSOLE_LOGOS[id].wide });
 
+// Jeu ajouté à la main, sans boutique : pingouin de Linux, dessin Kumo (à remplir en « evenodd » : yeux et ventre découpés).
+export const TUX = "M12 1.6c-2.9 0-4.8 2.1-4.8 5v2.1c0 1.3-.6 2.3-1.5 3.7-1.2 1.9-2 3.7-2 5.6 0 .8.5 1.3 1.1 1.3.4 0 .8-.2 1.1-.5.9 1.6 3.1 2.6 6.1 2.6s5.2-1 6.1-2.6c.3.3.7.5 1.1.5.6 0 1.1-.5 1.1-1.3 0-1.9-.8-3.7-2-5.6-.9-1.4-1.5-2.4-1.5-3.7V6.6c0-2.9-1.9-5-4.8-5zM8.3 15.6a3.7 4.3 0 1 0 7.4 0a3.7 4.3 0 1 0 -7.4 0zM9.2 6.2a1 1 0 1 0 2 0a1 1 0 1 0 -2 0zM12.8 6.2a1 1 0 1 0 2 0a1 1 0 1 0 -2 0zM10.2 8.3h3.6L12 10.3zM5.5 22.6c0-1 1.5-1.7 3.1-1.7s2.6.7 2.6 1.7zM12.8 22.6c0-1 1-1.7 2.6-1.7s3.1.7 3.1 1.7z";
 export const STORES: Record<StoreId, StoreInfo> = {
   steam: { label: "Steam", path: siSteam.path, fg: "#1B2838" },
   epic: { label: "Epic Games", path: siEpicgames.path, fg: "#2A2A2A" },

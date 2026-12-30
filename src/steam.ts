@@ -11,6 +11,13 @@ const SC = () => w.SteamClient;
 
 export const mainWindow = () => w.SteamUIStore?.WindowStore?.GamepadUIMainWindowInstance;
 export const menuStore = () => mainWindow()?.MenuStore;
+// Recherche de Steam (celle du bandeau), clavier compris : son champ prend la main, puis reçoit le clic qui l'ouvre.
+export function openSearch() {
+  const doc: Document | undefined = mainWindow()?.BrowserWindow?.document;
+  const field = doc?.querySelector<HTMLInputElement>("[data-kumo-hdr=search] input");
+  field?.focus();
+  field?.click();
+}
 
 function safe<T>(fn: () => T, fallback: T): T {
   try {

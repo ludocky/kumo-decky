@@ -21,7 +21,7 @@ import { GenreIcon, STEAM_GENRE, genreKeyFromEn } from "./genres";
 import { hidePatch, loadPatch, markSeen, patchOf, showBadge, showCard, usePatches } from "../patches";
 import * as S from "../steam";
 import { cachedTier, loadTier, TIERS } from "../protondb";
-import { EMU_STORES, STORES, StoreId, cleanTitle, consoleOrigin, emuInfo, installedOverride, onSourcesChange, romFile, shortcutsReady, storeOf } from "../stores";
+import { EMU_STORES, STORES, StoreId, cleanTitle, consoleOrigin, emuInfo, installedOverride, onSourcesChange, romFile, shortcutsReady, storeOf, TUX } from "../stores";
 import { LANG_NAME, STEAM_L, langChain, useAboutLang } from "../aboutLang";
 import * as I from "./icons";
 import { dec, locale, minutesText, pct as pctText, t, tn } from "../i18n";
@@ -94,7 +94,7 @@ const scrollToFocus = (e: FocusEvent<HTMLElement>) => {
 const SECTIONS: [Section, string][] = [["accueil", "/library/home"], ["bibliotheque", "/library"], ["collections", ROUTE_COLLECTIONS]];
 export const TAB_ROUTES = SECTIONS.map(([, r]) => r);
 
-type PadAction = { label: string; run: () => void };
+type PadAction = { label?: string; run: () => void }; // sans label : rien dans la barre du bas
 // Une couche recouvre la page : écran de lancement ou carte « Partie terminée ».
 const isCovered = () => { const e = endedSession(); return !!L.currentLaunch() || (!!e && !!sessionGame(e)); };
 function useCovered(): boolean {
@@ -388,9 +388,13 @@ const CoverMarks: FC<{ g: L.Game }> = ({ g }) => {
   return (<>
     {!installed && <span className="kp-uninst" aria-label={t("Non installé")} />}
     {installed && g.raw?.app_type !== SHORTCUT_TYPE && <PatchMark appid={g.appid} />}
-    <span className="kp-strip"><DeckMark g={g} /><PdbTag g={g} /><StoreMark g={g} /></span>
+    <Marks g={g} />
   </>);
 };
+// Les trois badges d'un jeu. top : en pastille, en haut à gauche de la grande tuile du dernier jeu joué.
+export const Marks: FC<{ g: L.Game; top?: boolean }> = ({ g, top }) => (
+  <span className={`kp-strip${top ? " kp-strip-top" : ""}`}><DeckMark g={g} /><PdbTag g={g} /><StoreMark g={g} /></span>
+);
 
 // Boutique d'origine : logo blanc, d'une seule couleur pour toutes les boutiques, à droite du filet.
 // Jeu émulé : le logo de sa console, en couleurs, dans un petit rond blanc.
@@ -398,6 +402,8 @@ const StoreMark: FC<{ g: L.Game }> = ({ g }) => {
   const [, bump] = useState(0);
   useEffect(() => onSourcesChange(() => bump((n) => n + 1)), []);
   const id = storeOf(g.raw);
+  // Aucune boutique reconnue (raccourci ajouté à la main) : le pingouin de Linux, une fois les raccourcis lus.
+  if (!id && shortcutsReady()) return <span className="kp-store kp-store-linux" aria-label={t("Non Steam")}><svg aria-hidden="true" viewBox="0 0 24 24"><path d={TUX} fillRule="evenodd" /></svg></span>;
   const st = id ? STORES[id] : null;
   if (!st) return null;
   if (st.inner) return <ConsoleMark id={id!} size={20} glyph={13} cls="kp-store kp-store-cons" />;
@@ -478,7 +484,7 @@ const LegendItems: FC = () => (
     <span><i className="kp-lg-deck"><Ico n="compat-verifie-signe" attrs='style="color:#fff"' /></i>{t("Vérifié Steam Deck")}</span>
     <span><i className="kp-lg-store"><svg viewBox="0 0 24 24"><path d={STORES.steam.path} /></svg></i>{t("Boutique d'origine")}</span>
     <span><i className="kp-lg-patch" />{t("Nouveau patch")}</span>
-    <span><i className="kp-lg-off" />{t("Non installé")}</span>
+    <span><i className="kp-lg-tux"><svg viewBox="0 0 24 24"><path d={TUX} fillRule="evenodd" /></svg></i>{t("Non Steam")}</span>
   </>
 );
 
@@ -635,7 +641,7 @@ const CollTile: FC<{ c: L.Collection; i: number; autoFocus?: boolean; art?: bool
 // Bouton « Options » de la fiche : ouvre le menu des actions du jeu, sous le bouton.
 
 // ---------------------------------------------------------------------------------------------
-// Tuile « Reprendre » de l'accueil : image coupée en diagonale, pastille Vérifié Deck en haut à gauche,
+// Tuile « Reprendre » de l'accueil : image coupée en diagonale, badges et boutique en haut à gauche,
 // logo du jeu (ou son nom) et boutons centrés à droite. Un logo trop clair (thème Clair) ou trop sombre (thème Sombre)
 // reçoit un fin contour pour rester lisible.
 
@@ -731,7 +737,6 @@ const ResumeTile: FC<{ g: L.Game }> = ({ g }) => {
   const aimed = useAimDiag(0.43, hero); // forme 100 % en haut, 70 % en bas
   const logo = L.logoImage(g);
   const tone = useLogoTone(logo && !logoBroken ? logo : null);
-  const verified = g.raw?.app_type !== SHORTCUT_TYPE && ((Number(g.raw?.steam_hw_compat_category_packed) || 0) & 3) === 3;
   const playText = heroDl ? L.downloadText(heroDl) : g.installed ? t("Jouer") : t("Installer"); // aussi le texte du pied de page
   return (
     <div className="kp-card kp-hero">
@@ -739,7 +744,7 @@ const ResumeTile: FC<{ g: L.Game }> = ({ g }) => {
         {!heroBroken && hero ? <img className="kp-hero-img" src={hero} alt="" ref={aimed.ref} onLoad={aimed.onLoad} onError={() => setHeroBroken(true)} />
           : <div className="kp-hero-img" aria-hidden="true" />}
       </div>
-      {verified && <span className="kp-hero-deck" role="img" aria-label={t("Vérifié Steam Deck")}><KIcon n="compat-verifie-signe" size={18} /></span>}
+      <Marks g={g} top />
       <Focusable className="kp-hero-info" flow-children="column" noFocusRing>
         {logo && !logoBroken ? <img className={`kp-hero-logo${tone ? ` kp-logo-${tone}` : ""}`} src={logo} alt={g.name} onError={() => setLogoBroken(true)} />
           : <h1 className="kp-h1 kp-hero-title">{g.name}</h1>}
@@ -1131,13 +1136,15 @@ const pdbAsk = (g: L.Game): [boolean, boolean] | null => {
 };
 const useTier = (g: L.Game, wanted: boolean) => {
   const [v, setV] = useState(() => cachedTier(g.appid) ?? null);
+  useSources(); // au démarrage, la boutique du jeu n'est connue qu'un peu après l'affichage
+  const store = storeOf(g.raw);
   useEffect(() => {
     const ask = pdbAsk(g);
     if (!wanted || !ask) return;
     let live = true;
     loadTier(g.appid, g.name, ask[1]).then((x) => live && setV(x));
     return () => { live = false; };
-  }, [g.appid, wanted]);
+  }, [g.appid, wanted, store]);
   return v && v === cachedTier(g.appid) ? v : null;
 };
 // Étiquette sur la jaquette : la note n'est demandée que quand la jaquette arrive à l'écran.
@@ -1156,7 +1163,7 @@ const PdbTag: FC<{ g: L.Game }> = ({ g }) => {
     }, { rootMargin: "200px" });
     io.observe(el);
     return () => { io.disconnect(); window.clearTimeout(timer); };
-  }, [g.appid, seen]);
+  }, [g.appid, seen, storeOf(g.raw)]);
   const v = useTier(g, seen);
   return <span ref={ref} className={v?.tier ? `kp-pdbtag kp-pdb-${v.tier}` : "kp-pdbtag kp-pdb-none"}>{v?.tier && <><i />{TIERS[v.tier]}</>}</span>;
 };

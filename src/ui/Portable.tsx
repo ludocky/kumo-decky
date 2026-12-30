@@ -17,7 +17,7 @@ import { Glyph } from "./glyphs";
 import { openDice } from "./Dice";
 import { openStats } from "./Stats";
 import { JukeIcon, openJukeboxWindow } from "./Jukebox";
-import { collIcon, openCollection, MusicButton, NoRecent, openGame, Page, Press, ROUTE_COLLECTIONS, splitName, TAB_ROUTES, useAimDiag, useHomeMusic, wheelX } from "./Pages";
+import { collIcon, Marks, openCollection, MusicButton, NoRecent, openGame, Page, Press, ROUTE_COLLECTIONS, splitName, TAB_ROUTES, useAimDiag, useHomeMusic, wheelX } from "./Pages";
 import { gridFirst, gridRecall, gridRemember, keptSelection, refocusRecalled } from "./gridMemory";
 
 const SHORTCUT_TYPE = 1073741824;
@@ -75,14 +75,13 @@ function usePortableDoc(ref: { current: HTMLElement | null }) {
   }, []);
 }
 
-// Bandeau : logo et rubriques à gauche ; les icônes de Steam (loupe, batterie, profil…) se posent à droite.
+// Bandeau : rubriques à gauche, alignées sur le bord des tuiles ; les icônes de Steam (loupe, batterie, profil…) se posent à droite.
 type Sec = "accueil" | "bibliotheque" | "collections";
 export const PBand: FC<{ on?: Sec; bumpers?: boolean }> = ({ on, bumpers = true }) => {
   const ref = useRef<HTMLDivElement>(null);
   usePortableDoc(ref);
   return (
     <div className="kp-band kp-pband" ref={ref}>
-      <span className="kp-pband-logo" role="img" aria-label="Kumo"><I.KumoMark size={26} /></span>
       <Focusable className="kp-ptabs" flow-children="row" noFocusRing>
         {bumpers && <Glyph b="lb" cls="kp-gl kp-pnav-bump" />}
         <Press className={`kp-ptab ${on === "accueil" ? "kp-on" : ""}`} onPress={() => S.navigateTab("/library/home", TAB_ROUTES)}>{t("Accueil")}</Press>
@@ -96,8 +95,9 @@ export const PBand: FC<{ on?: Sec; bumpers?: boolean }> = ({ on, bumpers = true 
 };
 
 // Jaquette Portable : A lance le jeu ; dans la grille, le jeu choisi montre son nom et sa compatibilité Deck.
-// A ouvre la fiche du jeu (Y le lance, géré par la page), comme en TV. info : marques de la Bibliothèque.
-const PCoverInner: FC<{ g: L.Game; info?: boolean; autoFocus?: boolean; onFocus?: () => void }> = ({ g, info, autoFocus, onFocus }) => {
+// A ouvre la fiche du jeu (Y le lance, géré par la page), comme en TV. info : marques de la Bibliothèque ;
+// marks : bande noire des badges (Accueil), la même qu'en TV.
+const PCoverInner: FC<{ g: L.Game; info?: boolean; marks?: boolean; autoFocus?: boolean; onFocus?: () => void }> = ({ g, info, marks, autoFocus, onFocus }) => {
   const [broken, setBroken] = useState(false);
   useSources(); // logo de console et « installé » : connus un peu après le démarrage
   const src = L.verticalImage(g);
@@ -115,12 +115,13 @@ const PCoverInner: FC<{ g: L.Game; info?: boolean; autoFocus?: boolean; onFocus?
           <span>{emu ? [emu.console, emu.emulator].filter(Boolean).join(" · ") : <>{L.playtimeText(g)}{inst ? ` · ${t("Installé")}` : ""}</>}</span>
         </span>
       )}
+      {marks && <Marks g={g} />}
     </Press>
   );
 };
 const PCover = memo(
   PCoverInner,
-  (a, b) => a.g.appid === b.g.appid && a.g.installed === b.g.installed && a.g.name === b.g.name && a.g.minutes === b.g.minutes && a.autoFocus === b.autoFocus && a.info === b.info,
+  (a, b) => a.g.appid === b.g.appid && a.g.installed === b.g.installed && a.g.name === b.g.name && a.g.minutes === b.g.minutes && a.autoFocus === b.autoFocus && a.info === b.info && a.marks === b.marks,
 );
 
 // Vitrine : le jeu à reprendre en grand, image coupée en biais, logo et boutons à droite.
@@ -148,7 +149,7 @@ const Vitrine: FC<{ g: L.Game }> = ({ g }) => {
       <div className="kp-pvit-pic">
         {hero && !heroBroken ? <img src={hero} alt="" ref={aimed.ref} onLoad={aimed.onLoad} onError={() => setHeroBroken(true)} /> : <div aria-hidden="true" />}
       </div>
-      {verified(g) && <span className="kp-pvit-deck" role="img" aria-label={t("Vérifié Steam Deck")}><Check size={16} color="currentColor" /></span>}
+      <Marks g={g} top />
       {gameMin > 0 && (
         <span className="kp-pvit-bat" aria-label={t("Autonomie estimée")}><I.IcBolt size={12} />≈ {hm(gameMin)}</span>
       )}
@@ -162,14 +163,21 @@ const Vitrine: FC<{ g: L.Game }> = ({ g }) => {
           <Press className="kp-pmini" label={t("Fiche du jeu")} okLabel={t("Fiche du jeu")} onPress={() => openGame(g.appid)} onMenu={menu}><I.IcSheet size={20} /></Press>
           <Press className="kp-pmini" label={t("Options du jeu")} okLabel={t("Options du jeu")} onPress={menu} onMenu={menu}><span ref={menuRef} style={{ display: "contents" }}><I.IcGear size={20} /></span></Press>
           {music.track && <MusicButton className="kp-pmini" on={music.on} toggle={music.toggle} />}
-          <Press className="kp-pmini kp-pmini-dice" label={t("Je joue à quoi ?")} okLabel={t("Je joue à quoi ?")} onPress={openDice}><I.IcDice size={19} /></Press>
-          <Press className="kp-pmini kp-pmini-stats" label={t("Mes stats")} okLabel={t("Mes stats")} onPress={openStats}><I.IcStats size={19} /></Press>
-          <Press className="kp-pmini kp-pmini-juke" label={t("Jukebox")} okLabel={t("Jukebox")} onPress={openJukeboxWindow}><JukeIcon size={20} /></Press>
         </Focusable>
       </Focusable>
     </div>
   );
 };
+
+// À droite de la vitrine : trois tuiles, à elles trois de sa hauteur, à la largeur d'une jaquette.
+// navEntryPreferPosition 3 : en venant de la gauche ou de la droite, la manette arrive sur la tuile à sa hauteur.
+const Trio: FC = () => (
+  <Focusable className="kp-ptrio" flow-children="column" noFocusRing navEntryPreferPosition={3}>
+    <Press className="kp-ptile kp-ptile-dice" label={t("Je joue à quoi ?")} okLabel={t("Je joue à quoi ?")} onPress={openDice}><i><I.IcDice size={18} /></i><span>{t("Au hasard")}</span></Press>
+    <Press className="kp-ptile kp-ptile-stats" label={t("Mes stats")} okLabel={t("Mes stats")} onPress={openStats}><i><I.IcStats size={18} /></i><span>{t("Mes stats")}</span></Press>
+    <Press className="kp-ptile kp-ptile-juke" label={t("Jukebox")} okLabel={t("Jukebox")} onPress={openJukeboxWindow}><i><JukeIcon size={18} /></i><span>{t("Jukebox")}</span></Press>
+  </Focusable>
+);
 
 export const PortableHome: FC = () => {
   useSigTick(5000, () => L.recentGames(14).map((g) => `${g.appid}:${isInst(g)}`).join(","));
@@ -183,15 +191,16 @@ export const PortableHome: FC = () => {
   // Y lance le jeu sélectionné dans la rangée (ou celui de la vitrine) ; pas installé, sa fiche s'ouvre.
   const jouer = () => { const id = sel.current ?? last?.appid; const x = id ? L.gameById(id) : null; if (x && isInst(x)) L.playGame(x); else if (id) openGame(id); };
   return (
-    <Page section="accueil" fixed className="kp-portable kp-phome" top={last ? { label: yInst ? t("Jouer") : t("Installer"), run: jouer } : undefined}>
+    <Page section="accueil" fixed className="kp-portable kp-phome" top={last ? { label: yInst ? t("Jouer") : t("Installer"), run: jouer } : undefined}
+      left={{ run: S.openSearch }}>
       <PBand on="accueil" />
       {/* Retour sur la vitrine : Y vise de nouveau son jeu, pas la dernière jaquette survolée. */}
-      {last ? <div style={{ display: "contents" }} onFocus={() => aim(null)}><Vitrine g={last} /></div>
+      {last ? <div style={{ display: "contents" }} onFocus={() => aim(null)}><Focusable className="kp-ptop" flow-children="row" noFocusRing><Vitrine g={last} /><Trio /></Focusable></div>
         : <NoRecent />}
       {rest.length > 0 && <div className="kp-psep" role="separator" />}
       {rest.length > 0 && (
         <Focusable className="kp-row kp-prow" flow-children="row" noFocusRing onFocusCapture={() => undefined} onWheel={wheelX}>
-          {rest.map((g) => <PCover key={g.appid} g={g} onFocus={() => aim(g.appid)} />)}
+          {rest.map((g) => <PCover key={g.appid} g={g} marks onFocus={() => aim(g.appid)} />)}
         </Focusable>
       )}
     </Page>
@@ -580,12 +589,8 @@ html[data-kumo-portable] [data-kumo-hdr=search]:is([data-kumo-open],:focus-withi
 .kp-page.kp-portable>.kp-pband{position:relative;top:0;margin:0;height:44px;padding:0 18px;gap:8px;border-radius:0 0 18px 18px}
 /* Pages communes à la TV (Musique, Illustrations…), réduites en Portable : le bandeau y garde sa vraie taille. */
 html[data-kumo-compact] .kp-page:not(.kp-portable)>.kp-pband{zoom:calc(1 / var(--kumo-z));top:calc(-70px * var(--kumo-z));margin:calc(-70px * var(--kumo-z)) calc(-32px * var(--kumo-z)) 0;height:44px;padding:0 18px;gap:8px;border-radius:0 0 18px 18px}
-.kp-pband-logo{display:flex;position:relative;z-index:1;margin-right:4px}
-.kp-ptabs{display:flex;align-items:center;gap:8px;position:relative;z-index:1}
+.kp-ptabs{display:flex;align-items:center;gap:8px;margin-left:6px;position:relative;z-index:1} /* 24 px : bord des tuiles */
 /* Avec LB / RB, les rubriques sont resserrées : « Magasin » passait sous la loupe de Steam. */
-.kp-ptabs:has(>.kp-pnav-bump){gap:5px;margin-left:-4px}
-.kp-ptabs:has(>.kp-pnav-bump)>.kp-ptab{padding:0 8px}
-.kp-ptabs:has(>.kp-pnav-bump)>.kp-ptab.kp-on{padding:0 10px}
 /* Cloche de notifications affichée : la loupe de Steam recule, les rubriques se resserrent encore (repéré par pages.tsx).
    2 (cloche et conversation vocale) : LB / RB laissent leur place. */
 html[data-kumo-tight] .kp-ptabs:has(>.kp-pnav-bump){gap:3px}
@@ -598,11 +603,10 @@ html[data-kumo-tight="2"] .kp-pnav-bump.kg.kg-bump{display:none}
 .kp-ptab.gpfocus{background:rgba(255,255,255,.28);box-shadow:0 0 0 2px #fff;transform:scale(1.06)}
 .kp-ptab.kp-on.gpfocus{background:#fff;color:#4B2FD6;box-shadow:0 0 0 2.5px #fff,0 0 0 5px rgba(20,14,45,.45)} /* anneau blanc + sombre : le violet se perdait sur le dégradé du bandeau */
 /* Vitrine */
-.kp-pvit{margin:12px 24px 0;height:196px;flex:none;position:relative;border-radius:22px;border:4px solid var(--pv-edge);overflow:hidden;background:var(--pv-card);box-sizing:border-box}
+.kp-ptop{display:flex;gap:12px;height:196px;margin:12px 24px 0;flex:none}
+.kp-pvit{flex:1 1 0;min-width:0;height:196px;position:relative;border-radius:22px;border:4px solid var(--pv-edge);overflow:hidden;background:var(--pv-card);box-sizing:border-box}
 .kp-pvit-pic{position:absolute;left:0;top:0;bottom:0;width:58%;clip-path:polygon(0 0,100% 0,72% 100%,0 100%)}
 .kp-pvit-pic>*{display:block;width:100%;height:100%;object-fit:cover;object-position:64% 50%;background:linear-gradient(150deg,#3B2A7A,#E36C8E 65%,#FFB37A)}
-.kp-pvit-deck{position:absolute;z-index:2;left:12px;top:12px;width:28px;height:28px;border-radius:50%;background:#2A1F3D;color:#fff;box-shadow:0 0 0 3px #fff;display:flex;align-items:center;justify-content:center}
-html[data-kumo-theme=dark] .kp-pvit-deck{background:#EEEAFB;color:#231D3D;box-shadow:0 0 0 3px #231D3D}
 .kp-pvit-bat{position:absolute;z-index:2;right:12px;top:10px;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;background:var(--lav);color:var(--violet);
   font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:12px;line-height:16px}
 html[data-kumo-theme=dark] .kp-pvit-bat{background:#33295F;color:#C9B8FF}
@@ -615,19 +619,29 @@ html[data-kumo-theme=dark] .kp-pvit-logo.kp-logo-dark{filter:drop-shadow(0 0 1px
 .kp-pplay{height:42px;max-width:168px;box-sizing:border-box;padding:0 18px 0 8px;border-radius:999px;background:#3FD07A;color:#14301F;display:flex;align-items:center;gap:8px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:17px;overflow:hidden;text-overflow:ellipsis;transition:transform .15s,box-shadow .15s}
 .kp-pmini{width:40px;height:40px;box-sizing:border-box;border-radius:50%;border:2px solid color-mix(in srgb,var(--ink) 25%,transparent);color:var(--ink);display:flex;align-items:center;justify-content:center;transition:transform .15s,box-shadow .15s}
 .kp-pmini.kp-on-music{background:#3FD07A;border-color:var(--pv-edge);color:#14301F}
-.kp-pmini-dice{background:linear-gradient(135deg,#4F7BFF,#8A5CFF);border-color:transparent;color:#fff}
-.kp-pmini-stats{background:linear-gradient(135deg,#1FA85A,#0EA5C6);border-color:transparent;color:#fff}
 :is(.kp-pplay,.kp-pmini).gpfocus{box-shadow:0 0 0 4px var(--k-focus-ring),0 8px 18px rgba(123,92,255,.45);transform:scale(1.05)}
 .kp-pmini.gpfocus{background:var(--k-focus-bg);border-color:var(--k-focus-bg);color:#fff}
 .kp-pmini.kp-on-music.gpfocus{background:#3FD07A;border-color:#fff;color:#14301F}
-/* Séparateur et rangée des jeux récents */
-.kp-psep{margin:12px 24px 0;height:1px;flex:none;background:color-mix(in srgb,var(--ink) 14%,transparent)}
+/* Au hasard, Mes stats, Jukebox */
+.kp-ptrio{flex:none;width:calc((100vw - 108px) / 6);display:flex;flex-direction:column;gap:12px}
+.kp-ptile{flex:1 1 0;min-height:0;box-sizing:border-box;border:3px solid var(--pv-edge);border-radius:18px;display:flex;align-items:center;gap:8px;padding:0 6px 0 8px;color:#fff;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:14px;line-height:16px;transition:transform .15s,box-shadow .15s,border-color .15s}
+.kp-ptile>i{flex:none;width:28px;height:28px;border-radius:8px;background:#fff;display:flex;align-items:center;justify-content:center;transform:rotate(-10deg);box-shadow:0 3px 8px rgba(20,10,50,.3)}
+.kp-ptile>span{min-width:0}
+.kp-ptile-dice{background:linear-gradient(135deg,#4F7BFF,#8A5CFF)}.kp-ptile-dice>i{color:#6C4CF1}
+.kp-ptile-stats{background:linear-gradient(135deg,#1FA85A,#0EA5C6)}.kp-ptile-stats>i{color:#0E8A72}
+.kp-ptile-juke{background:linear-gradient(135deg,#FF5FA2,#FF8A3D);color:#2A0F1E}.kp-ptile-juke>i{color:#D6256F}
+.kp-ptile.gpfocus{border-color:#fff;box-shadow:0 0 0 4px var(--k-focus-ring),0 8px 18px rgba(123,92,255,.45);transform:scale(1.03)}
+/* Séparateur (au milieu, entre les deux rangées) et rangée des jeux récents */
+.kp-psep{position:relative;top:3.5px;margin:12px 24px 0;height:1px;flex:none;background:color-mix(in srgb,var(--ink) 14%,transparent)}
 .kp-page .kp-prow{display:flex;flex:1 1 0;min-height:0;align-items:center;gap:12px;padding:12px 24px 12px!important;margin:0!important;overflow-x:auto;scrollbar-width:none}
 .kp-prow::-webkit-scrollbar{display:none}
 .kp-prow>.kp-pcover{flex:none;width:calc((100vw - 108px) / 6);max-height:100%;border-radius:16px}
 /* Jaquettes */
 .kp-pcover{position:relative;display:block;aspect-ratio:2/3;border-radius:20px;border:3px solid var(--pv-edge);overflow:hidden;box-sizing:border-box;background:linear-gradient(150deg,#3B2A7A,#E36C8E 65%,#FFB37A);transition:transform .15s,box-shadow .15s,border-color .15s}
 .kp-pcover>img{display:block;width:100%;height:100%;object-fit:cover}
+/* Bande des badges, plus étroite qu'en TV : « PLATINE » tient avec les deux autres. */
+.kp-pcover .kp-strip{padding:0 7px;gap:5px}
+.kp-pcover .kp-pdbtag{letter-spacing:.03em}
 .kp-pcover-name{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:10px;text-align:center;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:14px;color:#fff}
 .kp-pcover.gpfocus{border-color:#fff;box-shadow:0 0 0 1px #fff,0 0 0 4.5px var(--k-focus-ring),0 6px 14px rgba(123,92,255,.45);will-change:transform} /* bordure fixe : pas de saut de mise en page */
 .kp-pcover::after{content:"";position:absolute;top:-10%;bottom:-10%;left:0;width:60%;z-index:3;pointer-events:none;opacity:0;backface-visibility:hidden;
@@ -715,12 +729,21 @@ html:not([data-kumo-theme=dark]) .kp-pchip.kp-on:not(.gpfocus) .kp-pcmark{box-sh
 .kp-pplay{white-space:nowrap;flex:none}
 .kp-pvit:has(.kp-pvit-bat) .kp-pvit-info{top:28px;gap:10px}
 .kp-pvit:has(.kp-pvit-bat) .kp-pvit-logo{max-height:82px}
-/* Jusqu'à six boutons ronds à côté de « Jouer » ou « Installer ». */
-.kp-pvit-act{gap:7px}
-.kp-pvit-act .kp-pmini{width:36px;height:36px}
-.kp-pvit-act .kp-pplay{margin-right:4px} /* place de l'anneau de sélection */
-.kp-pvit-act:has(.kp-music-btn){gap:6px}
-.kp-pvit-act:has(.kp-music-btn) .kp-pmini{width:34px;height:34px}
+.kp-pvit-act .kp-pplay{max-width:160px;margin-right:4px} /* place de l'anneau de sélection */
+/* Accueil : la recherche de Steam s'ouvre depuis la barre du bas (touche X ou doigt), sa loupe quitte le bandeau. */
+html[data-kumo-find] [data-kumo-hdr=search]:not([data-kumo-open]):not(:focus-within)>svg{visibility:hidden!important}
+html[data-kumo-find] [data-kumo-hdr=search]:not([data-kumo-open]):not(:focus-within) input{pointer-events:none!important}
+[data-kumo-hdr=footgap]{position:relative;container-type:inline-size} /* place fixe côté Menu : les touches de droite changent avec la sélection */
+.kp-find{position:absolute;left:13px;top:0;transform:translateY(-50%);width:min(220px,calc(100% - 26px));height:28px;box-sizing:border-box;border-radius:999px;background:rgba(20,14,45,.3);display:flex;align-items:center;gap:8px;padding:0 12px 0 5px;color:#fff;cursor:pointer}
+.kp-find .kg.kg-face{flex:none;width:20px;height:20px;font-size:12px;line-height:1;display:flex;align-items:center;justify-content:center}
+.kp-find>span[data-l]{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;font-size:13.5px;line-height:18px;color:rgba(255,255,255,.88)}
+.kp-find>span[data-l=s]{display:none}
+.kp-find>svg{flex:none}
+@container (max-width:209px){.kp-find>span[data-l=l]{display:none}.kp-find>span[data-l=s]{display:block}}
+@container (max-width:169px){.kp-find{width:auto}.kp-find>span[data-l=s]{display:none}}
+/* Page de résultats : le champ s'arrête juste après l'heure (on n'y lisait que quelques lettres). */
+html[data-kumo-compact][data-kumo-search] [data-kumo-hdr=search]:is([data-kumo-open],:focus-within){padding-left:424px!important}
+html[data-kumo-compact][data-kumo-search] [data-kumo-hdr=search]:is([data-kumo-open],:focus-within)>div{left:402px!important}
 .kp-pcover-uninst>img{filter:saturate(.35) brightness(.72)}
 html[data-kumo-portable] [data-kumo-hdr=bar] > [data-kumo-hdr=me]::before{max-width:96px}
 html[data-kumo-portable] [data-kumo-hdr=bar] > [data-kumo-hdr=voice] .friendsui-container>div{height:30px;padding:0 10px 0 5px;gap:5px}
