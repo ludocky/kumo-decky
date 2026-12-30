@@ -1693,20 +1693,35 @@ function useAchievements(g: L.Game, d: any): { nTotal: number; nAchieved: number
   return achSeen.get(g.appid) ?? (a ?? null);
 }
 
+// Jeu en cours : « Quitter » en deux temps, comme dans le panneau (le 1er appui demande de confirmer pendant 4 s).
+const CineQuit: FC<{ g: L.Game; onMenu: () => void; ic: number }> = ({ g, onMenu, ic }) => {
+  const [arm, setArm] = useState(false);
+  useEffect(() => { if (!arm) return; const id = window.setTimeout(() => setArm(false), 4000); return () => window.clearTimeout(id); }, [arm]);
+  return (
+    <Press className={`kp-cine-play kp-quit${arm ? " kp-arm" : ""}`} onMenu={onMenu} autoFocus label={arm ? t("Appuie encore pour fermer le jeu") : t("Quitter")}
+      onPress={() => { if (arm) S.quitGame(g.appid); setArm(!arm); }}>
+      <span className="kp-cine-pc"><I.IcClose size={ic} /></span>{arm ? t("Confirmer") : t("Quitter")}
+    </Press>
+  );
+};
+
 const CineDock: FC<{ g: L.Game; d: any; missing: Missing | null; onSteam: () => void; onRetro?: (() => void) | null; ic: number }> = ({ g, d, missing, onSteam, onRetro, ic }) => {
   const ref = useRef<HTMLSpanElement>(null);
   const menu = () => S.openKumoGameMenu(g.appid, ref.current?.querySelector<HTMLElement>(".kp-cine-rb") ?? undefined);
   const ach = useAchievements(g, d);
   const raOk = useRaSupported(g.appid, !!onRetro);
-  useSigTick(3000, () => JSON.stringify(L.downloadOf(g.appid)));
+  useSigTick(1500, () => `${L.isRunning(g)}${JSON.stringify(L.downloadOf(g.appid))}`);
   const dl = g.installed ? L.downloadOf(g.appid) : null;
+  const running = L.isRunning(g);
   const pc = <span className="kp-cine-pc"><Ci n={g.installed && !dl ? "play" : "dl"} size={Math.round(ic * 0.9)} /></span>;
   return (
     <Focusable className="kp-cine-dock" flow-children="row" noFocusRing>
-      {!g.installed ? <Press className="kp-cine-play" onPress={onSteam} onMenu={menu} autoFocus>{pc}{t("Installer")}</Press>
+      {running ? <CineQuit g={g} onMenu={menu} ic={ic} />
+        : !g.installed ? <Press className="kp-cine-play" onPress={onSteam} onMenu={menu} autoFocus>{pc}{t("Installer")}</Press>
         : dl ? <Press className="kp-cine-play kp-dl" onPress={L.openDownloads} onMenu={menu} autoFocus label={t("Page Téléchargements de Steam")}>{pc}{L.downloadText(dl)}</Press>
         : missing ? <Press className="kp-cine-play kp-off" onPress={() => toMissingCard()} onMenu={menu} label={t("Fichier du jeu introuvable")}>{pc}{t("Jouer")}</Press>
         : <Press className="kp-cine-play" onPress={() => L.playGame(g)} onMenu={menu} autoFocus>{pc}{t("Jouer")}</Press>}
+      {running && <CineRb c="#3FD07A" label={t("Reprendre")} onPress={() => L.playGame(g)}><Ci n="play" size={ic} /></CineRb>}
       <CineFav g={g} ic={ic} />
       {ach && ach.nTotal > 0 ? <CineRb c="#FF9A4D" label={t("Succès")} onPress={() => openHunt(g)}><Ci n="trophy" size={ic} /></CineRb>
         : onRetro && raOk && <CineRb c="#FFC531" label={t("Succès")} onPress={onRetro}><Ci n="trophy" size={ic} /></CineRb>}

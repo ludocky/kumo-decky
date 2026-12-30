@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-30 (Claude, **`v0.4.68` publiée en stable** via GitHub Actions : corrections de l'audit complet)
+> Dernière mise à jour : 2026-12-30 (Claude, **`v0.4.69` publiée en stable** via GitHub Actions : volet de droite, choix de la manette, « Quitter » sur la fiche)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.68` | [`v0.4.68`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.68) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.67 avec les corrections de l'audit : pannes de services, fenêtres protégées, loupe en portable. |
+| **`main`** | `0.4.69` | [`v0.4.69`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.69) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.68 avec le volet de droite en couleurs, le choix de la manette, « Quitter » / « Reprendre » sur la fiche et la page Unifideck 0.8.1. |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,16 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### AQ. Stable `0.4.69` — volet de droite, choix de la manette, « Quitter »
+- **Volet de droite** (`quickaccess.ts`) : une couleur par rubrique, titre centré dans cette couleur, sans bulle ; LB / RB restent affichés après un clic de souris ; survol de la ligne de batterie arrondi.
+- **Discussions** (`menus.ts`) : choix d'émoticônes (`data-kmn-emo`), sous-menus et fenêtre d'invitation (`.CreateChatDialog`) à l'habillage de Kumo.
+- **Page Unifideck** (`quickaccess.ts`) : son menu a changé en 0.7.6 (`.unifideck-store-row-*`, `.unifideck-qam-tabs`) ; les règles de la 0.7.3 sont gardées à côté, vérifié en 0.8.1.
+- **Choix de la manette** : `openPadsWindow` (`ui/Pads.tsx`), dessins dans `ui/padart.ts`, ouvert par « Boutons affichés ».
+- **Fiche d'un jeu en cours** (`CineDock`, `ui/Pages.tsx`) : « Quitter » en deux temps (`CineQuit`, 4 s pour confirmer) et bouton rond « Reprendre ». `L.isRunning` est vrai dès que Steam compte le jeu, même avant sa fenêtre.
+- **Écran de lancement** : couleurs `kp-lt-lav` et `kp-lt-pink` rétablies, retirées à tort en 0.4.61 (classe composée `kp-lt-${c}`, invisible à une recherche simple) ; un test vérifie que chaque `LTile` a sa couleur.
+- **Vidéos de la borne** (`ui/Videos.tsx`) : textes plus clairs et confirmation avant d'effacer.
+- **Pas encore vérifié** : fermeture d'un vrai jeu par « Quitter » sur la fiche, manette dans la fenêtre de choix, vrai mode Jeu.
 
 ### AP. Stable `0.4.68` — corrections de l'audit complet
 - **Barre du haut en Portable** : `tuneTabs` (`pages.tsx`) compare la largeur normale des rubriques à la place de la loupe de Steam et pose `data-kumo-tight` (`1` : resserrées ; `2` : LB / RB cachés, cloche et conversation vocale ensemble).

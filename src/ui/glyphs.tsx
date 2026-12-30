@@ -8,10 +8,10 @@ export type GlyphStyle = "xbox" | "steam" | "playstation" | "nintendo";
 export type GlyphButton = "confirm" | "cancel" | "top" | "left" | "lb" | "rb" | "lt" | "rt" | "menu";
 
 export const GLYPH_STYLES: { data: GlyphStyle; label: string }[] = [
-  { data: "xbox", label: "Xbox (A, B, LB, RB)" },
-  { data: "steam", label: "Steam Deck (A, B, L1, R1)" },
-  { data: "playstation", label: "PlayStation (✕, ○, L1, R1)" },
-  { data: "nintendo", label: "Nintendo (B, A, L, R)" },
+  { data: "steam", label: "Steam Deck" },
+  { data: "xbox", label: "Xbox" },
+  { data: "playstation", label: "PlayStation" },
+  { data: "nintendo", label: "Nintendo" },
 ];
 
 const KEY = "kumo:glyphs";
@@ -77,17 +77,16 @@ export function glyphHtml(b: GlyphButton): string {
   return `<span class="${cls0(s, b)}">${sym ? iconSvg(sym, SYM_PX) : LABELS[s][b]}</span>`;
 }
 
+// Touche d'une manette précise, qu'elle soit choisie ou non (choix de la manette).
+export const KeyCap: FC<{ s: GlyphStyle; b: GlyphButton; cls?: string }> = ({ s, b, cls = "" }) => {
+  const sym = symOf(s, b);
+  return <span className={`${cls} ${cls0(s, b)}`}>{sym ? <KIcon n={sym} size={SYM_PX} /> : LABELS[s][b]}</span>;
+};
+
 // Aperçu d'une manette (A, B, RB) pour le choix dans les réglages.
 export const GlyphPreview: FC<{ s: GlyphStyle }> = ({ s }) => (
   <span className="kg-preview" data-s={s}>
-    {(["confirm", "cancel", "rb"] as GlyphButton[]).map((b) => {
-      const sym = symOf(s, b);
-      return (
-        <span key={b} className={`kumo-gl ${cls0(s, b)}`}>
-          {sym ? <KIcon n={sym} size={SYM_PX} /> : LABELS[s][b]}
-        </span>
-      );
-    })}
+    {(["confirm", "cancel", "rb"] as GlyphButton[]).map((b) => <KeyCap key={b} s={s} b={b} cls="kumo-gl" />)}
   </span>
 );
 

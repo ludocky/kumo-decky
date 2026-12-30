@@ -435,12 +435,12 @@ check(opens === 1, `fenêtre des notifications demandée ${opens} fois`);
   await V.openVideos(list);
   check(calls.length === 0 && V.videoUrl(1)?.endsWith("/videos/es-1.mp4") && !V.videoUrl(2), "vidéos : rien n'est cherché ni téléchargé sans demande");
   const c = V.videoCount();
-  check(c.ready === 1 && c.es === 1 && c.todo === 4 && c.none === 1 && c.size === 2e6 + V.GUESS.steam + 2 * V.GUESS.ss, "vidéos : nombres et poids annoncés");
+  check(c.ready === 1 && c.have.es === 1 && c.todo === 4 && c.none === 1 && c.size === 2e6 + V.GUESS.steam + 2 * V.GUESS.ss, "vidéos : nombres et poids annoncés");
   await V.findVideo(list[1]); await V.findVideo(list[1]);
   check(calls.join() === "find2" && V.vidState().items[2].size === 3e6, "vidéos : un jeu n'est cherché qu'une fois");
   V.getAllVideos(list); V.getVideo(list[5]); await wait(80);
   check(calls.slice(1).join() === "get2,get6,get3,get4" && most === 1, "vidéos : une à la fois, le jeu demandé passe devant");
-  check(V.videoCount().ready === 5 && V.vidState().used === 4e6 && !V.vidState().run && !V.vidState().cur, "vidéos : tout est prêt, le compteur s'arrête");
+  check(V.videoCount().ready === 5 && JSON.stringify(V.videoCount().have) === '{"steam":2,"ss":2,"es":1}' && V.vidState().used === 4e6 && !V.vidState().run && !V.vidState().cur, "vidéos : tout est prêt, le compteur s'arrête");
   V.brokenVideo(list[0]);
   check(V.vidState().items[1].state === "new" && !V.videoUrl(1), "vidéo illisible : l'image revient");
   V.setVideosOn(false); check(!V.videoUrl(2) && store["kumo:juke-video"] === "0", "vidéos coupées : réglage retenu"); V.setVideosOn(true);
@@ -497,6 +497,10 @@ const i18src = fs.readFileSync(path.join(ROOT, "src/i18n.ts"), "utf8");
 check(/pctSign = [^\n]*`\$\{n\} %` : `\$\{n\}%`/.test(i18src), "signe % selon la langue");
 for (const f of fs.readdirSync(path.join(ROOT, "src/ui")).filter((x) => x.endsWith(".tsx"))) check(!/\} %[`<]/.test(fs.readFileSync(path.join(ROOT, "src/ui", f), "utf8")), `« x % » écrit à la main dans ${f}`);
 check(/prefers-reduced-motion: reduce\)\{:is\(\[class\^="kp-"\]/.test(fs.readFileSync(path.join(ROOT, "src/styles.ts"), "utf8")), "animations réduites : toutes les fenêtres de Kumo");
+
+// Tuiles de lancement : le nom de leur couleur est composé (kp-lt-…), une recherche de styles inutilisés ne le voit pas.
+const stylesSrc = fs.readFileSync(path.join(ROOT, "src/styles.ts"), "utf8");
+for (const [, c] of fs.readFileSync(path.join(ROOT, "src/ui/Pages.tsx"), "utf8").matchAll(/<LTile [^>]*?c="(\w+)"/g)) check(stylesSrc.includes(`.kp-lt-${c}{background-color:`), `tuile de lancement sans couleur : ${c}`);
 
 console.log("test_frontend.mjs: ALL PASSED");
 process.exit(0); // fondus en cours

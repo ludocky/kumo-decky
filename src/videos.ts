@@ -143,11 +143,11 @@ export async function clearVideos(list: JukeItem[]) {
   if (r && my === session) set({ items: r.items, used: r.used, error: ok ? "" : "effacer" });
 }
 
-// Résumé pour la fenêtre : prêtes, à télécharger par source (nombre et poids), sans vidéo.
+// Résumé pour la fenêtre : prêtes (« have » : par source), à télécharger par source (nombre et poids), sans vidéo.
 export function videoCount(s: VidState = st) {
-  const c = { ready: 0, es: 0, none: 0, todo: 0, size: 0, ss: { n: 0, size: 0 }, steam: { n: 0, size: 0 } };
+  const c = { ready: 0, have: { steam: 0, ss: 0, es: 0 }, none: 0, todo: 0, size: 0, ss: { n: 0, size: 0 }, steam: { n: 0, size: 0 } };
   for (const v of Object.values(s.items)) {
-    if (v.state === "ready") { c.ready++; if (v.src === "es") c.es++; }
+    if (v.state === "ready") { c.ready++; c.have[v.src]++; }
     else if (v.state === "none" || v.src === "es") c.none++;
     else {
       const o = c[v.src];

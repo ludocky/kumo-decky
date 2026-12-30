@@ -1017,6 +1017,7 @@ html:not([data-kumo-theme=dark]) .kp-session-logo.kp-logo-light{filter:drop-shad
 .kp-launch-tile-t span{font-size:11.5px;font-weight:700;opacity:.8;line-height:1.25}
 .kp-launch-tile-t b{font-family:"Kumo Fredoka",sans-serif;font-size:17px;font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kp-lt-sun{background-color:#FFC531;color:#3A2600}.kp-lt-sky{background-color:#34C3EE;color:#08303D}.kp-lt-mint{background-color:#3FD07A;color:#14301F}
+.kp-lt-lav{background-color:#B9A6FF;color:#231A4A}.kp-lt-pink{background-color:#FF7AB6;color:#3D0A24}
 
 .kp-launch-dots{display:flex;justify-content:center;gap:6px}
 .kp-launch-dots i{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.35);transition:width .3s}.kp-launch-dots i.on{width:16px;background:#fff}

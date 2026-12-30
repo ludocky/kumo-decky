@@ -6,13 +6,8 @@ import * as S from "../steam";
 import { Btn, hoverIn, hoverOut, LinkTile, SliderTile, SwitchTile } from "./controls";
 import { Img } from "./Img";
 import * as I from "./icons";
-import { Glyph, GlyphPreview, GlyphStyle, setGlyphStyle, useGlyphStyle } from "./glyphs";
+import { Glyph, GLYPH_STYLES, GlyphPreview, setGlyphStyle, useGlyphStyle } from "./glyphs";
 import { getKumoNight, setKumoNight, setTheme, useTheme } from "./theme";
-
-const PADS: { s: GlyphStyle; label: string }[] = [
-  { s: "xbox", label: "Xbox" }, { s: "playstation", label: "PlayStation" },
-  { s: "nintendo", label: "Nintendo" }, { s: "steam", label: "Steam Deck" },
-];
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -362,9 +357,9 @@ const ReglagesTab: FC<{ open: boolean }> = ({ open }) => {
       </Focusable>
       <span className="kumo-sub">{t("Boutons affichés")}</span>
       <Focusable className="kumo-grid2" flow-children="grid" noFocusRing>
-        {PADS.map((p) => (
-          <Btn key={p.s} className={`kumo-big kumo-pad ${glyphs === p.s ? "kumo-soft kumo-picked" : ""}`} onPress={() => setGlyphStyle(p.s)} label={p.label}>
-            <GlyphPreview s={p.s} /><span className="kumo-pad-name">{p.label}</span>
+        {GLYPH_STYLES.map((p) => (
+          <Btn key={p.data} className={`kumo-big kumo-pad ${glyphs === p.data ? "kumo-soft kumo-picked" : ""}`} onPress={() => setGlyphStyle(p.data)} label={p.label}>
+            <GlyphPreview s={p.data} /><span className="kumo-pad-name">{p.label}</span>
           </Btn>
         ))}
       </Focusable>

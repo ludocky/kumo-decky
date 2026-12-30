@@ -16,7 +16,8 @@ import { claimOwner, releaseOwner, startFront, stopFront } from "./playing";
 import { startQamModal, stopQamModal } from "./qammodal";
 import { startPower, stopPower } from "./power";
 import { patchesOn, setPatchesOn } from "./patches";
-import { GLYPH_STYLES, GlyphStyle, setGlyphStyle, useGlyphStyle } from "./ui/glyphs";
+import { GLYPH_STYLES, useGlyphStyle } from "./ui/glyphs";
+import { openPadsWindow } from "./ui/Pads";
 import { legendOn, setLegendOn } from "./ui/theme";
 import { homeMusicOn, setHomeMusicOn, stopMusicWatch } from "./music";
 import { closeJukebox } from "./jukebox";
@@ -112,7 +113,7 @@ const HiddenTitle = () => {
     const bar = ref.current?.closest<HTMLElement>(`.${staticClasses.Title}`);
     if (!bar) return;
     const prev = bar.style.display;
-    bar.style.display = "none";
+    bar.style.setProperty("display", "none", "important"); // le titre du volet est en « flex !important »
     return () => { bar.style.display = prev; };
   }, []);
   return <span ref={ref} style={{ display: "none" }} />;
@@ -193,7 +194,7 @@ function ScreenScraperSection() {
       </PanelSection>
       <PanelSection title={t("À propos des jeux")}>
         <PanelSectionRow>
-          <DropdownItem label={t("Langue des résumés")} description={t("Boutique Steam, ScreenScraper et Wikipédia")}
+          <DropdownItem layout="below" label={t("Langue des résumés")} description={t("Boutique Steam, ScreenScraper et Wikipédia")}
             rgOptions={ABOUT_LANGS.map(([v, l]) => ({ data: v, label: l }))} selectedOption={lang} onChange={(o) => setAboutLang(o.data as string)} />
         </PanelSectionRow>
         <PanelSectionRow>
@@ -314,8 +315,9 @@ function Content() {
         </PanelSectionRow>
       )}
       <PanelSectionRow>
-        <DropdownItem label={t("Boutons affichés")} description={t("Selon ta manette. Xbox par défaut.")}
-          rgOptions={GLYPH_STYLES} selectedOption={glyphs} onChange={(o) => setGlyphStyle(o.data as GlyphStyle)} />
+        <ButtonItem layout="below" label={t("Boutons affichés")} description={t("Selon ta manette. Xbox par défaut.")} onClick={openPadsWindow}>
+          {GLYPH_STYLES.find((g) => g.data === glyphs)?.label}
+        </ButtonItem>
       </PanelSectionRow>
     </PanelSection>
     <PanelSection title={t("Mises à jour")}>

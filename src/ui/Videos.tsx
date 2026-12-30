@@ -1,7 +1,7 @@
-// Vidéos de la borne (maquettes AJ1 à AJ3) : bouton « Vidéo » du jeu affiché, et fenêtre pour tout télécharger ou effacer.
+// Vidéos de la borne (maquettes AJ1 à AJ3, fenêtre AK1 à AK3) : bouton « Vidéo » du jeu affiché, et fenêtre pour tout télécharger ou effacer.
 import { Focusable, ModalRoot } from "@decky/ui";
 import { FC, ReactNode, useEffect, useRef, useState } from "react";
-import { dec, pct, t } from "../i18n";
+import { dec, pct, t, tn } from "../i18n";
 import type { JukeItem } from "../jukebox";
 import * as L from "../library";
 import * as V from "../videos";
@@ -13,9 +13,7 @@ import { Press } from "./Pages";
 const PATHS = {
   film: <><rect x="3.500" y="5" width="17" height="14" rx="3" /><path d="M10 9.300v5.400l4.600-2.700z" fill="currentColor" strokeWidth="1.600" /></>,
   dl: <path d="M12 4v10M7.500 10 12 14.500 16.500 10M5 19.500h14" />,
-  nas: <><rect x="4" y="4.500" width="16" height="6.500" rx="2" /><rect x="4" y="13" width="16" height="6.500" rx="2" /><path d="M8 7.800h.01M8 16.200h.01" /></>,
-  pad: <><rect x="2.500" y="7" width="19" height="11" rx="5.500" /><path d="M8 10.500v4M6 12.500h4M15.500 11.500h.01M17.800 13.800h.01" /></>,
-  bag: <><path d="M5 8.500h14l-1 11.500H6z" /><path d="M9 11V7a3 3 0 0 1 6 0v4" /></>,
+  ok: <path d="M5 12.500 10 17.500 19.500 7.500" />,
   none: <><circle cx="12" cy="12" r="8.500" /><path d="M6.300 6.300l11.400 11.400" /></>,
   bin: <path d="M5 7h14M9.500 7V4.500h5V7M7 7l.8 12.500h8.400L17 7M10.500 11v5M13.500 11v5" />,
 };
@@ -66,13 +64,45 @@ export const VideosButton: FC<{ list: JukeItem[] }> = ({ list }) => {
   );
 };
 
-const Row: FC<{ icon: keyof typeof PATHS; color: string; title: string; sub: string; size?: string; n: number }> = ({ icon, color, title, sub, size, n }) => (
+const Row: FC<{ icon: keyof typeof PATHS; cls: string; title: string; sub: string; size?: string; n: number }> = ({ icon, cls, title, sub, size, n }) => (
   <div className="kp-vw-row">
-    <span className="kp-vw-ic" style={{ background: color }}><Ic n={icon} size={20} /></span>
+    <span className={`kp-vw-ic ${cls}`}><Ic n={icon} size={20} /></span>
     <span className="kp-vw-txt"><b>{title}</b><span>{sub}</span></span>
     {size && <span className="kp-vw-size">{size}</span>}<b className="kp-vw-n">{n}</b>
   </div>
 );
+// Texte gris sous « Vidéos prêtes » et « À télécharger » : d'où elles viennent, et quoi faire sans compte ScreenScraper.
+type Count = ReturnType<typeof V.videoCount>;
+const fromText = (c: Count, nas: boolean) => [
+  c.have.steam && t("{n} de Steam", { n: c.have.steam }), c.have.ss && t("{n} de ScreenScraper", { n: c.have.ss }),
+  c.have.es && (nas ? t("{n} d'ES-DE, sur le NAS", { n: c.have.es }) : t("{n} d'ES-DE", { n: c.have.es })),
+].filter(Boolean).join(" · ") || t("aucune pour l'instant");
+const todoText = (c: Count, account: boolean) => {
+  if (c.ss.n && !account) return c.steam.n ? t("{n} chez Steam · {m} avec un compte ScreenScraper", { n: c.steam.n, m: c.ss.n }) : t("connecte ton compte ScreenScraper dans le menu Decky");
+  return [c.steam.n && t("{n} chez Steam", { n: c.steam.n }), c.ss.n && t("{n} chez ScreenScraper", { n: c.ss.n })].filter(Boolean).join(" · ") || (c.ready ? t("tout est déjà là") : t("rien à télécharger"));
+};
+
+// Avant d'effacer (maquette AK3) : une vraie question. « Non » est choisi à l'ouverture, et B veut dire non.
+const EraseModal: FC<{ list: JukeItem[]; onClose: () => void; closeModal?: () => void }> = ({ list, onClose, closeModal }) => {
+  const close = () => { onClose(); closeModal?.(); };
+  const s = useVideos(), c = V.videoCount(s), n = c.ready - c.have.es;
+  return (
+    <ModalRoot bAllowFullSize bHideCloseIcon onCancel={close} closeModal={close} modalClassName="kp-dice-modal kp-vw-modal">
+      <Focusable className="kp-hunt kp-vw kp-vw-ask" flow-children="column" noFocusRing>
+        <span className="kp-h-title"><span className="kp-h-ic"><Ic n="bin" size={22} /></span>{t("Effacer les téléchargements ?")}</span>
+        <div className="kp-vw-why">
+          <span><b>{n > 0 ? tn(n, "{n} vidéo sera effacée du Deck", "{n} vidéos seront effacées du Deck") : t("Les vidéos téléchargées seront effacées du Deck")}</b> ({mb(s.used)}).</span>
+          <span>{t("Tu pourras les télécharger à nouveau.")}</span>
+          {c.have.es > 0 && <span>{s.nas ? tn(c.have.es, "La vidéo d'ES-DE reste sur ton NAS.", "Les {n} vidéos d'ES-DE restent sur ton NAS.") : tn(c.have.es, "La vidéo d'ES-DE n'est pas touchée.", "Les {n} vidéos d'ES-DE ne sont pas touchées.")}</span>}
+        </div>
+        <Focusable className="kp-vw-acts" flow-children="row" noFocusRing>
+          <Press className="kp-vw-sub" autoFocus label={t("Non, les garder")} okLabel={t("Non, les garder")} onPress={close}>{t("Non, les garder")}</Press>
+          <Press className="kp-vw-sub kp-vw-yes" label={t("Oui, effacer")} okLabel={t("Oui, effacer")} onPress={() => { close(); V.clearVideos(list); }}>{t("Oui, effacer")}</Press>
+        </Focusable>
+      </Focusable>
+    </ModalRoot>
+  );
+};
 
 const errorText = (e: string): string => (({
   place: t("Il n'y a plus assez de place sur le Deck."), effacer: t("Les vidéos n'ont pas pu être effacées."),
@@ -84,18 +114,17 @@ const errorText = (e: string): string => (({
 const VideosModal: FC<{ list: JukeItem[]; onClose: () => void; closeModal?: () => void }> = ({ list, onClose, closeModal }) => {
   const close = () => { onClose(); closeModal?.(); };
   const s = useVideos();
-  const [sure, setSure] = useState(false);
-  useEffect(() => { if (!sure) return; const id = setTimeout(() => setSure(false), 4000); return () => clearTimeout(id); }, [sure]);
-  // Steam sélectionnait l'interrupteur, premier de la fenêtre : on part du bouton principal.
-  const top = useRef<HTMLSpanElement>(null);
-  useEffect(() => { const id = setTimeout(() => top.current?.closest(".kp-vw")?.querySelector<HTMLElement>(".kp-vw-main")?.focus(), 120); return () => clearTimeout(id); }, []);
+  // Steam sélectionnait l'interrupteur, premier de la fenêtre : on part du bouton principal. De même une fois les vidéos
+  // effacées : le bouton « Effacer les téléchargements » disparaît avec elles.
+  const top = useRef<HTMLSpanElement>(null), some = s.used > 0;
+  useEffect(() => { const id = setTimeout(() => top.current?.closest(".kp-vw")?.querySelector<HTMLElement>(".kp-vw-main")?.focus(), 120); return () => clearTimeout(id); }, [some]);
   const c = V.videoCount(s), cur = s.cur, part = cur && cur.size > 0 ? Math.min(1, cur.got / cur.size) : 0;
   const running = !!cur || !!s.run;
   const art = cur ? L.verticalImage(cur.it.g) : null;
   const from = cur && s.items[cur.it.appid]?.src === "ss" ? t("Vidéo de ScreenScraper") : t("Extrait du magasin Steam");
   let main: { icon: ReactNode; text: string; run: () => void };
   if (running) main = { icon: <Ic n="none" size={21} />, text: t("Arrêter"), run: V.stopVideos };
-  else if (c.todo) main = { icon: <Ic n="dl" size={21} />, text: t("Tout télécharger · environ {s}", { s: mb(c.size) }), run: () => V.getAllVideos(list) };
+  else if (c.todo) main = { icon: <Ic n="dl" size={21} />, text: t("Tout télécharger · {s}", { s: mb(c.size) }), run: () => V.getAllVideos(list) };
   else main = { icon: null, text: t("Fermer"), run: close };
   return (
     <ModalRoot bAllowFullSize bHideCloseIcon onCancel={close} closeModal={close} modalClassName="kp-dice-modal kp-vw-modal">
@@ -104,7 +133,7 @@ const VideosModal: FC<{ list: JukeItem[]; onClose: () => void; closeModal?: () =
           <span ref={top} className="kp-h-title"><span className="kp-h-ic kp-jb-ic"><Ic n="film" size={23} /></span>{t("Vidéos de la borne")}</span>
           <span className="kp-h-meta"><span className="kp-h-close" onClick={close}>{t("Fermer")}<Glyph b="cancel" /></span></span>
         </div>
-        <div className="kp-vw-sum"><b>{c.ready}</b><span>{t("vidéos prêtes sur {n} jeux", { n: list.length })}</span>{s.used > 0 && <em>{t("{s} sur le Deck", { s: mb(s.used) })}</em>}</div>
+        <div className="kp-vw-sum"><b>{running ? c.ready : list.length}</b><span>{running ? t("vidéos prêtes sur {n} jeux", { n: list.length }) : tn(list.length, "jeu dans le jukebox", "jeux dans le jukebox")}</span>{some && <em>{t("{s} téléchargés", { s: mb(s.used) })}</em>}</div>
         <div className="kp-vw-bar" aria-hidden="true">{([[c.ready, "#2FAE66"], [c.ss.n + c.steam.n, "#FF8A3D"], [c.none, "var(--kh-track)"]] as [number, string][]).map(([n, color]) => n > 0 && <i key={color} style={{ flex: n, background: color }} />)}</div>
         {cur ? (<>
           <div className="kp-vw-cur">
@@ -119,21 +148,20 @@ const VideosModal: FC<{ list: JukeItem[]; onClose: () => void; closeModal?: () =
           <p>{t("Tu peux fermer cette fenêtre : la musique et le téléchargement continuent tant que le jukebox est ouvert. Tout s'arrête si tu lances un jeu.")}</p>
         </>) : (
           <div className="kp-vw-rows">
-            {c.es > 0 && <Row icon="nas" color="#6AD2F5" title={s.nas ? t("Déjà sur ton NAS") : t("Déjà sur ton Deck")} sub={t("récupérées par ES-DE, rien à télécharger")} n={c.es} />}
-            <Row icon="pad" color="#FFC531" title="ScreenScraper" sub={s.ss ? t("jeux émulés, version légère de 30 secondes") : t("connecte ton compte dans le menu Decky de Kumo")} size={c.ss.n && s.ss ? t("environ {s}", { s: mb(c.ss.size) }) : undefined} n={c.ss.n} />
-            <Row icon="bag" color="#B9A6FF" title={t("Magasin Steam")} sub={t("courts extraits des bandes-annonces")} size={c.steam.n ? t("environ {s}", { s: mb(c.steam.size) }) : undefined} n={c.steam.n} />
-            <Row icon="none" color="var(--kh-track)" title={t("Sans vidéo")} sub={t("l'image du jeu reste à l'écran")} n={c.none} />
+            <Row icon="ok" cls="kp-vw-ok" title={t("Vidéos prêtes")} sub={fromText(c, s.nas)} n={c.ready} />
+            <Row icon="dl" cls="kp-vw-todo" title={t("À télécharger")} sub={todoText(c, s.ss)} size={c.size > 0 ? t("environ {s}", { s: mb(c.size) }) : undefined} n={c.steam.n + c.ss.n} />
+            <Row icon="none" cls="kp-vw-no" title={t("Aucune vidéo trouvée")} sub={t("l'image du jeu s'affiche à la place")} n={c.none} />
           </div>
         )}
         {s.error && !running && <p className="kp-vw-err">{errorText(s.error)}</p>}
-        <Press className="kp-vw-switch" role="switch" ariaChecked={s.on} label={t("Jouer les vidéos dans l'écran")} okLabel={s.on ? t("Désactiver") : t("Activer")} onPress={() => V.setVideosOn(!s.on)}>
-          <span>{t("Jouer les vidéos dans l'écran")}</span><i className={s.on ? "kp-vw-on" : ""} />
+        <Press className="kp-vw-switch" role="switch" ariaChecked={s.on} label={t("Afficher les vidéos sur la borne")} okLabel={s.on ? t("Désactiver") : t("Activer")} onPress={() => V.setVideosOn(!s.on)}>
+          <span>{t("Afficher les vidéos sur la borne")}</span><i className={s.on ? "kp-vw-on" : ""} />
         </Press>
         <Focusable className="kp-vw-acts" flow-children="row" noFocusRing>
           <Press className="kp-vw-main" autoFocus label={main.text} okLabel={running ? t("Arrêter") : c.todo ? t("Tout télécharger") : t("Fermer")} onPress={main.run}>{main.icon}{main.text}</Press>
-          {!running && s.used > 0 && (
-            <Press className="kp-vw-sub" label={t("Effacer les vidéos téléchargées")} okLabel={sure ? t("Confirmer ?") : t("Effacer")} onPress={() => { if (sure) { setSure(false); V.clearVideos(list); } else setSure(true); }}>
-              <Ic n="bin" size={21} />{sure ? t("Confirmer ?") : t("Effacer")}
+          {!running && some && (
+            <Press className="kp-vw-sub" label={t("Effacer les téléchargements")} okLabel={t("Effacer")} onPress={() => openModal("fenêtre effacer les vidéos", (shut) => <EraseModal list={list} onClose={shut} />)}>
+              <Ic n="bin" size={21} />{t("Effacer les téléchargements")}
             </Press>
           )}
         </Focusable>
@@ -166,8 +194,8 @@ html[data-kumo-theme=dark] .kp-hunt.kp-vw{--kh-row:#2E2650;--kh-muted:#A9A1C6;--
 .kp-vw-bar{flex:none;display:flex;gap:4px;height:12px;border-radius:99px;overflow:hidden}
 .kp-vw-rows{display:flex;flex-direction:column;gap:9px}
 .kp-vw-row{display:flex;align-items:center;gap:14px;height:58px;box-sizing:border-box;padding:0 18px 0 12px;border-radius:15px;background:var(--kh-side)}
-.kp-vw-ic{width:36px;height:36px;border-radius:50%;color:#1D1730;display:flex;align-items:center;justify-content:center;flex:none}
-html[data-kumo-theme=dark] .kp-vw-row:last-child .kp-vw-ic{color:var(--kh-ink)}
+.kp-vw-ic{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
+.kp-vw-ok{background:#2FAE66;color:#fff}.kp-vw-todo{background:#FF8A3D;color:#2A0F1E}.kp-vw-no{background:var(--kh-track);color:var(--kh-ink)}
 .kp-vw-txt{flex:1;min-width:0;display:flex;flex-direction:column;font-weight:700;font-size:13px;line-height:17px;color:var(--kh-muted)}
 .kp-vw-txt b{font-weight:600;font-size:16px;line-height:20px;color:var(--kh-ink)}
 .kp-vw-size{font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13.5px;color:var(--kh-muted);white-space:nowrap}
@@ -193,5 +221,13 @@ html[data-kumo-theme=dark] .kp-vw p.kp-vw-err{color:#FF8FBD}
 .kp-vw-acts{display:flex;gap:14px}
 .kp-vw-main,.kp-vw-sub{height:48px;box-sizing:border-box;padding:0 20px 0 17px;border-radius:99px;display:flex;align-items:center;justify-content:center;gap:9px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:16px;white-space:nowrap;cursor:pointer;background:var(--kh-row);color:var(--kh-ink)}
 .kp-vw-main{flex:1;background:linear-gradient(135deg,#FF5FA2,#FF8A3D);color:#2A0F1E}
+/* Confirmation avant d'effacer (maquette AK3) */
+.kp-hunt.kp-vw.kp-vw-ask{width:500px;padding:26px 28px 28px;gap:20px}
+.kp-vw-ask .kp-h-title{gap:12px;font-size:22px;line-height:28px;white-space:nowrap}
+.kp-vw-ask .kp-h-ic{width:39px;height:39px;background:#E5484D;color:#fff}
+.kp-vw-why{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:15.5px;line-height:23px;color:var(--kh-muted)}
+.kp-vw-why b{font-family:inherit;font-weight:800;color:var(--kh-ink)}
+.kp-vw-ask .kp-vw-sub{flex:1;padding:0 12px}
+.kp-vw-sub.kp-vw-yes{background:#D93A40;color:#fff}
 /* Fenêtre ouverte : les touches du jukebox ne répondent plus, leur rappel s'efface. */
 html:has(.kp-vw) .kp-legend.kp-legend-juke{display:none!important}`;
