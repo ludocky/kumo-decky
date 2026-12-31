@@ -589,6 +589,50 @@ while (later.length) { later.shift()(); await wait(5); }
 check(sto.installedOverride(5) === undefined, "vide plusieurs fois de suite : c'est vrai");
 sto.startStores(); await wait(5);
 check(!later.length, "Unifideck sans jeu : pas de demandes en boucle");
+// Reconnaissance des raccourcis : ni une ROM prise pour un jeu de boutique, ni un jeu PC pris pour un jeu émulé.
+const storesWith = (shortcuts, plugins = [], call = async () => null, saved = null) => {
+  const soon = []; const kept = { v: saved };
+  const st = loadTs("src/stores.ts", { "@decky/api": { callable: () => async () => shortcuts }, "./playing": { every: () => () => {} }, react: any, "./i18n": { t: (s) => s }, "simple-icons": new Proxy({}, { get: () => ({}) }), "./consoleLogos": { CONSOLE_LOGOS: new Proxy({}, { get: () => ({}) }) } },
+    { window: { DeckyPluginLoader: { plugins }, DeckyBackend: { call }, setTimeout: (f) => { soon.push(f); return f; }, clearTimeout: (f) => { if (soon.includes(f)) soon.splice(soon.indexOf(f), 1); } }, localStorage: { getItem: () => kept.v, setItem: (_, v) => { kept.v = v; } } });
+  return { st, soon, kept };
+};
+{
+  const R = "/run/media/deck/SD/Emulation/roms", T = "/home/deck/Emulation/tools/launchers";
+  const cases = [
+    ['"/usr/bin/flatpak"', `run org.libretro.RetroArch -L "/x/cores/melonds_libretro.so" "${R}/nds/Legendary Starfy, The (USA).nds"`, "nds"],
+    [`"${T}/rpcs3.sh"`, `--no-gui "${R}/ps3/Skyrim Legendary Edition/PS3_GAME/USRDIR/EBOOT.BIN"`, "ps3"],
+    [`"${T}/dolphin-emu.sh"`, `-b -e "${R}/wii/Rockstar Games Presents Table Tennis.wbfs"`, "wii"],
+    [`"${T}/retroarch.sh"`, `-L "/x/genesis_plus_gx_libretro.so" "${R}/megadrive/Ecco the Dolphin.md"`, "megadrive"],
+    ['"/usr/bin/flatpak"', 'run org.DolphinEmu.dolphin-emu -b -e "/home/deck/jeux/Luigi.gcz"', "gc"],
+    [`"${T}/dolphin-emu.sh"`, '-b -e "/home/deck/jeux/WiiWare.wad"', "wii"],
+    ['"/home/deck/Applications/Eden-Linux-v0.0.3-x86_64.AppImage"', '-f -g "/home/deck/jeux/Mario.nsp"', "switch"],
+    [`"${T}/eden.sh"`, `-f -g "${R}/switch/Mario.nsp"`, "switch"],
+    ['"/home/deck/Applications/yuzu.AppImage"', "", "switch"], ['"/usr/bin/ares"', '--system n64 "/home/deck/jeux/Mario.z64"', "n64"],
+    [`"${T}/model-2-emulator.sh"`, '"daytona"', "segaarcade"],
+    [`"${T}/retroarch.sh"`, `-L "/x/prboom_libretro.so" "${R}/doom/DOOM.WAD"`, "retroarch"],
+    ['"/home/deck/Games/Little Nightmares/LittleNightmares.exe"', "", null], ['/home/deck/Games/Antares/Antares.exe', "", null],
+    ['"/home/deck/Games/Eden Crafters/Eden.exe"', "", null], ['"/home/deck/Games/Garden of Eden/game.exe"', "", null], ['"/usr/bin/dolphin"', "", null],
+    ['"/home/deck/Games/Yuzusoft/Senren.exe"', "", null], ['"/home/deck/Games/Heroes-Demo/Game.exe"', "", null],
+    ['"/home/deck/Games/Mass Effect Legendary Edition/me.exe"', "", null], ['"/home/deck/Games/Death on the Nile/game.exe"', "", null],
+    ['"/home/deck/.local/bin/legendary"', "launch Fortnite", "epic"], ['"/usr/bin/lutris"', "lutris:rungameid/3", "lutris"],
+  ];
+  const { st } = storesWith(Object.fromEntries(cases.map(([e, o], i) => [i + 1, [e, o]])));
+  st.startStores(); await wait(5);
+  cases.forEach(([e, o, want], i) => { const got = st.storeOf({ appid: i + 1, app_type: 1073741824 }); check(got === want, `raccourci mal reconnu : ${e} ${o} → ${got} (attendu ${want})`); });
+}
+// Unifideck retiré, absent au démarrage ou lent : ses jeux ne passent pas tous pour installés.
+{
+  const U = '"/home/deck/homebrew/plugins/Unifideck/bin/unifideck-launcher"', sc = { 5: [U, "epic:a"], 6: [U, "epic:b"], 7: ['"/x/jeu.exe"', ""] };
+  const gone = storesWith(sc); gone.st.startStores(); await wait(5);
+  check(gone.st.installedUnknown(5) && !gone.st.installedUnknown(7) && gone.soon.length === 1, "Unifideck pas encore là : ses jeux ne sont pas comptés, et il est redemandé vite");
+  for (let i = 0; gone.soon.length; i++) { check(i < 4, "Unifideck absent : demandes en boucle"); if (i >= 4) break; gone.soon.shift()(); await wait(5); }
+  check(gone.st.installedOverride(5) === false && gone.st.installedOverride(7) === undefined, "Unifideck retiré : ses jeux ne sont plus installés, les autres raccourcis si");
+  const list = { success: true, data: [{ app_id: 5, store: "epic", installed: true }, { app_id: "6", store: "epic", installed: false }] };
+  const ok = storesWith(sc, [{ name: "Unifideck" }], async () => list); ok.st.startStores(); await wait(5);
+  check(ok.st.installedOverride(5) === true && ok.st.installedOverride(6) === false && !!ok.kept.v, "liste d'Unifideck lue et gardée");
+  const slow = storesWith(sc, [{ name: "Unifideck" }], async () => { throw new Error("muet"); }, ok.kept.v); slow.st.startStores(); await wait(5);
+  check(slow.st.installedOverride(5) === true && slow.st.installedOverride(6) === false && slow.soon.length === 1, "Unifideck muet : dernière liste connue, et redemandé vite");
+}
 // Unifideck bloqué : la lecture des raccourcis se termine quand même (la fiche l'attend).
 const mute = [];
 const stoMute = loadTs("src/stores.ts", { "@decky/api": { callable: () => async () => ({}) }, "./playing": { every: () => () => {} }, react: any, "./i18n": { t: (s) => s }, "simple-icons": new Proxy({}, { get: () => ({}) }), "./consoleLogos": { CONSOLE_LOGOS: new Proxy({}, { get: () => ({}) }) } },

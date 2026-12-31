@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-31 (Claude, **`v0.4.82` publiée en stable** via GitHub Actions : bibliothèque TV en cartes de couleur, page Illustrations redessinée)
+> Dernière mise à jour : 2026-12-31 (Claude, **`v0.4.83` publiée en stable** via GitHub Actions : reconnaissance des jeux et petites bibliothèques)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.82` | [`v0.4.82`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.82) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.81 avec la bibliothèque TV en cartes de couleur et la page Illustrations redessinée. |
+| **`main`** | `0.4.83` | [`v0.4.83`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.83) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.82 avec une reconnaissance des jeux plus sûre et de meilleures pages pour les petites bibliothèques. |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,15 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### BE. Stable `0.4.83` — Sans Unifideck, sans EmuDeck, petites bibliothèques
+- **`classify`** (`stores.ts`) : le dossier `roms/<console>` passe avant les boutiques (`RULES`). Les émulateurs dont le nom est un mot courant (Dolphin, Eden, ares, Citron, Citra, yuzu, Supermodel) ne sont cherchés que dans le nom des programmes (`findEmu`) ; un `.exe` ou un nom nu doit aussi recevoir un fichier de jeu.
+- **`.wad`** : Wii avec Dolphin seulement. Ajout de Model 2 Emulator.
+- **Unifideck** : dernière liste gardée dans `localStorage` (`kumo:unifideck`), trois relances rapides s'il est absent ou muet. `installedUnknown` écarte de « Installés » ses raccourcis d'état inconnu.
+- **RetroAchievements** : `wii` et `atarilynx` ajoutés ; l'émulateur n'est plus cherché dans le titre du jeu.
+- **`_rom_path`** : cœurs `.so` et réglages `.cfg` de RetroArch ignorés.
+- **Petites bibliothèques** : hauteur des tuiles de collections plafonnée (1 ou 2 rangées), accueil Portable vide avec le dé, les stats et le jukebox, dé élargi à l'ouverture (`openWith`, jamais enregistré).
+- **À faire** : environ 60 plateformes d'EmuDeck sans nom ni logo (PICO-8, CD-i, X68000, PC-98, Odyssey2, Doom…).
 
 ### BD. Stable `0.4.82` — Bibliothèque TV et page Illustrations
 - **`Shelves.tsx`** (nouveau, maquette AW1) : cartes des rubriques, rangée unique (filtres, temps de jeu, tri, Vue Steam) et fenêtre de tri. Styles sous `.kp-lib` : la grille `GameGrid` est partagée avec les Collections, qui ne changent pas ; le Portable garde sa page.

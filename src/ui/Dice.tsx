@@ -76,6 +76,13 @@ function pool(f: Filters): L.Game[] {
     return true;
   });
 }
+// À l'ouverture, une petite bibliothèque (ou déjà toute jouée) peut n'avoir aucun jeu pour ces réglages : on élargit juste
+// ce qu'il faut pour proposer quelque chose. Rien n'est enregistré : seul un choix du joueur l'est.
+function openWith(f: Filters): Filters {
+  const tries: Partial<Filters>[] = [{}, { played: "little" }, { played: "all" }, { played: "all", deck: false }, { played: "all", deck: false, installed: false, nonsteam: true }];
+  const hit = tries.find((x) => pool({ ...f, ...x }).length > 0);
+  return hit ? { ...f, ...hit } : f;
+}
 const fitsTime = (f: Filters, h: number | null) =>
   f.time === "any" || (h !== null && (f.time === "short" ? h < 3 : f.time === "mid" ? h < 10 : h >= 20));
 
@@ -128,7 +135,7 @@ async function draw(f: Filters, games: L.Game[], avoid: Set<number>): Promise<{ 
 
 // Message quand rien ne passe : dit quel filtre bloque, plutôt qu'un simple « élargis les filtres ».
 function noneText(f: Filters, count: number, tried: number): string {
-  if (!count) return t("Aucun jeu ne passe ces filtres : décoche une option.");
+  if (!count) return L.shelfGames("all", "alpha").length ? t("Aucun jeu ne passe ces filtres : essaie un autre réglage.") : t("Ta bibliothèque est vide : ajoute un jeu, le dé le trouvera.");
   const strict = [f.time !== "any" ? t("la durée") : "", f.proton ? t("ProtonDB Or+") : ""].filter(Boolean);
   if (!strict.length) return t("Aucun jeu ne correspond : élargis les filtres.");
   return t("Aucun des {n} jeux essayés ne passe {f} : essaie un autre réglage.", { n: tried, f: strict.join(t(" et ")) });
@@ -204,7 +211,7 @@ const DiceModal: FC<{ closeModal?: () => void; onClose: () => void }> = ({ close
 
   const [f, setF] = useState<Filters>(() => {
     const init = load();
-    return scopes.some((s) => s.id === init.scope) ? init : { ...init, scope: "all" };
+    return openWith(scopes.some((s) => s.id === init.scope) ? init : { ...init, scope: "all" });
   });
   const [pane, setPane] = useState<Pane | null>(null);
   const [reel, setReel] = useState<L.Game[]>([]);

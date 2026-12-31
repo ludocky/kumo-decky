@@ -189,7 +189,7 @@ RA_FOLDERS = {
     "sfc": (3, "Super Nintendo"), "gb": (4, "Game Boy"), "gba": (5, "Game Boy Advance"), "gbc": (6, "Game Boy Color"),
     "nes": (7, "NES"), "famicom": (7, "NES"), "pcengine": (8, "PC Engine"), "tg16": (8, "PC Engine"), "segacd": (9, "Mega-CD"),
     "megacd": (9, "Mega-CD"), "sega32x": (10, "32X"), "mastersystem": (11, "Master System"), "psx": (12, "PlayStation"),
-    "ps1": (12, "PlayStation"), "lynx": (13, "Atari Lynx"), "ngp": (14, "Neo Geo Pocket"), "ngpc": (14, "Neo Geo Pocket"),
+    "ps1": (12, "PlayStation"), "lynx": (13, "Atari Lynx"), "atarilynx": (13, "Atari Lynx"), "wii": (19, "Wii"), "ngp": (14, "Neo Geo Pocket"), "ngpc": (14, "Neo Geo Pocket"),
     "gamegear": (15, "Game Gear"), "gc": (16, "GameCube"), "gamecube": (16, "GameCube"), "atarijaguar": (17, "Jaguar"),
     "nds": (18, "Nintendo DS"), "ps2": (21, "PlayStation 2"), "atari2600": (25, "Atari 2600"), "arcade": (27, "Arcade"),
     "fbneo": (27, "Arcade"), "mame": (27, "Arcade"), "virtualboy": (28, "Virtual Boy"), "msx": (29, "MSX"), "sg-1000": (33, "SG-1000"),
@@ -325,9 +325,11 @@ def _ra_console(launch):
     for m in re.finditer(r"/roms/([^/\s\"']+)/", low):
         if m.group(1) in RA_FOLDERS:
             return RA_FOLDERS[m.group(1)], m
+    # L'émulateur seulement : ni le dossier des jeux, ni leur titre (« Ecco the Dolphin »). Un jeu Wii a ses extensions.
+    prog = re.sub(r"/roms/[^\"']*", "", low)
     for emu, cons in RA_EMULATORS:
-        if emu in low:
-            return cons, None
+        if emu in prog:
+            return ((19, "Wii"), None) if emu == "dolphin" and re.search(r"\.(wbfs|wad)\b", low) else (cons, None)
     return None, None
 
 
@@ -2005,7 +2007,7 @@ def _clean_text(s, limit=600):
 
 # --- Fichier d'un jeu émulé ---
 # Le fichier du jeu est le chemin entre guillemets des options de lancement (« -e "/…/roms/gc/jeu.rvz" »).
-_LAUNCHER_EXT = (".sh", ".appimage", ".exe", ".py", ".desktop")
+_LAUNCHER_EXT = (".sh", ".appimage", ".exe", ".py", ".desktop", ".so", ".cfg", ".opt")  # .so : cœur RetroArch, .cfg : ses réglages
 
 
 def _rom_path(opts):

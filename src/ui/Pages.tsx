@@ -895,7 +895,7 @@ const DockCollections: FC = () => {
   // Au-delà de 5 rangées (plus de 30 collections), la grille défile.
   const n = Math.max(colls.length, 1);
   const cols = Math.min(6, Math.max(3, Math.ceil(Math.sqrt(n * 1.8))));
-  const rows = Math.ceil(n / cols);
+  const rows = Math.ceil(n / cols); // hauteur plafonnée : avec une ou deux rangées, les tuiles devenaient géantes
   const fits = rows <= 5;
   return (
     <Page underHeader fixed={fits} section="collections" className={fits ? "kp-colls-fit" : ""}>
@@ -905,7 +905,7 @@ const DockCollections: FC = () => {
       </h1>
       {colls.length === 0 && <div className="kp-card kp-empty">{t("Aucune collection")}</div>}
       <Focusable className="kp-collgrid" flow-children="grid" noFocusRing
-        style={fits ? { gridTemplateColumns: `repeat(${cols},minmax(0,1fr))`, gridTemplateRows: `repeat(${rows},minmax(0,1fr))` } : undefined}
+        style={fits ? { gridTemplateColumns: `repeat(${cols},minmax(0,1fr))`, gridTemplateRows: rows > 2 ? `repeat(${rows},minmax(0,1fr))` : `repeat(${rows},minmax(0,210px))` } : undefined}
         data-rows={rows}>
         {colls.map((c, i) => <CollTile key={c.id} c={c} i={i} autoFocus={i === 0} art />)}
       </Focusable>

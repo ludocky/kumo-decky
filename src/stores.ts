@@ -126,9 +126,9 @@ const PREFIX: Record<string, StoreId> = {
 
 // Lanceurs reconnus dans l'exécutable ou les options (NonSteamLaunchers, raccourcis faits à la main…).
 const RULES: [RegExp, StoreId][] = [
-  [/epicgameslauncher|com\.epicgames\.launcher|legendary/i, "epic"],
+  [/epicgameslauncher|com\.epicgames\.launcher|\/legendary(?=["'\s]|$)|\blegendary launch\b/i, "epic"],
   [/galaxyclient|goggalaxy|gog galaxy|gogdl|minigalaxy/i, "gog"],
-  [/amazon games|amazon-games:|\bnile\b/i, "amazon"],
+  [/amazon games|amazon-games:|\/nile(?=["'\s]|$)|\bnile launch\b/i, "amazon"],
   [/ubisoftconnect|ubisoft game launcher|uplay|upc\.exe/i, "ubisoft"],
   [/eadesktop|ea desktop|electronic arts|origin2?:\/\/|\borigin\.exe/i, "ea"],
   [/battle\.net|battlenet:|blizzard/i, "battlenet"],
@@ -143,25 +143,28 @@ const RULES: [RegExp, StoreId][] = [
 ];
 // Émulateurs : console émulée par défaut (si le jeu n'est pas rangé dans un dossier roms/<console>) et nom
 // affiché sur la fiche. Du plus précis au plus général (RetroArch passe avant : ses cœurs portent le nom des consoles).
-const EMULATORS: [RegExp, ConsoleId, string][] = [
+// « true » : un nom qui est aussi un mot courant (Little Nightmares, Eden Crafters, Ecco the Dolphin…). Il n'est cherché
+// que dans le nom des programmes du raccourci, jamais dans les dossiers ni dans le nom du jeu.
+const EMULATORS: [RegExp, ConsoleId, string, true?][] = [
   [/retroarch|libretro/i, "retroarch", "RetroArch"],
   [/primehack/i, "wii", "PrimeHack"],
-  [/dolphin/i, "gc", "Dolphin"],
+  [/\bdolphin/i, "gc", "Dolphin", true],
   [/cemu/i, "wiiu", "Cemu"],
-  [/ryujinx/i, "switch", "Ryujinx"], [/citron/i, "switch", "Citron"], [/eden-|\beden\b/i, "switch", "Eden"], [/lichii/i, "switch", "Lichii"],
-  [/kenji-?nx/i, "switch", "Kenji-NX"], [/yuzu|sudachi|suyu/i, "switch", "Yuzu"],
+  [/ryujinx/i, "switch", "Ryujinx"], [/\bcitron(?![a-z])/i, "switch", "Citron", true], [/\beden(?![a-z])/i, "switch", "Eden", true], [/lichii/i, "switch", "Lichii"],
+  [/kenji-?nx/i, "switch", "Kenji-NX"], [/\byuzu(?![a-z])/i, "switch", "Yuzu", true], [/sudachi|suyu/i, "switch", "Yuzu"],
   [/pcsx2/i, "ps2", "PCSX2"],
   [/rpcs3/i, "ps3", "RPCS3"],
   [/shadps4|\/CUSA\d{5}\//i, "ps4", "shadPS4"], // CUSA00000 : numéro des jeux PS4
   [/ppsspp/i, "psp", "PPSSPP"],
   [/vita3k/i, "psvita", "Vita3K"],
   [/duckstation/i, "psx", "DuckStation"], [/swanstation|mednafen|pcsx-?rearmed/i, "psx", "PlayStation"],
-  [/azahar/i, "n3ds", "Azahar"], [/lime3ds/i, "n3ds", "Lime3DS"], [/citra/i, "n3ds", "Citra"],
+  [/azahar/i, "n3ds", "Azahar"], [/lime3ds/i, "n3ds", "Lime3DS"], [/\bcitra(?![a-z])/i, "n3ds", "Citra", true],
   [/melonds/i, "nds", "melonDS"], [/desmume/i, "nds", "DeSmuME"],
   [/flycast/i, "dreamcast", "Flycast"], [/redream/i, "dreamcast", "Redream"],
   [/xenia/i, "xbox360", "Xenia"], [/xemu/i, "xboxog", "xemu"],
-  [/mgba/i, "gba", "mGBA"], [/snes9x|bsnes/i, "snes", "Snes9x"], [/nestopia|mesen/i, "nes", "Mesen"], [/mupen|simple64/i, "n64", "Mupen64"], [/ares\b/i, "nintendo", "ares"],
-  [/teknoparrot/i, "arcade", "TeknoParrot"], [/\bmame\b/i, "arcade", "MAME"], [/fbneo|finalburn/i, "arcade", "FinalBurn Neo"], [/supermodel/i, "segaarcade", "Supermodel"],
+  [/mgba/i, "gba", "mGBA"], [/snes9x|bsnes/i, "snes", "Snes9x"], [/nestopia|mesen/i, "nes", "Mesen"], [/mupen|simple64/i, "n64", "Mupen64"], [/\bares(?![a-z])/i, "nintendo", "ares", true],
+  [/teknoparrot/i, "arcade", "TeknoParrot"], [/\bmame\b/i, "arcade", "MAME"], [/fbneo|finalburn/i, "arcade", "FinalBurn Neo"], [/\bsupermodel(?![a-z])/i, "segaarcade", "Supermodel", true],
+  [/model-?2-?emulator|emulator_multicpu/i, "segaarcade", "Model 2 Emulator"],
   [/dosbox/i, "dos", "DOSBox"], [/scummvm/i, "scummvm", "ScummVM"],
 ];
 // Dossier de jeux d'émulation (…/roms/<console>/…, noms d'EmuDeck et ES-DE) : il dit la console, avant l'émulateur.
@@ -187,7 +190,7 @@ const ROM_DIRS: [RegExp, ConsoleId][] = [
 const DIR_NAMES: Record<string, string> = {
   famicom: "Famicom", fds: "Famicom Disk System", sneshd: "Super Nintendo", switch2: "Nintendo Switch 2", sg1000: "SG-1000", "sg-1000": "SG-1000",
   segacd: "Sega CD", ngpc: "Neo Geo Pocket Color", wonderswancolor: "WonderSwan Color", naomi: "NAOMI", naomi2: "NAOMI 2",
-  model2: "Sega Model 2", model3: "Sega Model 3", atomiswave: "Atomiswave", chihiro: "Chihiro", triforce: "Triforce", lindbergh: "Lindbergh",
+  doom: "Doom", model2: "Sega Model 2", model3: "Sega Model 3", atomiswave: "Atomiswave", chihiro: "Chihiro", triforce: "Triforce", lindbergh: "Lindbergh",
   cps1: "CP System", cps2: "CP System II", cps3: "CP System III",
   atari2600: "Atari 2600", atari5200: "Atari 5200", atari7800: "Atari 7800", atari800: "Atari 800", atarijaguarcd: "Atari Jaguar CD",
   c64: "Commodore 64", c128: "Commodore 128", vic20: "VIC-20", amiga600: "Amiga 600", amiga1200: "Amiga 1200", amigacd32: "Amiga CD32",
@@ -211,7 +214,7 @@ const CORES: [RegExp, ConsoleId][] = [
 ];
 const EXTS: Record<string, ConsoleId> = {
   nes: "nes", fds: "nes", unf: "nes", sfc: "snes", smc: "snes", n64: "n64", z64: "n64", v64: "n64", gb: "gb", gbc: "gbc", gba: "gba",
-  nds: "nds", "3ds": "n3ds", cia: "n3ds", cci: "n3ds", vb: "virtualboy", vboy: "virtualboy", wbfs: "wii", wad: "wii", gcm: "gc", gcz: "gc",
+  nds: "nds", "3ds": "n3ds", cia: "n3ds", cci: "n3ds", vb: "virtualboy", vboy: "virtualboy", wbfs: "wii", gcm: "gc", gcz: "gc",
   nsp: "switch", xci: "switch", nsz: "switch", pbp: "psp", vpk: "psvita", xex: "xbox360",
   md: "megadrive", gen: "megadrive", smd: "megadrive", sms: "mastersystem", gg: "gamegear", "32x": "sega32x", gdi: "dreamcast", cdi: "dreamcast",
   pce: "pcengine", sgx: "pcengine", ngp: "ngp", ngc: "ngp", ws: "wonderswan", wsc: "wonderswan", lnx: "lynx", j64: "jaguar", jag: "jaguar",
@@ -228,8 +231,21 @@ const extOf = (all: string): ConsoleId | undefined => {
   for (const m of all.matchAll(/[^\s"'/]\.([a-z0-9]{1,4})(?=["'\s]|$)/gi)) hit = EXTS[m[1].toLowerCase()] ?? hit;
   return hit;
 };
-const FRONTENDS = /es-de|emulationstation|retrodeck|emudeck|pegasus-fe|steam-rom-manager/i;
-const GENERIC_EMU = /\/emulation\/|emudeck|retrodeck|es-de|emulationstation|\/roms\//i;
+// Programmes nommés par un raccourci : lanceurs (.sh, .AppImage, .exe…), commandes et identifiants Flatpak, sans leur dossier.
+const PROGRAM = /\.(sh|appimage|exe|py|x86_64)$/i;
+const words = (all: string): string[] => Array.from(all.matchAll(/"([^"]+)"|'([^']+)'|([^\s"']+)/g), (m) => m[1] ?? m[2] ?? m[3]);
+const programs = (all: string): string[] => words(all)
+  .filter((x) => PROGRAM.test(x) || /^[a-z]+(\.[\w-]+){2,}$/i.test(x) || (!/\/roms\//i.test(x) && /(^|\/)[\w-]+$/.test(x) && /\/|-(emu|qt|cmd|linux)/i.test(x)))
+  .map((x) => x.slice(x.lastIndexOf("/") + 1));
+// Un jeu est donné au programme : un fichier qui n'est pas lui-même un programme. Sans cela, « Eden.exe » ou
+// « dolphin » (le gestionnaire de fichiers du Deck) n'est pas un émulateur.
+const givesRom = (all: string): boolean => /\/roms\//i.test(all) || words(all).some((x) => /\/[^/]*\.[a-z0-9]{2,4}$/i.test(x) && !PROGRAM.test(x));
+const findEmu = (all: string) => {
+  const progs = programs(all);
+  return EMULATORS.find(([re, , , common]) => (common ? progs.some((p) => re.test(p) && (!/^\w+$|\.exe$/i.test(p) || givesRom(all))) : re.test(all)));
+};
+const FRONTENDS = /\bes-de\b|emulationstation|retrodeck|emudeck|pegasus-fe|steam-rom-manager/i;
+const GENERIC_EMU = /\/emulation\/|emudeck|retrodeck|\bes-de\b|emulationstation|\/roms\//i;
 
 interface Source { store: StoreId | null; installed?: boolean; emulator?: string; folder?: string; frontend?: boolean }
 const sources = new Map<number, Source>();
@@ -249,18 +265,21 @@ function classify(appid: number): Source {
   const pre = /^\s*([a-z.]+):[^/\s]/i.exec(opts);
   if (pre && PREFIX[pre[1].toLowerCase()] && /launcher|junk|store/i.test(exe)) return { store: PREFIX[pre[1].toLowerCase()] };
   const all = `${exe} ${opts}`;
-  for (const [re, id] of RULES) if (re.test(all)) return { store: id };
   // Jeu émulé : le dossier roms/<console> d'abord (un jeu Wii lancé par Dolphin est un jeu Wii), puis l'émulateur.
-  const emu = EMULATORS.find(([re]) => re.test(all));
+  const emu = findEmu(all);
   const dir = /\/roms\/([^/"]+)\//i.exec(all)?.[1]?.toLowerCase();
+  const fromDir = dir ? ROM_DIRS.find(([re]) => re.test(dir))?.[1] : undefined;
+  // Boutiques : pas pour une ROM, dont le titre peut contenir leur nom (« Legendary Starfy », « Rockstar Games Presents… »).
+  if (!fromDir && !(emu && givesRom(all))) for (const [re, id] of RULES) if (re.test(all)) return { store: id };
   // Dossiers d'EmuDeck sans jeux (services en streaming, Remote Play, applications) : pas des jeux émulés.
   if (dir && /^(cloud|remoteplay|generic-applications|desktop|ports-apps)$/.test(dir)) return { store: null };
   // Lanceurs d'émulation (ES-DE, RetroDECK…) : icône d'émulation, mais pas de console.
   if (!dir && !emu && FRONTENDS.test(all)) return { store: "emu", frontend: true };
-  const fromDir = dir ? ROM_DIRS.find(([re]) => re.test(dir))?.[1] : undefined;
   // Sans dossier connu : extension du fichier, puis cœur RetroArch, puis l'émulateur (seulement pour un jeu émulé).
   const isEmu = !!emu || GENERIC_EMU.test(all) || /_libretro/i.test(all);
-  const guess = !fromDir && isEmu ? extOf(all) ?? coreOf(all) : undefined;
+  // « .wad » : un jeu Wii pour Dolphin seulement, sinon c'est un niveau de Doom.
+  const wad = emu?.[2] === "Dolphin" && /\.wad(?=["'\s]|$)/i.test(all) ? "wii" : undefined;
+  const guess = !fromDir && isEmu ? wad ?? extOf(all) ?? coreOf(all) : undefined;
   const store: StoreId | null = fromDir ?? guess ?? emu?.[1] ?? (GENERIC_EMU.test(all) ? "emu" : null);
   return { store, emulator: emu?.[2], folder: dir };
 }
@@ -335,10 +354,20 @@ export function cleanTitle(name: string): string {
 }
 export const romStem = (appid: number): string => romFile(appid).replace(/\.[a-z0-9]{2,4}$/i, "");
 
-// État installé corrigé : seul Unifideck sait si ses jeux sont réellement installés.
+// État installé corrigé : seul Unifideck sait si ses jeux sont réellement installés (Steam les croit tous installés).
+// Sa dernière liste est gardée sur le Deck : elle sert tant qu'il ne répond pas (démarrage, panne, plugin désactivé).
+const byUnifideck = (appid: number): boolean => /unifideck/i.test(shortcuts[String(appid)]?.[0] ?? "");
+export const installedUnknown = (appid: number): boolean => !unifi.has(appid) && byUnifideck(appid);
+let unifiKnown = false; // Unifideck a répondu, ou il n'est plus là : un raccourci à lui hors de sa liste n'est pas installé
 export function installedOverride(appid: number): boolean | undefined {
-  return unifi.get(appid)?.installed;
+  return unifi.get(appid)?.installed ?? (unifiKnown && byUnifideck(appid) ? false : undefined);
 }
+const UNIFI_KEY = "kumo:unifideck";
+const keepUnifi = () => { try { localStorage.setItem(UNIFI_KEY, JSON.stringify(Array.from(unifi, ([id, g]) => [id, g.store, g.installed ? 1 : 0]))); } catch { /* stockage indisponible */ } };
+const lastUnifi = () => {
+  if (unifi.size) return;
+  try { for (const [id, store, on] of JSON.parse(localStorage.getItem(UNIFI_KEY) || "[]")) unifi.set(Number(id), { store: String(store), installed: !!on }); } catch { /* liste illisible */ }
+};
 
 const shortcutSources = callable<[account: string], Record<string, [string, string]>>("shortcut_sources");
 // Numéro de compte (32 bits) de l'utilisateur connecté : son dossier userdata.
@@ -350,8 +379,14 @@ let empties = 0; // réponses vides de suite
 let emptyOk = false; // Unifideck n'a vraiment aucun jeu : on ne redemande plus en boucle
 let soon: number | undefined;
 const again = () => { window.clearTimeout(soon); soon = window.setTimeout(refresh, 8000); };
+let misses = 0; // Unifideck absent ou muet de suite : redemandé vite trois fois, puis toutes les deux minutes
+const retry = (): boolean => { if (misses >= 3) return false; misses++; again(); return true; };
 async function loadUnifideck() {
-  if (!w.DeckyPluginLoader?.plugins?.some?.((p: any) => p.name === "Unifideck")) return;
+  if (!w.DeckyPluginLoader?.plugins?.some?.((p: any) => p.name === "Unifideck")) {
+    // Decky charge les plugins en même temps : Unifideck peut arriver après Kumo.
+    if (Object.keys(shortcuts).some((id) => byUnifideck(Number(id))) && !retry()) unifiKnown = true;
+    return;
+  }
   // Unifideck bloqué : abandonné après 5 s (la fiche des jeux hors Steam attendait sa réponse sans fin).
   let late: number | undefined;
   const r = await Promise.race([
@@ -366,9 +401,11 @@ async function loadUnifideck() {
     emptyOk = true;
     if (!list) return;
   } else emptyOk = false;
-  empties = 0;
+  empties = misses = 0;
   unifi.clear();
-  for (const g of list) if (g && typeof g.app_id === "number") unifi.set(g.app_id >>> 0, { store: String(g.store ?? ""), installed: !!g.installed });
+  for (const g of list) if (g && Number.isInteger(Number(g.app_id ?? NaN))) unifi.set(Number(g.app_id) >>> 0, { store: String(g.store ?? ""), installed: !!g.installed });
+  unifiKnown = true;
+  keepUnifi();
 }
 
 let lastSig = "";
@@ -377,11 +414,11 @@ export const shortcutsReady = (): boolean => shortcutsLoaded;
 async function refresh() {
   // Backend occupé ou en redémarrage : on garde les boutiques déjà connues (les icônes disparaissaient 2 minutes).
   try { const id = accountId(); shortcuts = (await shortcutSources(id && id !== "0" && !id.startsWith("-") ? id : "")) ?? shortcuts; } catch { /* on garde l'ancienne liste */ }
-  try { await loadUnifideck(); } catch { /* Unifideck absent ou d'une autre version */ }
+  try { await loadUnifideck(); } catch { retry(); /* Unifideck muet ou d'une autre version */ }
   const first = !shortcutsLoaded;
   shortcutsLoaded = true;
   // Rien n'a changé : on ne fait pas redessiner les jaquettes (sauf fin du 1er chargement).
-  const sig = JSON.stringify(shortcuts) + JSON.stringify(Array.from(unifi.entries()));
+  const sig = `${unifiKnown}` + JSON.stringify(shortcuts) + JSON.stringify(Array.from(unifi.entries()));
   if (!first && sig === lastSig) return;
   lastSig = sig;
   sources.clear();
@@ -391,6 +428,7 @@ async function refresh() {
 let timer: (() => void) | undefined;
 export function startStores() {
   stopStores();
+  lastUnifi();
   refresh();
   // Installations et nouveaux raccourcis : on relit de temps en temps.
   // Pas pendant un jeu : rien de neuf à afficher tant que la partie dure.

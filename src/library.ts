@@ -1,7 +1,7 @@
 import { dec, locale, minutesText, t } from "./i18n";
 import { duckMusic, stopMusic } from "./music";
 import { resumeGame } from "./steam";
-import { EMU_STORES, installedOverride, shortcutsReady, storeOf } from "./stores";
+import { EMU_STORES, installedOverride, installedUnknown, shortcutsReady, storeOf } from "./stores";
 // Jeux et collections de la bibliothèque Steam, pour l'accueil et les collections de Kumo.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const w = window as any;
@@ -326,7 +326,7 @@ export function shelfGames(shelf: Shelf, sort: Sort): Game[] {
     if (shelf === "installed") {
       games = games.filter((g: Game) => g.installed && g.raw.app_type !== SHORTCUT_TYPE);
       if (shortcutsReady()) games.push(...((cs.myGamesCollection ?? cs.allGamesCollection)?.allApps ?? [])
-        .filter((o: any) => o.app_type === SHORTCUT_TYPE && !EMU_STORES.has(storeOf(o) as any)).map(toGame).filter((g: Game) => g.installed));
+        .filter((o: any) => o.app_type === SHORTCUT_TYPE && !installedUnknown(o.appid) && !EMU_STORES.has(storeOf(o) as any)).map(toGame).filter((g: Game) => g.installed));
     }
     if (shelf === "nonsteam") games = games.filter((g: Game) => g.raw.app_type === SHORTCUT_TYPE);
     if (shelf === "consoles") games = games.filter((g: Game) => g.raw.app_type === SHORTCUT_TYPE && EMU_STORES.has(storeOf(g.raw) as any));

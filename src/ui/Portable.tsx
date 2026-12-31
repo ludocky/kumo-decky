@@ -196,7 +196,7 @@ export const PortableHome: FC = () => {
       <PBand on="accueil" />
       {/* Retour sur la vitrine : Y vise de nouveau son jeu, pas la dernière jaquette survolée. */}
       {last ? <div style={{ display: "contents" }} onFocus={() => aim(null)}><Focusable className="kp-ptop" flow-children="row" noFocusRing><Vitrine g={last} /><Trio /></Focusable></div>
-        : <NoRecent />}
+        : <Focusable className="kp-ptop" flow-children="row" noFocusRing><NoRecent /><Trio /></Focusable>}
       {rest.length > 0 && <div className="kp-psep" role="separator" />}
       {rest.length > 0 && (
         <Focusable className="kp-row kp-prow" flow-children="row" noFocusRing onFocusCapture={() => undefined} onWheel={wheelX}>
@@ -623,6 +623,7 @@ html[data-kumo-theme=dark] .kp-pvit-logo.kp-logo-dark{filter:drop-shadow(0 0 1px
 .kp-pmini.gpfocus{background:var(--k-focus-bg);border-color:var(--k-focus-bg);color:#fff}
 .kp-pmini.kp-on-music.gpfocus{background:#3FD07A;border-color:#fff;color:#14301F}
 /* Au hasard, Mes stats, Jukebox */
+.kp-ptop .kp-norecent{flex:1 1 0;min-width:0;box-sizing:border-box;justify-content:center}
 .kp-ptrio{flex:none;width:calc((100vw - 108px) / 6);display:flex;flex-direction:column;gap:12px}
 .kp-ptile{flex:1 1 0;min-height:0;box-sizing:border-box;border:3px solid var(--pv-edge);border-radius:18px;display:flex;align-items:center;gap:8px;padding:0 6px 0 8px;color:#fff;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:14px;line-height:16px;transition:transform .15s,box-shadow .15s,border-color .15s}
 .kp-ptile>i{flex:none;width:28px;height:28px;border-radius:8px;background:#fff;display:flex;align-items:center;justify-content:center;transform:rotate(-10deg);box-shadow:0 3px 8px rgba(20,10,50,.3)}

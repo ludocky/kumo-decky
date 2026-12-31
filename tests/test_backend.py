@@ -871,6 +871,13 @@ _used = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
 _imports = {(a.asname or a.name).split(".")[0] for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names}
 assert not _imports - _used, f"Imports inutiles dans main.py : {_imports - _used}"
 
+# Succès : la console vient du dossier, sinon de l'émulateur, jamais du titre ; la Wii n'est pas la GameCube.
+for _l, _c in (('"/l/dolphin-emu.sh" -e "/e/roms/wii/Resident Evil 4.wbfs"', 19), ('"/l/dolphin-emu.sh" -e "/e/roms/gc/Resident Evil 4.rvz"', 16),
+               ('"/l/retroarch.sh" "/e/roms/atarilynx/Klax.lnx"', 13), ('"/l/retroarch.sh" "/e/roms/inconnu/Ecco the Dolphin.md"', None),
+               ('"/l/dolphin-emu.sh" -e "/jeux/Wii Sports.wbfs"', 19), ('"/l/pcsx2-qt.sh" "/jeux/SSX 3.iso"', 21)):
+    assert (M._ra_console(_l)[0] or (None,))[0] == _c, _l
+# Fichier du jeu : ni le cœur RetroArch, ni ses réglages.
+assert M._rom_path('run org.libretro.RetroArch -L "/var/config/retroarch/cores/snes9x_libretro.so" --appendconfig "/x/a.cfg" "/e/roms/snes/Foo.zip"') == "/e/roms/snes/Foo.zip"
 import tempfile, time  # noqa: E402,E401
 # Vignettes RetroArch : la liste gardée 14 jours est relue si une image a été renommée sur le site, au plus une fois par heure.
 with tempfile.TemporaryDirectory() as _d:

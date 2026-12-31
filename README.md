@@ -105,7 +105,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.82**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/fFhunpGNCkI).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.83**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/fFhunpGNCkI).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -117,6 +117,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.83** — **Jeux mieux reconnus** : une ROM n'est plus prise pour un jeu de boutique, ni un jeu PC pour un jeu émulé. **Petites bibliothèques** : accueil, collections et dé fonctionnent bien même avec très peu de jeux.
 - **0.4.82** — **Bibliothèque en TV** : cinq cartes de couleur avec leurs jaquettes, une seule rangée pour les filtres et le tri. **« Installés »** compte aussi les jeux hors Steam (sauf l'émulation). **Page Illustrations** redessinée, chaque image dans sa forme et sa couleur.
 - **0.4.81** — **Borne du jukebox** : en TV, elle est maintenant posée sur la tuile de lecture, sans vide en dessous.
 - **0.4.80** — **Accueil TV plus vivant** : un dé, des barres et un chat au casque s'animent doucement sur « Au hasard », « Mes stats » et « Jukebox » ; titres de la tuile à deux infos en bandes de couleur ; bouton « Jouer » discret au repos, vert une fois sélectionné.
