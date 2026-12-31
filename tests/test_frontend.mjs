@@ -383,6 +383,23 @@ check(!sounding(), "la page quittée garde sa musique");
     check(juke.trackTitle(raw, game) === want, `titre : ${raw} → ${juke.trackTitle(raw, game)}`);
 }
 
+// Écrire à un ami : volet de droite en grand ; la fenêtre à part de Steam seulement si le volet manque.
+{
+  const vu = [];
+  const winC = { params: { browserInfo: { m_unPID: 7 } }, MenuStore: { OpenQuickAccessMenu: (x) => vu.push(["volet", x]) } };
+  const ui = { SetQAMFriendsChatExpanded: (x) => vu.push(["grand", x]), ShowFriendChatDialog: (c, id) => vu.push(["fenetre", c, id]) };
+  const fen = { SteamUIStore: { WindowStore: { GamepadUIMainWindowInstance: winC } }, g_FriendsUIApp: { UIStore: ui }, location: { origin: "o" }, parent: { postMessage: (m, o) => vu.push(["msg", m, o]) } };
+  const deckyUi = new Proxy({}, { get: (_, k) => (k === "QuickAccessTab" ? { Friends: 3 } : () => null) });
+  const autre = new Proxy({}, { get: () => () => null });
+  const ch = loadTs("src/steam.ts", { "@decky/ui": deckyUi, "@decky/api": autre, react: autre, "./i18n": { t: (x) => x } }, { window: fen, document: {}, localStorage: { getItem: () => null, setItem: () => {} } });
+  ch.openChat(42);
+  check(JSON.stringify(vu) === '[["volet",3],["grand",true],["msg",{"message":"FriendChatOpen","pid":7,"accountID":42},"o"]]', `discussion dans le volet de droite : ${JSON.stringify(vu)}`);
+  vu.length = 0;
+  delete ui.SetQAMFriendsChatExpanded;
+  ch.openChat(42);
+  check(JSON.stringify(vu) === '[["fenetre",{"m_unPID":7},42]]', `discussion sans volet : ${JSON.stringify(vu)}`);
+}
+
 // « ‹ Retour » : revient en arrière quand on vient de cette page, sinon remplace la page (jamais une de plus).
 {
   const log = [];
@@ -540,6 +557,51 @@ check(/prefers-reduced-motion: reduce\)\{:is\(\[class\^="kp-"\]/.test(fs.readFil
 // Tuiles de lancement : le nom de leur couleur est composé (kp-lt-…), une recherche de styles inutilisés ne le voit pas.
 const stylesSrc = fs.readFileSync(path.join(ROOT, "src/styles.ts"), "utf8");
 for (const [, c] of fs.readFileSync(path.join(ROOT, "src/ui/Pages.tsx"), "utf8").matchAll(/<LTile [^>]*?c="(\w+)"/g)) check(stylesSrc.includes(`.kp-lt-${c}{background-color:`), `tuile de lancement sans couleur : ${c}`);
+
+// Carte retournée de l'Accueil (X) : demi-tour, retour par X, B ou un autre jeu, et valeurs affichées.
+{
+  const slots = []; let at = 0; const timers = new Map(); let tid = 0;
+  const react = { useState: (v) => { const i = at++; if (!(i in slots)) slots[i] = v; return [slots[i], (n) => { slots[i] = typeof n === "function" ? n(slots[i]) : n; }]; }, useRef: (v) => { const i = at++; return (slots[i] ??= { current: v }); }, useEffect: () => { at++; }, createElement: (c) => ({ c }) };
+  const cb = loadTs("src/ui/CardBack.tsx", { react, "@decky/api": { callable: () => async () => null }, "../i18n": { t: (x) => x, minutesText: (m) => `${m} min`, locale: "fr-FR", dec: String, pctSign: String } },
+    { React: react, window: { setTimeout: (f) => { timers.set(++tid, f); return tid; }, clearTimeout: (i) => timers.delete(i) } });
+  const run = () => { at = 0; return cb.useCardFlip({ appid: 1, minutes: 5 }, true, () => ""); };
+  const tick = () => { const l = [...timers.values()]; timers.clear(); l.forEach((f) => f()); };
+  let c = run();
+  check(!c.back && c.cls === "" && !c.pad.onCancel, "carte : au repos, B garde son rôle");
+  c.pad.onGamepadBlur(); check(!timers.size && !run().back, "carte : quitter une jaquette normale ne fait rien");
+  for (const [how, back] of [["X", (x) => x.pad.onSecondaryButton()], ["B", (x) => check(x.pad.onCancel() === true, "carte : B ne quitte pas l'accueil")], ["autre jeu", (x) => x.pad.onGamepadBlur()]]) {
+    run().pad.onSecondaryButton(); check(run().back && !run().cls.includes("kp-flipped"), "carte : dos posé avant de tourner");
+    tick(); c = run(); check(c.cls.includes("kp-flipped") && c.pad.onCancel, "carte retournée");
+    back(c); check(run().back && !run().cls.includes("kp-flipped"), `carte : ${how} la remet`);
+    tick(); check(!run().back && run().cls === "", `carte : dos retiré après ${how}`);
+  }
+  check(cb.rarest([8.5, null, 1.3, 0]) === 1.3 && cb.rarest([null]) === null, "succès le plus rare");
+  check(/^2.743 h$/.test(cb.bigHours(164561)), `heures avec milliers : ${cb.bigHours(164561)}`);
+  check(cb.bigHours(90) === "90 min", "moins de 10 h : durée habituelle");
+}
+
+// Tuile à deux infos de l'Accueil : choix des jeux, dates et paires.
+{
+  const fr = { t: (x, v) => x.replace(/\{(\w+)\}/g, (_, k) => v?.[k] ?? ""), locale: "fr-FR", pctSign: String };
+  const ht = loadTs("src/ui/HomeTile.tsx", { react: any, "@decky/api": { callable: () => async () => null }, "@decky/ui": {}, "../i18n": fr, "../stores": { installedOverride: () => undefined, emuInfo: () => null, STORES: { epic: {} } }, "./Dice": { isLauncherApp: (g) => g.name === "ES-DE" } }, { window: {} });
+  const now = 2e9, day = 86400;
+  const G = (appid, o) => ({ appid, name: `j${appid}`, minutes: 600, lastPlayed: now - day, installed: true, raw: { app_type: 1, minutes_playtime_last_two_weeks: o?.two ?? 0 }, ...o });
+  check(ht.mainGame([G(1), G(2, { two: 90 }), G(3, { two: 900, raw: { app_type: 2, minutes_playtime_last_two_weeks: 900 } })]).appid === 2, "en ligne : le jeu Steam le plus joué ces deux semaines");
+  check(ht.mainGame([G(1, { lastPlayed: 5 }), G(2, { lastPlayed: 9 })]).appid === 2 && ht.mainGame([]) === null, "en ligne : sinon le dernier lancé");
+  const old = { lastPlayed: now - 300 * day };
+  check(ht.forgotten([G(1), G(2, old), G(3, { ...old, installed: false }), G(4, { ...old, name: "ES-DE" })], now).map((g) => g.appid).join() === "2", "jeu délaissé : installé, sans les lanceurs");
+  check(ht.forgotten([G(3, { ...old, installed: false })], now).length === 1, "jeu délaissé : à défaut, un jeu désinstallé");
+  const cap = ht.nextCap([G(1, { minutes: 164561 }), G(2, { minutes: 5316 }), G(3, { minutes: 1152 })], now);
+  check(cap.g.appid === 2 && cap.cap === 100, "prochain cap : le plus proche, à moins de 30 h");
+  check(ht.almostDone({ 1: [31, 43], 2: [11, 12], 3: [5, 5], 4: [1, 2] }).appid === 2 && ht.almostDone({ 3: [5, 5] }) === null, "presque fini");
+  const l = [5, 3, 9, 7].map((appid) => ({ appid }));
+  check(ht.ofDay(l, 10) === ht.ofDay([...l].reverse(), 10) && ht.ofDay([], 10) === null && new Set([...Array(12)].map((_, d) => ht.ofDay(l, d).appid)).size === 4, "jeu du jour : stable dans la journée, change ensuite");
+  const at = (d, h, m = 0) => new Date(2026, 11, d, h, m);
+  check(ht.until(at(31, 17) / 1000, at(31, 1)) === "jusqu'à 17 h" && ht.until(at(31, 17, 30) / 1000, at(31, 1)) === "jusqu'à 17 h 30" && /^jusqu'au 31 déc/.test(ht.until(at(31, 17) / 1000, at(28, 1))), "fin de l'offre Epic");
+  check(JSON.stringify(ht.pairs([1, 2, 3, 4, 5])) === "[[1,2],[3,4]]", "toujours deux infos par paire");
+  check(!/getBoundingClientRect/.test(fs.readFileSync(path.join(ROOT, "src/ui/Pages.tsx"), "utf8").match(/function useTileWidth[\s\S]*?\n\}/)[0]), "largeur des tuiles du haut : jamais mesurée à l'écran (animation d'entrée)");
+  check(/b !== 7 && b !== 8/.test(fs.readFileSync(path.join(ROOT, "src/ui/HomeTile.tsx"), "utf8")), "LT / RT changent de paire");
+}
 
 console.log("test_frontend.mjs: ALL PASSED");
 process.exit(0); // fondus en cours

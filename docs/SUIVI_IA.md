@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-30 (Claude, **`v0.4.72` publiée en stable** via GitHub Actions : jeux d'une même série, vidéo Steam en secours)
+> Dernière mise à jour : 2026-12-31 (Claude, **`v0.4.73` publiée en stable** via GitHub Actions : tuile à deux infos, carte retournée, chat dans le volet)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.72` | [`v0.4.72`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.72) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.71 avec la vérification des jeux d'une même série et la vidéo Steam en secours. |
+| **`main`** | `0.4.73` | [`v0.4.73`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.73) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.72 avec la tuile à deux infos (LT / RT), la carte retournée (X) et le chat dans le volet droit. |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,16 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### AU. Stable `0.4.73` — accueil TV : tuile à deux infos, carte retournée, chat
+- **Tuile à deux infos** (`src/ui/HomeTile.tsx`, accueil TV seulement) : au-dessus de la 5e jaquette. Quatre paires, changées avec LT / RT quand la tuile est choisie : En ligne + Gratuit chez Epic, Prochain succès + Presque fini, Rétro du jour + Tu te souviens ?, Ta pile + Prochain cap. Une info sans rien à montrer laisse sa place à la suivante. Tailles en `--u` (un pixel de la maquette).
+- **Réseau** (`main.py`) : `players_now` (compteur public de Steam, gardé 5 min) et `epic_free` (offres publiques d'Epic, gardées 3 h, relues dès qu'une offre se termine). Rien sur l'utilisateur n'est envoyé.
+- **Rangée du haut** : dernier jeu joué = 4 jaquettes de large. `useTileWidth` lit la largeur par le style, pas par `getBoundingClientRect` (l'animation d'entrée réduit la page à 95 %).
+- **Carte retournée** (`src/ui/CardBack.tsx`, accueil TV) : X retourne la jaquette, X ou B la remet, comme le départ de la manette. Sur Portable, X reste la recherche.
+- **Chat** : `openChat` ouvre la discussion dans le volet droit au lieu de la fenêtre grise de Steam (repli : la fenêtre).
+- **Fiche** : pingouin à la place de la console pour « Hors Steam ».
+- **CSS** : `--r` est une propriété enregistrée (angle) ; ne pas la réutiliser pour une couleur.
+- **Non retenu** : recentrage automatique du fond sur le personnage (Ludovic choisit des fonds adaptés).
 
 ### AT. Stable `0.4.72` — jeux d'une même série, vidéo de secours
 - **Défaut** : « Plants Vs Zombies » (Xbox 360) prenait la fiche ScreenScraper et l'article Wikipédia de « Garden Warfare » (titre égal à un sous-titre près, rang 3 de `_match_rank`).

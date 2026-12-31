@@ -311,8 +311,19 @@ function friendGameName(appid: number): string {
 }
 export const friendsCount = (): number =>
   safe(() => (w.g_FriendsUIApp?.FriendStore?.allFriends ?? w.friendStore?.allFriends ?? []).length, 0);
+// Discussion dans le volet de droite, en grand, comme Steam le fait lui-même. Sans volet, Steam ouvre sa fenêtre à part.
 export const openChat = (accountid: number) =>
-  safe(() => w.g_FriendsUIApp.UIStore.ShowFriendChatDialog(mainWindow(), accountid), undefined);
+  safe(() => {
+    const info = mainWindow()?.params?.browserInfo;
+    const ui = w.g_FriendsUIApp.UIStore;
+    if (!info || !menuStore()?.OpenQuickAccessMenu || !ui.SetQAMFriendsChatExpanded) {
+      ui.ShowFriendChatDialog(info ?? mainWindow(), accountid);
+      return;
+    }
+    menuStore().OpenQuickAccessMenu(QuickAccessTab.Friends);
+    ui.SetQAMFriendsChatExpanded(true);
+    w.parent.postMessage({ message: "FriendChatOpen", pid: info.m_unPID, accountID: accountid }, w.location.origin);
+  }, undefined);
 
 // ---------- Menus de Steam ----------
 export const closeMenus = () => safe(() => menuStore()?.CloseSideMenus(), undefined);

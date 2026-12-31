@@ -788,6 +788,43 @@ def _autre_jeu_test():
 
 _autre_jeu_test()
 
+# 20 bis. Tuile de l'accueil : jeux offerts par Epic (à 0 € et en cours seulement) et joueurs en ligne.
+def _tuile_test():
+    def el(title, pct, start, end, **k):
+        return {"title": title, "promotions": {"promotionalOffers": [{"promotionalOffers": [{"startDate": start, "endDate": end, "discountSetting": {"discountPercentage": pct}}]}]}, **k}
+    data = {"data": {"Catalog": {"searchStore": {"elements": [
+        el("Offert", 0, "2020-01-01T16:00:00.000Z", "2099-01-01T16:00:00.000Z", productSlug="offert-1/home"),
+        el("Fini", 0, "2020-01-01T16:00:00.000Z", "2020-01-08T16:00:00.000Z"),
+        el("En promo", 50, "2020-01-01T16:00:00.000Z", "2099-01-01T16:00:00.000Z"),
+        {"title": "Bientôt", "promotions": None}, {"title": "Sans page", "promotions": {"promotionalOffers": []}}]}}}}
+    items = M._epic_parse(data, "fr")
+    assert [i["title"] for i in items] == ["Offert", "Fini"], items
+    assert items[0]["url"] == "https://store.epicgames.com/fr/p/offert-1" and items[1]["url"].endswith("/fr/free-games")
+    assert M._iso_time("2026-12-31T16:00:00.000Z") == 1798732800 and M._iso_time("?") == 0
+    assert M._epic_parse({}, "fr") == [] and M._epic_parse({"data": None}, "fr") == []
+    old = M._epic_fetch, M._players_fetch
+    calls = []
+    try:
+        plug = M.Plugin()
+        def boom(*a):
+            raise OSError("réseau")
+        M._epic_fetch = boom
+        assert asyncio.run(plug.epic_free(True)) is None  # panne : pas « aucun jeu »
+        M._epic_fetch = lambda fr: calls.append(fr) or items
+        assert [i["title"] for i in asyncio.run(plug.epic_free(True))] == ["Offert"]
+        assert asyncio.run(plug.epic_free(True)) and len(calls) == 1  # gardé en mémoire
+        M._players_fetch = lambda a: 7625
+        assert asyncio.run(plug.players_now(1364780)) == 7625
+        M._players_fetch = boom
+        assert asyncio.run(plug.players_now(1364780)) == 7625 and asyncio.run(plug.players_now(5)) == 0
+    finally:
+        M._epic_fetch, M._players_fetch = old
+        M._epic_free.clear()
+        M._players.clear()
+
+
+_tuile_test()
+
 # 21. Noms jamais définis dans main.py (faute de frappe, constante oubliée) : invisibles jusqu'à l'appel de la fonction.
 import builtins  # noqa: E402
 _known = set(dir(builtins)) | {"__file__"}

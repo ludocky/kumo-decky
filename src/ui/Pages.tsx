@@ -2,7 +2,7 @@ import { callable, toaster } from "@decky/api";
 import { every, useSigTick } from "../playing";
 import { Focusable, footerClasses, ModalRoot, QuickAccessTab, TextField } from "@decky/ui";
 import { createPortal } from "react-dom";
-import { FC, FocusEvent, memo, ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { FC, FocusEvent, memo, ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as L from "../library";
 import { homeMusicMuted, homeMusicOn, isPlaying, newClaim, onHomeMusic, onMusicChange, playFor, refreshMusic, releaseMusic, setHomeMusicMuted, stopMusic, trackIds, trackOf } from "../music";
 import { usePowerEstimate } from "../power";
@@ -28,6 +28,8 @@ import { dec, locale, minutesText, pct as pctText, t, tn } from "../i18n";
 import { SMART_DEFS, SmartFilter, applySmart, smartCounts, useSmartMeta } from "../smartFilters";
 import { hoverIn, hoverOut, isHovering, padBlur, padFocus, useOnce } from "./controls";
 import { Glyph } from "./glyphs";
+import { useCardFlip } from "./CardBack";
+import { HomeTile } from "./HomeTile";
 import { openDice } from "./Dice";
 import { openStats } from "./Stats";
 import { JukeIcon, openJukeboxWindow } from "./Jukebox";
@@ -540,9 +542,11 @@ function unwatchCap(cap: HTMLElement) {
 
 // Jaquette verticale ; si l'image manque, on garde le dégradé avec le nom du jeu.
 // play : dans la bibliothèque et les collections, A lance un jeu installé (Y ouvre sa fiche), comme en Portable.
+// flip : jaquette de l'Accueil, que X retourne comme une carte (CardBack).
 // play : jaquette de la Bibliothèque ou de l'Accueil, où A affiche « Fiche du jeu » et Y lance le jeu installé.
-const CoverInner: FC<{ g: L.Game; onFocus?: () => void; onHover?: (on: boolean) => void; autoFocus?: boolean; play?: boolean }> = ({ g, onFocus, onHover, autoFocus, play }) => {
+const CoverInner: FC<{ g: L.Game; onFocus?: () => void; onHover?: (on: boolean) => void; autoFocus?: boolean; play?: boolean; flip?: boolean }> = ({ g, onFocus, onHover, autoFocus, play, flip }) => {
   const [broken, setBroken] = useState(false);
+  const card = useCardFlip(g, !!flip, raAccount);
   const src = L.verticalImage(g);
   const capRef = useRef<HTMLSpanElement>(null);
   // Titre trop long : on mesure ce qui dépasse pour le faire défiler pendant la sélection.
@@ -566,12 +570,15 @@ const CoverInner: FC<{ g: L.Game; onFocus?: () => void; onHover?: (on: boolean) 
   };
   return (
     // A ouvre toujours la fiche (le réflexe : voir les infos du jeu) ; dans la grille, Y lance le jeu.
-    <Press className="kp-game" label={g.name} onPress={() => openGame(g.appid)} onFocus={focus} onHover={onHover} autoFocus={autoFocus}
+    <Press className={`kp-game${card.cls}`} pad={card.pad} label={g.name} onPress={() => openGame(g.appid)} onFocus={focus} onHover={onHover} autoFocus={autoFocus}
       okLabel={play ? t("Fiche du jeu") : undefined} y={play && g.installed && !L.downloadOf(g.appid) ? { label: t("Jouer"), run: () => L.playGame(g) } : undefined}
       onMenu={(e) => S.openKumoGameMenu(g.appid, e?.currentTarget)}>
-      <div className="kp-cover">
-        {src && !broken ? <img src={src} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} /> : g.name}
-        <CoverMarks g={g} />
+      <div className="kp-turn">
+        <div className="kp-cover">
+          {src && !broken ? <img src={src} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} /> : g.name}
+          <CoverMarks g={g} />
+        </div>
+        {card.back}
       </div>
       <span className="kp-cap"><span className="kp-cap-win" ref={capRef}><span className="kp-cap-in"><span className="kp-t">{g.name}</span><span className="kp-dup" aria-hidden="true">{g.name}</span></span></span></span>
     </Press>
@@ -580,7 +587,7 @@ const CoverInner: FC<{ g: L.Game; onFocus?: () => void; onHover?: (on: boolean) 
 // Une jaquette ne se redessine que si son jeu change (pas à chaque déplacement de la manette dans la grille).
 const Cover = memo(
   CoverInner,
-  (a, b) => a.g.appid === b.g.appid && a.g.installed === b.g.installed && a.g.name === b.g.name && a.g.minutes === b.g.minutes && a.autoFocus === b.autoFocus && a.play === b.play,
+  (a, b) => a.g.appid === b.g.appid && a.g.installed === b.g.installed && a.g.name === b.g.name && a.g.minutes === b.g.minutes && a.autoFocus === b.autoFocus && a.play === b.play && a.flip === b.flip,
 );
 
 const COLORS = [
@@ -781,6 +788,24 @@ const homeSig = () => {
   return JSON.stringify([L.recentGames(14).map((g) => [g.appid, g.minutes, g.installed]), L.collections().map((c) => c.count),
     S.friends().map((f) => [f.accountid, !!f.game]), Math.round(b.level * 100), b.charging, b.plugged, b.present, Math.round(b.secondsLeft / 60)]);
 };
+// Haut de l'accueil TV calé sur les jaquettes du dessous : dernier jeu joué = 4 jaquettes, tuile à deux infos (HomeTile) = la 5e, Amis et
+// Batterie = le reste. La largeur d'une jaquette dépend de la hauteur de l'écran : elle est mesurée (--kp-tile),
+// par son style et pas par sa place à l'écran : l'animation d'entrée réduit la page à 95 % pendant un instant.
+function useTileWidth(has: boolean) {
+  const row = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = row.current;
+    const cover = el?.parentElement?.querySelector<HTMLElement>(".kp-home-covers .kp-game");
+    if (!el || !cover) return;
+    const win = el.ownerDocument.defaultView as any;
+    const fit = () => { const w = parseFloat(win?.getComputedStyle(cover).width ?? ""); if (w > 0) el.style.setProperty("--kp-tile", `${w.toFixed(2)}px`); };
+    fit();
+    const ro = win?.ResizeObserver ? new win.ResizeObserver(fit) : null;
+    ro?.observe(cover);
+    return () => ro?.disconnect();
+  }, [has]);
+  return row;
+}
 const DockHome: FC = () => {
   useSigTick(5000, homeSig);
   const recent = L.recentGames(14);
@@ -790,13 +815,15 @@ const DockHome: FC = () => {
   const friends = S.friends();
   const inGame = friends.filter((f) => f.game).length;
   const bat = S.battery();
+  const top = useTileWidth(!!last && rest.length > 0);
 
   return (
     <Page section="accueil" fixed className="kp-home">
       <TopBar on="accueil" />
       {last ? (
-        <Focusable className="kp-hero-row" flow-children="row" noFocusRing>
+        <Focusable ref={top} className="kp-hero-row" flow-children="row" noFocusRing>
           <ResumeTile g={last} />
+          <HomeTile />
           <Focusable className="kp-widgets" flow-children="column" noFocusRing>
             <Press className="kp-card kp-widget kp-widget-btn" label={t("Amis")} okLabel={t("Contacts et chat")} onPress={() => S.openQuickAccess(QuickAccessTab.Friends)}>
               <div style={{ display: "flex" }}>
@@ -821,7 +848,7 @@ const DockHome: FC = () => {
       {rest.length > 0 && <h2 className="kp-sec">{t("Récemment joués")}</h2>}
       {rest.length > 0 && (
         <Focusable className="kp-row kp-home-covers" flow-children="row" noFocusRing onWheel={wheelX}>
-          {rest.map((g) => <Cover key={g.appid} g={g} play />)}
+          {rest.map((g) => <Cover key={g.appid} g={g} play flip />)}
         </Focusable>
       )}
 
@@ -1559,7 +1586,7 @@ const CineMark: FC<{ g: L.Game; emu: ReturnType<typeof emuInfo>; store: StoreId 
   let mark: ReactNode, name: string, sub: ReactNode = "", badge: ReactNode = null;
   if (emu) { mark = <ConsoleMark id={emu.id} size={ring} glyph={Math.round(ring * 0.62)} />; name = emu.console; sub = year ? <>{t("Sorti en {y}", { y: year })}<Flag r={region} size={ring > 36 ? 16 : 13} /></> : consoleOrigin(emu.id); }
   else if (store) { mark = <ConsoleMark id={store} size={ring} glyph={Math.round(ring * 0.58)} />; name = STORES[store].label; sub = t("Boutique PC"); }
-  else if (g.raw?.app_type === SHORTCUT_TYPE) { mark = <span className="kp-pcmark kp-cine-deck" style={{ width: ring, height: ring }}><I.IcDeck size={Math.round(ring * 0.5)} /></span>; name = t("Hors Steam"); }
+  else if (g.raw?.app_type === SHORTCUT_TYPE) { mark = <span className="kp-pcmark kp-cine-deck" style={{ width: ring, height: ring }}><svg aria-hidden="true" viewBox="0 0 24 24" width={Math.round(ring * 0.64)} height={Math.round(ring * 0.64)} fill="currentColor"><path d={TUX} fillRule="evenodd" /></svg></span>; name = t("Hors Steam"); }
   else {
     const c = (g.raw?.steam_hw_compat_category_packed ?? 0) & 3;
     mark = <ConsoleMark id="steam" size={ring} glyph={Math.round(ring * 0.6)} />;

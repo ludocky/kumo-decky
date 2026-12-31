@@ -3039,6 +3039,52 @@ def _ach_fetch(appid):
     return out
 
 
+# Tuile de l'accueil : jeux offerts en ce moment par Epic (liste publique de sa boutique) et joueurs en ligne d'un
+# jeu Steam (compteur public). Rien sur l'utilisateur n'est envoyé.
+EPIC_API = "https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions"
+PLAYERS_API = "https://api.steampowered.com/ISteamUserStats/GetNumberOfCurrentPlayers/v1/"
+EPIC_TTL = 3 * 3600
+PLAYERS_TTL = 5 * 60
+_epic_free = {}  # langue -> {"at", "items"}
+_players = {}  # appid -> (heure, nombre)
+
+
+def _iso_time(s):
+    import calendar
+    import time
+    try:
+        return calendar.timegm(time.strptime(str(s)[:19], "%Y-%m-%dT%H:%M:%S"))
+    except ValueError:
+        return 0
+
+
+def _epic_parse(data, lang):
+    """Offres à 0 € de la réponse d'Epic : titre, page de la boutique, début et fin (secondes)."""
+    out = []
+    store = (((data.get("data") or {}).get("Catalog") or {}).get("searchStore") or {}).get("elements") or []
+    for e in store:
+        slug = next((m.get("pageSlug") for k in ((e.get("catalogNs") or {}).get("mappings"), e.get("offerMappings")) for m in k or [] if m.get("pageSlug")), "") or e.get("productSlug") or ""
+        slug = str(slug).split("/")[0]
+        page = f"p/{urllib.parse.quote(slug)}" if slug else "free-games"
+        for block in (e.get("promotions") or {}).get("promotionalOffers") or []:
+            for o in block.get("promotionalOffers") or []:
+                if (o.get("discountSetting") or {}).get("discountPercentage") == 0 and e.get("title"):
+                    out.append({"title": str(e["title"])[:120], "url": f"https://store.epicgames.com/{lang}/{page}",
+                                "start": _iso_time(o.get("startDate")), "end": _iso_time(o.get("endDate"))})
+    return out
+
+
+def _epic_fetch(fr):
+    q = {"locale": "fr" if fr else "en-US", "country": "FR" if fr else "US", "allowCountries": "FR" if fr else "US"}
+    data, _ = _http(EPIC_API + "?" + urllib.parse.urlencode(q), None, 4 * 1024 * 1024)
+    return _epic_parse(json.loads(data), q["locale"])
+
+
+def _players_fetch(appid):
+    data, _ = _http(PLAYERS_API + "?" + urllib.parse.urlencode({"appid": appid}), None, 65536)
+    return int((json.loads(data).get("response") or {}).get("player_count") or 0)
+
+
 class Plugin:
     # --- Mises à jour ---
     # Dernière release publiée sur GitHub, comparée à la version installée. Interrogé au plus
@@ -4338,6 +4384,38 @@ class Plugin:
             return (c or {}).get("p") or {}
         _json_store("rarity.json", key, {"at": time.time(), "p": p}, 400)
         return p
+
+    # --- Tuile de l'accueil ---
+    # Jeux offerts chez Epic en ce moment (relus toutes les 3 h, et dès qu'une offre se termine) ; null si Epic ne répond pas.
+    async def epic_free(self, fr: bool = True):
+        import time
+        now = time.time()
+        c = _epic_free.get(bool(fr))
+        live = lambda items: [i for i in items if i["start"] <= now < i["end"]]
+        if c and now - c["at"] < EPIC_TTL and (live(c["items"]) or now - c["at"] < 600):
+            return live(c["items"])
+        try:
+            items = await _bg(_epic_fetch, bool(fr))
+        except Exception as e:
+            decky.logger.warning(f"jeux offerts Epic : {type(e).__name__}")
+            return live(c["items"]) if c else None
+        _epic_free[bool(fr)] = {"at": now, "items": items}
+        return live(items)
+
+    # Joueurs en ligne sur un jeu Steam (gardé 5 minutes) ; 0 si inconnu.
+    async def players_now(self, appid: int = 0):
+        import time
+        appid = int(appid) & 0xFFFFFFFF
+        c = _players.get(appid)
+        if c and time.time() - c[0] < PLAYERS_TTL:
+            return c[1]
+        try:
+            n = await _bg(_players_fetch, appid)
+        except Exception as e:
+            decky.logger.warning(f"joueurs en ligne {appid} : {type(e).__name__}")
+            return c[1] if c else 0
+        _players[appid] = (time.time(), n)
+        return n
 
     # --- Notes de mise à jour ---
     # Dernière note de patch publiée sur Steam depuis moins de 7 jours (sinon null), gardée 6 heures.

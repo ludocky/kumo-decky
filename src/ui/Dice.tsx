@@ -53,6 +53,7 @@ const GOOD: Tier[] = ["platinum", "gold"];
 // Nom entier comparé, pour ne pas écarter de vrais jeux (« Blazing Chrome », « Moonlighter »…).
 const APPS = /^(discord|es-de|emulationstation(-de)?|(nvidia )?geforce now|xbox( cloud gaming)?|xenia( manager| canary)?|ryujinx|yuzu|sudachi|suyu|citra|lime3ds|azahar|retroarch|dolphin( emulator)?|pcsx2|rpcs3|cemu|ppsspp|duckstation|vita3k|melonds|xemu|shadps4|flycast|steam rom manager|srm|heroic( games launcher)?|lutris|bottles|(google )?chrome|chromium|(mozilla )?firefox|microsoft edge|spotify|moonlight|chiaki(4deck|-ng)?|youtube( tv)?|netflix|twitch|plex|jellyfin|emudeck|retrodeck|decky( loader)?|.*launcher)$/i;
 
+export const isLauncherApp = (g: L.Game) => g.raw?.app_type === SHORTCUT_TYPE && APPS.test(g.name.trim());
 const isInstalled = (g: L.Game) => installedOverride(g.appid) ?? g.installed;
 
 // Jeux qui passent les filtres « gratuits » (sans réseau).
@@ -66,7 +67,7 @@ function pool(f: Filters): L.Game[] {
     if (type !== GAME_TYPE && type !== SHORTCUT_TYPE) return false;
     if (isCons && emuInfo(g.raw)?.id !== f.scope.slice(5)) return false;
     if (type === SHORTCUT_TYPE && !f.nonsteam && !isCons) return false;
-    if (type === SHORTCUT_TYPE && APPS.test(g.name.trim())) return false;
+    if (isLauncherApp(g)) return false;
     if (f.played === "never" && g.minutes > 0) return false;
     if (f.played === "little" && g.minutes >= 60) return false;
     if (f.installed && !isInstalled(g)) return false;

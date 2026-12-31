@@ -463,6 +463,60 @@ html[data-kumo-glyph=nintendo] [data-kumo-sr=rb]:is(:has(svg,img),[data-kumo-pad
 .kp-home .kp-sec{font-size:18px;line-height:22px;margin-top:2px}
 .kp-home .kp-hero-row{flex:1.05 1 0;min-height:176px;max-height:300px}
 .kp-home .kp-hero-info{padding:14px 18px;gap:8px}
+/* Alignée sur les jaquettes : 4 pour le dernier jeu joué, 1 pour la case libre, le reste pour Amis et Batterie. */
+.kp-home .kp-hero-row{--t:var(--kp-tile,12.05vw);gap:16px}
+.kp-home .kp-hero{flex:0 1 calc(4 * var(--t) + 48px);min-width:560px;box-sizing:border-box}
+.kp-home .kp-home-slot{flex:0 0 var(--t);box-sizing:border-box;min-width:0}
+.kp-home .kp-widgets{flex:1 1 0;min-width:300px}
+/* Tuile à deux infos (maquette AO2). Tout se mesure en --u, un pixel de la maquette (tuile de 173 × 215 px à l'intérieur) :
+   la tuile garde ses proportions quelle que soit la télé. */
+.kp-ht{position:relative;display:flex;flex-direction:column;overflow:hidden;container-type:size;padding:0;--rail:#E7E0F7;--pill:#fff}
+html[data-kumo-theme=dark] .kp-ht{--rail:#362D5C;--pill:#201A3A}
+.kp-ht>*{--u:min(100cqw / 173,100cqh / 215)}
+.kp-ht-half{flex:1 1 0;min-height:0;box-sizing:border-box;border-radius:20px 20px 8px 8px;transition:background-color .18s,box-shadow .18s;cursor:pointer}
+.kp-ht-half+.kp-ht-half{border-radius:8px 8px 20px 20px}
+.kp-ht-half.gpfocus{background:rgba(124,92,255,.16);box-shadow:inset 0 0 0 3px var(--k-focus-ring)}
+html[data-kumo-theme=dark] .kp-ht-half.gpfocus{background:rgba(142,107,255,.24)}
+.kp-ht-in{box-sizing:border-box;height:100%;padding:calc(7 * var(--u)) calc(9 * var(--u)) calc(14 * var(--u));display:flex;flex-direction:column;gap:calc(4 * var(--u));animation:kp-ht-in .28s ease-out}
+.kp-ht-half+.kp-ht-half .kp-ht-in{padding-top:calc(13 * var(--u));padding-bottom:calc(8 * var(--u))}
+@keyframes kp-ht-in{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none}}
+.kp-ht-t{display:flex;align-items:center;gap:calc(5 * var(--u));font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:calc(12.5 * var(--u));line-height:calc(16 * var(--u));color:var(--c);white-space:nowrap}
+.kp-ht-t svg{flex:none;width:calc(14 * var(--u));height:calc(14 * var(--u))}
+.kp-ht-b{flex:1;min-height:0;display:flex;align-items:center;gap:calc(9 * var(--u))}
+.kp-ht-vis{flex:none;width:calc(52 * var(--u));height:calc(60 * var(--u));display:flex;align-items:center;justify-content:center}
+.kp-ht-txt{flex:1;min-width:0;display:block;font-size:calc(11.5 * var(--u));line-height:calc(14 * var(--u));color:var(--muted)}
+.kp-ht-txt>b{display:block;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:calc(var(--s) * var(--u));line-height:calc((var(--s) + 2) * var(--u));color:var(--ink);margin-bottom:calc(2 * var(--u))}
+.kp-ht-2l{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:break-word;hyphens:auto}
+.kp-ht-1l{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kp-ht-none{flex:1;display:flex;align-items:center;justify-content:center;font-size:calc(12 * var(--u));color:var(--muted)}
+.kp-ht-art{width:calc(42 * var(--u));height:calc(60 * var(--u));object-fit:cover;border-radius:calc(7 * var(--u));box-shadow:0 0 0 1.5px rgba(255,255,255,.55),0 2px 6px rgba(20,12,50,.25)}
+.kp-ht-ach{width:calc(50 * var(--u));height:calc(50 * var(--u));object-fit:cover;border-radius:calc(12 * var(--u));box-shadow:0 0 0 2px #FF8FC0}
+.kp-ht-epic{width:calc(50 * var(--u));height:calc(56 * var(--u));fill:var(--ink)}
+.kp-ht-ring{position:relative;width:calc(52 * var(--u));height:calc(52 * var(--u))}
+.kp-ht-ring svg{display:block;width:100%;height:100%;transform:rotate(-90deg);fill:none;stroke-width:6;stroke-linecap:round;stroke:var(--rail)}
+.kp-ht-ring circle+circle{stroke:var(--ring)}
+.kp-ht-ring>i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-style:normal;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:calc(14 * var(--u));color:var(--ink);white-space:nowrap}
+.kp-ht-pile{position:relative;width:100%;height:100%}
+.kp-ht-pile img{position:absolute;left:calc(9 * var(--u));top:calc(5 * var(--u));width:calc(34 * var(--u));height:calc(50 * var(--u));object-fit:cover;border-radius:calc(6 * var(--u));box-shadow:0 0 0 1.5px #fff,0 3px 7px rgba(0,0,0,.4)}
+.kp-ht-pile img:nth-child(1):not(:last-child){left:calc(1 * var(--u));transform:rotate(-13deg)}
+.kp-ht-pile img:nth-child(2):not(:last-child){left:calc(17 * var(--u));transform:rotate(13deg)}
+/* Séparation : un trait et les points des paires ; quand la tuile est choisie, LT et RT encadrent les points dans une pastille. */
+.kp-ht-sep{position:absolute;left:calc(12 * var(--u));right:calc(12 * var(--u));top:50%;height:0;display:flex;align-items:center;justify-content:center;gap:calc(6 * var(--u));pointer-events:none}
+.kp-ht-sep::before,.kp-ht-sep::after{content:"";flex:1;height:2px;border-radius:1px;background:var(--rail)}
+.kp-ht-pager{display:flex;align-items:center;gap:calc(6 * var(--u));pointer-events:auto}
+.kp-ht-dots{display:flex;gap:calc(4 * var(--u));cursor:pointer}
+.kp-ht-dots i{width:calc(5 * var(--u));height:calc(5 * var(--u));border-radius:99px;background:color-mix(in srgb,var(--ink) 28%,transparent);transition:width .2s,background-color .2s}
+.kp-ht-dots i.on{width:calc(13 * var(--u));background:var(--violet)}
+html[data-kumo-theme=dark] .kp-ht-dots i.on{background:#A98BFF}
+.kp-ht-pager .kg.kg-bump{display:none;min-width:0;width:calc(22 * var(--u));height:calc(10.5 * var(--u));padding:0;font-size:calc(7.5 * var(--u));line-height:1;align-items:center;justify-content:center;cursor:pointer}
+.kp-ht:has(.gpfocus) .kp-ht-pager .kg.kg-bump{display:inline-flex}
+.kp-ht:has(.gpfocus) .kp-ht-sep::before,.kp-ht:has(.gpfocus) .kp-ht-sep::after{display:none}
+.kp-ht:has(.gpfocus) .kp-ht-pager{height:calc(14 * var(--u));box-sizing:border-box;padding:0 calc(4 * var(--u));border-radius:99px;background:var(--pill);box-shadow:0 0 0 2px var(--k-focus-ring)}
+.kp-ht-mint{--c:#1E7A45;--ring:#3FD07A}.kp-ht-pink{--c:#C0185A;--ring:#FF8FC0}.kp-ht-sun{--c:#8F6200;--ring:#FFC531}
+.kp-ht-orange{--c:#B4560F;--ring:#FFA95E}.kp-ht-sky{--c:#12759A;--ring:#5CD0F5}.kp-ht-lav{--c:#6C4CF1;--ring:#B79BFF}
+html[data-kumo-theme=dark] .kp-ht-mint{--c:#7BE3A6}html[data-kumo-theme=dark] .kp-ht-pink{--c:#FF9FC9}html[data-kumo-theme=dark] .kp-ht-sun{--c:#FFC531}
+html[data-kumo-theme=dark] .kp-ht-orange{--c:#FFA95E}html[data-kumo-theme=dark] .kp-ht-sky{--c:#5CD0F5}html[data-kumo-theme=dark] .kp-ht-lav{--c:#C9A6FF}
+.kp-home .kp-hero-info{min-width:312px} /* les quatre boutons tiennent, même en 1280 × 720 */
 .kp-home .kp-hero-info .kp-h1{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .kp-home .kp-widgets{gap:12px}
 .kp-home .kp-widget{min-height:0;padding:10px 16px}
@@ -1353,6 +1407,27 @@ html[data-kumo-theme=dark] :is(.kp-tab.kp-off,.kp-pplay.kp-off){background:#3A31
 .kp-game.gpfocus .kp-cover,.kp-game.gpfocus .kp-cover img,.kp-game.gpfocus .kp-cover::after{will-change:transform}
 .kp-game.gpfocus .kp-cover::after{animation:kp-shine .95s cubic-bezier(.4,0,.2,1) .1s 1 both}
 @keyframes kp-shine{0%{opacity:1;transform:translate3d(-110%,0,0)}100%{opacity:1;transform:translate3d(190%,0,0)}}
+/* Carte retournée (Accueil TV, maquette AN1) : les deux faces tournent chacune sur elle-même. Le dos est mesuré en
+   largeurs de carte (cqw), pour garder les proportions de la maquette quelle que soit la télé. */
+.kp-turn{position:relative;width:100%}
+.kp-flipping .kp-turn{perspective:900px}
+.kp-flipping .kp-cover{backface-visibility:hidden;transition:transform .55s cubic-bezier(.3,.9,.3,1)!important}
+.kp-flipping.kp-flipped .kp-cover{transform:translateY(-2px) scale(1.025) rotateY(180deg)!important}
+.kp-cb{position:absolute;inset:0;box-sizing:border-box;border:2px solid #fff;border-radius:16px;container-type:size;overflow:hidden;backface-visibility:hidden;will-change:transform;
+  transform:translateY(-2px) scale(1.025) rotateY(-180deg);transition:transform .55s cubic-bezier(.3,.9,.3,1);
+  background-image:radial-gradient(rgba(255,255,255,.10) 1.2px,transparent 1.4px),linear-gradient(160deg,#6C4CF1,#3B2597);background-size:14px 14px,100% 100%;
+  box-shadow:0 0 0 2px #fff,0 0 0 5px var(--k-focus-ring),0 18px 32px rgba(123,92,255,.42)}
+.kp-flipped .kp-cb{transform:translateY(-2px) scale(1.025)}
+.kp-cb-in{position:absolute;inset:3.3cqw;box-sizing:border-box;border:1.5px solid rgba(255,255,255,.3);border-radius:10px;padding:1cqw 3.8cqw;display:flex;flex-direction:column;justify-content:center;gap:4.8cqw;color:#fff}
+.kp-cb-cat{display:flex;flex-direction:column;gap:2.75cqw}
+.kp-cb-t{display:flex;align-items:center;gap:3.9cqw;font:600 6.9cqw/8.3cqw "Kumo Fredoka",sans-serif;color:var(--cb);white-space:nowrap}
+.kp-cb-t::after{content:"";flex:1;height:1.5px;border-radius:1px;background:rgba(255,255,255,.22)}
+.kp-cb-row{display:flex;align-items:center;gap:3.3cqw;height:11cqw}
+.kp-cb-row>i{width:11cqw;height:11cqw;border-radius:3.3cqw;background:var(--cb);color:#1B1433;display:flex;align-items:center;justify-content:center;flex:none}
+.kp-cb-row>i svg{width:7.7cqw;height:7.7cqw}
+.kp-cb-row>span{flex:1;min-width:0;font-family:"Kumo Nunito",sans-serif;font-weight:700;font-size:6.6cqw;line-height:11cqw;color:#DCD3FF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kp-cb-row>b{font:600 7.7cqw/11cqw "Kumo Fredoka",sans-serif;white-space:nowrap}
+.kp-cb-sun{--cb:#FFC531}.kp-cb-pink{--cb:#FF9FC9}.kp-cb-mint{--cb:#7BE3A6}
 /* Légende du bas : nouveaux repères. */
 .kp-legend .kp-lg-store{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.6)}
 .kp-legend .kp-lg-store svg{width:9px;height:9px;fill:#fff;stroke:none}
