@@ -496,10 +496,6 @@ html[data-kumo-theme=dark] .kp-ht-half.gpfocus{background:rgba(142,107,255,.24)}
 .kp-ht-ring svg{display:block;width:100%;height:100%;transform:rotate(-90deg);fill:none;stroke-width:6;stroke-linecap:round;stroke:var(--rail)}
 .kp-ht-ring circle+circle{stroke:var(--ring)}
 .kp-ht-ring>i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-style:normal;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:calc(14 * var(--u));color:var(--ink);white-space:nowrap}
-.kp-ht-pile{position:relative;width:100%;height:100%}
-.kp-ht-pile img{position:absolute;left:calc(9 * var(--u));top:calc(5 * var(--u));width:calc(34 * var(--u));height:calc(50 * var(--u));object-fit:cover;border-radius:calc(6 * var(--u));box-shadow:0 0 0 1.5px #fff,0 3px 7px rgba(0,0,0,.4)}
-.kp-ht-pile img:nth-child(1):not(:last-child){left:calc(1 * var(--u));transform:rotate(-13deg)}
-.kp-ht-pile img:nth-child(2):not(:last-child){left:calc(17 * var(--u));transform:rotate(13deg)}
 /* Séparation : un trait et les points des paires ; quand la tuile est choisie, LT et RT encadrent les points dans une pastille. */
 .kp-ht-sep{position:absolute;left:calc(12 * var(--u));right:calc(12 * var(--u));top:50%;height:0;display:flex;align-items:center;justify-content:center;gap:calc(6 * var(--u));pointer-events:none}
 .kp-ht-sep::before,.kp-ht-sep::after{content:"";flex:1;height:2px;border-radius:1px;background:var(--rail)}
@@ -513,9 +509,9 @@ html[data-kumo-theme=dark] .kp-ht-dots i.on{background:#A98BFF}
 .kp-ht:has(.gpfocus) .kp-ht-sep::before,.kp-ht:has(.gpfocus) .kp-ht-sep::after{display:none}
 .kp-ht:has(.gpfocus) .kp-ht-pager{height:calc(14 * var(--u));box-sizing:border-box;padding:0 calc(4 * var(--u));border-radius:99px;background:var(--pill);box-shadow:0 0 0 2px var(--k-focus-ring)}
 .kp-ht-mint{--c:#1E7A45;--ring:#3FD07A}.kp-ht-pink{--c:#C0185A;--ring:#FF8FC0}.kp-ht-sun{--c:#8F6200;--ring:#FFC531}
-.kp-ht-orange{--c:#B4560F;--ring:#FFA95E}.kp-ht-sky{--c:#12759A;--ring:#5CD0F5}.kp-ht-lav{--c:#6C4CF1;--ring:#B79BFF}
+.kp-ht-orange{--c:#B4560F;--ring:#FFA95E}.kp-ht-sky{--c:#12759A;--ring:#5CD0F5}.kp-ht-lav{--c:#6C4CF1;--ring:#B79BFF}.kp-ht-red{--c:#C4203B;--ring:#FF5C72}
 html[data-kumo-theme=dark] .kp-ht-mint{--c:#7BE3A6}html[data-kumo-theme=dark] .kp-ht-pink{--c:#FF9FC9}html[data-kumo-theme=dark] .kp-ht-sun{--c:#FFC531}
-html[data-kumo-theme=dark] .kp-ht-orange{--c:#FFA95E}html[data-kumo-theme=dark] .kp-ht-sky{--c:#5CD0F5}html[data-kumo-theme=dark] .kp-ht-lav{--c:#C9A6FF}
+html[data-kumo-theme=dark] .kp-ht-orange{--c:#FFA95E}html[data-kumo-theme=dark] .kp-ht-sky{--c:#5CD0F5}html[data-kumo-theme=dark] .kp-ht-lav{--c:#C9A6FF}html[data-kumo-theme=dark] .kp-ht-red{--c:#FF8A9A}
 .kp-home .kp-hero-info{min-width:312px} /* les quatre boutons tiennent, même en 1280 × 720 */
 .kp-home .kp-hero-info .kp-h1{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .kp-home .kp-widgets{gap:12px}

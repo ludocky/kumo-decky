@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-31 (Claude, **`v0.4.73` publiée en stable** via GitHub Actions : tuile à deux infos, carte retournée, chat dans le volet)
+> Dernière mise à jour : 2026-12-31 (Claude, **`v0.4.74` publiée en stable** via GitHub Actions : espace disque dans la tuile à deux infos)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.73` | [`v0.4.73`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.73) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.72 avec la tuile à deux infos (LT / RT), la carte retournée (X) et le chat dans le volet droit. |
+| **`main`** | `0.4.74` | [`v0.4.74`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.74) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.73 avec « Espace disque » à la place de « Ta pile » dans la tuile à deux infos. |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,11 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### AV. Stable `0.4.74` — espace disque dans la tuile à deux infos
+- **« Espace disque »** (`DiskSpace` dans `src/ui/HomeTile.tsx`) remplace « Ta pile », qui faisait doublon avec le Dé. Quatrième paire : Espace disque + Prochain cap.
+- **Données** : `SteamClient.InstallFolder.GetInstallFolders()`, relu chaque minute ; `diskOf` prend le disque des installations par défaut s'il est branché, sinon le premier. Couleur : `diskColor` (orange sous 15 % de libre, rouge sous 5 %).
+- **A** ouvre `/settings/storage`.
 
 ### AU. Stable `0.4.73` — accueil TV : tuile à deux infos, carte retournée, chat
 - **Tuile à deux infos** (`src/ui/HomeTile.tsx`, accueil TV seulement) : au-dessus de la 5e jaquette. Quatre paires, changées avec LT / RT quand la tuile est choisie : En ligne + Gratuit chez Epic, Prochain succès + Presque fini, Rétro du jour + Tu te souviens ?, Ta pile + Prochain cap. Une info sans rien à montrer laisse sa place à la suivante. Tailles en `--u` (un pixel de la maquette).

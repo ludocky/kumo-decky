@@ -105,7 +105,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.73**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/fFhunpGNCkI).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.74**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/fFhunpGNCkI).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -117,6 +117,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.74** — **Espace disque sur l'accueil TV** : la tuile à deux infos montre la place libre (orange sous 15 %, rouge sous 5 %) à la place de « Ta pile », qui répétait le Dé ; A ouvre la page Stockage de Steam.
 - **0.4.73** — **Accueil TV plus vivant** : une nouvelle tuile à deux infos (joueurs en ligne, jeu gratuit chez Epic…) avec quatre paires à parcourir avec LT / RT, et les jaquettes qui se retournent avec X pour montrer temps de jeu, succès et note. Discuter avec un ami s'ouvre dans le volet droit ; pingouin sur la fiche des jeux hors Steam.
 - **0.4.72** — **Bon jeu, bonne vidéo** : un jeu émulé n'est plus confondu avec un autre de la même série (vidéo, résumé, note) ; si ScreenScraper n'a pas de vidéo, la borne propose celle de Steam quand c'est bien le même jeu.
 - **0.4.71** — **Accueil Portable redessiné** : « Au hasard », « Mes stats » et « Jukebox » en trois tuiles à côté du dernier jeu, badges et boutique sur les jaquettes, recherche dans la barre du bas (touche X). TV et Portable : badges sur la grande tuile, pingouin « Non Steam » sur les jeux sans boutique connue.

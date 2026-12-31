@@ -5,12 +5,12 @@ import { callable } from "@decky/api";
 import { Focusable } from "@decky/ui";
 import { FC, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { cachedAchievements, refreshAchievements } from "../achStats";
-import { locale, pctSign, t, tn } from "../i18n";
+import { locale, pctSign, t } from "../i18n";
 import * as L from "../library";
 import { achPct, achRarity } from "../rarity";
 import * as S from "../steam";
 import { emuInfo, installedOverride, STORES } from "../stores";
-import { isLauncherApp, openDice } from "./Dice";
+import { isLauncherApp } from "./Dice";
 import { Glyph } from "./glyphs";
 import { openHunt } from "./Hunt";
 import { IconId, KIcon } from "./iconset";
@@ -58,6 +58,15 @@ export function almostDone(by: Record<string, [number, number]>): { appid: numbe
     .filter((x) => x.total >= 5 && x.done < x.total && x.done / x.total >= 0.7)
     .sort((a, b) => a.total - a.done - (b.total - b.done) || b.done / b.total - a.done / a.total)[0] ?? null;
 }
+// Disque où Steam installe les jeux (la carte SD si elle a été choisie), sinon le premier branché.
+export interface Disk { free: number; total: number }
+export function diskOf(folders: any[] | null | undefined): Disk | null {
+  const l = (folders ?? []).filter((f) => f?.bIsMounted !== false && Number(f?.nCapacity) > 0);
+  const f = l.find((x) => x.bIsDefaultFolder) ?? l[0];
+  return f ? { free: Math.max(0, Number(f.nFreeSpace) || 0), total: Number(f.nCapacity) } : null;
+}
+// Moins de 15 % de libre : orange ; moins de 5 % : rouge.
+export const diskColor = (d: Disk) => (d.free / d.total < 0.05 ? "red" : d.free / d.total < 0.15 ? "orange" : "lav");
 // « jusqu'à 17 h » le jour même, sinon « jusqu'au 8 janv. ».
 export function until(end: number, now = new Date()): string {
   const d = new Date(end * 1000);
@@ -169,11 +178,22 @@ const Remember: FC<{ act: Act; info: Infos }> = ({ act, info }) => {
   return <Half ic="temps" c="sky" title={t("Tu te souviens ?")} vis={<Art g={g} />} size={14} value={<span className="kp-ht-2l">{g.name}</span>}
     sub={y > 1 ? t("{n} ans sans y jouer", { n: y }) : y === 1 ? t("1 an sans y jouer") : t("{n} mois sans y jouer", { n: Math.max(4, months) })} />;
 };
-const Pile: FC<{ act: Act; info: Infos }> = ({ act, info }) => {
-  const three = [0, 1, 2].map((k) => ofDay(info.pile, dayNumber(), k * 7)).filter((g, i, l): g is L.Game => !!g && l.findIndex((x) => x?.appid === g.appid) === i);
-  act(openDice);
-  return <Half ic="grille" c="lav" title={t("Ta pile")} vis={<span className="kp-ht-pile">{three.map((g) => <Img key={g.appid} src={L.verticalImage(g) ?? ""} alt="" />)}</span>}
-    size={18} value={tn(info.pile.length, "{n} jeu", "{n} jeux", { n: big(info.pile.length) })} sub={info.pile.length > 1 ? t("jamais lancés") : t("jamais lancé")} />;
+const DiskSpace: FC<{ act: Act }> = ({ act }) => {
+  const [d, setD] = useState<Disk | null | undefined>(undefined);
+  useEffect(() => {
+    let on = true;
+    const read = async () => {
+      try { const x = diskOf(await (window as any).SteamClient.InstallFolder.GetInstallFolders()); if (on) setD(x); }
+      catch { if (on) setD((o) => o ?? null); }
+    };
+    read();
+    const id = window.setInterval(read, 60000); // téléchargement ou désinstallation pendant que l'accueil est affiché
+    return () => { on = false; window.clearInterval(id); };
+  }, []);
+  act(() => S.navigate("/settings/storage"));
+  const go = (b: number) => big(Math.round(b / 1e9));
+  return <Half ic="stockage" c={d ? diskColor(d) : "lav"} title={t("Espace disque")} none={d === null} vis={d && <Ring v={1 - d.free / d.total}>{pctSign(Math.round((1 - d.free / d.total) * 100))}</Ring>}
+    size={20} value={d ? t("{n} Go", { n: go(d.free) }) : "…"} sub={d ? t("libres sur {n} Go", { n: go(d.total) }) : ""} />;
 };
 const NextCap: FC<{ act: Act; info: Infos }> = ({ act, info }) => {
   const { g, hours, cap } = info.cap!;
@@ -183,9 +203,9 @@ const NextCap: FC<{ act: Act; info: Infos }> = ({ act, info }) => {
 };
 
 // ---------- La tuile ----------
-interface Infos { retro: L.Game | null; old: L.Game | null; pile: L.Game[]; cap: Cap | null; steam: boolean }
+interface Infos { retro: L.Game | null; old: L.Game | null; cap: Cap | null; steam: boolean }
 type HalfDef = { id: string; ok: string; C: FC<{ act: Act; info: Infos }> };
-// Une info qui n'aurait rien à montrer (pas de jeu émulé, tout déjà lancé…) laisse sa place à la suivante.
+// Une info qui n'aurait rien à montrer (pas de jeu émulé, aucun jeu délaissé…) laisse sa place à la suivante.
 export function pairs<T>(list: T[]): T[][] {
   const out: T[][] = [];
   for (let i = 0; i + 1 < list.length; i += 2) out.push(list.slice(i, i + 2));
@@ -200,7 +220,7 @@ export const HomeTile: FC = () => {
     const all = L.shelfGames("all", "alpha").filter((g) => !isLauncherApp(g));
     return {
       retro: ofDay(all.filter((g) => emuInfo(g.raw)), day), old: ofDay(forgotten(all), day), cap: nextCap(all),
-      pile: all.filter((g) => g.raw?.app_type === GAME_TYPE && !g.minutes), steam: all.some((g) => g.raw?.app_type === GAME_TYPE && g.minutes > 0),
+      steam: all.some((g) => g.raw?.app_type === GAME_TYPE && g.minutes > 0),
     };
   }, [src, day]);
   const list = useMemo<HalfDef[][]>(() => pairs([
@@ -210,7 +230,7 @@ export const HomeTile: FC = () => {
     info.steam && { id: "almost", ok: t("Succès"), C: Almost },
     info.retro && { id: "retro", ok: t("Fiche du jeu"), C: Retro },
     info.old && { id: "old", ok: t("Fiche du jeu"), C: Remember },
-    info.pile.length > 0 && { id: "pile", ok: t("Je joue à quoi ?"), C: Pile },
+    { id: "disk", ok: t("Stockage"), C: DiskSpace },
     info.cap && { id: "cap", ok: t("Fiche du jeu"), C: NextCap },
   ].filter(Boolean) as HalfDef[]), [info]);
   const acts = useRef<((() => void) | null)[]>([]);

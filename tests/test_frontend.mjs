@@ -598,6 +598,10 @@ for (const [, c] of fs.readFileSync(path.join(ROOT, "src/ui/Pages.tsx"), "utf8")
   check(ht.ofDay(l, 10) === ht.ofDay([...l].reverse(), 10) && ht.ofDay([], 10) === null && new Set([...Array(12)].map((_, d) => ht.ofDay(l, d).appid)).size === 4, "jeu du jour : stable dans la journée, change ensuite");
   const at = (d, h, m = 0) => new Date(2026, 11, d, h, m);
   check(ht.until(at(31, 17) / 1000, at(31, 1)) === "jusqu'à 17 h" && ht.until(at(31, 17, 30) / 1000, at(31, 1)) === "jusqu'à 17 h 30" && /^jusqu'au 31 déc/.test(ht.until(at(31, 17) / 1000, at(28, 1))), "fin de l'offre Epic");
+  const F = (free, o) => ({ nCapacity: 1000, nFreeSpace: free, bIsMounted: true, ...o });
+  check(ht.diskOf([F(300), F(40, { bIsDefaultFolder: true })]).free === 40 && ht.diskOf([F(40, { bIsDefaultFolder: true, bIsMounted: false }), F(300)]).free === 300, "espace disque : le disque des installations, s'il est branché");
+  check(ht.diskOf([]) === null && ht.diskOf(null) === null && ht.diskOf([F(1, { nCapacity: 0 })]) === null, "espace disque : inconnu");
+  check([300, 149, 49].map((x) => ht.diskColor({ free: x, total: 1000 })).join() === "lav,orange,red", "espace disque : couleur d'alerte");
   check(JSON.stringify(ht.pairs([1, 2, 3, 4, 5])) === "[[1,2],[3,4]]", "toujours deux infos par paire");
   check(!/getBoundingClientRect/.test(fs.readFileSync(path.join(ROOT, "src/ui/Pages.tsx"), "utf8").match(/function useTileWidth[\s\S]*?\n\}/)[0]), "largeur des tuiles du haut : jamais mesurée à l'écran (animation d'entrée)");
   check(/b !== 7 && b !== 8/.test(fs.readFileSync(path.join(ROOT, "src/ui/HomeTile.tsx"), "utf8")), "LT / RT changent de paire");
