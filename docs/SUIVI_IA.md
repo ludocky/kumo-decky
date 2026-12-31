@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-31 (Claude, **`v0.4.76` publiée en stable** via GitHub Actions : le titre de la musique défile)
+> Dernière mise à jour : 2026-12-31 (Claude, **`v0.4.77` publiée en stable** via GitHub Actions : écran arcade du jukebox en TV)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.76` | [`v0.4.76`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.76) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.75 avec le titre de la musique qui défile sur l'accueil TV. |
+| **`main`** | `0.4.77` | [`v0.4.77`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.77) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.76 avec l'écran arcade du jukebox en TV. |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,15 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### AY. Stable `0.4.77` — Écran arcade du jukebox (TV)
+- **`src/ui/JukeScreen.tsx`** (maquette AQ4) : bas du jukebox en TV seulement. Le Portable garde sa barre (`.kp-jb-desk`, `Jukebox.tsx`), dont les tailles compactes sont devenues les tailles de base.
+- **`src/dots.ts`** : alphabet en points 5 x 7 (accents, jambages) ; `dots()` rend `null` pour un caractère impossible à dessiner, l'écriture normale prend le relais. `turns()` fabrique les images-clés : une seule ligne défile à la fois.
+- **`src/segments.ts`** : titre à 14 segments, en Portable (`Marquee`, propriété `seg`).
+- **Infos du jeu** : `useGameFacts` (`Pages.tsx`) reprend l'année, le genre et les joueurs de « À propos », avec la même mémoire. Une info absente n'est pas affichée ; sans année, la tuile donne le nom du jeu.
+- **`VideoLamp`** (`Videos.tsx`) remplace la capsule vidéo : éteint, prêt, à télécharger, en cours.
+- **Jeu affiché sans être lancé** : « À écouter » à la place de « À suivre », et retour au jeu qui joue après 10 s sans appui (TV seulement).
+- **Pas encore vérifié** : le témoin TV pendant un vrai téléchargement.
 
 ### AX. Stable `0.4.76` — Titre de la musique qui défile
 - **Vitrine de l'accueil TV** (`ResumeTile`, `src/ui/Pages.tsx`) : le titre du morceau (`.kp-hero-now`) passe par `Marquee`, comme dans le jukebox. Trop long, il défile en boucle ; assez court, il reste immobile et centré.

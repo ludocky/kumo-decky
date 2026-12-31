@@ -447,7 +447,29 @@ check(!sounding(), "la page quittée garde sa musique");
   }
   check(/\{tv && <Cabinet /.test(jk) && /tv \? <CabSun \/> : <>\s*<Neon \/>/.test(jk), "jukebox : borne en TV, arche en Portable");
   check(/<Marquee key=\{g\.appid\} text=\{music\.track\.title\} \/>/.test(fs.readFileSync(path.join(ROOT, "src/ui/Pages.tsx"), "utf8")) && /kp-hero-now\.kp-off \.kp-mq-in\{animation:none!important\}/.test(fs.readFileSync(path.join(ROOT, "src/styles.ts"), "utf8")), "vitrine : le titre de la musique défile s'il est trop long, arrêté quand elle est coupée");
-  check(/<Marquee key=\{center\.appid\} className="kp-jb-title"/.test(jk) && /kp-jb-next:not\(\.gpfocus,:hover\) \.kp-mq-on \.kp-mq-in\{display:inline;animation:none\}/.test(jk), "jukebox : un titre trop long défile, « À suivre » seulement sélectionné");
+  const js = fs.readFileSync(path.join(ROOT, "src/ui/JukeScreen.tsx"), "utf8"), vd = fs.readFileSync(path.join(ROOT, "src/ui/Videos.tsx"), "utf8");
+  check(/\{tv \? <JukeScreen /.test(jk) && /: <Focusable className="kp-jb-desk"/.test(jk), "jukebox : écran arcade en TV, barre d'origine en Portable");
+  check(/<Marquee key=\{center\.appid\} className="kp-jb-title"/.test(jk) && !/kp-jb-next:not\(\.gpfocus,:hover\) \.kp-mq/.test(jk), "jukebox Portable : un titre trop long défile, « À suivre » aussi");
+  check(/seg=\{!browsing\}/.test(jk) && /s\.volume < 0\.005 \? "mute"/.test(jk) && /s\.volume < 0\.005 \? "mute"/.test(js) && /\.kp-jb \.kp-mq svg\.kp-lcd\{display:inline-block/.test(jk), "jukebox : haut-parleur barré à 0 %, en TV comme en Portable");
+  check(/s\.playing \? "play" : "pause"/.test(js) && /kp-jq-go\{background:#3FD07A/.test(js), "écran du jukebox : flèche verte en lecture, barres en pause");
+  check(/if \(!tv \|\| !pick \|\| !s\.now\) return; const id = setTimeout\(\(\) => setPick\(null\), 10000\)/.test(jk) && /touched\(\);\s+if \(b !== 5/.test(jk), "jukebox TV : retour au jeu qui joue après 10 s sans appui");
+  check(/\{browsing \? <Line text=\{t\("À écouter"\)\}/.test(js), "écran du jukebox : « À écouter » sur un jeu affiché qui ne joue pas");
+  check(/v\.state === "ready" \? "ready"/.test(vd) && /mode === "get" \? " kp-jq-dl"/.test(vd), "écran du jukebox : le témoin TV suit l'état de la vidéo");
+  {
+    const load = async (f) => import(`data:text/javascript,${encodeURIComponent(createRequire(import.meta.url)("typescript").transpileModule(fs.readFileSync(path.join(ROOT, f), "utf8"), { compilerOptions: { module: 99, target: 99 } }).outputText)}`);
+    const { segments } = await load("src/segments.ts"), D = await load("src/dots.ts");
+    check(segments("Été").on === segments("ETE").on && segments("A").width === 10 && segments("ゼルダ") === null && segments("") === null, "segments : accents retirés, écriture normale si un caractère manque");
+    check([..."ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"].every((c, i, l) => l.every((d, k) => k === i || segments(d).on !== segments(c).on || "5S".includes(c))), "segments : chaque lettre et chaque chiffre se distinguent");
+    const one = (c) => JSON.stringify(D.dots(c)?.on);
+    const all = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!?&%+-:"];
+    check(all.every((c, i) => one(c) && all.every((d, k) => k === i || one(d) !== one(c) || "0O".includes(c))), "points : chaque lettre et chaque chiffre se distinguent");
+    check(D.dots("É").on.some(([, y]) => y < 0) && D.dots("p").on.some(([, y]) => y === 8) && D.dots("Œuvre™").w === D.dots("OEuvre").w && D.dots("ゼルダ") === null && D.dots("") === null, "points : accents, jambages, écriture normale si un caractère manque");
+    check(D.fitDots("Court", 99) === "Court" && /…$/.test(D.fitDots("The Jackbox Party Pack 9", 60)) && D.dots(D.fitDots("The Jackbox Party Pack 9", 60)).w <= 60, "points : un texte trop long est coupé à sa place");
+    // Une seule ligne défile à la fois : le départ de la suivante vient après l'arrivée de la précédente.
+    const css = D.turns("z", [{ w: 400, room: 279, gap: 30, p: 3 }, { w: 100, room: 279, gap: 30, p: 2 }, { w: 300, room: 214, gap: 30, p: 1.5 }]);
+    const pc = (k) => [...css.match(new RegExp(`@keyframes z${k}\\{0%,([\\d.]+)%.*?steps\\(\\d+,end\\)\\}([\\d.]+)%`)).slice(1)].map(Number);
+    check(!/z1\{/.test(css) && pc(0)[0] < pc(0)[1] && pc(0)[1] < pc(2)[0] && pc(2)[1] < 100, "points : une seule ligne défile à la fois, un texte court ne bouge pas");
+  }
   check(/onMenuButton: \(\) => J\.setRepeat\(!s\.repeat\)/.test(jk) && /b="menu"[^\n]*t\("Répéter"\)/.test(jk), "jukebox : « Répéter » à la manette et dans le pied de page");
   check(/>\.kp-legend:not\(\.kp-legend-juke\)\{display:none!important\}/.test(jk), "jukebox : la légende des jaquettes laisse sa place");
   const ix = src("src/index.tsx");

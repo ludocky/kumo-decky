@@ -9,6 +9,7 @@ import { usePowerEstimate } from "../power";
 import { useLogoTone } from "../logotone";
 import { logScreen } from "../diag";
 import { useCompact } from "../compact";
+import { segments } from "../segments";
 import { openModal } from "./Safe";
 import { gridFirst, gridRecall, gridRemember, refocusRecalled } from "./gridMemory";
 import { Img, useGameIcon } from "./Img";
@@ -1563,6 +1564,15 @@ function useAbout(g: L.Game, sc: GameAbout | null): AboutInfo | null {
   return null;
 }
 
+// Année de sortie, genre et joueurs du jeu qui joue, pour l'écran du jukebox : mêmes sources et même mémoire que « À propos ».
+export function useGameFacts(g: L.Game): { ready: boolean; year: string; more: string } {
+  const { sc } = useGameAbout(g);
+  const ab = useAbout(g, sc);
+  const ready = g.raw?.app_type === SHORTCUT_TYPE ? !!sc && !sc.loading : ab?.text != null;
+  const pm = playersMax(ab?.players ?? sc?.players);
+  return { ready, year: ab?.year || sc?.year || "", more: ready ? [ab?.genre || sc?.genre, pm ? tn(pm, "{n} joueur", "{n} joueurs") : ab?.modes].filter(Boolean).join(" · ") : "" };
+}
+
 // Fenêtre À propos ouverte avant l'arrivée du texte : elle reçoit la suite (elle restait sur « Pas de description »).
 let aboutLive: { appid: number; ab: AboutInfo } | null = null;
 const aboutLiveSubs = new Set<() => void>();
@@ -2236,8 +2246,15 @@ const AboutCard: FC<{ g: L.Game; ab: AboutInfo; onWrong?: () => void; onClose: (
 
 // Texte trop long pour sa place : il défile en boucle (le texte part à gauche, sa copie revient par la droite,
 // vitesse constante) ; assez court, il reste immobile. Remesuré si la place change.
-export const Marquee: FC<{ text: string; className?: string }> = ({ text, className = "" }) => {
+// « seg » : écrit en segments, comme l'horloge (le morceau en lecture du jukebox).
+export const Marquee: FC<{ text: string; className?: string; seg?: boolean }> = ({ text, className = "", seg }) => {
   const ref = useRef<HTMLSpanElement>(null);
+  const lcd = useMemo(() => (seg ? segments(text) : null), [text, seg]);
+  const body = lcd ? (
+    <svg className="kp-lcd" aria-hidden="true" viewBox={`-2 -.5 ${lcd.width + 4} ${lcd.height + 1}`} style={{ width: `${((lcd.width + 4) * 17 / (lcd.height + 1)).toFixed(1)}px` }}>
+      <g transform="translate(1.900 0) skewX(-7)"><path className="kp-lcd-off" d={lcd.off} /><path d={lcd.on} /></g>
+    </svg>
+  ) : text;
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -2254,10 +2271,10 @@ export const Marquee: FC<{ text: string; className?: string }> = ({ text, classN
     const ro = new win.ResizeObserver(check);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [text]);
+  }, [text, lcd]);
   return (
-    <span className={`kp-mq ${className}`} ref={ref}>
-      <span className="kp-mq-in"><span className="kp-mq-t">{text}</span><span className="kp-mq-dup" aria-hidden="true">{text}</span></span>
+    <span className={`kp-mq ${className}`} ref={ref} {...(lcd ? { role: "img", "aria-label": text } : {})}>
+      <span className="kp-mq-in"><span className="kp-mq-t">{body}</span><span className="kp-mq-dup" aria-hidden="true">{body}</span></span>
     </span>
   );
 };

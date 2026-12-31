@@ -105,7 +105,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.76**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/fFhunpGNCkI).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.77**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/fFhunpGNCkI).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -117,6 +117,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.77** — **Écran arcade du jukebox** : en TV, le bas du jukebox devient un écran en points lumineux, avec la pochette en pixels du jeu qui joue, son année et son genre ; les textes ne sautent plus, et le jeu qui joue revient au centre après 10 secondes sans appui.
 - **0.4.76** — **Titre de la musique** : sur l'accueil TV, un titre trop long défile en boucle au lieu d'être coupé.
 - **0.4.75** — **« Lire les notes » réparé** : les notes de mise à jour d'un jeu s'affichent de nouveau (la page restait sur « Chargement en cours »).
 - **0.4.74** — **Espace disque sur l'accueil TV** : la tuile à deux infos montre la place libre (orange sous 15 %, rouge sous 5 %) à la place de « Ta pile », qui répétait le Dé ; A ouvre la page Stockage de Steam.

@@ -1,5 +1,5 @@
 // « Jukebox » dans le cadre de la fenêtre Succès : les disques défilent autour d'une borne d'arcade en TV (maquettes
-// AH1 à AH3, Cabinet.tsx), sous une arche à néons en Portable (maquette AE2) (croix gauche / droite, molette ou clic), A écoute celui du centre ; commandes, avancement et suite en dessous.
+// AH1 à AH3, Cabinet.tsx ; bas de la fenêtre : JukeScreen.tsx), sous une arche à néons en Portable (maquette AE2) (croix gauche / droite, molette ou clic), A écoute celui du centre ; commandes, avancement et suite en dessous.
 import { Focusable, ModalRoot } from "@decky/ui";
 import { FC, useEffect, useRef, useState } from "react";
 import { useCompact } from "../compact";
@@ -9,11 +9,11 @@ import * as L from "../library";
 import * as V from "../videos";
 import { openModal } from "./Safe";
 import { CAB_CSS, Cabinet, CabSun, Push } from "./Cabinet";
-import { hoverIn, hoverOut, zoomOf } from "./controls";
 import { Glyph, glyphLabel, useGlyphStyle } from "./glyphs";
 import { Img } from "./Img";
+import { clock, JukeScreen, SCREEN_CSS, Slider, useProgress } from "./JukeScreen";
 import { FooterLegend, Marquee, Press } from "./Pages";
-import { useVideos, VIDEO_CSS, VideoChip, VideosButton } from "./Videos";
+import { useVideos, VIDEO_CSS, VideosButton } from "./Videos";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const PATHS = {
@@ -23,6 +23,7 @@ const PATHS = {
   pause: <path d="M8 5v14M16 5v14" strokeWidth="4.600" />,
   play: <path d="M8 5v14l11-7z" fill="currentColor" />,
   repeat: <path d="M4 11V9.500A3.500 3.500 0 0 1 7.500 6H20M17 3l3 3-3 3M20 13v1.500A3.500 3.500 0 0 1 16.500 18H4M7 21l-3-3 3-3" />,
+  mute: <><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor" /><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18.300 6.500a8 8 0 0 1 0 11" /><path d="M4.500 3.500l15 17" stroke="var(--kh-side)" strokeWidth="6.500" /><path d="M4.500 3.500l15 17" /></>,
   volume: <><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor" /><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18.300 6.500a8 8 0 0 1 0 11" /></>,
   note: <><path d="M9 17.500V6l10-2v11.500" /><circle cx="6.500" cy="17.500" r="2.500" fill="currentColor" /><circle cx="16.500" cy="15.500" r="2.500" fill="currentColor" /></>,
 };
@@ -31,7 +32,6 @@ const Svg: FC<{ n: keyof typeof PATHS; size: number }> = ({ n, size }) => (
 );
 export const JukeIcon: FC<{ size?: number }> = ({ size = 24 }) => <Svg n="note" size={size} />;
 
-const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 const useJuke = () => {
   const [s, set] = useState(J.jukeState());
   useEffect(() => { const f = () => set(J.jukeState()); f(); return J.onJuke(f); }, []);
@@ -55,7 +55,6 @@ const Bars: FC<{ right?: boolean }> = ({ right }) => (
     {RISE.map((b, i) => <i key={i} style={{ height: `${b.h}%`, background: TINTS[Math.floor(i * 5 / 36)], animationDuration: `${b.d.toFixed(2)}s`, animationDelay: `-${b.w.toFixed(2)}s` }} />)}
   </div>
 );
-const MiniBars: FC = () => <span className="kp-jb-mini" aria-hidden="true"><i /><i /><i /><i /></span>;
 
 // Arche : tube principal (halo, couleur, filet clair), tube intérieur et ampoules le long de la courbe.
 const arch = (rx: number, ry: number) => `M${-rx} 380V${ry + 14}A${rx} ${ry} 0 0 1 ${rx} ${ry + 14}V380`;
@@ -77,25 +76,9 @@ const Neon: FC = () => (
   </svg>
 );
 
-const at = (e: any): number => {
-  const r = e.currentTarget.getBoundingClientRect(), z = zoomOf(e.currentTarget);
-  return r.width > 0 ? Math.max(0, Math.min(1, (e.clientX / z - r.left) / r.width)) : 0;
-};
-// Barre réglable : gauche / droite à la manette, clic à la souris.
-const Slider: FC<{ className: string; value: number; label: string; ok?: string; onOk?: () => void; onStep: (d: -1 | 1) => void; onSet: (v: number) => void }> =
-  ({ className, value, label, ok, onOk, onStep, onSet }) => (
-    <Focusable className={`kp-jb-bar ${className}`} role="slider" aria-label={label} aria-valuenow={Math.round(value * 100)} noFocusRing onMouseEnter={hoverIn} onMouseLeave={hoverOut}
-      onActivate={() => onOk?.()} onClick={(e: any) => onSet(at(e))}
-      {...({ onOKActionDescription: ok, onMoveLeft: () => { onStep(-1); return true; }, onMoveRight: () => { onStep(1); return true; } } as any)}>
-      <span className="kp-jb-track"><i style={{ width: `${value * 100}%` }} /><b style={{ left: `${value * 100}%` }} /></span>
-    </Focusable>
-  );
-
 // Seule partie redessinée pendant la lecture (environ 4 fois par seconde).
 const Progress: FC<{ now: J.JukeItem | null; playing: boolean }> = ({ now, playing }) => {
-  const [, tick] = useState(0);
-  useEffect(() => J.onProgress(() => tick((x) => x + 1)), [now?.appid]);
-  const { at: pos, total } = J.progress();
+  const { at: pos, total } = useProgress(now);
   return (
     <div className="kp-jb-prog">
       <span>{clock(pos)}</span>
@@ -134,6 +117,10 @@ const JukeModal: FC<{ onClose: () => void; closeModal?: () => void }> = ({ onClo
   const vid = center ? V.vidState().items[center.appid]?.state : undefined;
   useEffect(() => { if (!tv || !center || vid !== "new") return; const id = setTimeout(() => V.findVideo(center), 700); return () => clearTimeout(id); }, [tv, center?.appid, vid]);
   const browsing = !!center && center.appid !== s.now?.appid;
+  // Écran arcade (TV) : sans aucun appui pendant 10 secondes, le jeu qui joue revient au centre.
+  const [touch, setTouch] = useState(0);
+  const touched = () => { if (browsing) setTouch((x) => x + 1); };
+  useEffect(() => { if (!tv || !pick || !s.now) return; const id = setTimeout(() => setPick(null), 10000); return () => clearTimeout(id); }, [tv, pick, touch, s.now?.appid, s.volume]);
   const ci = center ? list.findIndex((x) => x.appid === center.appid) : -1;
   const push = useRef<Push>({ d: 1, at: 0 }), lean = (d: number) => { push.current = { d, at: Date.now() }; }; // sens du joystick de la borne
   const browse = (d: number) => { if (n > 1) { lean(d); const x = list[(ci + d + n) % n]; setPick(x.appid === s.now?.appid ? null : x); } };
@@ -149,6 +136,7 @@ const JukeModal: FC<{ onClose: () => void; closeModal?: () => void }> = ({ onClo
   const sub = n ? [tn(n, "{n} musique", "{n} musiques"), total >= 1 ? t("{t} d'écoute", { t: total >= 60 ? `${Math.round(total / 60)} h` : minutesText(total) }) : ""].filter(Boolean).join(" · ") : "";
   const onButton = (e: any) => {
     const b = e?.detail?.button;
+    touched();
     if (b !== 5 && b !== 6 && b !== 7 && b !== 8) return;
     e.preventDefault?.(); e.stopPropagation?.();
     if (b === 5) prev(); else if (b === 6) skip(); else J.setVolume(s.volume + (b === 8 ? 0.1 : -0.1));
@@ -163,7 +151,7 @@ const JukeModal: FC<{ onClose: () => void; closeModal?: () => void }> = ({ onClo
   return (
     <ModalRoot bAllowFullSize bHideCloseIcon onCancel={close} closeModal={close} modalClassName="kp-dice-modal">
       {n > 0 && <JukeKeys s={s} />}
-      <Focusable className={`kp-hunt kp-jb${s.playing ? "" : " kp-jb-still"}`} flow-children="column" noFocusRing {...keys}>
+      <Focusable className={`kp-hunt kp-jb${s.playing ? "" : " kp-jb-still"}`} flow-children="column" noFocusRing onPointerDown={touched} {...keys}>
         <div className="kp-h-head">
           <span className="kp-h-title"><span className="kp-h-ic kp-jb-ic"><Svg n="note" size={22} /></span>{t("Jukebox")}</span>
           <span className="kp-h-game">{sub}</span>
@@ -201,16 +189,12 @@ const JukeModal: FC<{ onClose: () => void; closeModal?: () => void }> = ({ onClo
             <span className="kp-jb-key kp-jb-lb">{glyphLabel("lb", pad)}</span><span className="kp-jb-key kp-jb-rb">{glyphLabel("rb", pad)}</span>
           </Press>
 
-          <Focusable className="kp-jb-desk" flow-children="row" noFocusRing>
+          {tv ? <JukeScreen s={s} center={center} browsing={browsing} next={next} prev={prev} skip={skip} back={() => setPick(null)} close={close} /> : <Focusable className="kp-jb-desk" flow-children="row" noFocusRing>
             <div className="kp-jb-who">
-              <Focusable className="kp-vc-row" flow-children="row" noFocusRing>
-              <span className={`kp-jb-chip${browsing ? " kp-jb-chip-pick" : ""}`}>{!browsing && s.playing && <MiniBars />}
+              <span className={`kp-jb-chip${browsing ? " kp-jb-chip-pick" : ""}`}>
                 {browsing ? t("À écouter") : s.failed ? t("Lecture impossible") : s.playing ? t("En lecture") : t("En pause")}</span>
-              {tv && <VideoChip key={center.appid} it={center} />}
-              </Focusable>
-              <span className={`kp-jb-name${center.name.length > 16 ? " kp-jb-long" : ""}`}>{center.name}</span>
-              <Marquee key={center.appid} className="kp-jb-title" text={center.title} />
-              {center.g.minutes > 0 && <span className="kp-jb-time-played">{t("Tu y as joué {t}", { t: minutesText(center.g.minutes) })}</span>}
+              <Marquee key={`n${center.appid}`} className="kp-jb-name" text={center.name} />
+              <Marquee key={center.appid} className="kp-jb-title" text={center.title} seg={!browsing} />
             </div>
             <Focusable className="kp-jb-mid" flow-children="column" noFocusRing>
               <Focusable className="kp-jb-btns" flow-children="row" noFocusRing>
@@ -234,12 +218,12 @@ const JukeModal: FC<{ onClose: () => void; closeModal?: () => void }> = ({ onClo
                 </Press>
               )}
               <div className="kp-jb-vol">
-                <Svg n="volume" size={20} />
+                <Svg n={s.volume < 0.005 ? "mute" : "volume"} size={20} />
                 <Slider className="kp-jb-loud" value={s.volume} label={t("Volume")} onStep={(d) => J.setVolume(s.volume + d * 0.05)} onSet={J.setVolume} />
                 <b>{pct(s.volume)}</b>
               </div>
             </Focusable>
-          </Focusable>
+          </Focusable>}
         </>)}
       </Focusable>
     </ModalRoot>
@@ -313,32 +297,27 @@ ${[1, -1].map((s) => px(s, 246, -8, 0.919) + px(2 * s, 368, 5, 0.813) + px(3 * s
 .kp-jb-still :is(.kp-jb-bars i,.kp-jb-vinyl),.kp-jb-vinyl.kp-jb-stop{animation-play-state:paused}
 .kp-jb-key{position:absolute;top:16px;height:28px;padding:0 10px;border-radius:8px;background:rgba(255,255,255,.92);color:#1D1730;display:flex;align-items:center;font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:15px}
 .kp-jb-lb{left:20px}.kp-jb-rb{right:20px}
-/* Pupitre : ce qui joue, les commandes, la suite et le volume. */
-.kp-jb-desk{flex:1;min-height:0;box-sizing:border-box;padding:12px 22px;border-radius:20px;background:var(--kh-side);border:2px solid var(--kh-line);display:grid;grid-template-columns:300px minmax(0,1fr) 300px;gap:30px;align-items:center}
-.kp-jb-who{min-width:0;display:flex;flex-direction:column;gap:5px}
-.kp-jb-chip{align-self:flex-start;display:flex;align-items:center;gap:8px;padding:4px 12px;border-radius:99px;background:#FFC531;color:#2A1F3D;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13px;line-height:16px;white-space:nowrap}
+/* Pupitre du Portable : ce qui joue, les commandes, la suite et le volume (en TV : JukeScreen.tsx). */
+.kp-jb-desk{flex:1;min-height:0;box-sizing:border-box;padding:6px 18px;border-radius:20px;background:var(--kh-side);border:2px solid var(--kh-line);display:grid;grid-template-columns:232px minmax(0,1fr) 258px;gap:22px;align-items:center}
+/* Trois lignes de hauteur fixe (état, jeu, morceau) : rien ne saute d'un jeu à l'autre. */
+.kp-jb-who{min-width:0;display:flex;flex-direction:column;gap:4px}
+.kp-jb-chip{align-self:flex-start;flex:none;height:30px;margin-bottom:4px;box-sizing:border-box;display:flex;align-items:center;padding:0 14px;border-radius:99px;background:#FFC531;color:#2A1F3D;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13px;line-height:16px;white-space:nowrap}
 .kp-jb-chip.kp-jb-chip-pick{background:#6C4CF1;color:#fff}
-.kp-jb-mini{display:flex;align-items:flex-end;gap:2px;width:16px;height:14px}
-.kp-jb-mini i{flex:1;height:100%;border-radius:2px;background:#2A1F3D;transform-origin:bottom;animation:kp-jb-rise .8s ease-in-out infinite alternate}
-.kp-jb-mini i:nth-child(2){animation-delay:-.5s}.kp-jb-mini i:nth-child(3){animation-delay:-.2s}.kp-jb-mini i:nth-child(4){animation-delay:-.7s}
-:is(.kp-jb-name,.kp-jb-title,.kp-jb-time-played,.kp-jb-n1,.kp-jb-n2){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kp-jb-name{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:28px;line-height:34px}
-/* Long titre : deux lignes plus petites au lieu d'être coupé. */
-.kp-jb-name.kp-jb-long{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:23px;line-height:26px}
-/* Morceau au nom trop long : il défile (Marquee). La marge garde la première lettre alignée et hors du fondu de gauche. */
+:is(.kp-jb-name,.kp-jb-title,.kp-jb-n1,.kp-jb-n2){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kp-jb-name{flex:none;height:29px;font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:24px;line-height:29px}
+/* Jeu ou morceau au nom trop long : il défile (Marquee). La marge garde la première lettre alignée et hors du fondu de gauche. */
 .kp-jb .kp-mq.kp-mq-on{max-width:none;margin-left:-6px;padding-left:6px}
-/* Tuile « À suivre » : elle ne défile que sélectionnée, sinon points de suspension. */
-.kp-jb-next:not(.gpfocus,:hover) .kp-mq.kp-mq-on{text-overflow:ellipsis;-webkit-mask-image:none;mask-image:none}
-.kp-jb-next:not(.gpfocus,:hover) .kp-mq-on .kp-mq-in{display:inline;animation:none}
-.kp-jb-next:not(.gpfocus,:hover) .kp-mq-on .kp-mq-dup{display:none}
-.kp-jb-title{font-weight:800;font-size:15px;line-height:19px;color:var(--kh-muted)}
-.kp-jb-time-played{font-weight:700;font-size:13px;line-height:17px;color:var(--kh-muted)}
-.kp-jb-mid{min-width:0;display:flex;flex-direction:column;align-items:center;gap:13px}
-.kp-jb-btns{display:flex;align-items:center;gap:15px}
+/* Morceau en lecture : afficheur à segments, comme l'heure ; segments éteints à peine visibles. */
+/* « display » appuyé : « .kp-hunt svg » les met en bloc, et la largeur du titre était alors fausse. */
+.kp-jb .kp-mq svg.kp-lcd{display:inline-block;height:17px;vertical-align:top;margin-top:1px;fill:none;stroke:var(--kh-ink);stroke-width:1.900;stroke-linecap:round;overflow:visible}
+.kp-lcd-off{opacity:.045}
+.kp-jb-title{flex:none;height:19px;font-weight:800;font-size:15px;line-height:19px;color:var(--kh-muted)}
+.kp-jb-mid{min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px}
+.kp-jb-btns{display:flex;align-items:center;gap:11px}
 .kp-jb-btn{width:52px;height:52px;flex:none;border-radius:50%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:var(--kh-row);color:var(--kh-ink);cursor:pointer;transition:transform .12s,box-shadow .12s}
 .kp-jb-btn.kp-jb-s{width:46px;height:46px}
 .kp-jb-btn.kp-jb-on{background:#FFC531;color:#2A1F3D}
-.kp-jb-btn.kp-jb-play{width:70px;height:70px;background:linear-gradient(135deg,#FF5FA2,#FF8A3D);color:#2A0F1E;box-shadow:0 8px 20px rgba(255,95,162,.35)}
+.kp-jb-btn.kp-jb-play{width:62px;height:62px;background:linear-gradient(135deg,#FF5FA2,#FF8A3D);color:#2A0F1E;box-shadow:0 8px 20px rgba(255,95,162,.35)}
 .kp-jb-btn.gpfocus{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--k-focus-ring);transform:scale(1.05)}
 .kp-jb-prog{width:100%;display:flex;align-items:center;gap:14px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:14px;font-variant-numeric:tabular-nums}
 .kp-jb-prog>span{flex:none;min-width:32px;text-align:center}
@@ -349,7 +328,7 @@ ${[1, -1].map((s) => px(s, 246, -8, 0.919) + px(2 * s, 368, 5, 0.813) + px(3 * s
 .kp-jb-track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#FF5FA2,#FFC531)}
 .kp-jb-track b{position:absolute;top:-4px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.45)}
 .kp-jb-loud .kp-jb-track{height:6px}.kp-jb-loud .kp-jb-track i{background:#7B5CFF}.kp-jb-loud .kp-jb-track b{top:-3px;width:12px;height:12px;margin-left:-6px}
-.kp-jb-side{min-width:0;display:flex;flex-direction:column;gap:8px}
+.kp-jb-side{min-width:0;display:flex;flex-direction:column;gap:4px}
 .kp-jb-next{display:flex;align-items:center;gap:12px;padding:8px 12px 8px 8px;border-radius:14px;background:var(--kh-row);border:2px solid transparent;cursor:pointer}
 .kp-jb-next.gpfocus{background:var(--kh-focus);border-color:#fff;box-shadow:0 0 0 3px var(--k-focus-ring)}
 .kp-jb-thumb{width:36px;height:54px;border-radius:7px;object-fit:cover;display:block;flex:none}
@@ -363,17 +342,10 @@ ${[1, -1].map((s) => px(s, 246, -8, 0.919) + px(2 * s, 368, 5, 0.813) + px(3 * s
 .kp-jb-empty b{font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:22px;color:var(--kh-ink)}
 /* Portable : fenêtre presque pleine largeur, textes plus grands que « Mes stats ». */
 html[data-kumo-compact] .kp-hunt.kp-jb{--jb-k:.7447;--jb-h:280px;width:996px;height:520px;padding:14px 24px 18px;gap:12px;zoom:calc(var(--kumo-z) * 1.2)}
-html[data-kumo-compact] .kp-jb-desk{padding:6px 18px;grid-template-columns:232px minmax(0,1fr) 258px;gap:22px}
-html[data-kumo-compact] .kp-jb-name{font-size:24px;line-height:29px}
-html[data-kumo-compact] .kp-jb-name.kp-jb-long{font-size:20px;line-height:23px}
-html[data-kumo-compact] .kp-jb-time-played{display:none}
-html[data-kumo-compact] .kp-jb-mid{gap:6px}
-html[data-kumo-compact] .kp-jb-btns{gap:11px}
-html[data-kumo-compact] .kp-jb-btn.kp-jb-play{width:62px;height:62px}
-html[data-kumo-compact] .kp-jb-side{gap:4px}
 /* Tuile de l'Accueil et bouton du style Portable. */
 .kp-coll.kp-juke-tile{background:linear-gradient(135deg,#FF5FA2,#FF8A3D)!important}
 .kp-juke-tile .kp-coll-name,.kp-juke-tile .kp-coll-count{color:#2A0F1E}
 .kp-coll-pic.kp-juke-pic{display:flex;align-items:center;justify-content:center;background:#fff;color:#C2286B}
 ${CAB_CSS}
+${SCREEN_CSS}
 ${VIDEO_CSS}`;

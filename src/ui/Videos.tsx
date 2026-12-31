@@ -13,6 +13,7 @@ import { Press } from "./Pages";
 const PATHS = {
   film: <><rect x="3.500" y="5" width="17" height="14" rx="3" /><path d="M10 9.300v5.400l4.600-2.700z" fill="currentColor" strokeWidth="1.600" /></>,
   dl: <path d="M12 4v10M7.500 10 12 14.500 16.500 10M5 19.500h14" />,
+  tv: <><rect x="2.500" y="7.500" width="19" height="13" rx="3.200" /><path d="M8 3l4 4.500L16 3" /></>,
   ok: <path d="M5 12.500 10 17.500 19.500 7.500" />,
   none: <><circle cx="12" cy="12" r="8.500" /><path d="M6.300 6.300l11.400 11.400" /></>,
   bin: <path d="M5 7h14M9.500 7V4.500h5V7M7 7l.8 12.500h8.400L17 7M10.500 11v5M13.500 11v5" />,
@@ -29,26 +30,28 @@ export const useVideos = () => {
   return s;
 };
 
-// À côté de « En lecture » : à télécharger (poids annoncé), en cours, introuvable. Rien quand la vidéo est prête.
-export const VideoChip: FC<{ it: JukeItem }> = ({ it }) => {
+// Témoin TV de l'écran du jukebox (maquette AQ4) : éteint sans vidéo, bleu quand elle est prête, jaune avec une flèche si elle est
+// à télécharger (trois points : en attente) ; il se remplit pendant le téléchargement. A télécharge ou arrête.
+export const VideoLamp: FC<{ it: JukeItem }> = ({ it }) => {
   const s = useVideos();
   const box = useRef<HTMLSpanElement>(null);
   const v = s.items[it.appid], cur = s.cur?.it.appid === it.appid ? s.cur : null, queued = s.waiting.includes(it.appid);
-  const mode = !s.on || !v ? "" : cur ? "run" : v.state === "none" ? "none" : V.canGet(v) && (v.state === "found" || V.searched(it.appid) || queued) ? "get" : "";
+  const mode = !s.on || !v ? "" : cur ? "run" : v.state === "ready" ? "ready" : v.state === "none" ? "none" : V.canGet(v) && (v.state === "found" || V.searched(it.appid) || queued) ? "get" : "";
   // Lu avant que React ne retire le bouton : s'il était sélectionné, la sélection passe sur Lecture au lieu de se perdre.
   const focused = !!box.current?.querySelector(".gpfocus");
   useEffect(() => { if (focused && mode !== "run" && mode !== "get") box.current?.closest(".kp-jb")?.querySelector<HTMLElement>(".kp-jb-play")?.focus(); }, [mode]);
   const part = cur && cur.size > 0 ? Math.min(1, cur.got / cur.size) : 0;
-  const label = mode === "run" ? t("Arrêter") : t("Télécharger la vidéo");
+  const press = mode === "run" || mode === "get";
+  const say = mode === "run" ? t("Arrêter") : t("Télécharger la vidéo");
+  const pic = (
+    <svg aria-hidden={press} role="img" aria-label={mode === "ready" ? t("Vidéo") : t("Pas de vidéo")} width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.400" strokeLinecap="round" strokeLinejoin="round">
+      {mode === "run" && <rect x="4" y={19 - 10 * part} width="16" height={10 * part} fill="currentColor" fillOpacity=".6" stroke="none" />}
+      {PATHS.tv}{mode === "get" && <path d={queued ? "M8 14h.01M12 14h.01M16 14h.01" : "M12 10.500v6M9.500 14.200l2.500 2.500 2.500-2.500"} strokeWidth="2" />}
+    </svg>
+  );
   return (
-    <span ref={box} className="kp-vc-box">
-      {mode === "none" && <span className="kp-vc kp-vc-none"><Ic n="none" size={15} />{t("Pas de vidéo")}</span>}
-      {(mode === "run" || mode === "get") && (
-        <Press className="kp-vc" label={label} okLabel={label} onPress={() => (cur ? V.stopVideos() : V.getVideo(it))}
-          style={cur ? { "--p": `${Math.round(part * 100)}%` } : undefined}>
-          <Ic n="dl" size={15} />{[t("Vidéo"), cur ? (part ? pct(part) : "…") : queued ? t("en attente") : v?.size ? mb(v.size) : ""].filter(Boolean).join(" · ")}
-        </Press>
-      )}
+    <span ref={box} className={`kp-jq-lamp${mode === "get" ? " kp-jq-dl" : mode === "run" || mode === "ready" ? " kp-jq-tv" : ""}`}>
+      {press ? <Press className="kp-jq-get" label={[say, queued && !cur ? t("en attente") : !cur && v?.size ? mb(v.size) : ""].filter(Boolean).join(" · ")} okLabel={say} onPress={() => (cur ? V.stopVideos() : V.getVideo(it))}>{pic}</Press> : pic}
     </span>
   );
 };
@@ -175,12 +178,8 @@ export function openVideosWindow(list: JukeItem[]) {
 }
 
 export const VIDEO_CSS = `
-.kp-vc-row{display:flex;align-items:center;gap:14px;min-width:0}
-.kp-vc-box:empty{display:none}
-.kp-vc{display:flex;align-items:center;gap:6px;height:24px;box-sizing:border-box;padding:0 12px 0 9px;border-radius:99px;background:linear-gradient(90deg,rgba(255,95,162,.55) var(--p,0%),transparent var(--p,0%)),var(--kh-row);color:var(--kh-ink);font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13px;line-height:16px;white-space:nowrap;cursor:pointer}
-.kp-vc.kp-vc-none{background:none;color:var(--kh-muted);cursor:default;padding:0}
 .kp-vbtn{display:flex;align-items:center;gap:7px;height:30px;box-sizing:border-box;padding:0 14px 0 11px;border-radius:99px;background:var(--kh-row);color:var(--kh-ink);font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13.5px;white-space:nowrap;cursor:pointer}
-:is(.kp-vc,.kp-vbtn,.kp-vw-main,.kp-vw-sub).gpfocus{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--k-focus-ring)}
+:is(.kp-vbtn,.kp-vw-main,.kp-vw-sub).gpfocus{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--k-focus-ring)}
 .kp-jb .kp-h-meta:has(.kp-vbtn){gap:23px}
 /* Fenêtre « Vidéos de la borne », posée sur le jukebox. */
 .kp-hunt.kp-vw{--kh-row:#ECE6FA;--kh-muted:#62587C;--kh-lab:#625985;--kh-track:#D9D0F0;width:680px;height:auto;max-height:calc(100vh - 70px);box-sizing:border-box;padding:22px 28px 26px;gap:18px;border-radius:28px;box-shadow:0 24px 70px rgba(0,0,0,.6)}
