@@ -825,6 +825,32 @@ def _tuile_test():
 
 _tuile_test()
 
+# 20 ter. « Lire les notes » : le lien de Steam, jamais une adresse construite avec le numéro de la liste d'actualités.
+def _notes_test():
+    import json
+    import time
+    ext = "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1842212951307238"
+    assert M._news_url(5, ext) == ext and M._news_url(5, ext.replace("https:", "http:")) == ext
+    for bad in ("", None, "javascript:alert(1)", "https://exemple.com/x", "https://faux-steampowered.com/x"):
+        assert M._news_url(5, bad) == "https://store.steampowered.com/news/app/5", bad
+    old = M._http, M._json_file, M._json_store
+    kept = {}
+    try:
+        news = {"appnews": {"newsitems": [{"gid": "18", "title": "1.2", "url": ext, "date": int(time.time()) - 60, "tags": ["patchnotes"], "contents": "Ok"}]}}
+        calls = []
+        M._http = lambda *a, **k: (calls.append(1) or json.dumps(news).encode(), "")
+        M._json_file = lambda name: kept
+        M._json_store = lambda name, key, value, cap: kept.__setitem__(key, value)
+        kept["5"] = {"at": time.time(), "item": {"gid": "18", "url": "https://store.steampowered.com/news/app/5/view/18"}}
+        plug = M.Plugin()
+        assert asyncio.run(plug.patch_news(5))["url"] == ext  # ancienne adresse gardée : relue
+        assert asyncio.run(plug.patch_news(5))["url"] == ext and len(calls) == 1
+    finally:
+        M._http, M._json_file, M._json_store = old
+
+
+_notes_test()
+
 # 21. Noms jamais définis dans main.py (faute de frappe, constante oubliée) : invisibles jusqu'à l'appel de la fonction.
 import builtins  # noqa: E402
 _known = set(dir(builtins)) | {"__file__"}

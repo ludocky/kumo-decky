@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-31 (Claude, **`v0.4.74` publiée en stable** via GitHub Actions : espace disque dans la tuile à deux infos)
+> Dernière mise à jour : 2026-12-31 (Claude, **`v0.4.75` publiée en stable** via GitHub Actions : « Lire les notes » réparé)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.74` | [`v0.4.74`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.74) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.73 avec « Espace disque » à la place de « Ta pile » dans la tuile à deux infos. |
+| **`main`** | `0.4.75` | [`v0.4.75`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.75) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.74 avec le lien des notes de mise à jour corrigé. |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,12 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### AW. Stable `0.4.75` — « Lire les notes » réparé
+- **Défaut** (signalé sur Reddit) : la page des notes de mise à jour restait sur « Chargement en cours ». `_patch_fetch` construisait `/news/app/<jeu>/view/<gid>` avec le `gid` de `ISteamNews`, alors que la page attend le numéro de l'événement (encore différent de celui de l'annonce).
+- **Correction** : `_news_url` (`main.py`) reprend le champ `url` donné par Steam (redirigé vers la page de l'annonce), forcé en https et limité aux domaines de Steam ; sinon, la page d'actualités du jeu.
+- **Notes déjà gardées** : une adresse en `/view/` dans `patches.json` est relue aussitôt.
+- **Vérifier une page web de Steam** : une capture de Big Picture ne montre pas son contenu (couche à part) ; lire le texte dans la cible CDP de la page.
 
 ### AV. Stable `0.4.74` — espace disque dans la tuile à deux infos
 - **« Espace disque »** (`DiskSpace` dans `src/ui/HomeTile.tsx`) remplace « Ta pile », qui faisait doublon avec le Dé. Quatrième paire : Espace disque + Prochain cap.

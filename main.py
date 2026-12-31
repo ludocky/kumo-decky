@@ -3003,6 +3003,16 @@ def _bb_lines(text, n=3, width=120):
     return out
 
 
+def _news_url(appid, url):
+    """Lien donné par Steam vers la note. Le numéro de la liste d'actualités (gid) n'est pas celui de la page :
+    une adresse construite avec lui restait sur « Chargement en cours »."""
+    u = urllib.parse.urlsplit(str(url or ""))
+    host = (u.hostname or "").lower()
+    if u.scheme in ("http", "https") and any(host == d or host.endswith("." + d) for d in ("akamaihd.net", "steamstatic.com", "steampowered.com", "steamcommunity.com")):
+        return urllib.parse.urlunsplit(("https", host, u.path, u.query, ""))
+    return f"https://store.steampowered.com/news/app/{appid}"
+
+
 def _patch_fetch(appid):
     import time
     url = NEWS_API + "?" + urllib.parse.urlencode({"appid": appid, "count": 8, "maxlength": 0, "format": "json",
@@ -3017,7 +3027,7 @@ def _patch_fetch(appid):
         if int(it.get("date") or 0) < limit:
             break
         return {"gid": str(it.get("gid", "")), "title": _clean_text(it.get("title", ""), 90), "date": int(it["date"]),
-                "url": f"https://store.steampowered.com/news/app/{appid}/view/{it.get('gid', '')}",
+                "url": _news_url(appid, it.get("url")),
                 "lines": _bb_lines(it.get("contents", ""))}
     return None
 
@@ -4423,7 +4433,8 @@ class Plugin:
         import time
         key = str(int(appid))
         c = _json_file("patches.json").get(key)
-        if c and time.time() - c.get("at", 0) < NEWS_TTL:
+        old = "/view/" in ((c or {}).get("item") or {}).get("url", "")  # adresse vide gardée par la 0.4.74 et avant
+        if c and not old and time.time() - c.get("at", 0) < NEWS_TTL:
             return c.get("item")
         try:
             item = await _bg(_patch_fetch, int(appid))
