@@ -105,7 +105,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.79**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/fFhunpGNCkI).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.80**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/fFhunpGNCkI).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -117,6 +117,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.80** — **Accueil TV plus vivant** : un dé, des barres et un chat au casque s'animent doucement sur « Au hasard », « Mes stats » et « Jukebox » ; titres de la tuile à deux infos en bandes de couleur ; bouton « Jouer » discret au repos, vert une fois sélectionné.
 - **0.4.79** — **Notifications façon écran arcade** : écrites en points lumineux, avec un contour de couleur selon le sujet ; phrases des manettes jamais coupées, et taille vérifiée à chaque notification pour éviter les textes énormes.
 - **0.4.78** — **Retour au jukebox** : depuis la fiche du jeu qui joue, B ramène au jukebox, au même endroit du morceau, sans que les musiques se chevauchent ; en TV, bouton lecture en points lumineux et boutons qui rebondissent ; plus de clignotement sur LT / RT, et « Fermer » toujours sélectionné dans les nouveautés.
 - **0.4.77** — **Écran arcade du jukebox** : en TV, le bas du jukebox devient un écran en points lumineux, avec la pochette en pixels du jeu qui joue, son année et son genre ; les textes ne sautent plus, et le jeu qui joue revient au centre après 10 secondes sans appui.

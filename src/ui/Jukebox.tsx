@@ -347,7 +347,7 @@ html[data-kumo-compact] .kp-hunt.kp-jb{--jb-k:.7447;--jb-h:280px;width:996px;hei
 /* Tuile de l'Accueil et bouton du style Portable. */
 .kp-coll.kp-juke-tile{background:linear-gradient(135deg,#FF5FA2,#FF8A3D)!important}
 .kp-juke-tile .kp-coll-name,.kp-juke-tile .kp-coll-count{color:#2A0F1E}
-.kp-coll-pic.kp-juke-pic{display:flex;align-items:center;justify-content:center;background:#fff;color:#C2286B}
+.kp-coll-pic.kp-juke-pic{position:relative;background:linear-gradient(140deg,#CDBBFF,#8F6BFF)}
 ${CAB_CSS}
 ${SCREEN_CSS}
 ${VIDEO_CSS}`;

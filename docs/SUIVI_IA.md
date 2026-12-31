@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-31 (Claude, **`v0.4.79` publiée en stable** via GitHub Actions : notifications façon écran arcade)
+> Dernière mise à jour : 2026-12-31 (Claude, **`v0.4.80` publiée en stable** via GitHub Actions : accueil TV animé)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.79` | [`v0.4.79`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.79) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.78 avec les notifications en points lumineux et leur taille vérifiée. |
+| **`main`** | `0.4.80` | [`v0.4.80`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.80) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.79 avec les tuiles animées, les titres en bandes et le bouton Jouer discret de l'accueil TV. |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,13 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### BB. Stable `0.4.80` — Accueil TV : tuiles animées, titres en bandes, bouton Jouer
+- **Dessins** (`src/ui/TileArt.tsx`, maquette AT) : `DieArt`, `BarsArt`, `CatArt`, `NotesArt` sur les trois premières tuiles de « Mes collections », en TV seulement. Immobiles au repos, animés sur `.gpfocus`, uniquement par `transform` / `translate` / `rotate`. Le chat est dessiné pour Kumo : ne pas le remplacer par le GIF du mème, qui appartient à son auteur.
+- **Piège** : `.kp-coll svg` force 30 px sur tout dessin de tuile, même imbriqué ; chaque dessin redonne sa taille.
+- **Pastille de 46 px** : marges de -3 px pour que la rangée reste à 68 px de haut.
+- **Tuile à deux infos** (`HomeTile.tsx`, maquette AU2) : titres centrés dans une bande teintée, celui du bas tout en bas (`column-reverse`). Deux couleurs différentes par page : Epic en violet, « Prochain cap » en vert ; deux règles `:has()` couvrent les paires décalées par une info absente.
+- **Bouton Jouer** (`.kp-hero-act .kp-green`) : contour discret au repos, vert sélectionné, même taille. Les autres boutons verts ne changent pas.
 
 ### BA. Stable `0.4.79` — Notifications façon écran arcade
 - **Dessin** (`src/padtoasts.ts`, maquette AR2) : `block` écrit le titre et le détail en points (`dots.ts`), `splitDots` coupe en deux lignes proches ; trop long, le détail défile une fois. Texte impossible en points (japonais, emoji) : écriture normale.

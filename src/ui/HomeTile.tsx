@@ -123,7 +123,7 @@ const Epic: FC<{ act: Act }> = ({ act }) => {
   }, []);
   const f = l?.[0];
   act(f ? () => S.openExternal(l!.length > 1 ? f.url.replace(/\/p\/.*$/, "/free-games") : f.url) : null);
-  return <Half ic="etiquette" c="mint" title={t("Gratuit chez Epic")} none={l?.length === 0} vis={<EpicLogo />} size={13} value={f ? <span className="kp-ht-2l">{f.title}</span> : "…"}
+  return <Half ic="etiquette" c="lav" title={t("Gratuit chez Epic")} none={l?.length === 0} vis={<EpicLogo />} size={13} value={f ? <span className="kp-ht-2l">{f.title}</span> : "…"}
     sub={f ? (l!.length > 1 ? t("+ {n} · {d}", { n: l!.length - 1, d: until(f.end) }) : until(f.end)) : ""} />;
 };
 
@@ -198,7 +198,7 @@ const DiskSpace: FC<{ act: Act }> = ({ act }) => {
 const NextCap: FC<{ act: Act; info: Infos }> = ({ act, info }) => {
   const { g, hours, cap } = info.cap!;
   act(() => openGame(g.appid));
-  return <Half ic="duree" c="lav" title={t("Prochain cap")} vis={<Ring v={hours / cap}>{Math.floor(hours)} h</Ring>} size={20} value={`${big(cap)} h`}
+  return <Half ic="duree" c="mint" title={t("Prochain cap")} vis={<Ring v={hours / cap}>{Math.floor(hours)} h</Ring>} size={20} value={`${big(cap)} h`}
     sub={<><span className="kp-ht-1l">{g.name}</span>{t("encore {n} h", { n: Math.max(1, Math.ceil(cap - hours)) })}</>} />;
 };
 

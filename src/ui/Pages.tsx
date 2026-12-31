@@ -33,7 +33,8 @@ import { useCardFlip } from "./CardBack";
 import { HomeTile } from "./HomeTile";
 import { openDice } from "./Dice";
 import { openStats } from "./Stats";
-import { JukeIcon, openJukeboxWindow } from "./Jukebox";
+import { openJukeboxWindow } from "./Jukebox";
+import { BarsArt, CatArt, DieArt, NotesArt } from "./TileArt";
 import { openShots, Shot, shotsFor } from "./Shots";
 import { Ach, HuntBody, HuntShell, openHunt } from "./Hunt";
 import { useLegendOn } from "./theme";
@@ -857,25 +858,26 @@ const DockHome: FC = () => {
       <h2 className="kp-sec">{t("Mes collections")}</h2>
       <Focusable className="kp-row kp-home-colls" flow-children="row" noFocusRing onWheel={wheelX}>
         <Press className="kp-coll kp-dice-tile" onPress={openDice} label={t("Je joue à quoi ce soir ?")}>
-          <span style={{ display: "flex", alignItems: "center" }}><span className="kp-coll-pic kp-dice-pic"><I.IcDice size={24} /></span></span>
+          <span style={{ display: "flex", alignItems: "center" }}><span className="kp-coll-pic kp-dice-pic" /><DieArt /></span>
           <span>
             <span className="kp-coll-name" style={{ display: "-webkit-box" }}>{t("Au hasard")}</span>
             <span className="kp-coll-count">{t("Je joue à quoi ?")}</span>
           </span>
         </Press>
         <Press className="kp-coll kp-stats-tile" onPress={openStats} label={t("Mes stats")}>
-          <span style={{ display: "flex", alignItems: "center" }}><span className="kp-coll-pic kp-stats-pic"><I.IcStats size={24} /></span></span>
+          <span style={{ display: "flex", alignItems: "center" }}><span className="kp-coll-pic kp-stats-pic" /><BarsArt /></span>
           <span>
             <span className="kp-coll-name" style={{ display: "-webkit-box" }}>{t("Mes stats")}</span>
             <span className="kp-coll-count">{t("Temps & succès")}</span>
           </span>
         </Press>
         <Press className="kp-coll kp-juke-tile" onPress={openJukeboxWindow} label={t("Jukebox")}>
-          <span style={{ display: "flex", alignItems: "center" }}><span className="kp-coll-pic kp-juke-pic"><JukeIcon size={24} /></span></span>
+          <span style={{ display: "flex", alignItems: "center" }}><span className="kp-coll-pic kp-juke-pic"><CatArt /></span></span>
           <span>
             <span className="kp-coll-name" style={{ display: "-webkit-box" }}>{t("Jukebox")}</span>
             <span className="kp-coll-count">{t("Tes musiques")}</span>
           </span>
+          <NotesArt />
         </Press>
         {colls.map((c, i) => <CollTile key={c.id} c={c} i={i} pic />)}
       </Focusable>
