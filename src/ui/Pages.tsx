@@ -129,6 +129,7 @@ export const Page: FC<{ underHeader?: boolean; fixed?: boolean; section?: Sectio
         // À la souris (ou pendant un survol), pas de sélection forcée : elle volait le survol et faisait défiler la page.
         if ((window as any).FocusNavController?.NavigationSourceSupportsFocus?.Value === false || isHovering()) return;
         const root = ref.current;
+        if (root?.ownerDocument.querySelector(".DialogContent")) return; // une fenêtre s'est ouverte (jukebox…) : la sélection est à elle
         const active = root?.ownerDocument.activeElement as HTMLElement | null;
         // Au retour (Magasin, page Steam…), Steam remet la manette sur l'onglet qui avait servi à partir :
         // on la ramène sur l'élément principal de la page.

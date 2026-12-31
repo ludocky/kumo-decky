@@ -1,6 +1,6 @@
 // Notes de version : le texte de la release GitHub, dans la langue de Steam, affiché dans une fenêtre
 // ouverte depuis le menu Decky de Kumo. Seules les puces sont gardées (pas les consignes d'installation).
-import { ConfirmModal, Focusable } from "@decky/ui";
+import { ConfirmModal } from "@decky/ui";
 import { Fragment, ReactNode, useEffect, useRef, useState } from "react";
 import { isFr, t } from "../i18n";
 import { Glyph } from "./glyphs";
@@ -47,31 +47,30 @@ const NotesList = ({ items, maxHeight }: { items: Item[]; maxHeight: string }) =
     const check = () => setOver(el.scrollHeight > el.clientHeight + 4);
     check();
     const t1 = win.setTimeout(check, 80);
-    // LT / RT (boutons 7 / 8) font défiler les notes même quand la sélection est sur le bouton Fermer / Oui.
+    // Le texte ne prend jamais la sélection : elle reste, visible, sur Fermer / Oui. LT / RT (boutons 7 / 8), haut et bas (9 / 10)
+    // le font défiler de là.
     const dlg = el.closest(".DialogContent") ?? el.ownerDocument;
     const onBtn = (evt: any) => {
       const b = evt?.detail?.button;
       if (b === 7 || b === 8) scrollBy(b === 7 ? -220 : 220);
     };
+    const onDir = (evt: any) => {
+      const b = evt?.detail?.button;
+      if ((b === 9 || b === 10) && scrollBy(b === 9 ? -110 : 110)) { evt.preventDefault(); evt.stopPropagation(); }
+    };
     dlg.addEventListener("vgp_onbuttondown", onBtn);
-    return () => { win.clearTimeout(t1); dlg.removeEventListener("vgp_onbuttondown", onBtn); };
+    dlg.addEventListener("vgp_ondirection", onDir);
+    return () => { win.clearTimeout(t1); dlg.removeEventListener("vgp_onbuttondown", onBtn); dlg.removeEventListener("vgp_ondirection", onDir); };
   }, [items]);
-  const onDir = (evt: any) => {
-    const b = evt?.detail?.button;
-    if (b === 9 || b === 10) {
-      if (scrollBy(b === 9 ? -110 : 110)) { evt.preventDefault?.(); evt.stopPropagation?.(); }
-    }
-  };
   return (
     <div>
-      <Focusable ref={ref} {...({ focusable: over } as any)} noFocusRing onGamepadDirection={onDir}
-        style={{ maxHeight, overflowY: "auto", paddingRight: 8 }}>
+      <div ref={ref} style={{ maxHeight, overflowY: "auto", paddingRight: 8 }}>
         <ul style={{ margin: 0, paddingLeft: "1.2em", lineHeight: 1.45 }}>
           {items.map((it, i) => (
             <li key={i} style={{ marginLeft: it.sub ? "1.2em" : 0, marginBottom: ".45em", listStyle: it.sub ? "circle" : "disc" }}>{rich(it.text)}</li>
           ))}
         </ul>
-      </Focusable>
+      </div>
       {over && (
         <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 6, marginTop: 8, fontSize: 12.5, opacity: 0.78 }}>
           <span>{t("Défiler")}</span><Glyph b="lt" /><Glyph b="rt" />

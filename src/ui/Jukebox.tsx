@@ -11,7 +11,7 @@ import { openModal } from "./Safe";
 import { CAB_CSS, Cabinet, CabSun, Push } from "./Cabinet";
 import { Glyph, glyphLabel, useGlyphStyle } from "./glyphs";
 import { Img } from "./Img";
-import { clock, JukeScreen, SCREEN_CSS, Slider, useProgress } from "./JukeScreen";
+import { clock, JukeScreen, press, SCREEN_CSS, Slider, useProgress } from "./JukeScreen";
 import { FooterLegend, Marquee, Press } from "./Pages";
 import { useVideos, VIDEO_CSS, VideosButton } from "./Videos";
 
@@ -125,8 +125,10 @@ const JukeModal: FC<{ onClose: () => void; closeModal?: () => void }> = ({ onClo
   const push = useRef<Push>({ d: 1, at: 0 }), lean = (d: number) => { push.current = { d, at: Date.now() }; }; // sens du joystick de la borne
   const browse = (d: number) => { if (n > 1) { lean(d); const x = list[(ci + d + n) % n]; setPick(x.appid === s.now?.appid ? null : x); } };
   const go = (f: () => void) => { setPick(null); f(); };
-  const prev = () => { lean(-1); go(J.previous); }, skip = () => { lean(1); go(J.next); };
-  const listen = () => { if (!center) return; if (browsing) go(() => J.play(center)); else J.toggle(); };
+  // En TV, le bouton s'enfonce d'abord : le changement de jeu, plus lourd à dessiner, cachait son rebond.
+  const then = (f: () => void) => { if (tv) setTimeout(() => go(f), 100); else go(f); };
+  const prev = () => { press.prev(); lean(-1); then(J.previous); }, skip = () => { press.next(); lean(1); then(J.next); };
+  const listen = () => { if (!center) return; if (browsing) go(() => J.play(center)); else press.play(); };
   const next = J.upNext();
   // Trois disques de chaque côté, moins si la liste est courte (jamais deux fois le même).
   const around: { it: J.JukeItem; o: number }[] = [];
@@ -143,8 +145,8 @@ const JukeModal: FC<{ onClose: () => void; closeModal?: () => void }> = ({ onClo
   };
   const keys: any = n ? {
     // Touches expliquées dans la pastille du pied de page (JukeKeys), pas à droite de la barre de Steam.
-    onOptionsButton: () => J.toggle(), onSecondaryButton: () => J.setShuffle(!s.shuffle),
-    onMenuButton: () => J.setRepeat(!s.repeat), onButtonDown: onButton,
+    onOptionsButton: press.play, onSecondaryButton: press.shuffle,
+    onMenuButton: press.repeat, onButtonDown: onButton,
   } : {};
   const side = browsing ? s.now : next;
 
@@ -189,7 +191,7 @@ const JukeModal: FC<{ onClose: () => void; closeModal?: () => void }> = ({ onClo
             <span className="kp-jb-key kp-jb-lb">{glyphLabel("lb", pad)}</span><span className="kp-jb-key kp-jb-rb">{glyphLabel("rb", pad)}</span>
           </Press>
 
-          {tv ? <JukeScreen s={s} center={center} browsing={browsing} next={next} prev={prev} skip={skip} back={() => setPick(null)} close={close} /> : <Focusable className="kp-jb-desk" flow-children="row" noFocusRing>
+          {tv ? <JukeScreen s={s} center={center} browsing={browsing} next={next} prev={prev} skip={skip} back={() => setPick(null)} visit={() => { J.visitGame(openJukeboxWindow); close(); }} /> : <Focusable className="kp-jb-desk" flow-children="row" noFocusRing>
             <div className="kp-jb-who">
               <span className={`kp-jb-chip${browsing ? " kp-jb-chip-pick" : ""}`}>
                 {browsing ? t("À écouter") : s.failed ? t("Lecture impossible") : s.playing ? t("En lecture") : t("En pause")}</span>

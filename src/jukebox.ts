@@ -3,7 +3,7 @@
 // Si cette adresse ne répond pas (autre version de Decky), on repasse par le backend, comme sur la fiche d'un jeu.
 import { gameById, Game, isPlayable } from "./library";
 import { gameRunning, lendMusic, load, musicLibrary, takeMusicBack } from "./music";
-import { mainWindow } from "./steam";
+import { mainWindow, navigate } from "./steam";
 import { cleanTitle, emuInfo } from "./stores";
 import { stopVideos } from "./videos";
 
@@ -95,34 +95,34 @@ const at = (d: number): JukeItem | null => {
 // Le morceau d'après (le même si « Répéter » est actif).
 export const upNext = (): JukeItem | null => (st.repeat ? st.now : at(1));
 
-function start(a: HTMLAudioElement, my: number, src: string, item: JukeItem, retry: boolean) {
+function start(a: HTMLAudioElement, my: number, src: string, item: JukeItem, retry: boolean, from: number) {
   const lost = () => {
     if (my !== turn) return;
-    if (retry) { viaBackend(a, my, item); return; }
+    if (retry) { viaBackend(a, my, item, from); return; }
     if (++misses >= Math.min(5, st.list?.length ?? 0)) { turn++; set({ playing: false, failed: true }); return; }
     const n = at(1);
     if (n) play(n);
   };
   a.onerror = lost;
   a.src = src;
-  if (item.offset) a.currentTime = item.offset;
+  if (from) a.currentTime = from;
   a.volume = level();
   a.play().then(() => { if (my === turn) misses = 0; }).catch(() => { /* fichier illisible : onerror s'en charge ; sinon, demande remplacée */ });
 }
-async function viaBackend(a: HTMLAudioElement, my: number, item: JukeItem) {
+async function viaBackend(a: HTMLAudioElement, my: number, item: JukeItem, from: number) {
   const r = await load(item.appid).catch(() => null);
   if (my !== turn || a !== audio) return;
-  start(a, my, r?.url ?? "data:,", item, false);
+  start(a, my, r?.url ?? "data:,", item, false, from);
 }
 
-export function play(item: JukeItem) {
+export function play(item: JukeItem, from = item.offset) {
   const a = audio;
   if (!a) return;
   noFade();
   const my = ++turn;
   a.pause();
   set({ now: item, playing: true, failed: false });
-  if (item.url) start(a, my, item.url, item, true); else viaBackend(a, my, item);
+  if (item.url) start(a, my, item.url, item, true, from); else viaBackend(a, my, item, from);
 }
 export function toggle() {
   const a = audio;
@@ -177,17 +177,54 @@ function watchVisible(doc: Document) {
   return () => doc.removeEventListener("visibilitychange", f);
 }
 
+// A sur la pochette : la fiche du jeu qui joue s'ouvre, et le retour avec B rouvre le jukebox où on l'avait laissé.
+interface Visit { ids: number[]; appid: number; at: number; playing: boolean; shuffle: boolean; repeat: boolean }
+let back: Visit | null = null; // à reprendre à la prochaine ouverture
+let offVisit: (() => void) | null = null;
+export const forgetVisit = () => { offVisit?.(); offVisit = null; };
+export function visitGame(reopen: () => void) {
+  const it = st.now;
+  if (!it) return;
+  forgetVisit();
+  const keep: Visit = { ids: (st.list ?? []).map((x) => x.appid), appid: it.appid, at: audio?.currentTime ?? 0, playing: st.playing, shuffle: st.shuffle, repeat: st.repeat };
+  const h = mainWindow()?.m_history, page = `/library/app/${it.appid}`, left = Date.now() / 1000;
+  const here = (): string => h?.location?.pathname ?? "";
+  const from = here();
+  let last = from;
+  closeJukebox(300, false);
+  const off = h?.listen?.(() => {
+    const was = last;
+    last = here();
+    if (last !== from) return;
+    forgetVisit();
+    // Seulement un vrai retour depuis cette fiche ; ni un onglet choisi, ni un jeu lancé entre-temps.
+    if (h.action !== "POP" || !`${was}/`.startsWith(`${page}/`) || gameRunning() || Number(it.g.raw?.rt_last_time_played) > left) return;
+    lendMusic(hush); // tout de suite : la page retrouvée ne lance pas sa musique avant le jukebox
+    const id = setTimeout(() => {
+      offVisit = null;
+      if (here() !== from || gameRunning()) { takeMusicBack(); return; }
+      back = keep;
+      reopen();
+    }, 250); // la page reprend d'abord sa sélection, qui sinon passerait devant celle du jukebox
+    offVisit = () => { clearTimeout(id); takeMusicBack(); };
+  });
+  offVisit = () => { try { off?.(); } catch { /* déjà détaché */ } };
+  navigate(page);
+}
+
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let session = 0;
 // Ouverture de la fenêtre : les autres musiques se taisent, un premier morceau part (sauf si un jeu est ouvert).
 export async function openJukebox() {
   closeJukebox(0);
-  const my = ++session;
-  lendMusic(hush);
+  forgetVisit();
+  const my = ++session, b = back, quiet = Date.now() + lendMusic(hush);
+  back = null;
   const doc: Document = mainWindow()?.BrowserWindow?.document ?? document;
   audio = doc.createElement("audio");
   audio.onended = () => { const n = upNext(); if (n) play(n); };
   offVisible = watchVisible(doc);
-  st = fresh(); set({});
+  st = { ...fresh(), ...(b && { shuffle: b.shuffle, repeat: b.repeat }) }; set({});
   const raw = await musicLibrary().catch(() => []);
   if (my !== session) return;
   const list: JukeItem[] = [];
@@ -198,17 +235,23 @@ export async function openJukebox() {
     list.push({ appid: t.appid, g, name, title: trackTitle(t.title, name), volume: t.volume, offset: t.offset, seconds: t.seconds,
       url: t.file ? BASE + t.file.split("/").map(encodeURIComponent).join("/") : "" });
   }
-  set({ list: shuffled(list) });
-  if (list.length && !gameRunning()) play(st.list![0]);
+  if (quiet > Date.now()) { await pause(quiet - Date.now()); if (my !== session) return; } // la musique de la page finit de se taire
+  const old = b ? b.ids.flatMap((id) => list.filter((x) => x.appid === id)) : [];
+  set({ list: b ? [...old, ...list.filter((x) => !old.includes(x))] : shuffled(list) });
+  const same = b && old.find((x) => x.appid === b.appid), first = same || st.list![0];
+  if (!first || gameRunning()) return;
+  if (!same || b.playing) { play(first, same ? b.at : undefined); return; }
+  set({ now: first }); // laissé en pause : il y reste, au même endroit
+  if (first.url && audio) { audio.src = first.url; audio.currentTime = b.at; }
 }
-export function closeJukebox(ms = 500) {
+export function closeJukebox(ms = 500, replay = true) {
   if (!audio) return;
   session++; turn++;
-  const a = audio;
+  const a = audio, fade = a.paused ? 0 : ms;
   offVisible?.(); offVisible = null;
   a.onended = a.onerror = null;
   fadeOut(ms, () => { a.removeAttribute("src"); a.load(); });
   audio = null;
   st = { ...st, now: null, playing: false };
-  takeMusicBack();
+  takeMusicBack(fade, replay);
 }

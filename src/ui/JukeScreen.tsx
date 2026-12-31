@@ -6,8 +6,9 @@ import { bitmap, Dot, dotPath, dots, fitDots, Turn, turns } from "../dots";
 import { pct, t } from "../i18n";
 import * as J from "../jukebox";
 import * as L from "../library";
+import { mainWindow } from "../steam";
 import { hoverIn, hoverOut, zoomOf } from "./controls";
-import { Marquee, openGame, Press, useGameFacts } from "./Pages";
+import { Marquee, Press, useGameFacts } from "./Pages";
 import { VideoLamp } from "./Videos";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -38,8 +39,6 @@ const run = (n: number, f: (i: number) => Dot): Dot[] => Array.from({ length: n 
 const PREV = bitmap("##.....##/##....###/##...####/##..#####/##.######/##..#####/##...####/##....###/##.....##");
 const ART = {
   prev: PREV, next: PREV.map(([x, y]): Dot => [8 - x, y]),
-  play: bitmap("##......./####...../######.../########./#########/########./######.../####...../##......."),
-  pause: bitmap(Array(11).fill("###..###").join("/")),
   shuffle: [...[2, 8].flatMap((y) => [0, 1, 2, 9, 10, 11].map((x): Dot => [x, y])), ...run(6, (i) => [3 + i, 3 + i]), ...run(6, (i) => [3 + i, 7 - i]), ...TIP, ...TIP.map(([x, y]): Dot => [x, y + 6])],
   repeat: [...run(10, (i) => [i + 2, 2]), ...run(3, (i) => [1, i + 3]), ...TIP, ...run(10, (i) => [i + 1, 9]), ...run(3, (i) => [11, i + 6]), ...TIP.map(([x, y]): Dot => [12 - x, y + 7])],
   sound: bitmap("....#..../...##..#./####.#..#/####..#.#/####..#.#/####..#.#/####.#..#/...##..#./....#...."),
@@ -49,6 +48,69 @@ const Pic: FC<{ n: keyof typeof ART; p: number }> = ({ n, p }) => {
   const on = ART[n], w = Math.max(...on.map(([x]) => x)) + 1, h = Math.max(...on.map(([, y]) => y)) + 1;
   return <svg className="kp-jq-pic" aria-hidden="true" width={w * p} height={h * p} fill="none" stroke="currentColor" strokeWidth={p * 0.88} strokeLinecap="round"><path d={dotPath(on, p)} /></svg>;
 };
+const still = (win: any) => !!win?.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+// Rebond du bouton utilisé, au clic comme avec sa touche de manette (X, Y, menu, LB, RB). Sans effet en Portable.
+const bounce = (b: "shuffle" | "prev" | "play" | "next" | "repeat") => {
+  const doc: Document | undefined = mainWindow()?.BrowserWindow?.document;
+  const el = doc?.querySelector(`.kp-jq-b-${b}`);
+  if (el && !still(doc!.defaultView)) el.animate?.({ scale: ["1", ".84", "1.09", ".97", "1"], offset: [0, 0.22, 0.55, 0.8, 1] }, { duration: 360, easing: "ease-out" });
+};
+export const press = {
+  shuffle: () => { bounce("shuffle"); J.setShuffle(!J.jukeState().shuffle); },
+  repeat: () => { bounce("repeat"); J.setRepeat(!J.jukeState().repeat); },
+  play: () => { bounce("play"); J.toggle(); },
+  prev: () => bounce("prev"), next: () => bounce("next"),
+};
+
+// Bouton lecture : un panneau de points lumineux. Chacun scintille à son rythme pendant que la teinte ondule doucement ; le dessin
+// du milieu est blanc, détouré d'une rangée éteinte. En pause, le panneau se fige.
+const CELLS = 19, SIDE = 63;
+const SIGN = {
+  play: bitmap("##......./####...../######.../#######../########./#########/########./#######../######.../####...../##.......").map(([x, y]): Dot => [x + 6, y + 4]),
+  pause: bitmap(Array(11).fill("###...###").join("/")).map(([x, y]): Dot => [x + 5, y + 4]),
+};
+const HUES = { play: [[34, 178, 98], [63, 208, 122], [40, 214, 168], [140, 232, 104]], pause: [[255, 72, 92], [255, 108, 84], [255, 92, 138], [240, 62, 78]] };
+const PlayPanel: FC<{ playing: boolean }> = ({ playing }) => {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const cv = ref.current, c = cv?.getContext("2d"), win: any = cv?.ownerDocument.defaultView;
+    if (!cv || !c || !win) return;
+    const n = playing ? "play" : "pause", hues = HUES[n], k = Math.max(1, win.devicePixelRatio || 1), p = SIDE / CELLS;
+    cv.width = cv.height = Math.round(SIDE * k);
+    c.setTransform(cv.width / SIDE, 0, 0, cv.width / SIDE, 0, 0);
+    const sign = new Set(SIGN[n].map(([x, y]) => y * CELLS + x));
+    const near = (x: number, y: number) => [-1, 0, 1].some((a) => [-1, 0, 1].some((b) => sign.has((y + b) * CELLS + x + a)));
+    const round = 15, half = SIDE / 2 - 1.2; // coins arrondis, comme le bouton
+    const field: { x: number; y: number; at: number; pace: number; wave: number }[] = [];
+    for (let y = 0; y < CELLS; y++) for (let x = 0; x < CELLS; x++) {
+      const px = (x + 0.5) * p, py = (y + 0.5) * p, dx = Math.abs(px - SIDE / 2) - (half - round), dy = Math.abs(py - SIDE / 2) - (half - round);
+      if (near(x, y) || (!playing && x === 9 && y > 2 && y < 16) /* entre les deux barres */ || (dx > 0 && dy > 0 && Math.hypot(dx, dy) > round)) continue;
+      field.push({ x: px, y: py, at: Math.random() * 6.28, pace: 0.7 + Math.random() * 2.1, wave: (x + y * 0.7) / 26 });
+    }
+    const draw = (t: number) => {
+      c.clearRect(0, 0, SIDE, SIDE);
+      for (const d of field) {
+        const s = 0.5 + 0.5 * Math.sin(d.at + t * d.pace), light = 0.62 + 0.38 * s;
+        const h = (((d.wave + t * 0.07) % 1) + 1) % 1 * hues.length, i = Math.floor(h), f = h - i, a = hues[i % hues.length], b = hues[(i + 1) % hues.length];
+        const glow = Math.max(0, s - 0.88) * 2.6; // les plus vifs tirent vers le blanc
+        c.fillStyle = `rgb(${a.map((v, j) => { const m = (v + (b[j] - v) * f) * light; return Math.round(m + (255 - m) * glow); }).join()})`;
+        c.beginPath(); c.arc(d.x, d.y, p * (0.43 + 0.05 * s), 0, 6.283); c.fill();
+      }
+      c.fillStyle = "#fff"; c.beginPath();
+      for (const [x, y] of SIGN[n]) { const px = (x + 0.5) * p, py = (y + 0.5) * p; c.moveTo(px + p * 0.47, py); c.arc(px, py, p * 0.47, 0, 6.283); }
+      c.fill();
+    };
+    const t0 = win.performance.now();
+    draw(0);
+    if (!playing || still(win)) return;
+    let id = 0, last = 0;
+    const loop = (now: number) => { id = win.requestAnimationFrame(loop); if (now - last < 66) return; last = now; draw((now - t0) / 1000); }; // 15 images par seconde suffisent
+    id = win.requestAnimationFrame(loop);
+    return () => win.cancelAnimationFrame(id);
+  }, [playing]);
+  return <canvas ref={ref} className="kp-jq-panel" aria-hidden="true" />;
+};
+
 // Témoins « répéter » et « aléatoire », mêmes traits que les boutons du Portable.
 const LAMP = {
   repeat: "M4 11V9.500A3.500 3.500 0 0 1 7.500 6H20M17 3l3 3-3 3M20 13v1.500A3.500 3.500 0 0 1 16.500 18H4M7 21l-3-3 3-3",
@@ -112,7 +174,7 @@ const Progress: FC<{ now: J.JukeItem | null; playing: boolean }> = ({ now, playi
   return (
     <div className="kp-jq-prog">
       <Time text={clock(pos)} />
-      <Slider className="kp-jb-time" value={part} label={t("Avancement du morceau")} ok={playing ? t("Pause") : t("Reprendre")} onOk={J.toggle}
+      <Slider className="kp-jb-time" value={part} label={t("Avancement du morceau")} ok={playing ? t("Pause") : t("Reprendre")} onOk={press.play}
         onStep={(d) => J.seek(pos + d * 10)} onSet={(v) => J.seek(v * total)}><Gauge n={50} part={part} tints={WARM} /></Slider>
       <Time text={total > 0 ? clock(total) : "-:--"} />
     </div>
@@ -144,8 +206,8 @@ const PixelCover: FC<{ it: J.JukeItem }> = ({ it }) => {
 };
 
 const NAME = 279, TILE = 214; // places des textes, en pixels
-export const JukeScreen: FC<{ s: J.JukeState; center: J.JukeItem; browsing: boolean; next: J.JukeItem | null; prev: () => void; skip: () => void; back: () => void; close: () => void }> =
-  ({ s, center, browsing, next, prev, skip, back, close }) => {
+export const JukeScreen: FC<{ s: J.JukeState; center: J.JukeItem; browsing: boolean; next: J.JukeItem | null; prev: () => void; skip: () => void; back: () => void; visit: () => void }> =
+  ({ s, center, browsing, next, prev, skip, back, visit }) => {
     const now = s.now ?? center;
     const { ready, year, more } = useGameFacts(now.g);
     const dated = !browsing && !!year;
@@ -173,16 +235,16 @@ export const JukeScreen: FC<{ s: J.JukeState; center: J.JukeItem; browsing: bool
           </Focusable>
           <Focusable className="kp-jq-mid" flow-children="column" noFocusRing>
             <Focusable className="kp-jq-btns" flow-children="row" noFocusRing>
-              <Press className={`kp-jq-btn kp-jq-s${s.shuffle ? " kp-jq-on" : ""}`} label={t("Aléatoire")} okLabel={t("Aléatoire")} onPress={() => J.setShuffle(!s.shuffle)}><Pic n="shuffle" p={2} /></Press>
-              <Press className="kp-jq-btn" label={t("Précédente")} okLabel={t("Précédente")} onPress={prev}><Pic n="prev" p={2.5} /></Press>
-              <Press className={`kp-jq-btn kp-jb-play kp-jq-play${s.playing ? " kp-jq-go" : ""}`} preferred label={play} okLabel={play} onPress={J.toggle}><Pic n={s.playing ? "play" : "pause"} p={3.2} /></Press>
-              <Press className="kp-jq-btn" label={t("Suivante")} okLabel={t("Suivante")} onPress={skip}><Pic n="next" p={2.5} /></Press>
-              <Press className={`kp-jq-btn kp-jq-s${s.repeat ? " kp-jq-on" : ""}`} label={t("Répéter ce morceau")} okLabel={t("Répéter")} onPress={() => J.setRepeat(!s.repeat)}><Pic n="repeat" p={2} /></Press>
+              <Press className={`kp-jq-btn kp-jq-s kp-jq-b-shuffle${s.shuffle ? " kp-jq-on" : ""}`} label={t("Aléatoire")} okLabel={t("Aléatoire")} onPress={press.shuffle}><Pic n="shuffle" p={2} /></Press>
+              <Press className="kp-jq-btn kp-jq-b-prev" label={t("Précédente")} okLabel={t("Précédente")} onPress={prev}><Pic n="prev" p={2.5} /></Press>
+              <Press className={`kp-jq-btn kp-jb-play kp-jq-play kp-jq-b-play${s.playing ? " kp-jq-go" : ""}`} preferred label={play} okLabel={play} onPress={press.play}><PlayPanel playing={s.playing} /></Press>
+              <Press className="kp-jq-btn kp-jq-b-next" label={t("Suivante")} okLabel={t("Suivante")} onPress={skip}><Pic n="next" p={2.5} /></Press>
+              <Press className={`kp-jq-btn kp-jq-s kp-jq-b-repeat${s.repeat ? " kp-jq-on" : ""}`} label={t("Répéter ce morceau")} okLabel={t("Répéter")} onPress={press.repeat}><Pic n="repeat" p={2} /></Press>
             </Focusable>
             <Progress now={s.now} playing={s.playing} />
           </Focusable>
           <Focusable className="kp-jq-side" flow-children="column" noFocusRing>
-            <Press className={`kp-jq-tile${dated ? " kp-jq-dated" : ""}`} label={now.name} okLabel={browsing ? t("Revenir") : t("Fiche du jeu")} onPress={() => { if (browsing) back(); else { close(); openGame(now.appid); } }}>
+            <Press className={`kp-jq-tile${dated ? " kp-jq-dated" : ""}`} label={now.name} okLabel={browsing ? t("Revenir") : t("Fiche du jeu")} onPress={browsing ? back : visit}>
               <PixelCover key={now.appid} it={now} />
               {(ready || browsing || dated) && <span className="kp-jq-facts">
                 <Line text={dated ? t("Sorti en") : s.playing ? t("En lecture") : t("En pause")} p={1.5} room={TILE} cls="kp-jq-c-pink" />
@@ -234,10 +296,9 @@ html[data-kumo-theme=dark] .kp-jq{background:#2E2650}
 .kp-jq-btn.kp-jq-s{width:46px;height:46px;border-radius:14px}
 .kp-jq-btn.kp-jq-on{border-color:#FFC531;background:rgba(255,197,49,.13);color:#FFC531;box-shadow:0 0 9px rgba(255,197,49,.25)}
 .kp-jq-btn.kp-jq-on .kp-jq-pic{filter:drop-shadow(0 0 3px rgba(255,197,49,.53))}
-.kp-jq-btn.kp-jq-play{width:74px;height:74px;border-radius:22px;border-color:transparent;background:linear-gradient(135deg,#FF5FA2,#FF8A3D) border-box;color:#2A1F3D;box-shadow:0 0 16px rgba(255,111,133,.4)}
-.kp-jq-btn.kp-jq-play.kp-jq-go{background:#3FD07A border-box;box-shadow:0 0 16px rgba(63,208,122,.4)}
-.kp-jq-btn.kp-jq-play .kp-jq-pic{filter:none}
-.kp-jq-go .kp-jq-pic{margin-left:8px} /* flèche : son poids au centre, pas son cadre */
+.kp-jq-btn.kp-jq-play{width:74px;height:74px;border-radius:22px;border-color:#FF4D5E;background:#1F0A14;box-shadow:0 0 16px rgba(255,77,94,.4)}
+.kp-jq-btn.kp-jq-play.kp-jq-go{border-color:#3FD07A;background:#071C17;box-shadow:0 0 16px rgba(63,208,122,.4)}
+.kp-jq-panel{display:block;width:${SIDE}px;height:${SIDE}px}
 .kp-jq-prog{display:flex;align-items:center;justify-content:space-between;gap:17px;height:17px;margin-top:26px}
 .kp-jq .kp-jb-bar{padding:5px 3px;margin:0 -3px}
 .kp-jq-gauge{display:block;width:100%}

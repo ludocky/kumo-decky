@@ -332,10 +332,11 @@ check(!sounding(), "la page quittée garde sa musique");
       play: async () => { if (bad.has(a.src)) { setTimeout(() => a.onerror?.(), 0); throw new Error("illisible"); } a.paused = false; }, pause: () => { a.paused = true; } }; boxes.push(a); return a; } };
   const overview = { 1: { app_type: 1 }, 2: { app_type: 1 }, 3: { app_type: 1 }, 4: { app_type: 4 }, 5: { app_type: 2 } };
   const track = (appid, file = `${appid}/A # ${appid} [100%].mp3`) => ({ appid, title: `Jeu ${appid} - Main Theme`, volume: 1, offset: 0, file, seconds: 60 });
+  const ears = new Set(), hist = { location: { pathname: "/library/home" }, action: "PUSH", listen: (f) => { ears.add(f); return () => ears.delete(f); }, go: (p, a) => { hist.location = { pathname: p }; hist.action = a; [...ears].forEach((f) => f()); } };
   const juke = loadTs("src/jukebox.ts", {
     "./library": { gameById: (id) => (overview[id] ? { appid: id, name: `Jeu ${id}`, minutes: 1, raw: overview[id] } : undefined), isPlayable: (r) => r?.app_type !== 4 },
     "./music": { ...music, load: async () => null, musicLibrary: async () => [1, 2, 3, 4, 5, 6].map((i) => track(i)) },
-    "./steam": { mainWindow: () => ({ BrowserWindow: { document: jdoc } }) }, "./stores": { cleanTitle: (n) => n, emuInfo: () => null }, "./videos": { stopVideos: () => { halted++; } },
+    "./steam": { mainWindow: () => ({ BrowserWindow: { document: jdoc }, m_history: hist }), navigate: (p) => hist.go(p, "PUSH") }, "./stores": { cleanTitle: (n) => n, emuInfo: () => null }, "./videos": { stopVideos: () => { halted++; } },
   }, { window: { setInterval, clearInterval }, document: jdoc, localStorage: { getItem: (k) => js[k] ?? null, setItem: (k, v) => { js[k] = v; } } });
   const loud = () => boxes.filter((a) => !a.paused).length;
   steam.RunningApps = [];
@@ -378,6 +379,33 @@ check(!sounding(), "la page quittée garde sa musique");
   steam.RunningApps = [{}]; await juke.openJukebox(); await wait(5);
   check(!loud() && st().list.length === 3, "jeu ouvert : la liste s'affiche, rien ne démarre");
   juke.closeJukebox(0); steam.RunningApps = [];
+  {
+    // Fiche ouverte depuis le jukebox (A), puis B : même morceau, même endroit, et jamais deux musiques ensemble.
+    let both = 0, opened = 0;
+    const ear = setInterval(() => { if (loud() + (sounding() ? 1 : 0) > 1) both++; }, 4);
+    const reopen = () => { opened++; juke.openJukebox(); };
+    await music.playFor(7, false); await wait(20);
+    await juke.openJukebox(); await wait(10); juke.setShuffle(false); juke.next(); await wait(5);
+    const it = st().now, box = () => boxes[boxes.length - 1];
+    box().currentTime = 42;
+    juke.visitGame(reopen);
+    check(hist.location.pathname === `/library/app/${it.appid}` && !st().now, "A sur la pochette : la fiche s'ouvre, le jukebox se ferme");
+    const sheet = music.newClaim(); await music.playFor(7, false, sheet); await wait(420);
+    check(!loud() && sounding(), "la musique de la fiche attend la fin de celle du jukebox");
+    hist.go("/library/home", "POP"); await wait(270); music.releaseMusic(sheet, 600); await wait(800);
+    check(opened === 1 && loud() === 1 && !sounding() && st().now.appid === it.appid && box().currentTime === 42 && !st().shuffle, "B : le jukebox revient au même morceau, au même endroit");
+    juke.toggle(); juke.visitGame(reopen); hist.go("/library/home", "POP"); await wait(420);
+    check(opened === 2 && !loud() && !st().playing && st().now?.appid === it.appid, "laissé en pause, il revient en pause");
+    juke.toggle(); await wait(5); check(loud() === 1, "et « Reprendre » le relance");
+    juke.visitGame(reopen); hist.go("/library/home", "REPLACE"); await wait(420);
+    check(opened === 2 && !loud() && !ears.size, "accueil choisi par son onglet : le jukebox ne se rouvre pas");
+    await juke.openJukebox(); await wait(10); juke.visitGame(reopen);
+    steam.RunningApps = [{}]; hist.go("/library/home", "POP"); await wait(420); steam.RunningApps = [];
+    check(opened === 2 && !loud(), "jeu lancé depuis la fiche : le jukebox reste fermé");
+    clearInterval(ear);
+    check(both === 0, `jamais deux musiques en même temps (${both})`);
+    music.stopMusic(0); juke.closeJukebox(0); await wait(5);
+  }
   for (const [raw, game, want] of [["Clair Obscur - Expedition 33 - Main Menu Theme (Clair Obscur Expedition 33)", "Clair Obscur: Expedition 33", "Main Menu Theme (Clair Obscur Expedition 33)"],
     ["Celeste", "Celeste", "Celeste"], ["Main Theme - Celeste OST", "Celeste", "Main Theme"], ["Celeste OST", "Celeste", "Celeste OST"], ["Celeste - OST Voyage of Promise", "Celeste", "Voyage of Promise"], ["Resurrections", "Celeste", "Resurrections"], ["Hades II - Moonlight Guide Us", "Hades II", "Moonlight Guide Us"]])
     check(juke.trackTitle(raw, game) === want, `titre : ${raw} → ${juke.trackTitle(raw, game)}`);
@@ -451,7 +479,8 @@ check(!sounding(), "la page quittée garde sa musique");
   check(/\{tv \? <JukeScreen /.test(jk) && /: <Focusable className="kp-jb-desk"/.test(jk), "jukebox : écran arcade en TV, barre d'origine en Portable");
   check(/<Marquee key=\{center\.appid\} className="kp-jb-title"/.test(jk) && !/kp-jb-next:not\(\.gpfocus,:hover\) \.kp-mq/.test(jk), "jukebox Portable : un titre trop long défile, « À suivre » aussi");
   check(/seg=\{!browsing\}/.test(jk) && /s\.volume < 0\.005 \? "mute"/.test(jk) && /s\.volume < 0\.005 \? "mute"/.test(js) && /\.kp-jb \.kp-mq svg\.kp-lcd\{display:inline-block/.test(jk), "jukebox : haut-parleur barré à 0 %, en TV comme en Portable");
-  check(/s\.playing \? "play" : "pause"/.test(js) && /kp-jq-go\{background:#3FD07A/.test(js), "écran du jukebox : flèche verte en lecture, barres en pause");
+  check(/<PlayPanel playing=\{s\.playing\}/.test(js) && /kp-jq-go\{border-color:#3FD07A/.test(js) && /kp-jq-play\{[^}]*border-color:#FF4D5E/.test(js) && /play: \[\[34, 178, 98\], \[63, 208, 122\]/.test(js) && /cancelAnimationFrame\(id\)/.test(js), "écran du jukebox : panneau de points, vert en lecture ; l'animation s'arrête avec lui");
+  check(["prev", "next", "play", "shuffle", "repeat"].every((b) => js.includes(`kp-jq-b-${b}`)) && /onOptionsButton: press\.play, onSecondaryButton: press\.shuffle/.test(jk) && /onMenuButton: press\.repeat/.test(jk), "écran du jukebox : chaque bouton rebondit, avec sa touche aussi");
   check(/if \(!tv \|\| !pick \|\| !s\.now\) return; const id = setTimeout\(\(\) => setPick\(null\), 10000\)/.test(jk) && /touched\(\);\s+if \(b !== 5/.test(jk), "jukebox TV : retour au jeu qui joue après 10 s sans appui");
   check(/\{browsing \? <Line text=\{t\("À écouter"\)\}/.test(js), "écran du jukebox : « À écouter » sur un jeu affiché qui ne joue pas");
   check(/v\.state === "ready" \? "ready"/.test(vd) && /mode === "get" \? " kp-jq-dl"/.test(vd), "écran du jukebox : le témoin TV suit l'état de la vidéo");
@@ -470,7 +499,7 @@ check(!sounding(), "la page quittée garde sa musique");
     const pc = (k) => [...css.match(new RegExp(`@keyframes z${k}\\{0%,([\\d.]+)%.*?steps\\(\\d+,end\\)\\}([\\d.]+)%`)).slice(1)].map(Number);
     check(!/z1\{/.test(css) && pc(0)[0] < pc(0)[1] && pc(0)[1] < pc(2)[0] && pc(2)[1] < 100, "points : une seule ligne défile à la fois, un texte court ne bouge pas");
   }
-  check(/onMenuButton: \(\) => J\.setRepeat\(!s\.repeat\)/.test(jk) && /b="menu"[^\n]*t\("Répéter"\)/.test(jk), "jukebox : « Répéter » à la manette et dans le pied de page");
+  check(/onMenuButton: press\.repeat/.test(jk) && /b="menu"[^\n]*t\("Répéter"\)/.test(jk), "jukebox : « Répéter » à la manette et dans le pied de page");
   check(/>\.kp-legend:not\(\.kp-legend-juke\)\{display:none!important\}/.test(jk), "jukebox : la légende des jaquettes laisse sa place");
   const ix = src("src/index.tsx");
   check(/<PanelSection title="Kumo">\s*<BackRow \/>/.test(ix) && /closeActivePlugin\(\)/.test(ix), "menu Decky : « Retour » sous le nom de Kumo");
@@ -628,6 +657,10 @@ for (const [, c] of fs.readFileSync(path.join(ROOT, "src/ui/Pages.tsx"), "utf8")
   check(JSON.stringify(ht.pairs([1, 2, 3, 4, 5])) === "[[1,2],[3,4]]", "toujours deux infos par paire");
   check(!/getBoundingClientRect/.test(fs.readFileSync(path.join(ROOT, "src/ui/Pages.tsx"), "utf8").match(/function useTileWidth[\s\S]*?\n\}/)[0]), "largeur des tuiles du haut : jamais mesurée à l'écran (animation d'entrée)");
   check(/b !== 7 && b !== 8/.test(fs.readFileSync(path.join(ROOT, "src/ui/HomeTile.tsx"), "utf8")), "LT / RT changent de paire");
+  check(/querySelector\("\.DialogContent"\)\) return;/.test(fs.readFileSync(path.join(ROOT, "src/ui/Pages.tsx"), "utf8")), "arrivée sur une page : la sélection n'est pas reprise à une fenêtre ouverte");
+  check((fs.readFileSync(path.join(ROOT, "src/styles.ts"), "utf8").match(/\.kp-ht:has\(:is\(\.gpfocus,\.kp-ht-pager:hover\)\)/g) ?? []).length === 4, "pastille LT / RT : reste ouverte sous la souris (pas de clignotement)");
+  const nt = fs.readFileSync(path.join(ROOT, "src/ui/Notes.tsx"), "utf8");
+  check(!/Focusable/.test(nt) && /"vgp_ondirection", onDir/.test(nt), "nouveautés : la sélection reste sur Fermer, le texte ne la prend pas");
 }
 
 console.log("test_frontend.mjs: ALL PASSED");

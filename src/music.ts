@@ -90,33 +90,41 @@ export function releaseMusic(claim: MusicClaim, ms = 600) {
 // demandée (ou celle qui jouait) reprend à sa fermeture, si sa page est toujours là et que rien ne l'a arrêtée.
 let guest: ((ms: number) => void) | null = null;
 let waiting: { appid: number; claim?: MusicClaim; id: number } | null = null;
-let lastClaim: MusicClaim | undefined;
-export function lendMusic(stop: (ms: number) => void) {
-  const was = audio && !audio.paused && current && current > 0 && !ducked ? current : 0;
-  const claim = lastClaim;
+let asked: { appid: number; claim?: MusicClaim; id: number } | null = null; // dernière demande d'une page, même encore en chargement
+const STEP = 60; // un fondu avance par pas de 40 ms : il finit un peu après l'heure prévue
+let quietAt = 0; // le jukebox baisse encore : la musique d'une page attend cette heure-là pour démarrer
+/** Rend le temps (ms) que met la musique de la page à se taire. */
+export function lendMusic(stop: (ms: number) => void): number {
+  const a = asked && asked.id === token && !ducked ? asked : null;
+  const ms = audio && !audio.paused ? 300 + STEP : 0;
   stopMusic(300);
   guest = stop;
-  waiting = was ? { appid: was, claim, id: token } : null;
-  if (was && claim) claim.id = token;
+  waiting = asked = a && { ...a, id: token };
+  if (a?.claim) a.claim.id = token;
+  return ms;
 }
-export function takeMusicBack() {
+/** « ms » : fondu du jukebox en cours. « replay » : faux si l'on quitte la page (sa musique ne doit pas repartir une seconde). */
+export function takeMusicBack(ms = 0, replay = true) {
   const w = waiting;
   guest = waiting = null;
-  if (w && w.id === token) playFor(w.appid, false, w.claim);
+  quietAt = ms > 0 ? Date.now() + ms + STEP : 0;
+  if (replay && w && w.id === token) playFor(w.appid, false, w.claim);
 }
 
 // Arrivée sur la fiche d'un jeu.
 export async function playFor(appid: number, force = false, claim?: MusicClaim) {
   const my = ++token;
   if (claim) claim.id = my;
-  if (guest) { waiting = { appid, claim, id: my }; return; }
-  lastClaim = claim;
+  asked = { appid, claim, id: my };
+  if (guest) { waiting = asked; return; }
   await refreshMusic(); // réglages à jour (changés depuis la page Musique ou un autre écran)
   if (my !== token) return;
   if (!force && (!enabled() || gameRunning())) return;
   if (!state?.tracks?.[String(appid)]) { stopMusic(); return; }
   if (current === appid && audio && !audio.paused) return;
   const t = await load(appid);
+  const calm = quietAt - Date.now();
+  if (calm > 0) await new Promise((r) => setTimeout(r, calm));
   if (!t || my !== token || (!force && gameRunning())) return;
   const doc: Document | undefined = mainWindow()?.BrowserWindow?.document;
   if (!audio || audio.ownerDocument !== doc) {
@@ -199,6 +207,7 @@ export function stopMusic(ms = 600) {
   ducked = false;
   notifyPlay();
   if (!audio || audio.paused) return;
+  if (guest && fadeTimer) return; // le jukebox attend la fin de ce fondu : une page qui se ferme en retard ne le rallonge pas
   const a = audio;
   fadeTo(0, ms, () => { a.pause(); });
 }

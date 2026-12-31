@@ -509,9 +509,10 @@ html[data-kumo-theme=dark] .kp-ht-half.gpfocus{background:rgba(142,107,255,.24)}
 .kp-ht-dots i.on{width:calc(13 * var(--u));background:var(--violet)}
 html[data-kumo-theme=dark] .kp-ht-dots i.on{background:#A98BFF}
 .kp-ht-pager .kg.kg-bump{display:none;min-width:0;width:calc(22 * var(--u));height:calc(10.5 * var(--u));padding:0;font-size:calc(7.5 * var(--u));line-height:1;align-items:center;justify-content:center;cursor:pointer}
-.kp-ht:has(.gpfocus) .kp-ht-pager .kg.kg-bump{display:inline-flex}
-.kp-ht:has(.gpfocus) .kp-ht-sep::before,.kp-ht:has(.gpfocus) .kp-ht-sep::after{display:none}
-.kp-ht:has(.gpfocus) .kp-ht-pager{height:calc(14 * var(--u));box-sizing:border-box;padding:0 calc(4 * var(--u));border-radius:99px;background:var(--pill);box-shadow:0 0 0 2px var(--k-focus-ring)}
+/* La souris sur la pastille la garde ouverte : sinon elle se referme sous le curseur, la case reprend le survol, et tout clignote. */
+.kp-ht:has(:is(.gpfocus,.kp-ht-pager:hover)) .kp-ht-pager .kg.kg-bump{display:inline-flex}
+.kp-ht:has(:is(.gpfocus,.kp-ht-pager:hover)) .kp-ht-sep::before,.kp-ht:has(:is(.gpfocus,.kp-ht-pager:hover)) .kp-ht-sep::after{display:none}
+.kp-ht:has(:is(.gpfocus,.kp-ht-pager:hover)) .kp-ht-pager{height:calc(14 * var(--u));box-sizing:border-box;padding:0 calc(4 * var(--u));border-radius:99px;background:var(--pill);box-shadow:0 0 0 2px var(--k-focus-ring)}
 .kp-ht-mint{--c:#1E7A45;--ring:#3FD07A}.kp-ht-pink{--c:#C0185A;--ring:#FF8FC0}.kp-ht-sun{--c:#8F6200;--ring:#FFC531}
 .kp-ht-orange{--c:#B4560F;--ring:#FFA95E}.kp-ht-sky{--c:#12759A;--ring:#5CD0F5}.kp-ht-lav{--c:#6C4CF1;--ring:#B79BFF}.kp-ht-red{--c:#C4203B;--ring:#FF5C72}
 html[data-kumo-theme=dark] .kp-ht-mint{--c:#7BE3A6}html[data-kumo-theme=dark] .kp-ht-pink{--c:#FF9FC9}html[data-kumo-theme=dark] .kp-ht-sun{--c:#FFC531}

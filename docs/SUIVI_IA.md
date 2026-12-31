@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-31 (Claude, **`v0.4.77` publiée en stable** via GitHub Actions : écran arcade du jukebox en TV)
+> Dernière mise à jour : 2026-12-31 (Claude, **`v0.4.78` publiée en stable** via GitHub Actions : retour au jukebox avec B, bouton lecture lumineux)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.77` | [`v0.4.77`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.77) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.76 avec l'écran arcade du jukebox en TV. |
+| **`main`** | `0.4.78` | [`v0.4.78`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.78) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.77 avec le retour au jukebox, le bouton lecture lumineux et deux corrections. |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,15 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### AZ. Stable `0.4.78` — Retour au jukebox, bouton lumineux
+- **Retour avec B** (`visitGame`, `src/jukebox.ts`) : la file, le morceau, sa position et les réglages sont gardés ; un vrai retour (`POP`) depuis cette fiche rouvre le jukebox. Pas de réouverture par un onglet, ni après un jeu lancé.
+- **Relais des musiques** (`src/music.ts`) : `lendMusic` rend le temps de silence à attendre, `takeMusicBack(ms, replay)` fait patienter la page. Jukebox ouvert, une page qui se ferme en retard ne rallonge pas le fondu en cours. Les tests vérifient en continu qu'une seule musique joue.
+- **`PlayPanel`** (`JukeScreen.tsx`) : canevas de 19 x 19 points, 15 images par seconde, figé en pause ou si les animations sont réduites.
+- **`press`** (`JukeScreen.tsx`) : rebond des boutons, au clic et avec leur touche. Précédente et Suivante changent de jeu 100 ms après, sinon le rebond ne se voit pas.
+- **`Page`** (`Pages.tsx`) : à l'arrivée, la sélection n'est plus reprise à une fenêtre ouverte (`.DialogContent`).
+- **`Notes.tsx`** : le texte ne prend plus la sélection. Un `onGamepadDirection` de Steam retient toutes les directions, sauf s'il rend `false`.
+- **Pastille LT / RT** (`.kp-ht-pager`) : reste ouverte sous la souris.
 
 ### AY. Stable `0.4.77` — Écran arcade du jukebox (TV)
 - **`src/ui/JukeScreen.tsx`** (maquette AQ4) : bas du jukebox en TV seulement. Le Portable garde sa barre (`.kp-jb-desk`, `Jukebox.tsx`), dont les tailles compactes sont devenues les tailles de base.
