@@ -1,7 +1,7 @@
 import { dec, locale, minutesText, t } from "./i18n";
 import { duckMusic, stopMusic } from "./music";
 import { resumeGame } from "./steam";
-import { EMU_STORES, installedOverride, storeOf } from "./stores";
+import { EMU_STORES, installedOverride, shortcutsReady, storeOf } from "./stores";
 // Jeux et collections de la bibliothèque Steam, pour l'accueil et les collections de Kumo.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const w = window as any;
@@ -321,12 +321,47 @@ export function shelfGames(shelf: Shelf, sort: Sort): Game[] {
       shelf === "favorite" ? cs.GetCollection("favorite")?.allApps :
       (cs.myGamesCollection ?? cs.allGamesCollection)?.allApps;
     let games = (src ?? []).map(toGame);
-    if (shelf === "installed") games = games.filter((g: Game) => g.installed);
+    // Steam ne range ici que ses propres jeux : on ajoute les jeux hors Steam installés (Epic, GOG…), sauf l'émulation, qui a
+    // sa rubrique. Tant que les listes de Kumo ne sont pas lues, tous les raccourcis passeraient pour installés : on attend.
+    if (shelf === "installed") {
+      games = games.filter((g: Game) => g.installed && g.raw.app_type !== SHORTCUT_TYPE);
+      if (shortcutsReady()) games.push(...((cs.myGamesCollection ?? cs.allGamesCollection)?.allApps ?? [])
+        .filter((o: any) => o.app_type === SHORTCUT_TYPE && !EMU_STORES.has(storeOf(o) as any)).map(toGame).filter((g: Game) => g.installed));
+    }
     if (shelf === "nonsteam") games = games.filter((g: Game) => g.raw.app_type === SHORTCUT_TYPE);
     if (shelf === "consoles") games = games.filter((g: Game) => g.raw.app_type === SHORTCUT_TYPE && EMU_STORES.has(storeOf(g.raw) as any));
     games.sort(bySort(sort));
     return games;
   }, []);
+}
+
+// Cartes des rubriques (bibliothèque en TV) : le nombre de jeux et des jaquettes, les derniers jeux joués d'abord.
+// Un même jeu est souvent dans plusieurs rubriques : il ne sert qu'à une carte, la plus petite rubrique choisit en premier.
+export interface ShelfInfo { count: number; covers: string[] }
+export function shelfInfos(): Record<Shelf, ShelfInfo> {
+  const all = shelfGames("all", "recent");
+  const lists: [Shelf, Game[]][] = [
+    ["favorite", shelfGames("favorite", "recent")],
+    ["consoles", all.filter((g) => g.raw.app_type === SHORTCUT_TYPE && EMU_STORES.has(storeOf(g.raw) as any))],
+    ["installed", shelfGames("installed", "recent")],
+    ["nonsteam", all.filter((g) => g.raw.app_type === SHORTCUT_TYPE)],
+    ["all", all],
+  ];
+  const taken = new Set<number>();
+  const out = {} as Record<Shelf, ShelfInfo>;
+  for (const [k, games] of lists) {
+    const covers: string[] = [];
+    // Quelques jaquettes d'avance, au cas où une image ne se charge pas ; seules les trois premières sont réservées.
+    for (const g of games) {
+      if (covers.length >= 6) break;
+      const u = taken.has(g.appid) ? null : verticalImage(g);
+      if (!u) continue;
+      if (covers.length < 3) taken.add(g.appid);
+      covers.push(u);
+    }
+    out[k] = { count: games.length, covers };
+  }
+  return out;
 }
 
 // ---------- Fiche d'un jeu ----------

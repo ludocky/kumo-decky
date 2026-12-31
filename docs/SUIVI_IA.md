@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-31 (Claude, **`v0.4.81` publiée en stable** via GitHub Actions : borne du jukebox posée sur la tuile de lecture)
+> Dernière mise à jour : 2026-12-31 (Claude, **`v0.4.82` publiée en stable** via GitHub Actions : bibliothèque TV en cartes de couleur, page Illustrations redessinée)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.81` | [`v0.4.81`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.81) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.80 avec la borne du jukebox posée sur la tuile de lecture. |
+| **`main`** | `0.4.82` | [`v0.4.82`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.82) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.81 avec la bibliothèque TV en cartes de couleur et la page Illustrations redessinée. |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,13 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### BD. Stable `0.4.82` — Bibliothèque TV et page Illustrations
+- **`Shelves.tsx`** (nouveau, maquette AW1) : cartes des rubriques, rangée unique (filtres, temps de jeu, tri, Vue Steam) et fenêtre de tri. Styles sous `.kp-lib` : la grille `GameGrid` est partagée avec les Collections, qui ne changent pas ; le Portable garde sa page.
+- **`shelfInfos()`** (`library.ts`) : nombre de jeux et jaquettes de chaque carte ; un jeu ne sert qu'à une carte.
+- **Rubrique « Installés »** (TV et Portable) : la liste de Steam plus les raccourcis installés, sauf `EMU_STORES`. Rien n'est ajouté avant `shortcutsReady()`, sinon tous les raccourcis passeraient pour installés.
+- **`Illus.tsx`** (nouveau, maquette AV1) : les cinq images du jeu servent d'onglets ; fenêtre « Pas le bon jeu ? ». Un jeu trouvé sans image et un jeu introuvable ont chacun leur message.
+- **RetroArch** (`main.py`, `_retro_index(fresh)`) : une image renommée sur le site fait relire la liste, au plus une fois par heure.
 
 ### BC. Stable `0.4.81` — Borne du jukebox posée sur la tuile de lecture
 - **`--cab`** (`Jukebox.tsx`, utilisé par `.kp-cab` dans `Cabinet.tsx`) : agrandit la borne d'environ 5 % pour que son pied touche la tuile de lecture ; le fronton ne bouge pas. Valeur = (hauteur de la scène + 14 px d'écart + 54 px qui dépassent en haut, à l'échelle `--jb-k`) / (424 × `--jb-k`).

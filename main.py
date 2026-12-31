@@ -1073,16 +1073,18 @@ def _gh_json(url):
     return json.loads(data.decode("utf-8"))
 
 
-def _retro_index(repo):
-    """Noms des images d'un dépôt, par dossier : [nom, empreinte, lien symbolique]. Gardé 14 jours sur le Deck."""
-    if repo in _retro_mem:
-        return _retro_mem[repo]
+def _retro_index(repo, fresh=False):
+    """Noms des images d'un dépôt, par dossier : [nom, empreinte, lien symbolique]. Gardé 14 jours sur le Deck.
+    fresh : une image de la liste n'existe plus (renommée sur le site) → liste relue si elle a plus d'une heure."""
     path = os.path.join(_retro_dir(), repo + ".json")
+    ttl = 3600 if fresh else RETRO_TTL
+    if repo in _retro_mem and not fresh:
+        return _retro_mem[repo]
     old = None
     try:
         with open(path, encoding="utf-8") as f:
             old = json.load(f)
-        if time.time() - os.path.getmtime(path) < RETRO_TTL:
+        if time.time() - os.path.getmtime(path) < ttl:
             _retro_mem[repo] = old
             return old
     except Exception:
@@ -1136,12 +1138,12 @@ def _retro_tags(name):
     return [t.strip() for g in re.findall(r"\(([^)]*)\)", name) for t in g.split(",")]
 
 
-def _retro_find(console, rom, name):
+def _retro_find(console, rom, name, fresh=False):
     """Titre retrouvé dans les dépôts de la machine : par nom de fichier exact, puis par titre (sans régions)."""
     repos = LIBRETRO.get(console) or []
     queries = [q for q in (_retro_norm(rom), _retro_norm(name)) if q]
     for repo in repos:
-        idx = _retro_index(repo)
+        idx = _retro_index(repo, fresh)
         names = {n for d in RETRO_DIRS for n, _, _ in idx.get(d, [])}
         if rom and rom in names:
             base = _retro_norm(rom)
@@ -3499,13 +3501,13 @@ class Plugin:
 
     # Vignettes de RetroArch pour un jeu émulé : le titre retrouvé, ses versions (régions, disques) et les images
     # de l'emplacement demandé. Sans clé ; les listes de noms sont gardées 14 jours sur le Deck.
-    async def retro_assets(self, console: str = "", rom: str = "", name: str = "", kind: str = "capsule"):
+    async def retro_assets(self, console: str = "", rom: str = "", name: str = "", kind: str = "capsule", fresh: bool = False):
         if console not in LIBRETRO:
             return {"error": "console"}
         if kind not in RETRO_KINDS:
             return {"error": "kind"}
         try:
-            repo, idx, base = await _bg(_retro_find, console, rom.strip()[:200], name.strip()[:120])
+            repo, idx, base = await _bg(_retro_find, console, rom.strip()[:200], name.strip()[:120], bool(fresh))
         except Exception as e:
             decky.logger.warning(f"recherche RetroArch : {e}")
             return {"error": "net"}

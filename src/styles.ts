@@ -230,7 +230,6 @@ ${FOCUS_VARS}
 .kp-f{font-family:"Kumo Fredoka",sans-serif}
 .kp-top{min-height:52px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 /* Bibliothèque : 6 onglets, repères LT/RT, le nombre de jeux et 3 tris sur une seule ligne (sinon « Installés » passait à la ligne) */
-.kp-top-lib{gap:9px}.kp-top-lib .kp-tab{padding:0 12px}
 /* Pastilles de gâchette LT / RT (L2 / R2, ZL / ZR) : navigation dans les sous-rubriques */
 .kp-trig.kg.kg-bump{min-width:28px;height:22px;padding:0 6px;font-size:10.5px;border-radius:6px 6px 11px 11px!important;flex:none;cursor:pointer;
   background:#2A1F3D!important;color:#fff!important;box-shadow:0 3px 8px rgba(60,40,120,.18);transition:transform .12s,box-shadow .15s}
@@ -996,6 +995,7 @@ html[data-kumo-panel] .kp-hoverhint,html[data-kumo-compact] .kp-hoverhint{displa
 @media (max-width:1460px){.kp-band-nav .kp-band-logo span{display:none}.kp-band-nav .kp-btab{font-size:13.5px;padding:0 10px}.kp-band-nav .kp-btab.kp-on{padding:0 12px}}
 .kp-band .kp-clock{z-index:1}
 .kp-top{min-height:48px}
+.kp-art-grid>.kp-empty{grid-column:1/-1}
 .kp-empty{padding:26px;text-align:center;color:var(--muted);font-size:16px}
 .kp-norecent{display:flex;flex-direction:column;align-items:center;gap:14px}
 /* ---------- Animations des pages ---------- */
@@ -1172,8 +1172,7 @@ html[data-kumo-theme=dark] [data-kumo-hdr=search]:is([data-kumo-open],:focus-wit
 .kp-art-head{display:flex;align-items:center;gap:18px}
 .kp-art-pill{background:linear-gradient(90deg,#4F7BFF,#8A5CFF);color:#fff!important;box-shadow:0 6px 16px rgba(90,80,255,.32)}
 .kp-art-game{font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:20px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.kp-art-tools,.kp-art-match{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:8px;margin:-8px}
-.kp-art-gap{flex:1}
+.kp-art-tools{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:8px;margin:-8px}
 .kp-art-field{min-width:280px}
 .kp-art-field input{background:#fff!important;border:3px solid #E6DEFF!important;border-radius:999px!important;color:var(--ink)!important;font-family:"Kumo Fredoka",sans-serif!important;font-size:16px!important;padding:8px 18px!important;box-shadow:0 4px 10px rgba(60,40,120,.08)}
 .kp-art-field input:focus{border-color:var(--k-focus-ring)!important}
@@ -1204,20 +1203,6 @@ html[data-kumo-theme=dark] [data-kumo-hdr=search]:is([data-kumo-open],:focus-wit
 .kp-art-on .kp-art-img,html[data-kumo-theme=dark] .kp-art-on .kp-art-img{border-color:#3FD07A}
 .kp-art-on .kp-art-img::after{content:"";position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;background:#3FD07A ${COCHE_BLANCHE} center/16px no-repeat;
   box-shadow:0 3px 8px rgba(20,10,60,.3)}
-.kp-art-src{padding:0 18px 0 6px;gap:8px}
-.kp-art-src i{font-style:normal;font-size:14px;opacity:.6;margin-left:2px}
-.kp-art-src-ic{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
-.kp-art-src-sg{background:#3A63F0}
-.kp-art-src-ra{background:#000}
-.kp-art-sep{width:2px;height:28px;border-radius:2px;background:#E4DDF5;margin:0 4px}
-html[data-kumo-theme=dark] .kp-art-sep{background:#2D2650}
-.kp-art-found{font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:17px;color:var(--muted);padding:0 6px;white-space:nowrap}
-.kp-art-warn{display:inline-flex;align-items:center;height:26px;padding:0 12px;border-radius:999px;background:#FFF1C4;color:#9A6500;font-size:12.5px;font-weight:700;white-space:nowrap}
-html[data-kumo-theme=dark] .kp-art-warn{background:#3E3320;color:#FFD15A}
-.kp-art-src-ss{background:#E2552D}
-.kp-art-src-ss b{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:13px;color:#fff;letter-spacing:-.02em;line-height:1}
-.kp-art-quota{display:inline-flex;align-items:center;height:26px;padding:0 12px;border-radius:999px;background:#DDF4FC;color:#0B6E8E;font-size:12.5px;font-weight:700;white-space:nowrap}
-html[data-kumo-theme=dark] .kp-art-quota{background:#1E3346;color:#7FDBFF}
 .kp-art-grid.kp-art-r169{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
 .kp-art-r169 .kp-art-img{aspect-ratio:16/9}
 .kp-art-grid.kp-art-r43{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
@@ -1230,21 +1215,7 @@ html[data-kumo-theme=dark] .kp-art-quota{background:#1E3346;color:#7FDBFF}
 @keyframes kp-toast-in{from{opacity:0;transform:translate(-50%,12px)}}
 @keyframes kp-toast{0%{opacity:0;transform:translate(-50%,12px)}7%,88%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,8px)}}
 .kp-art-ok{color:#1E7A45}
-.kp-art-cur{padding:12px 18px;display:flex;align-items:center;gap:16px}
-.kp-art-cur-box{flex:none;display:flex;align-items:center;justify-content:center;border-radius:12px;overflow:hidden;border:3px solid #fff;background:#E6DEFF;box-shadow:0 5px 12px rgba(60,40,120,.14)}
-.kp-art-cur-box img{display:block;width:100%;height:100%;object-fit:cover}
-.kp-art-cur-capsule{width:54px;aspect-ratio:2/3}
-.kp-art-cur-hero{width:220px;aspect-ratio:96/31}
-.kp-art-cur-header{width:160px;aspect-ratio:460/215}
-.kp-art-cur-logo{width:170px;height:68px;background:linear-gradient(150deg,#3B2A7A,#8A5CFF 60%,#E36C8E)}
-.kp-art-cur-logo img{object-fit:contain;padding:8px;box-sizing:border-box}
-.kp-art-cur-icon{width:64px;aspect-ratio:1;background:linear-gradient(150deg,#3B2A7A,#8A5CFF 60%,#E36C8E)}
-.kp-art-cur-icon img{object-fit:contain;padding:8px;box-sizing:border-box}
-.kp-art-cur-none{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:20px;color:var(--muted)}
-.kp-art-cur-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.kp-art-cur-lab{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:16px;line-height:21px}
-.kp-art-cur-hint{flex:none;display:inline-flex;align-items:center;gap:5px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13px;color:var(--muted)}
-html[data-kumo-theme=dark] .kp-art-img,html[data-kumo-theme=dark] .kp-art-cur-box{border-color:#2D2650;background:#231D3D}
+html[data-kumo-theme=dark] .kp-art-img{border-color:#2D2650;background:#231D3D}
 html[data-kumo-theme=dark] .kp-art-field input{background:#231D3D!important;border-color:#3A3160!important}
 html[data-kumo-theme=dark] .kp-art-field input:focus{border-color:var(--k-focus-ring)!important}
 html[data-kumo-theme=dark] .kp-art-ok{color:#5BD18B}

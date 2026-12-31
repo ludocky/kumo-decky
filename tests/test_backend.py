@@ -871,4 +871,23 @@ _used = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
 _imports = {(a.asname or a.name).split(".")[0] for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names}
 assert not _imports - _used, f"Imports inutiles dans main.py : {_imports - _used}"
 
+import tempfile, time  # noqa: E402,E401
+# Vignettes RetroArch : la liste gardée 14 jours est relue si une image a été renommée sur le site, au plus une fois par heure.
+with tempfile.TemporaryDirectory() as _d:
+    _keep = (M._retro_dir, M._gh_json, dict(M._retro_mem))
+    _calls = []
+    def _tree(url):
+        _calls.append(url)
+        return {"tree": [{"type": "tree", "path": "Named_Boxarts", "url": "sub"}]} if url != "sub" else {"tree": [{"path": "Neuf.png", "sha": "1"}]}
+    M._retro_dir, M._gh_json = (lambda: _d), _tree
+    _f = os.path.join(_d, "Essai.json")
+    with open(_f, "w") as _h:
+        _h.write('{"Named_Boxarts": [["Ancien", "0", 0]]}')
+    os.utime(_f, (time.time() - 7200,) * 2)
+    assert M._retro_index("Essai")["Named_Boxarts"][0][0] == "Ancien" and not _calls, "liste récente : gardée"
+    assert M._retro_index("Essai", True)["Named_Boxarts"][0][0] == "Neuf" and len(_calls) == 2, "image disparue : liste relue"
+    M._retro_index("Essai", True)
+    assert len(_calls) == 2, "relue il y a moins d'une heure : pas de nouvelle demande"
+    M._retro_dir, M._gh_json = _keep[:2]; M._retro_mem.clear(); M._retro_mem.update(_keep[2])
+
 print("test_backend.py: ALL PASSED")

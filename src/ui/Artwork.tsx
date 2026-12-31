@@ -3,15 +3,15 @@
 // Elles sont gardées par Steam lui-même : elles restent même si Kumo est désinstallé.
 import { callable, openFilePicker } from "@decky/api";
 import { Focusable, TextField } from "@decky/ui";
-import { FC, useEffect, useRef, useState } from "react";
+import { FC, ReactNode, useEffect, useRef, useState } from "react";
 import { siRetroarch } from "simple-icons";
 import { isFr, t, tn } from "../i18n";
 import * as L from "../library";
 import * as S from "../steam";
 import { emuInfo, romFile, romStem } from "../stores";
 import { Glyph } from "./glyphs";
+import { Card, Found, IcDown, IcReset, IL_CSS, Kind, openGamePick } from "./Illus";
 import { Img, useGameIcon } from "./Img";
-import * as I from "./icons";
 import { backText, Page, Press, TopBar } from "./Pages";
 import { KIcon } from "./iconset";
 
@@ -19,7 +19,14 @@ import { KIcon } from "./iconset";
 
 export const ROUTE_ARTWORK = "/kumo/illustrations/:appid";
 
-type Kind = "capsule" | "hero" | "logo" | "header" | "icon";
+// Jeu connu de SteamGridDB, mais sans image de ce type : dire ce qui manque, pour qu'on ne croie pas le jeu introuvable.
+const NONE: Record<Kind, string> = {
+  capsule: t("SteamGridDB n'a pas encore de jaquette pour ce jeu."),
+  hero: t("SteamGridDB n'a pas encore de fond pour ce jeu."),
+  logo: t("SteamGridDB n'a pas encore de logo pour ce jeu."),
+  header: t("SteamGridDB n'a pas encore de bannière pour ce jeu."),
+  icon: t("SteamGridDB n'a pas encore d'icône pour ce jeu."),
+};
 // Emplacements de Steam (ELibraryAssetType) : 0 jaquette, 1 fond, 2 logo, 3 bannière.
 // L'icône n'en est pas un : Steam ne la change que pour un raccourci, depuis un fichier (ICON).
 const ICON = -1;
@@ -48,7 +55,7 @@ const iconSave = callable<[appid: number, src: string, account: string], { path?
 const iconOriginal = callable<[appid: number], { path?: string; none?: boolean }>("icon_original");
 // Vignettes libres de RetroArch (jeux émulés), en plus de SteamGridDB.
 interface RItem { id: string; url: string; thumb: string; dir: string; tags: string[] }
-const retroAssets = callable<[console: string, rom: string, name: string, kind: string], { items?: RItem[]; title?: string; versions?: number; error?: string }>("retro_assets");
+const retroAssets = callable<[console: string, rom: string, name: string, kind: string, fresh?: boolean], { items?: RItem[]; title?: string; versions?: number; error?: string }>("retro_assets");
 const RETRO_CONSOLES = new Set(["nes", "snes", "n64", "virtualboy", "gb", "gbc", "gba", "gc", "wii", "wiiu", "nds", "n3ds", "psx", "ps2", "ps3", "ps4",
   "psp", "psvita", "xboxog", "xbox360", "megadrive", "mastersystem", "gamegear", "megacd", "sega32x", "saturn", "dreamcast", "neogeo", "ngp",
   "wonderswan", "pcengine", "threedo", "colecovision", "intellivision", "vectrex", "atari", "lynx", "jaguar", "atarist", "commodore", "amstradcpc",
@@ -176,7 +183,7 @@ const KeyCard: FC<{ onDone: () => void }> = ({ onDone }) => {
         <Press className="kp-tab kp-big kp-green" onPress={async () => { setMsg(t("Vérification…")); const err = await setKey(v); setMsg(err ? t(err) : ""); if (!err) onDone(); }}>{t("Enregistrer")}</Press>
       </Focusable>
       {msg && <span className="kp-muted">{msg}</span>}
-      <p className="kp-muted">{t("Sans clé, tu peux quand même choisir une image du Deck avec « Depuis un fichier ».")}</p>
+      <p className="kp-muted">{t("Sans clé, tu peux quand même choisir une image du Deck avec « Un fichier ».")}</p>
     </div>
   );
 };
@@ -188,7 +195,6 @@ export const ArtworkPage: FC = () => {
   const [key, setKeyState] = useState<boolean | null>(null);
   const [games, setGames] = useState<SGame[]>([]);
   const [game, setGame] = useState<SGame | null>(null);
-  const [search, setSearch] = useState<string | null>(null);
   const [assets, setAssets] = useState<Asset[] | null>(null);
   const [assetsKo, setAssetsKo] = useState(false); // SteamGridDB n'a pas répondu pour les images…
   const [findKo, setFindKo] = useState(false); // … ou pour la recherche du jeu
@@ -209,6 +215,7 @@ export const ArtworkPage: FC = () => {
   const retroOk = !!emu && RETRO_CONSOLES.has(emu.id);
   const [retro, setRetro] = useState<{ items: RItem[]; title: string; versions: number; error?: string } | null>(null);
   const [rsearch, setRsearch] = useState<string | null>(null);
+  const [refresh, setRefresh] = useState(""); // console dont la liste RetroArch est à relire : une image a été renommée sur le site
   const [picked, setPicked] = useState<Src | null>(null); // source choisie à la main (sinon : choix automatique)
   const [retroSize, setRetroSize] = useState("");
   const [ssDev, setSsDev] = useState(false);
@@ -218,7 +225,6 @@ export const ArtworkPage: FC = () => {
   const [status, setStatus] = useState<{ t: string; ok?: boolean; wait?: boolean } | null>(null);
   const [applied, setApplied] = useState<Record<string, number | string>>({});
   const [preview, setPreview] = useState<Partial<Record<Kind, string>>>({});
-  const [curBroken, setCurBroken] = useState(false);
   const [icon, iconKo] = useGameIcon(g);
   const [arm, setArm] = useState<Kind | null>(null);
   // « Revenir à l'original » efface l'image choisie : un second appui le confirme (4 s).
@@ -227,10 +233,9 @@ export const ArtworkPage: FC = () => {
   const KINDS = g?.raw?.app_type === SHORTCUT ? ALL_KINDS : ALL_KINDS.filter((x) => x.k !== "icon");
   const activeKind = KINDS.find((x) => x.k === kind) ?? KINDS[0];
   const type = activeKind.type;
-  const curSrc = !g ? null
-    : preview[kind] ?? (kind === "capsule" ? L.verticalImage(g) : kind === "hero" ? L.heroImage(g) : kind === "logo" ? L.logoImage(g) : kind === "header" ? L.headerImage(g) : icon);
+  const current = (k: Kind) => !g ? null
+    : preview[k] ?? (k === "capsule" ? L.verticalImage(g) : k === "hero" ? L.heroImage(g) : k === "logo" ? L.logoImage(g) : k === "header" ? L.headerImage(g) : icon);
 
-  useEffect(() => { setCurBroken(false); }, [g?.appid, kind, curSrc]);
   useEffect(() => { hasKey().then(setKeyState).catch(() => setKeyState(false)); }, []);
   // Message en notification : il s'efface tout seul (sauf « en cours… ») et quand on change d'onglet.
   useEffect(() => {
@@ -244,7 +249,7 @@ export const ArtworkPage: FC = () => {
     if (!g || !key) return;
     let live = true; // une réponse arrivée après un autre choix est ignorée
     setFound(false); setFindKo(false);
-    findGames(g.appid, search ?? g.name, search === null && g.raw?.app_type !== SHORTCUT).then((r) => {
+    findGames(g.appid, g.name, g.raw?.app_type !== SHORTCUT).then((r) => {
       if (!live) return;
       const list = r?.games ?? [];
       setGames(list);
@@ -253,7 +258,7 @@ export const ArtworkPage: FC = () => {
       setFindKo(!r || r.error === "net"); // panne : ce n'est pas « jeu introuvable »
     }).catch(() => { if (live) { setGames([]); setGame(null); setFound(true); setFindKo(true); } });
     return () => { live = false; };
-  }, [g?.appid, key, search]);
+  }, [g?.appid, key]);
   useEffect(() => {
     setAssets(null); setAssetsKo(false); setPage(0); setMore(false);
     if (!game) return;
@@ -284,11 +289,11 @@ export const ArtworkPage: FC = () => {
     setRetro(null); setRetroSize("");
     if (!g || !emu || !retroOk) return;
     let live = true;
-    retroAssets(emu.id, rsearch === null ? romStem(g.appid) : "", rsearch ?? g.name, kind)
+    retroAssets(emu.id, rsearch === null ? romStem(g.appid) : "", rsearch ?? g.name, kind, refresh === emu.id)
       .then((r) => { if (live) setRetro({ items: r?.items ?? [], title: r?.title ?? "", versions: r?.versions ?? 0, error: r?.error }); })
       .catch(() => live && setRetro({ items: [], title: "", versions: 0, error: "net" }));
     return () => { live = false; };
-  }, [g?.appid, kind, rsearch, retroOk]);
+  }, [g?.appid, kind, rsearch, retroOk, refresh]);
 
   const focusKindTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => { if (focusKindTimer.current) window.clearTimeout(focusKindTimer.current); }, []);
@@ -347,7 +352,7 @@ export const ArtworkPage: FC = () => {
     const i = (availSrcs.indexOf(src) + dir + availSrcs.length) % availSrcs.length;
     setPicked(availSrcs[i]);
     const doc: Document | undefined = evt?.target?.ownerDocument;
-    const tabs = Array.from(doc?.querySelectorAll<HTMLElement>(".kp-art-match .kp-art-src") ?? []);
+    const tabs = Array.from(doc?.querySelectorAll<HTMLElement>(".kp-il-src") ?? []);
     if (doc && tabs.includes(doc.activeElement as HTMLElement)) tabs[i]?.focus();
   };
   const onButtonDown = (evt: any) => {
@@ -357,7 +362,7 @@ export const ArtworkPage: FC = () => {
     setKind(KINDS[i].k);
     // La sélection de la manette suit l'onglet quand elle est dans la rangée : un seul onglet en surbrillance.
     const doc: Document | undefined = evt?.target?.ownerDocument;
-    const tabs = Array.from(doc?.querySelectorAll<HTMLElement>(".kp-art-tools .kp-art-kind") ?? []);
+    const tabs = Array.from(doc?.querySelectorAll<HTMLElement>(".kp-il-card") ?? []);
     if (doc && tabs.includes(doc.activeElement as HTMLElement)) tabs[i]?.focus();
   };
 
@@ -367,84 +372,74 @@ export const ArtworkPage: FC = () => {
     focusKindTimer.current = window.setTimeout(() => setKind(k), delay);
   };
 
+  // Bouton « Jeu trouvé » : le jeu reconnu par la source affichée ; sa fenêtre range les autres et la recherche.
+  const asFound = (l: SGame[]): Found[] => l.map((x) => ({ id: x.id, name: x.name, sub: x.year ? String(x.year) : undefined }));
+  const pickGame = () => {
+    if (src === "retro") {
+      openGamePick({ site: "RetroArch", name: rsearch ?? g.name, now: retro?.title, initial: retro?.title ? [{ id: retro.title, name: retro.title, sub: tn(retro.versions, "{n} version", "{n} versions") }] : [],
+        search: async (q) => {
+          const x = await retroAssets(emu!.id, "", q, kind);
+          return !x || x.error ? null : x.title ? [{ id: x.title, name: x.title, sub: tn(x.versions ?? 0, "{n} version", "{n} versions") }] : [];
+        },
+        onPick: (it, _all, q) => { if (it.id !== retro?.title) setRsearch(q); } });
+      return;
+    }
+    let list = games;
+    openGamePick({ site: "SteamGridDB", name: g.name, now: game?.id, initial: asFound(games),
+      search: async (q) => { const x = await findGames(0, q, false); if (!x || x.error) return null; list = x.games ?? []; return asFound(list); },
+      onPick: (it) => { const x = list.find((y) => y.id === it.id); if (x) { setGames(list); setGame(x); setFindKo(false); } } });
+  };
+  const match = src === "sgdb" ? (game ? `${game.name}${game.year ? ` (${game.year})` : ""}` : "") : src === "retro" ? retro?.title ?? "" : ss?.title ?? "";
+  const searching = src === "sgdb" ? !found : src === "retro" ? retro === null : ss === null;
+  const source = (k: Src, name: string, bg: string, icon: ReactNode, n: string | null, label: string) => (
+    <Press key={k} className={`kp-il-bt kp-il-src${src === k ? " kp-il-sel" : ""}`} onPress={() => setPicked(k)} label={label}>
+      <u style={{ background: bg }}>{icon}</u>{name}{n !== null && <em>{n}</em>}
+    </Press>
+  );
+
   return (
-    <Page underHeader className="kp-art" triggers={availSrcs.length > 1 ? stepSrc : undefined}>
+    <Page underHeader className="kp-art kp-il" triggers={availSrcs.length > 1 ? stepSrc : undefined}>
+      <style>{IL_CSS}</style>
       <TopBar />
-      <div className="kp-art-head">
-        <h1 className="kp-pill kp-art-pill">{t("Illustrations")}</h1>
-        <span className="kp-art-game">{g.name}</span>
-      </div>
-      <Focusable className="kp-art-tools" flow-children="row" noFocusRing onButtonDown={onButtonDown}>
-        <Press className="kp-tab" onPress={() => S.backTo(`/library/app/${g.appid}`)} label={t("Retour au jeu")}><KIcon n="retour" size={18} />{backText(t("‹ Retour"))}</Press>
+      <Focusable className="kp-il-head" flow-children="row" noFocusRing onButtonDown={onButtonDown}>
+        <Press className="kp-il-bt" onPress={() => S.backTo(`/library/app/${g.appid}`)} label={t("Retour au jeu")}><KIcon n="retour" size={18} />{backText(t("‹ Retour"))}</Press>
+        <h1 className="kp-il-title">{t("Illustrations")}</h1>
+        <span className="kp-il-game">{g.name}</span>
+        <span className="kp-il-gap" />
+        {src === "retro" && wide && retroSize && <span className="kp-il-info kp-il-warn">{t("{s} : un peu flou en grand fond", { s: retroSize })}</span>}
+        {src === "ss" && !!ss?.quota?.max && <span className="kp-il-info">{t("Quota du jour : {n} / {m}", { n: nf(ss.quota.today ?? 0), m: nf(ss.quota.max) })}</span>}
+        <span className="kp-il-hint">{t("Changer de section")}<Glyph b="lb" /><Glyph b="rb" /></span>
+      </Focusable>
+
+      <Focusable className="kp-il-cards" flow-children="row" noFocusRing onButtonDown={onButtonDown}>
         {KINDS.map((x) => (
-          // Croix sur un onglet = cet onglet affiché (débouncé 150 ms pour ne pas lancer d'appels en traversant les onglets).
-          <Press key={x.k} className={`kp-tab kp-art-kind ${kind === x.k ? "kp-on" : ""}`} onPress={() => pickKind(x.k)} onFocus={() => pickKind(x.k, 150)} preferred={kind === x.k} autoFocus={x.k === "capsule"}>{x.label}</Press>
+          // Croix sur une carte = cette section affichée (débouncé 150 ms pour ne pas lancer d'appels en traversant la vitrine).
+          <Card key={x.k} k={x.k} label={x.label} src={current(x.k)} on={kind === x.k} onPress={() => pickKind(x.k)} onFocus={() => pickKind(x.k, 150)} onBad={x.k === "icon" && !preview.icon ? iconKo : undefined} />
         ))}
-        <span className="kp-art-gap" />
-        <Press className="kp-tab" onPress={fromFile}><I.IcDisk size={18} />{t("Depuis un fichier")}</Press>
-        <Press className="kp-tab kp-soft" onPress={async () => {
+      </Focusable>
+
+      <Focusable className="kp-il-bar" flow-children="row" noFocusRing onButtonDown={onButtonDown}>
+        {availSrcs.length > 1 && <Glyph b="lt" cls="kp-gl kp-trig" onClick={() => stepSrc(-1)} />}
+        {source("sgdb", "SteamGridDB", "#3A63F0", <IcGrid s={13} />, key && assets ? `${assets.length}${more ? "+" : ""}` : null, t("Images de SteamGridDB"))}
+        {retroOk && source("retro", "RetroArch", "#000", <IcRetro s={17} />, retro ? String(retro.items.length) : null, t("Vignettes de RetroArch"))}
+        {ssOk && source("ss", "ScreenScraper", "#E2552D", "SS", ss && !ss.error ? String(ss.items.length) : null, t("Images de ScreenScraper"))}
+        {availSrcs.length > 1 && <Glyph b="rt" cls="kp-gl kp-trig" onClick={() => stepSrc(1)} />}
+        <Press className="kp-il-bt" onPress={fromFile} label={t("Depuis un fichier")}><KIcon n="dossier" size={20} />{t("Un fichier")}</Press>
+        <span className="kp-il-gap" />
+        {src !== "ss" && (src === "retro" || key) && (
+          <Press className="kp-il-bt kp-il-match" onPress={pickGame} label={match ? `${t("Jeu trouvé")} : ${match}` : t("Chercher le jeu")}>
+            {match ? <><small>{t("Jeu trouvé")}</small><b>{match}</b></> : <b>{searching ? t("Recherche…") : t("Chercher le jeu")}</b>}<IcDown />
+          </Press>
+        )}
+        <Press className="kp-il-bt kp-il-quiet" label={t("Revenir à l'original")} onPress={async () => {
           if (arm !== kind) { setArm(kind); return; }
           setArm(null);
           const ok = await reset(g.appid, type);
           setStatus(ok ? { t: RESET[kind], ok: true } : { t: t("Rien à remettre.") });
           setApplied((a) => { const n = { ...a }; delete n[kind]; return n; });
           setPreview((p) => { const n = { ...p }; delete n[kind]; return n; });
-        }}>{arm === kind ? t("Confirmer ?") : t("Revenir à l'original")}</Press>
+        }}><IcReset />{arm === kind ? t("Confirmer ?") : t("Original")}</Press>
       </Focusable>
-
-      <div className="kp-card kp-art-cur">
-        <span className={`kp-art-cur-box kp-art-cur-${kind}`}>
-          {curSrc && !curBroken ? <img src={curSrc} alt="" onError={() => { if (curSrc === icon) iconKo(); setCurBroken(true); }} /> : <span className="kp-art-cur-none">—</span>}
-        </span>
-        <div className="kp-art-cur-info">
-          <span className="kp-art-cur-lab">{t("Illustration actuelle")} · {activeKind.label}</span>
-          <span className={`kp-muted ${applied[kind] || preview[kind] ? "kp-art-ok" : ""}`}>
-            {applied[kind] || preview[kind] ? t("Modifiée dans cette session") : curSrc && !curBroken ? t("Image actuellement affichée par Steam") : t("Aucune image actuelle")}
-          </span>
-        </div>
-        <span className="kp-art-cur-hint">{t("Changer d'onglet")}<Glyph b="lb" /><Glyph b="rb" /></span>
-      </div>
-
-      {(retroOk || ssOk) && (
-        <Focusable className="kp-art-match" flow-children="row" noFocusRing onButtonDown={onButtonDown}>
-          <Glyph b="lt" cls="kp-gl kp-trig" onClick={() => stepSrc(-1)} />
-          <Press className={`kp-tab kp-art-src ${src === "sgdb" ? "kp-on" : ""}`} onPress={() => setPicked("sgdb")} label={t("Images de SteamGridDB")}>
-            <span className="kp-art-src-ic kp-art-src-sg"><IcGrid s={13} /></span>SteamGridDB
-            {key && assets ? <i>{assets.length}{more ? "+" : ""}</i> : null}
-          </Press>
-          {retroOk && (
-            <Press className={`kp-tab kp-art-src ${src === "retro" ? "kp-on" : ""}`} onPress={() => setPicked("retro")} label={t("Vignettes de RetroArch")}>
-              <span className="kp-art-src-ic kp-art-src-ra"><IcRetro s={16} /></span>RetroArch
-              {retro ? <i>{retro.items.length}</i> : null}
-            </Press>
-          )}
-          {ssOk && (
-            <Press className={`kp-tab kp-art-src ${src === "ss" ? "kp-on" : ""}`} onPress={() => setPicked("ss")} label={t("Images de ScreenScraper")}>
-              <span className="kp-art-src-ic kp-art-src-ss"><b>SS</b></span>ScreenScraper
-              {ss && !ss.error ? <i>{ss.items.length}</i> : null}
-            </Press>
-          )}
-          <Glyph b="rt" cls="kp-gl kp-trig" onClick={() => stepSrc(1)} />
-          <span className="kp-art-sep" />
-          {src === "sgdb" && key && games.slice(0, 4).map((x) => (
-            <Press key={x.id} className={`kp-tab ${game?.id === x.id ? "kp-on" : ""}`} onPress={() => setGame(x)}>{x.name}{x.year ? ` (${x.year})` : ""}</Press>
-          ))}
-          {src === "retro" && retro?.title && (
-            <span className="kp-art-found">{retro.title} · {tn(retro.versions, "{n} version", "{n} versions")}</span>
-          )}
-          {src === "retro" && wide && retroSize && <span className="kp-art-warn">{t("{s} : un peu flou en grand fond", { s: retroSize })}</span>}
-          {src === "ss" && ss?.title && <span className="kp-art-found">{ss.title}</span>}
-          {src === "ss" && !!ss?.quota?.max && (
-            <span className="kp-art-quota">{t("Quota du jour : {n} / {m}", { n: nf(ss.quota.today ?? 0), m: nf(ss.quota.max) })}</span>
-          )}
-          {(src === "retro" || (src === "sgdb" && key)) && (
-            <div className="kp-art-field kp-art-search">
-              <TextField placeholder={t("Chercher un autre jeu…")} onBlur={(e) => { const v = e.currentTarget.value.trim(); if (v) (src === "retro" ? setRsearch : setSearch)(v); }}
-                onKeyDown={(e) => { if (e.key === "Enter") { const v = (e.currentTarget as HTMLInputElement).value.trim(); if (v) (src === "retro" ? setRsearch : setSearch)(v); } }} />
-            </div>
-          )}
-        </Focusable>
-      )}
 
       {src === "retro" && (
         <Focusable className={`kp-art-grid kp-art-${kind} ${wide ? "kp-art-r43" : ""}`} flow-children="grid" noFocusRing onButtonDown={onButtonDown}>
@@ -453,8 +448,8 @@ export const ArtworkPage: FC = () => {
           {retro && !retro.error && retro.items.length === 0 && <div className="kp-empty">{t("Aucune image de ce type pour ce jeu dans RetroArch.")}</div>}
           {retro?.items.map((a, i) => (
             <Press key={a.id} className={`kp-art-item ${applied[kind] === a.id ? "kp-art-on" : ""}`} onPress={() => choose(a.url, a.id, a.thumb)} label={retroLabel(a)}>
-              <span className="kp-art-img"><Img src={a.thumb} alt="" loading="lazy"
-                onLoad={i === 0 && wide ? (e) => { const im = e.currentTarget; setRetroSize(`${im.naturalWidth} × ${im.naturalHeight}`); } : undefined} /></span>
+              <span className="kp-art-img"><Img src={a.thumb} alt="" loading="lazy" onError={() => setRefresh(emu!.id)}
+                onLoad={i === 0 && wide ? (e) => { const im = e.currentTarget; if (im.naturalWidth > 2) setRetroSize(`${im.naturalWidth} × ${im.naturalHeight}`); } : undefined} /></span>
               <span className="kp-art-by">{retroLabel(a)}</span>
             </Press>
           ))}
@@ -478,23 +473,10 @@ export const ArtworkPage: FC = () => {
 
       {src === "sgdb" && key === false && <KeyCard onDone={() => setKeyState(true)} />}
 
-      {src === "sgdb" && key && !retroOk && !ssOk && (
-        <Focusable className="kp-art-match" flow-children="row" noFocusRing>
-          <span className="kp-muted">{t("SteamGridDB :")}</span>
-          {games.slice(0, 4).map((x) => (
-            <Press key={x.id} className={`kp-tab ${game?.id === x.id ? "kp-on" : ""}`} onPress={() => setGame(x)}>{x.name}{x.year ? ` (${x.year})` : ""}</Press>
-          ))}
-          <div className="kp-art-field kp-art-search">
-            <TextField placeholder={t("Chercher un autre jeu…")} onBlur={(e) => { const t = e.currentTarget.value.trim(); if (t) setSearch(t); }}
-              onKeyDown={(e) => { if (e.key === "Enter") { const t = (e.currentTarget as HTMLInputElement).value.trim(); if (t) setSearch(t); } }} />
-          </div>
-        </Focusable>
-      )}
-
       {src === "sgdb" && key && game && (
         <Focusable ref={gridRef} className={`kp-art-grid kp-art-${kind}`} flow-children="grid" noFocusRing onButtonDown={onButtonDown}>
           {assets === null && <div className="kp-empty">{t("Recherche des images…")}</div>}
-          {assets?.length === 0 && <div className="kp-empty">{assetsKo ? t("SteamGridDB ne répond pas. Vérifie la connexion.") : t("Aucune image de ce type pour ce jeu.")}</div>}
+          {assets?.length === 0 && <div className="kp-empty">{assetsKo ? t("SteamGridDB ne répond pas. Vérifie la connexion.") : NONE[kind]}</div>}
           {assets?.map((a) => (
             <Press key={a.id} className={`kp-art-item ${applied[kind] === a.id ? "kp-art-on" : ""}`} onPress={() => choose(a.url, a.id, a.thumb)} label={t("Image de {who}", { who: a.author || "SteamGridDB" })}>
               <span className="kp-art-img"><Img src={a.thumb} alt="" loading="lazy" /></span>
@@ -504,7 +486,7 @@ export const ArtworkPage: FC = () => {
           {more && <Press className="kp-tab kp-art-more" onPress={loadMore}>{t("Voir plus")}</Press>}
         </Focusable>
       )}
-      {src === "sgdb" && key && found && !game && games.length === 0 && <div className="kp-empty">{findKo ? t("SteamGridDB ne répond pas. Vérifie la connexion.") : t("Ce jeu n'est pas trouvé sur SteamGridDB. Essaie « Chercher un autre jeu ».")}</div>}
+      {src === "sgdb" && key && found && !game && games.length === 0 && <div className="kp-empty">{findKo ? t("SteamGridDB ne répond pas. Vérifie la connexion.") : t("Ce jeu n'est pas trouvé sur SteamGridDB. Essaie « Chercher le jeu ».")}</div>}
 
       {status && <div key={status.t} className={`kp-sel kp-art-status ${status.ok ? "kp-art-ok" : ""} ${status.wait ? "" : "kp-art-toast"}`} role="status">{status.t}</div>}
     </Page>

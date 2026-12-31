@@ -27,6 +27,7 @@ import { LANG_NAME, STEAM_L, langChain, useAboutLang } from "../aboutLang";
 import * as I from "./icons";
 import { dec, locale, minutesText, pct as pctText, t, tn } from "../i18n";
 import { SMART_DEFS, SmartFilter, applySmart, smartCounts, useSmartMeta } from "../smartFilters";
+import { LB_CSS, ShelfBar, ShelfTiles } from "./Shelves";
 import { hoverIn, hoverOut, isHovering, padBlur, padFocus, useOnce } from "./controls";
 import { Glyph } from "./glyphs";
 import { useCardFlip } from "./CardBack";
@@ -325,7 +326,7 @@ const SEG_RECTS: [string, number, number, number, number][] = [
   ["a", 2.6, 0.4, 6.8, 2.2], ["g", 2.6, 8.9, 6.8, 2.2], ["d", 2.6, 17.4, 6.8, 2.2],
   ["f", 0.4, 2.4, 2.2, 6.6], ["b", 9.4, 2.4, 2.2, 6.6], ["e", 0.4, 11, 2.2, 6.6], ["c", 9.4, 11, 2.2, 6.6],
 ];
-const SegDigit: FC<{ d: string }> = ({ d }) => (
+export const SegDigit: FC<{ d: string }> = ({ d }) => (
   <svg className="kp-seg" viewBox="0 0 12 20" aria-hidden="true">
     {SEG_RECTS.map(([k, x, y, w, h]) => (
       <rect key={k} x={x} y={y} width={w} height={h} rx={1.1} className={SEGS[d]?.includes(k) ? "" : "kp-off"} />
@@ -915,7 +916,7 @@ const DockCollections: FC = () => {
 // Grille de jeux commune à une collection et à la bibliothèque.
 const SORTS: [L.Sort, string][] = [["recent", t("Récents")], ["alpha", "A → Z"], ["installed", t("Installés d'abord")]];
 const GRID_FIRST = 48;
-const GameGrid: FC<{ games: L.Game[]; header: ReactNode; sub?: ReactNode; section: Section; sort: L.Sort; setSort: (s: L.Sort) => void; memKey: string; triggers?: (dir: -1 | 1, evt: any) => void; sortTriggers?: boolean }> = ({ games, header, sub, section, sort, setSort, memKey, triggers, sortTriggers }) => {
+const GameGrid: FC<{ games: L.Game[]; header?: ReactNode; top?: (meta: ReactNode) => ReactNode; className?: string; section: Section; sort: L.Sort; setSort: (s: L.Sort) => void; memKey: string; triggers?: (dir: -1 | 1, evt: any) => void; sortTriggers?: boolean }> = ({ games, header, top, className, section, sort, setSort, memKey, triggers, sortTriggers }) => {
   // Retour sur la page : le jeu quitté est retrouvé (voir gridMemory).
   const [recalled] = useState(() => gridRecall(memKey));
   // Clé lue dans une référence : les jaquettes gardent la fonction du premier dessin (changement de tri).
@@ -978,9 +979,10 @@ const GameGrid: FC<{ games: L.Game[]; header: ReactNode; sub?: ReactNode; sectio
   const start = recalled != null && shownIdx.has(recalled) ? recalled : shown[0]?.appid;
   useEffect(() => (recalled != null ? refocusRecalled(scrollRef.current, () => landed.current && lastFocus.current !== recalled) : undefined), []);
   return (
-    <Page underHeader fixed section={section} triggers={triggers}>
+    <Page underHeader fixed section={section} triggers={triggers} className={className}>
       <TopBar on={section} />
-      <Focusable className={`kp-top ${section === "bibliotheque" ? "kp-top-lib" : ""}`} flow-children="row" noFocusRing>
+      {top ? top(<SelMeta shown={shown} first={sel.current} api={showSel} />) : <>
+      <Focusable className="kp-top" flow-children="row" noFocusRing>
         {header}
         <span className="kp-muted" style={{ fontSize: 15 }}>{tn(games.length, "{n} jeu", "{n} jeux")}</span>
         <span style={{ flex: 1 }} />
@@ -990,10 +992,10 @@ const GameGrid: FC<{ games: L.Game[]; header: ReactNode; sub?: ReactNode; sectio
         ))}
         {sortTriggers && <Glyph b="rt" cls="kp-gl kp-trig" onClick={() => triggers?.(1, null)} />}
       </Focusable>
-      {sub}
       {/* Barre du jeu sélectionné : fixe, en haut, elle ne recouvre jamais les jaquettes. Elle rappelle les
           touches (A, Y) au lieu d'avoir ses propres boutons, qu'on ne pouvait pas atteindre sans changer de jeu. */}
       <SelBar shown={shown} first={sel.current} api={showSel} />
+      </>}
       {shown.length === 0 && <div className="kp-card kp-empty">{t("Aucun jeu ici")}</div>}
       {/* Seule la grille défile. */}
       <Focusable ref={scrollRef} className="kp-grid-scroll" flow-children="column" noFocusRing>
@@ -1026,6 +1028,14 @@ const SelBar: FC<{ shown: L.Game[]; first: number | null; api: { current: ((appi
       {inst && !dl && <span className="kp-sel-key"><Glyph b="top" />{t("Jouer")}</span>}
     </div>
   );
+};
+
+// Bibliothèque : seulement le temps de jeu du jeu sélectionné, dans la rangée des filtres (le nom est sous la jaquette).
+const SelMeta: FC<{ shown: L.Game[]; first: number | null; api: { current: ((appid: number | null) => void) | null } }> = ({ shown, first, api }) => {
+  const [id, setId] = useState<number | null>(first);
+  useEffect(() => { api.current = setId; return () => { api.current = null; }; }, []);
+  const g = shown.find((x) => x.appid === id) ?? shown[0] ?? null;
+  return g ? <span className="kp-lb-meta">{L.playtimeText(g)} · {installedOverride(g.appid) ?? g.installed ? t("Installé") : t("Non installé")}</span> : null;
 };
 
 // Tri choisi par collection et dans la bibliothèque : gardé au retour sur la page.
@@ -1074,6 +1084,7 @@ export const LibraryPage: FC<{ original: ReactNode }> = ({ original }) => {
   const sm = useSmartMeta();
   const srcVer = useSources(); // jeux Unifideck : « installé » connu une fois sa liste reçue
   const allGames = useMemo(() => (steamView ? [] : L.shelfGames(shelf, sort)), [steamView, shelf, sort, srcVer]);
+  const info = useMemo(() => (steamView || compact ? null : L.shelfInfos()), [steamView, compact, srcVer]);
   // Sous-filtres par console (mode TV) : même logique que PortableLibrary, avec une option « Toutes ».
   const groups = useMemo(() => {
     if (steamView || compact || shelf !== "consoles") return [];
@@ -1097,19 +1108,9 @@ export const LibraryPage: FC<{ original: ReactNode }> = ({ original }) => {
     const i = (SHELVES.findIndex(([k]) => k === shelf) + dir + SHELVES.length) % SHELVES.length;
     setShelf(SHELVES[i][0]);
     const doc: Document | undefined = evt?.target?.ownerDocument;
-    const tabs = Array.from(doc?.querySelectorAll<HTMLElement>(".kp-top .kp-shelf-tab") ?? []);
+    const tabs = Array.from(doc?.querySelectorAll<HTMLElement>(".kp-lb-tile") ?? []);
     if (doc && tabs.includes(doc.activeElement as HTMLElement)) tabs[i]?.focus();
   };
-  const header = (
-    <>
-      <Glyph b="lt" cls="kp-gl kp-trig" onClick={() => stepShelf(-1)} />
-      {SHELVES.map(([k, label]) => (
-        <Press key={k} className={`kp-tab kp-shelf-tab ${shelf === k ? "kp-on" : ""}`} onPress={() => setShelf(k)}>{label}</Press>
-      ))}
-      <Glyph b="rt" cls="kp-gl kp-trig" onClick={() => stepShelf(1)} />
-      <Press className="kp-tab kp-soft" onPress={() => setSteamView(true)}>{t("Vue Steam")}</Press>
-    </>
-  );
   const sub = shelf === "consoles" && groups.length > 1 ? (
     <Focusable className="kp-cchips" flow-children="row" noFocusRing onWheel={wheelX}>
       <Press className={`kp-cchip ${!pick ? "kp-on" : ""}`} onPress={() => setCons(null)}>
@@ -1133,7 +1134,14 @@ export const LibraryPage: FC<{ original: ReactNode }> = ({ original }) => {
       ))}
     </Focusable>
   ) : undefined;
-  return <GameGrid games={games} header={header} sub={sub} section="bibliotheque" sort={sort} setSort={setSort} memKey={`lib:${shelf}:${pick ?? activeSmart ?? "all"}:${sort}`} triggers={stepShelf} />;
+  const top = (meta: ReactNode) => (
+    <>
+      <style>{LB_CSS}</style>
+      <ShelfTiles shelves={SHELVES} on={shelf} info={info!} onPick={setShelf} step={stepShelf} />
+      <ShelfBar chips={sub} meta={shelf === "consoles" ? null : meta} sorts={SORTS} sort={sort} setSort={setSort} onSteam={() => setSteamView(true)} />
+    </>
+  );
+  return <GameGrid games={games} top={top} className={`kp-lib kp-lib-${shelf}`} section="bibliotheque" sort={sort} setSort={setSort} memKey={`lib:${shelf}:${pick ?? activeSmart ?? "all"}:${sort}`} triggers={stepShelf} />;
 };
 
 // La page d'origine de Steam, avec une pastille pour revenir à Kumo.
