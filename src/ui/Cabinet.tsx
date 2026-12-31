@@ -239,7 +239,8 @@ const sweep = (from: number, to: number, back = false) => {
 };
 
 export const CAB_CSS = `
-.kp-cab{position:absolute;left:50%;top:0;width:0;height:0;z-index:5;transform:scale(var(--jb-k)) translateY(-54px);transform-origin:0 0;pointer-events:none}
+/* --cab : la borne descend jusqu'à la tuile de lecture, comme posée dessus : (scène + écart de 14 px + 54 px qui dépassent en haut) / 424. */
+.kp-cab{position:absolute;left:50%;top:0;width:0;height:0;z-index:5;transform:translateY(calc(-54px*var(--jb-k))) scale(calc(var(--jb-k)*var(--cab)));transform-origin:0 0;pointer-events:none}
 .kp-cab-svg{position:absolute;left:0;top:0;overflow:visible}
 .kp-cab-tex{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden}
 .kp-cab-tex i{display:block}
