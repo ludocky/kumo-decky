@@ -610,6 +610,7 @@ const EN: Record<string, string> = {
   "Sur le disque": "On disk",
   "Non installé": "Not installed",
   "Émulation": "Emulation",
+  "Flipper": "Pinball",
   "Réglages Steam": "Steam settings",
   "Vérifié Steam Deck": "Steam Deck Verified",
   "Boutique d'origine": "Original store",

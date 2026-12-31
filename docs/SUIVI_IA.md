@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-31 (Claude, **`v0.4.83` publiée en stable** via GitHub Actions : reconnaissance des jeux et petites bibliothèques)
+> Dernière mise à jour : 2026-12-31 (Claude, **`v0.4.84` publiée en stable** via GitHub Actions : 50 plateformes d'émulation de plus, avec leur logo)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.83` | [`v0.4.83`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.83) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.82 avec une reconnaissance des jeux plus sûre et de meilleures pages pour les petites bibliothèques. |
+| **`main`** | `0.4.84` | [`v0.4.84`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.84) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.83 avec 50 plateformes d'émulation de plus (logos, noms, sources d'images). |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,11 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### BF. Stable `0.4.84` — 50 plateformes d'émulation de plus
+- **`src/platformLogos.ts`** (nouveau, généré depuis la planche AX) : logo, nom, fabricant et année de 50 plateformes. Dessins Kumo, pas les logos officiels ; lettrages tirés de Noto et Liberation (OFL). `ConsoleId`, `STORES` et `EMU_STORES` en découlent.
+- **`stores.ts`** : dossiers (`ROM_DIRS`), noms (`DIR_NAMES`), cœurs RetroArch (`CORES`) et extensions propres à une machine (`EXTS`). Les variantes prennent un logo existant (Super Game Boy, GX4000, ST-V…) ; dix machines très rares gardent celui de RetroArch avec leur vrai nom. `.wad` sans Dolphin : Doom.
+- **`main.py`** : numéros ScreenScraper, IGDB et RetroAchievements, dépôts d'images RetroArch. À essayer avec de vrais jeux de ces machines.
 
 ### BE. Stable `0.4.83` — Sans Unifideck, sans EmuDeck, petites bibliothèques
 - **`classify`** (`stores.ts`) : le dossier `roms/<console>` passe avant les boutiques (`RULES`). Les émulateurs dont le nom est un mot courant (Dolphin, Eden, ares, Citron, Citra, yuzu, Supermodel) ne sont cherchés que dans le nom des programmes (`findEmu`) ; un `.exe` ou un nom nu doit aussi recevoir un fichier de jeu.

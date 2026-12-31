@@ -262,6 +262,8 @@ check(!pat.showBadge(1) && !pat.showCard(7), "six jours après : toujours vu et 
 // Logos des consoles : aucun rond vide (les cinq dessins Kumo l'étaient après l'allègement du jeu d'icônes).
 const iconset = loadTs("src/ui/iconset.tsx", { react: any }, {});
 const { CONSOLE_LOGOS } = loadTs("src/consoleLogos.ts", { "./ui/iconset": iconset }, {});
+const platformLogos = loadTs("src/platformLogos.ts", {}, {});
+for (const [id, l] of Object.entries(platformLogos.PLATFORMS)) check(!!l.label && /<(path|circle|rect)\b/.test(l.inner) && !/currentColor|<image|href=/.test(l.inner) && !(id in CONSOLE_LOGOS), `logo de plateforme : ${id}`);
 for (const [id, l] of Object.entries(CONSOLE_LOGOS)) check(/<(path|circle|rect|g|svg)\b[\s\S]*\bd="|<(circle|rect)\b/.test(l.inner), `logo de console vide : ${id}`);
 check(/stroke-width="2.5"/.test(CONSOLE_LOGOS.arcade.inner) && !/currentColor|class=/.test(CONSOLE_LOGOS.arcade.inner), "logo Arcade : trait et couleur du dessin");
 
@@ -579,7 +581,7 @@ check(!reload.kumoGone({ disabledPlugins: [] }, ["Kumo"]) && !reload.kumoGone(nu
 // Unifideck pas encore prêt : une réponse vide ne fait pas passer ses jeux pour installés.
 let ufd = { success: true, data: [{ app_id: 5, store: "epic", installed: false }] };
 const later = [];
-const sto = loadTs("src/stores.ts", { "@decky/api": { callable: () => async () => ({}) }, "./playing": { every: () => () => {} }, react: any, "./i18n": { t: (s) => s }, "simple-icons": new Proxy({}, { get: () => ({}) }), "./consoleLogos": { CONSOLE_LOGOS: new Proxy({}, { get: () => ({}) }) } },
+const sto = loadTs("src/stores.ts", { "@decky/api": { callable: () => async () => ({}) }, "./playing": { every: () => () => {} }, react: any, "./i18n": { t: (s) => s }, "simple-icons": new Proxy({}, { get: () => ({}) }), "./platformLogos": platformLogos, "./consoleLogos": { CONSOLE_LOGOS: new Proxy({}, { get: () => ({}) }) } },
   { window: { DeckyPluginLoader: { plugins: [{ name: "Unifideck" }] }, DeckyBackend: { call: async () => ufd }, setTimeout: (f) => { later.push(f); return f; }, clearTimeout: (f) => { if (later.includes(f)) later.splice(later.indexOf(f), 1); } }, localStorage: { getItem: () => null, setItem: () => {} } });
 sto.startStores(); await wait(5);
 check(sto.installedOverride(5) === false, "jeu Unifideck non installé");
@@ -592,7 +594,7 @@ check(!later.length, "Unifideck sans jeu : pas de demandes en boucle");
 // Reconnaissance des raccourcis : ni une ROM prise pour un jeu de boutique, ni un jeu PC pris pour un jeu émulé.
 const storesWith = (shortcuts, plugins = [], call = async () => null, saved = null) => {
   const soon = []; const kept = { v: saved };
-  const st = loadTs("src/stores.ts", { "@decky/api": { callable: () => async () => shortcuts }, "./playing": { every: () => () => {} }, react: any, "./i18n": { t: (s) => s }, "simple-icons": new Proxy({}, { get: () => ({}) }), "./consoleLogos": { CONSOLE_LOGOS: new Proxy({}, { get: () => ({}) }) } },
+  const st = loadTs("src/stores.ts", { "@decky/api": { callable: () => async () => shortcuts }, "./playing": { every: () => () => {} }, react: any, "./i18n": { t: (s) => s }, "simple-icons": new Proxy({}, { get: () => ({}) }), "./platformLogos": platformLogos, "./consoleLogos": { CONSOLE_LOGOS: new Proxy({}, { get: () => ({}) }) } },
     { window: { DeckyPluginLoader: { plugins }, DeckyBackend: { call }, setTimeout: (f) => { soon.push(f); return f; }, clearTimeout: (f) => { if (soon.includes(f)) soon.splice(soon.indexOf(f), 1); } }, localStorage: { getItem: () => kept.v, setItem: (_, v) => { kept.v = v; } } });
   return { st, soon, kept };
 };
@@ -609,7 +611,11 @@ const storesWith = (shortcuts, plugins = [], call = async () => null, saved = nu
     [`"${T}/eden.sh"`, `-f -g "${R}/switch/Mario.nsp"`, "switch"],
     ['"/home/deck/Applications/yuzu.AppImage"', "", "switch"], ['"/usr/bin/ares"', '--system n64 "/home/deck/jeux/Mario.z64"', "n64"],
     [`"${T}/model-2-emulator.sh"`, '"daytona"', "segaarcade"],
-    [`"${T}/retroarch.sh"`, `-L "/x/prboom_libretro.so" "${R}/doom/DOOM.WAD"`, "retroarch"],
+    [`"${T}/retroarch.sh"`, `-L "/x/prboom_libretro.so" "${R}/doom/DOOM.WAD"`, "doom"], [`"${T}/retroarch.sh"`, '-L "/x/prboom_libretro.so" "/home/deck/jeux/DOOM.WAD"', "doom"],
+    [`"${T}/retroarch.sh"`, `-L "/x/mame_libretro.so" "${R}/cdimono1/Hotel Mario.chd"`, "cdi"], [`"${T}/retroarch.sh"`, `-L "/x/px68k_libretro.so" "${R}/x68000/Akumajou.m3u"`, "x68000"],
+    [`"${T}/retroarch.sh"`, `-L "/x/zzz.so" "${R}/trs-80/Zaxxon.dsk"`, "trs80"], [`"${T}/retroarch.sh"`, `-L "/x/zzz.so" "${R}/sgb/Kirby.gb"`, "gb"],
+    [`"${T}/retroarch.sh"`, `-L "/x/zzz.so" "${R}/gamate/Tetris.bin"`, "retroarch"], [`"${R}/ports/Celeste Classic.sh"`, "", "ports"],
+    ['"/home/deck/pico-8/pico8"', "", null], ['"/home/deck/Games/Quake II/quake2.exe"', "", null], ['"/home/deck/Games/Flashback/fb.exe"', "", null],
     ['"/home/deck/Games/Little Nightmares/LittleNightmares.exe"', "", null], ['/home/deck/Games/Antares/Antares.exe', "", null],
     ['"/home/deck/Games/Eden Crafters/Eden.exe"', "", null], ['"/home/deck/Games/Garden of Eden/game.exe"', "", null], ['"/usr/bin/dolphin"', "", null],
     ['"/home/deck/Games/Yuzusoft/Senren.exe"', "", null], ['"/home/deck/Games/Heroes-Demo/Game.exe"', "", null],
@@ -618,6 +624,9 @@ const storesWith = (shortcuts, plugins = [], call = async () => null, saved = nu
   ];
   const { st } = storesWith(Object.fromEntries(cases.map(([e, o], i) => [i + 1, [e, o]])));
   st.startStores(); await wait(5);
+  const nameOf = (rom) => st.emuInfo({ appid: cases.findIndex(([e, o]) => `${e} ${o}`.includes(rom)) + 1, app_type: 1073741824 })?.console;
+  check(nameOf("/cdimono1/") === "CD-i" && nameOf("/sgb/") === "Super Game Boy" && nameOf("/gamate/") === "Gamate", "nom des plateformes rares");
+  check(Object.keys(platformLogos.PLATFORMS).every((id) => st.EMU_STORES.has(id) && st.STORES[id].inner), "plateforme sans logo ou hors émulation");
   cases.forEach(([e, o, want], i) => { const got = st.storeOf({ appid: i + 1, app_type: 1073741824 }); check(got === want, `raccourci mal reconnu : ${e} ${o} → ${got} (attendu ${want})`); });
 }
 // Unifideck retiré, absent au démarrage ou lent : ses jeux ne passent pas tous pour installés.
@@ -635,7 +644,7 @@ const storesWith = (shortcuts, plugins = [], call = async () => null, saved = nu
 }
 // Unifideck bloqué : la lecture des raccourcis se termine quand même (la fiche l'attend).
 const mute = [];
-const stoMute = loadTs("src/stores.ts", { "@decky/api": { callable: () => async () => ({}) }, "./playing": { every: () => () => {} }, react: any, "./i18n": { t: (s) => s }, "simple-icons": new Proxy({}, { get: () => ({}) }), "./consoleLogos": { CONSOLE_LOGOS: new Proxy({}, { get: () => ({}) }) } },
+const stoMute = loadTs("src/stores.ts", { "@decky/api": { callable: () => async () => ({}) }, "./playing": { every: () => () => {} }, react: any, "./i18n": { t: (s) => s }, "simple-icons": new Proxy({}, { get: () => ({}) }), "./platformLogos": platformLogos, "./consoleLogos": { CONSOLE_LOGOS: new Proxy({}, { get: () => ({}) }) } },
   { window: { DeckyPluginLoader: { plugins: [{ name: "Unifideck" }] }, DeckyBackend: { call: () => new Promise(() => {}) }, setTimeout: (f, ms) => { mute.push([f, ms]); return f; }, clearTimeout: () => {} }, localStorage: { getItem: () => null, setItem: () => {} } });
 stoMute.startStores(); await wait(5);
 check(!stoMute.shortcutsReady() && mute.some(([, ms]) => ms === 5000), "Unifideck bloqué : attente limitée à 5 s");

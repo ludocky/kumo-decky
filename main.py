@@ -195,6 +195,9 @@ RA_FOLDERS = {
     "fbneo": (27, "Arcade"), "mame": (27, "Arcade"), "virtualboy": (28, "Virtual Boy"), "msx": (29, "MSX"), "sg-1000": (33, "SG-1000"),
     "saturn": (39, "Saturn"), "dreamcast": (40, "Dreamcast"), "psp": (41, "PSP"), "3do": (43, "3DO"), "colecovision": (44, "ColecoVision"),
     "atari7800": (51, "Atari 7800"), "wonderswan": (53, "WonderSwan"), "wonderswancolor": (53, "WonderSwan"), "pcenginecd": (76, "PC Engine CD"),
+    "odyssey2": (23, "Odyssey²"), "videopac": (23, "Odyssey²"), "pc88": (47, "PC-88"), "pcfx": (49, "PC-FX"), "channelf": (57, "Channel F"),
+    "supervision": (63, "Supervision"), "megaduck": (69, "Mega Duck"), "arduboy": (71, "Arduboy"), "wasm4": (72, "WASM-4"), "arcadia": (73, "Arcadia 2001"),
+    "uzebox": (80, "Uzebox"),
 }
 # Sans dossier reconnaissable, l'émulateur suffit pour quelques consoles.
 RA_EMULATORS = [("dolphin", (16, "GameCube")), ("pcsx2", (21, "PlayStation 2")), ("ppsspp", (41, "PSP")),
@@ -526,6 +529,11 @@ SS_SYSTEMS = {
     "wonderswan": 46, "colecovision": 48, "psx": 57, "ps2": 58, "ps3": 59, "ps4": 60, "psp": 61, "psvita": 62, "amiga": 64, "amstradcpc": 65,
     "commodore": 66, "arcade": 75, "zxspectrum": 76, "vectrex": 102, "msx": 113, "intellivision": 115, "scummvm": 123, "dos": 135,
     "neogeo": 142, "switch": 225, "segaarcade": 56, "capcom": 75,
+    "pico8": 234, "doom": 135, "quake": 135, "cavestory": 135, "cdi": 133, "x68000": 79, "x1": 220, "pc98": 208, "pc88": 221, "fmtowns": 253, "pcfx": 72,
+    "odyssey2": 104, "gameandwatch": 52, "channelf": 80, "bbcmicro": 37, "trs80": 144, "coco": 144, "ti99": 205, "dragon32": 91, "oric": 131,
+    "thomson": 141, "samcoupe": 213, "vsmile": 120, "j2me": 302, "ngage": 30, "arduboy": 263, "uzebox": 216, "megaduck": 90, "supervision": 207,
+    "gamecom": 121, "astrocde": 44, "arcadia": 94, "crvision": 241, "pv1000": 74, "spectravideo": 218, "palm": 219, "tic80": 222, "wasm4": 262,
+    "love": 206, "openbor": 214, "easyrpg": 231, "solarus": 223, "windows": 138, "vpinball": 198,
 }
 # Médias ScreenScraper proposés pour chaque emplacement de Steam (dans cet ordre).
 SS_KINDS = {"capsule": ["box-2D"], "hero": ["fanart", "ss", "sstitle"], "header": ["screenmarquee", "fanart", "ss"],
@@ -1054,6 +1062,12 @@ LIBRETRO = {
     "amstradcpc": ["Amstrad_-_CPC"], "msx": ["Microsoft_-_MSX", "Microsoft_-_MSX2"], "zxspectrum": ["Sinclair_-_ZX_Spectrum"],
     "amiga": ["Commodore_-_Amiga", "Commodore_-_CD32"], "arcade": ["MAME", "FBNeo_-_Arcade_Games"], "capcom": ["FBNeo_-_Arcade_Games", "MAME"],
     "segaarcade": ["Sega_-_Naomi", "Sega_-_Naomi_2", "Atomiswave"], "dos": ["DOS"], "scummvm": ["ScummVM"],
+    "doom": ["DOOM"], "cdi": ["Philips_-_CD-i"], "x68000": ["Sharp_-_X68000"], "x1": ["Sharp_-_X1"], "pc98": ["NEC_-_PC-98"], "pc88": ["NEC_-_PC-88"],
+    "fmtowns": ["Fujitsu_-_FM_Towns"], "pcfx": ["NEC_-_PC-FX"], "odyssey2": ["Magnavox_-_Odyssey2", "Philips_-_Videopac"],
+    "gameandwatch": ["Handheld_Electronic_Game"], "channelf": ["Fairchild_-_Channel_F"], "thomson": ["Thomson_-_MOTO"], "vsmile": ["VTech_-_V.Smile"],
+    "arduboy": ["Arduboy_Inc_-_Arduboy"], "supervision": ["Watara_-_Supervision"], "gamecom": ["Tiger_-_Game.com"], "arcadia": ["Emerson_-_Arcadia_2001"],
+    "crvision": ["VTech_-_CreatiVision"], "pv1000": ["Casio_-_PV-1000"], "spectravideo": ["Spectravideo_-_SVI-318_-_SVI-328"], "tic80": ["TIC-80"],
+    "wasm4": ["WASM-4"], "love": ["Lutro", "ChaiLove"], "easyrpg": ["RPG_Maker"], "cavestory": ["Cave_Story"], "quake": ["Quake", "Quake_II", "Quake_III"],
 }
 RETRO_DIRS = ("Named_Boxarts", "Named_Titles", "Named_Snaps", "Named_Logos")
 # Dossiers proposés pour chaque emplacement de Steam (dans cet ordre).
@@ -1866,6 +1880,10 @@ IGDB_PLATFORMS = {
     "atari": [59], "jaguar": [62], "lynx": [61], "threedo": [50], "wonderswan": [57, 123], "colecovision": [68],
     "intellivision": [67], "vectrex": [70], "msx": [27, 53], "amiga": [16], "amstradcpc": [25], "commodore": [15],
     "zxspectrum": [26], "atarist": [63], "dos": [13], "scummvm": [6, 13], "arcade": [52], "capcom": [52], "segaarcade": [52],
+    "doom": [13, 6], "quake": [13, 6], "cavestory": [6], "cdi": [117], "x68000": [121], "x1": [77], "pc98": [149], "pc88": [125], "fmtowns": [118], "pcfx": [274],
+    "odyssey2": [133], "channelf": [127], "bbcmicro": [69, 134], "trs80": [126], "coco": [151], "ti99": [129], "dragon32": [153], "vsmile": [439],
+    "flash": [82], "j2me": [55], "ngage": [42], "arduboy": [438], "uzebox": [504], "megaduck": [408], "supervision": [415], "gamecom": [379],
+    "astrocde": [91], "arcadia": [473], "palm": [417], "windows": [6],
 }
 _igdb = {"token": None, "until": 0.0, "last": 0.0, "down": 0.0}  # down : fin de la pause (horloge monotone)
 _igdb_lock = threading.Lock()

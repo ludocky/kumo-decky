@@ -6,6 +6,7 @@ import { t } from "./i18n";
 import { callable } from "@decky/api";
 import { every } from "./playing";
 import { CONSOLE_LOGOS } from "./consoleLogos";
+import { PLATFORMS, PlatformId } from "./platformLogos";
 import {
   siBattledotnet, siEa, siEpicgames, siGamejolt, siGogdotcom, siHumblebundle, siItchdotio, siLegacygames,
   siLutris, siNvidia, siRockstargames, siSteam, siUbisoft, siAmazongames,
@@ -21,7 +22,7 @@ export type StoreId =
   // Jeux émulés : la console (d'après le dossier roms/<console> d'EmuDeck, sinon d'après l'émulateur),
   // avec le logo de sa marque quand il existe, ou un dessin Kumo.
   | ConsoleId;
-export type ConsoleId =
+export type ConsoleId = PlatformId
   | "nes" | "snes" | "n64" | "virtualboy" | "gb" | "gbc" | "gba" | "gc" | "wii" | "wiiu" | "switch" | "nds" | "n3ds" | "nintendo"
   | "psx" | "ps2" | "ps3" | "ps4" | "psp" | "psvita" | "xboxog" | "xbox360"
   | "megadrive" | "mastersystem" | "gamegear" | "megacd" | "sega32x" | "saturn" | "dreamcast"
@@ -114,7 +115,9 @@ export const STORES: Record<StoreId, StoreInfo> = {
   dos: logo("DOS", "dos"),
   scummvm: logo("ScummVM", "scummvm"),
   retroarch: logo("RetroArch", "retroarch"),
+  ...(Object.fromEntries(Object.entries(PLATFORMS).map(([id, p]) => [id, { label: p.label, path: "", fg: "#2A1F3D", inner: p.inner, wide: true }])) as Record<PlatformId, StoreInfo>),
 };
+STORES.vpinball.label = t("Flipper");
 
 // Préfixes « boutique:identifiant » (Unifideck, Junk Store…) et lanceurs Heroic.
 const PREFIX: Record<string, StoreId> = {
@@ -166,36 +169,54 @@ const EMULATORS: [RegExp, ConsoleId, string, true?][] = [
   [/teknoparrot/i, "arcade", "TeknoParrot"], [/\bmame\b/i, "arcade", "MAME"], [/fbneo|finalburn/i, "arcade", "FinalBurn Neo"], [/\bsupermodel(?![a-z])/i, "segaarcade", "Supermodel", true],
   [/model-?2-?emulator|emulator_multicpu/i, "segaarcade", "Model 2 Emulator"],
   [/dosbox/i, "dos", "DOSBox"], [/scummvm/i, "scummvm", "ScummVM"],
+  [/\bruffle\b/i, "flash", "Ruffle", true], [/\bpico-?8(?![a-z0-9])/i, "pico8", "PICO-8", true],
 ];
 // Dossier de jeux d'émulation (…/roms/<console>/…, noms d'EmuDeck et ES-DE) : il dit la console, avant l'émulateur.
 const ROM_DIRS: [RegExp, ConsoleId][] = [
   [/^(nes|famicom|fds)$/, "nes"], [/^(snes|sfc|snesna|sneshd|satellaview|sufami)$/, "snes"], [/^(n64|n64dd)$/, "n64"], [/^virtualboy$/, "virtualboy"],
-  [/^gb$/, "gb"], [/^gbc$/, "gbc"], [/^gba$/, "gba"],
-  [/^(gc|gamecube|ngc)$/, "gc"], [/^wii$/, "wii"], [/^wiiu$/, "wiiu"], [/^switch2?$/, "switch"], [/^nds$/, "nds"], [/^(n3ds|3ds)$/, "n3ds"],
+  [/^s?gb$/, "gb"], [/^gbc$/, "gbc"], [/^gba$/, "gba"],
+  [/^(gc|gamecube|ngc)$/, "gc"], [/^(wii|primehacks)$/, "wii"], [/^wiiu$/, "wiiu"], [/^switch2?$/, "switch"], [/^nds$/, "nds"], [/^(n3ds|3ds)$/, "n3ds"],
   [/^(pokemini|nintendo)$/, "nintendo"],
   [/^(psx|ps1|playstation)$/, "psx"], [/^ps2$/, "ps2"], [/^ps3$/, "ps3"], [/^ps4$/, "ps4"], [/^psp$/, "psp"], [/^psvita$/, "psvita"],
-  [/^xbox$/, "xboxog"], [/^xbox360$/, "xbox360"],
-  [/^(genesis|megadrive|megadrivejp)$/, "megadrive"], [/^(mastersystem|sg-1000|sg1000)$/, "mastersystem"], [/^gamegear$/, "gamegear"],
+  [/^xbox$/, "xboxog"], [/^(xbox360|xbla)$/, "xbox360"],
+  [/^(genesis|genesiswide|megadrive|megadrivejp)$/, "megadrive"], [/^(mastersystem|sg-1000|sg1000|multivision)$/, "mastersystem"], [/^gamegear$/, "gamegear"],
   [/^(megacd|megacdjp|segacd)$/, "megacd"], [/^sega32x\w*$/, "sega32x"], [/^saturn\w*$/, "saturn"], [/^(dreamcast|dc)$/, "dreamcast"],
   [/^(neogeo|neogeocd|neogeocdjp)$/, "neogeo"], [/^(ngp|ngpc)$/, "ngp"], [/^(wonderswan|wonderswancolor)$/, "wonderswan"],
-  [/^(pcengine|pcenginecd|tg16|tg-cd|supergrafx)$/, "pcengine"], [/^3do$/, "threedo"], [/^(colecovision|coleco)$/, "colecovision"],
+  [/^(pcengine|pcenginecd|tg16|tg-cd|supergrafx)$/, "pcengine"], [/^3do$/, "threedo"], [/^(colecovision|coleco|adam)$/, "colecovision"],
   [/^intellivision$/, "intellivision"], [/^vectrex$/, "vectrex"],
   [/^(atarilynx|lynx)$/, "lynx"], [/^(atarijaguar\w*|jaguar\w*)$/, "jaguar"], [/^atarist$/, "atarist"], [/^atari\w*$/, "atari"],
-  [/^(c64|c128|vic20|c16|plus4|pet)$/, "commodore"], [/^(amiga\w*|cdtv)$/, "amiga"], [/^amstradcpc$/, "amstradcpc"],
-  [/^(msx\w*)$/, "msx"], [/^(zxspectrum|zx81)$/, "zxspectrum"], [/^(apple2\w*|macintosh|mac)$/, "apple"], [/^android$/, "android"],
-  [/^(cps[123]?)$/, "capcom"], [/^(naomi2?|model2|model3|atomiswave|chihiro|triforce|lindbergh)$/, "segaarcade"],
-  [/^(arcade|mame|fbneo|teknoparrot|daphne)$/, "arcade"], [/^(dos|pc)$/, "dos"], [/^scummvm$/, "scummvm"],
+  [/^(c64|c128|vic20|c16|plus4|pet)$/, "commodore"], [/^(amiga\w*|cdtv)$/, "amiga"], [/^(amstradcpc|gx4000)$/, "amstradcpc"],
+  [/^(msx\w*)$/, "msx"], [/^(zxspectrum|zx81|zxnext)$/, "zxspectrum"], [/^(apple2\w*|macintosh|mac)$/, "apple"], [/^android$/, "android"],
+  [/^(cps[123]?)$/, "capcom"], [/^(naomi2?|naomigd|stv|systemsp|model2|model3|atomiswave|chihiro|triforce|lindbergh)$/, "segaarcade"],
+  [/^(arcade|consolearcade|pcarcade|mame|mame-\w+|mess|fba|fbneo|teknoparrot|daphne|namco22|namco2x6|type-x)$/, "arcade"], [/^(dos|pc)$/, "dos"], [/^scummvm$/, "scummvm"],
+  [/^pico-?8$/, "pico8"], [/^doom$/, "doom"], [/^(cdimono1|cdi|cd-i|philips-cdi)$/, "cdi"], [/^x68000$/, "x68000"], [/^x1$/, "x1"],
+  [/^pc-?98$/, "pc98"], [/^pc-?88$/, "pc88"], [/^fmtowns$/, "fmtowns"], [/^pc-?fx$/, "pcfx"], [/^(odyssey2|videopac)$/, "odyssey2"],
+  [/^(gameandwatch|lcdgames)$/, "gameandwatch"], [/^channelf$/, "channelf"], [/^(bbcmicro|electron)$/, "bbcmicro"], [/^trs-?80$/, "trs80"], [/^coco$/, "coco"],
+  [/^ti99$/, "ti99"], [/^(dragon32|tanodragon)$/, "dragon32"], [/^oric$/, "oric"], [/^(to8|moto)$/, "thomson"], [/^samcoupe$/, "samcoupe"], [/^vsmile$/, "vsmile"],
+  [/^flash$/, "flash"], [/^j2me$/, "j2me"], [/^(ngage|symbian)$/, "ngage"], [/^ports$/, "ports"], [/^arduboy$/, "arduboy"], [/^uzebox$/, "uzebox"],
+  [/^megaduck$/, "megaduck"], [/^supervision$/, "supervision"], [/^gamecom$/, "gamecom"], [/^astrocde$/, "astrocde"], [/^arcadia$/, "arcadia"],
+  [/^crvision$/, "crvision"], [/^pv1000$/, "pv1000"], [/^spectravideo$/, "spectravideo"], [/^palm$/, "palm"], [/^tic80$/, "tic80"], [/^wasm4$/, "wasm4"],
+  [/^(lutro|chailove)$/, "love"], [/^openbor$/, "openbor"], [/^mugen$/, "mugen"], [/^easyrpg$/, "easyrpg"], [/^ags$/, "ags"], [/^solarus$/, "solarus"],
+  [/^cavestory$/, "cavestory"], [/^quake$/, "quake"], [/^zmachine$/, "zmachine"], [/^laserdisc$/, "laserdisc"], [/^windows(3x|9x)?$/, "windows"], [/^vpinball$/, "vpinball"],
+  // Trop rares pour un logo à elles : celui de RetroArch, avec leur vrai nom (DIR_NAMES).
+  [/^(gamate|gmaster|supracan|scv|sv8000|vircon32|lowresnx|stratagus|fm7|archimedes)$/, "retroarch"],
 ];
 // Nom complet de quelques machines rangées sous la même icône.
 const DIR_NAMES: Record<string, string> = {
   famicom: "Famicom", fds: "Famicom Disk System", sneshd: "Super Nintendo", switch2: "Nintendo Switch 2", sg1000: "SG-1000", "sg-1000": "SG-1000",
   segacd: "Sega CD", ngpc: "Neo Geo Pocket Color", wonderswancolor: "WonderSwan Color", naomi: "NAOMI", naomi2: "NAOMI 2",
-  doom: "Doom", model2: "Sega Model 2", model3: "Sega Model 3", atomiswave: "Atomiswave", chihiro: "Chihiro", triforce: "Triforce", lindbergh: "Lindbergh",
+  model2: "Sega Model 2", model3: "Sega Model 3", atomiswave: "Atomiswave", chihiro: "Chihiro", triforce: "Triforce", lindbergh: "Lindbergh",
   cps1: "CP System", cps2: "CP System II", cps3: "CP System III",
   atari2600: "Atari 2600", atari5200: "Atari 5200", atari7800: "Atari 7800", atari800: "Atari 800", atarijaguarcd: "Atari Jaguar CD",
   c64: "Commodore 64", c128: "Commodore 128", vic20: "VIC-20", amiga600: "Amiga 600", amiga1200: "Amiga 1200", amigacd32: "Amiga CD32",
   cdtv: "CDTV", msx2: "MSX2", apple2: "Apple II", apple2gs: "Apple IIGS", macintosh: "Macintosh", zx81: "ZX81", pokemini: "Pokémon Mini",
   pcenginecd: "PC Engine CD", tg16: "TurboGrafx-16", supergrafx: "SuperGrafx", neogeocd: "Neo Geo CD",
+  sgb: "Super Game Boy", genesiswide: "Mega Drive 16/9", multivision: "Multivision", adam: "Coleco Adam", gx4000: "GX4000", zxnext: "ZX Spectrum Next",
+  naomigd: "NAOMI GD-ROM", stv: "ST-V", systemsp: "System SP", mess: "MESS", fba: "FinalBurn Alpha", namco22: "Namco System 22", namco2x6: "Namco System 246",
+  "type-x": "Taito Type X", primehacks: "PrimeHack", xbla: "Xbox Live Arcade", videopac: "Videopac", electron: "Acorn Electron", tanodragon: "Tano Dragon",
+  to8: "Thomson TO8", symbian: "Symbian", lutro: "Lutro", chailove: "ChaiLove", windows3x: "Windows 3.x", windows9x: "Windows 9x",
+  gamate: "Gamate", gmaster: "Game Master", supracan: "Super A'can", scv: "Super Cassette Vision", sv8000: "Super Vision 8000", vircon32: "Vircon32",
+  lowresnx: "LowRes NX", stratagus: "Stratagus", fm7: "FM-7", archimedes: "Acorn Archimedes",
 };
 // Secours quand le dossier ne dit rien (jeux rangés hors d'un dossier roms/, dossier renommé) :
 // le cœur RetroArch du raccourci, puis l'extension du fichier du jeu. Seules les extensions propres à une
@@ -211,6 +232,10 @@ const CORES: [RegExp, ConsoleId][] = [
   [/^(cap32|crocods)$/, "amstradcpc"], [/^(puae\w*|uae4arm)$/, "amiga"], [/^vice_\w+$/, "commodore"], [/^(dosbox\w*)$/, "dos"],
   [/^scummvm$/, "scummvm"], [/^(opera|4do)$/, "threedo"], [/^gearcoleco$/, "colecovision"], [/^freeintv$/, "intellivision"], [/^vecx$/, "vectrex"],
   [/^(mame\w*|fbneo|fbalpha\w*)$/, "arcade"],
+  [/^(retro8|fake08)$/, "pico8"], [/^prboom$/, "doom"], [/^(same_cdi|cdi2015)$/, "cdi"], [/^px68k$/, "x68000"], [/^x1$/, "x1"], [/^(np2kai|nekop2)$/, "pc98"],
+  [/^quasi88$/, "pc88"], [/^mednafen_pcfx$/, "pcfx"], [/^o2em$/, "odyssey2"], [/^gw$/, "gameandwatch"], [/^freechaf$/, "channelf"], [/^theodore$/, "thomson"],
+  [/^(freej2me|squirreljme)$/, "j2me"], [/^(ardens|arduous)$/, "arduboy"], [/^uzem$/, "uzebox"], [/^sameduck$/, "megaduck"], [/^potator$/, "supervision"],
+  [/^tic80$/, "tic80"], [/^wasm4$/, "wasm4"], [/^(lutro|chailove)$/, "love"], [/^easyrpg$/, "easyrpg"], [/^nxengine$/, "cavestory"], [/^(tyrquake|vitaquake\w*)$/, "quake"], [/^mu$/, "palm"],
 ];
 const EXTS: Record<string, ConsoleId> = {
   nes: "nes", fds: "nes", unf: "nes", sfc: "snes", smc: "snes", n64: "n64", z64: "n64", v64: "n64", gb: "gb", gbc: "gbc", gba: "gba",
@@ -221,6 +246,7 @@ const EXTS: Record<string, ConsoleId> = {
   a26: "atari", a52: "atari", a78: "atari", st: "atarist", stx: "atarist", msa: "atarist", mx1: "msx", mx2: "msx", tzx: "zxspectrum",
   z80: "zxspectrum", sna: "zxspectrum", cdt: "amstradcpc", adf: "amiga", d64: "commodore", t64: "commodore", prg: "commodore",
   col: "colecovision", int: "intellivision", vec: "vectrex",
+  p8: "pico8", swf: "flash", d88: "pc88", hdi: "pc98", xdf: "x68000", tic: "tic80", wasm: "wasm4", uze: "uzebox", chf: "channelf",
 };
 const coreOf = (all: string): ConsoleId | undefined => {
   const core = /([a-z0-9_+-]+)_libretro/i.exec(all)?.[1]?.toLowerCase();
@@ -278,7 +304,7 @@ function classify(appid: number): Source {
   // Sans dossier connu : extension du fichier, puis cœur RetroArch, puis l'émulateur (seulement pour un jeu émulé).
   const isEmu = !!emu || GENERIC_EMU.test(all) || /_libretro/i.test(all);
   // « .wad » : un jeu Wii pour Dolphin seulement, sinon c'est un niveau de Doom.
-  const wad = emu?.[2] === "Dolphin" && /\.wad(?=["'\s]|$)/i.test(all) ? "wii" : undefined;
+  const wad = /\.wad(?=["'\s]|$)/i.test(all) ? (emu?.[2] === "Dolphin" ? "wii" : "doom") : undefined;
   const guess = !fromDir && isEmu ? wad ?? extOf(all) ?? coreOf(all) : undefined;
   const store: StoreId | null = fromDir ?? guess ?? emu?.[1] ?? (GENERIC_EMU.test(all) ? "emu" : null);
   return { store, emulator: emu?.[2], folder: dir };
@@ -300,13 +326,13 @@ const ORIGIN: Partial<Record<StoreId, string>> = {
   amstradcpc: "Amstrad · 1984", msx: "ASCII · 1983", zxspectrum: "Sinclair · 1982", amiga: "Commodore · 1985",
   capcom: "Capcom", segaarcade: "Sega",
 };
-export const consoleOrigin = (id: StoreId): string => ORIGIN[id] ?? "";
+export const consoleOrigin = (id: StoreId): string => ORIGIN[id] ?? (PLATFORMS as Record<string, { origin?: string }>)[id]?.origin ?? "";
 
 export const EMU_STORES = new Set<StoreId>(["emu", "nes", "snes", "n64", "virtualboy", "gb", "gbc", "gba", "gc", "wii", "wiiu", "switch", "nds",
   "n3ds", "nintendo", "psx", "ps2", "ps3", "ps4", "psp", "psvita", "xboxog", "xbox360", "megadrive", "mastersystem", "gamegear", "megacd",
   "sega32x", "saturn", "dreamcast", "neogeo", "ngp", "wonderswan", "pcengine", "threedo", "colecovision", "intellivision", "vectrex", "atari",
   "lynx", "jaguar", "atarist", "commodore", "amstradcpc", "msx", "zxspectrum", "amiga", "apple", "android", "arcade", "capcom", "segaarcade",
-  "dos", "scummvm", "retroarch"]);
+  "dos", "scummvm", "retroarch", ...(Object.keys(PLATFORMS) as PlatformId[])]);
 
 export function storeOf(o: any): StoreId | null {
   if (!o) return null;
