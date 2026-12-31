@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-31 (Claude, **`v0.4.78` publiée en stable** via GitHub Actions : retour au jukebox avec B, bouton lecture lumineux)
+> Dernière mise à jour : 2026-12-31 (Claude, **`v0.4.79` publiée en stable** via GitHub Actions : notifications façon écran arcade)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.78` | [`v0.4.78`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.78) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.77 avec le retour au jukebox, le bouton lecture lumineux et deux corrections. |
+| **`main`** | `0.4.79` | [`v0.4.79`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.79) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.78 avec les notifications en points lumineux et leur taille vérifiée. |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,14 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### BA. Stable `0.4.79` — Notifications façon écran arcade
+- **Dessin** (`src/padtoasts.ts`, maquette AR2) : `block` écrit le titre et le détail en points (`dots.ts`), `splitDots` coupe en deux lignes proches ; trop long, le détail défile une fois. Texte impossible en points (japonais, emoji) : écriture normale.
+- **`dotSvg`** : de vrais disques. À cette taille, des traits de longueur nulle disparaissaient par endroits.
+- **Couleurs** : variables `--c`, `--l`, `--g` par sujet sur `.kpd`. Toujours sombre, comme le jukebox.
+- **Textes énormes** (`fitScale`, `fitWindow`) : la fenêtre des notifications plus étroite que 320 px est ramenée à la bonne échelle. Reproduit seulement en faussant l'échelle, jamais vu en direct : `logScreen("notifications")` note largeur et dpr dans le journal.
+- **Piège** : la case de Steam glisse à l'entrée, sa position à l'écran ne dit rien de sa place réelle.
+- **Test** : `NotificationStore.ControllerDisconnectedNotification(32, "Manette Xbox One")` ; pour une connexion, l'index doit être celui d'une manette allumée.
 
 ### AZ. Stable `0.4.78` — Retour au jukebox, bouton lumineux
 - **Retour avec B** (`visitGame`, `src/jukebox.ts`) : la file, le morceau, sa position et les réglages sont gardés ; un vrai retour (`POP`) depuis cette fiche rouvre le jukebox. Pas de réouverture par un onglet, ni après un jeu lancé.

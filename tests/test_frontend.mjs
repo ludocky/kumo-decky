@@ -293,13 +293,22 @@ await upd.notifyUpdate(true); await upd.notifyUpdate(true);
 check(toasts.length === 1 && !modals.length, "vérification tardive : une seule bulle, pas de fenêtre au milieu de l'écran");
 
 // Bulles : tournures de Steam reconnues, messages d'amis laissés tranquilles.
-const pad = loadTs("src/padtoasts.ts", { "@decky/ui": { toastClasses: {} }, "./i18n": { t: (s) => s, isFr: true }, "./ui/iconset": { iconSvg: () => "" }, "./playing": { every: () => () => {} }, "./toasts": { toastDoc: () => null }, "./ui/theme": {}, "./fonts.generated": {} },
+const pad = loadTs("src/padtoasts.ts", { "@decky/ui": { toastClasses: {} }, "./i18n": { t: (s) => s, isFr: true }, "./dots": loadTs("src/dots.ts", {}, {}), "./playing": { every: () => () => {} }, "./toasts": { toastDoc: () => null }, "./diag": { logScreen: () => {} }, "./ui/theme": {}, "./fonts.generated": {} },
   { window: {}, localStorage: { getItem: () => null, setItem: () => {} } });
 for (const s of ["vous a invité à jouer à Celeste", "vous a envoyé une proposition d'échange", "Offre d’échange", "Demande de chat vocal", "Vous avez reçu un cadeau !", "invited you to play Celeste", "sent you a trade offer"])
   check(pad.isSystemNote(s), `notification prise pour un message : ${s}`);
 for (const s of ["je te fais un cadeau ?", "on échange nos jeux ?", "tu as vu la diffusion ?", "j'ai rejoint mon frère", "En jeu, je reviens", "nice gift!", "voice or text?", "je t'ai invité hier"])
   check(!pad.isSystemNote(s), `message pris pour une notification : ${s}`);
 check(pad.gameOf("En jeu : Celeste") === "Celeste" && pad.gameOf("joue maintenant à Hades") === "Hades" && pad.gameOf("in-game: Hades") === "Hades" && pad.gameOf("en jeu") === "", "ami en jeu reconnu");
+check(pad.fitScale(321) === 1 && pad.fitScale(160) === 0.5 && pad.fitScale(0) === 1 && pad.fitScale(642) === 1, "échelle de la fenêtre des notifications");
+{ // Phrases des manettes en points : une ou deux lignes, jamais coupées.
+  const D = loadTs("src/dots.ts", {}, {}), said = [...padSrc.matchAll(/const (?:FR|EN)_(?:ON|OFF) = (\[[\s\S]*?\]);/g)].flatMap((m) => Function(`return ${m[1]}`)());
+  check(said.length === 56, `phrases des manettes : ${said.length}`);
+  for (const s of said) { const l = pad.splitDots(s, 172); check(l.length <= 2 && l.join(" ") === s && l.every((x) => D.dots(x).w <= 172), `phrase coupée : ${s}`); }
+  const long = pad.splitDots("Un titre de succès beaucoup trop long pour tenir sur deux lignes de la petite bulle de Kumo", 172);
+  check(long.length === 2 && long[1].endsWith("…") && long.every((x) => D.dots(x).w <= 172) && pad.splitDots("Anticonstitutionnellementimpossible", 90).length === 1, "titre trop long : deux lignes puis « … »");
+}
+check(loadTs("src/dots.ts", {}, {}).dots("« oui »").w === loadTs("src/dots.ts", {}, {}).dots("\"oui\"").w, "guillemets en points : pas d'espace à l'intérieur");
 check(pad.gameOf("En jeu, je reviens") === null && pad.gameOf("in game brb") === null, "message pris pour « En jeu »");
 
 // Musique : en pause quand Big Picture est réduit, reprise au retour, sauf si la page a changé.

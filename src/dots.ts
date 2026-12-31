@@ -15,7 +15,7 @@ export type Dot = [x: number, y: number];
 export function dots(text: string): { on: Dot[]; w: number } | null {
   const on: Dot[] = [];
   let x = 0, from = 0, cut = 0, small = false;
-  for (const c of [...text].map((ch) => SAME[ch] ?? ch).join("").normalize("NFD").replace(/\s+/g, " ").trim()) {
+  for (const c of [...text.replace(/«\s+/g, "«").replace(/\s+»/g, "»")].map((ch) => SAME[ch] ?? ch).join("").normalize("NFD").replace(/\s+/g, " ").trim()) {
     const mark = MARKS[c];
     if (mark) { mark.forEach(([a, b]) => on.push([Math.max(0, from + a - cut), b + (small && b < 0 ? 2 : 0)])); continue; }
     if (c === " ") { x += 3; continue; }

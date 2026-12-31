@@ -1,14 +1,16 @@
 // Manette connectée / déconnectée « façon succès Xbox » (maquette O). Steam affiche sa petite notification
 // (« Contrôleur connecté · Manette Xbox One ») dans la fenêtre des notifications ; Kumo la reconnaît grâce au
 // texte traduit par Steam lui-même et met son propre contenu animé à sa place : une seule bulle, au même
-// endroit, aussi longtemps que Steam la garde. Phrases en anglais par défaut, en français si Steam est en français.
+// endroit, aussi longtemps que Steam la garde. Dessin « écran arcade » (maquette AR2) : tout est écrit en points, comme la barre du jukebox.
+// Phrases en anglais par défaut, en français si Steam est en français.
 import * as UI from "@decky/ui";
+import { logScreen } from "./diag";
+import { bitmap, Dot, dots, fitDots } from "./dots";
 import { FONT_CSS } from "./fonts.generated";
 import { isFr, t } from "./i18n";
 import { every } from "./playing";
 import { toastDoc } from "./toasts";
 import { themeDoc, unthemeDoc } from "./ui/theme";
-import { iconSvg } from "./ui/iconset";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const KEY = "kumo:padtoast";
@@ -37,66 +39,98 @@ const pick = (list: string[]) => {
   return p;
 };
 
-// Manette du jeu d'icônes en currentColor (la bulle décide de la couleur) ; déconnectée, barrée d'un trait
-// comme avant (le jeu n'a pas de « manette barrée »), même épaisseur de trait que l'icône.
-const padSvg = (s: number, slash = false) => {
-  const svg = iconSvg("manette", s);
-  return slash ? svg.replace("</svg>", '<path d="M4 4l16 16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>') : svg;
+// Icônes en points.
+const PIC = {
+  pad: bitmap("...###...###.../.#############./####.#####.####/###...###.#.###/####.#####.####/###############/#####.....#####/####.......####/.##.........##."),
+  ach: bitmap("..#######../###########/#.#######.#/#.#######.#/.#########./...#####.../....###..../.....#...../....###..../..#######.."),
+  dl: bitmap("....###..../....###..../....###..../.#########./..#######../...#####.../....###..../.....#...../.........../###########"),
+  msg: bitmap(".#########./###########/###########/##.##.##.##/###########/###########/.#########./..###....../..##......./..#........"),
+  on: bitmap("...####.../..######../..######../..######../...####.../........../..######../.########./##########/##########"),
+  other: bitmap(".....#...../....###..../...#####.../..#######../..#######../..#######../.#########./###########/.........../....###...."),
 };
+const SLASH: Dot[] = Array.from({ length: 13 }, (_, i): Dot => [i + 1, i - 2]);
+const wide = (on: Dot[]) => Math.max(...on.map(([x]) => x)) + 1, tall = (on: Dot[]) => Math.max(...on.map(([, y]) => y)) + 1;
+// De vrais disques : à cette taille, des traits de longueur nulle disparaissent par endroits.
+const dotSvg = (on: Dot[], w: number, h: number, p: number, cls = "") => {
+  const q = p * (p < 1.7 ? 0.6 : 0.47), n = (v: number) => v.toFixed(2);
+  return `<svg class="${cls}" aria-hidden="true" width="${n(w * p)}" height="${n(h * p)}"><path d="${on.map(([x, y]) =>
+    `M${n((x + 0.5) * p - q)} ${n((y + 0.5) * p)}a${n(q)} ${n(q)} 0 1 0 ${n(2 * q)} 0a${n(q)} ${n(q)} 0 1 0-${n(2 * q)} 0`).join("")}"/></svg>`;
+};
+const padPic = (off: boolean) => {
+  const p = 1.9, on = PIC.pad, w = wide(on), h = tall(on);
+  if (!off) return dotSvg(on, w, h, p);
+  const cut = new Set(SLASH.flatMap(([x, y]) => [x - 1, x, x + 1].map((a) => `${a},${y}`)));
+  return `<span class="kpd-cut">${dotSvg(on.filter((d) => !cut.has(d.join())), w, h, p, "kpd-dim")}${dotSvg(SLASH, w, h, p)}</span>`;
+};
+// Ami : la première lettre de son pseudo ; sinon son image.
+const letter = (name: string) => { const c = [...name].find((x) => /[\p{L}\p{N}]/u.test(x))?.toUpperCase(); return c ? dots(c) : null; };
+
+const width = (text: string) => dots(text)?.w ?? 0;
+/** Texte réparti sur une ou deux lignes de largeur proche ; « … » seulement s'il ne tient vraiment pas. */
+export function splitDots(text: string, room: number): string[] {
+  if (width(text) <= room) return [text];
+  const words = text.split(" ");
+  let best: string[] | null = null, size = Infinity;
+  for (let i = 1; i < words.length; i++) {
+    if (/^[!?:;»]/.test(words[i])) continue; // jamais un « ! » seul en début de ligne
+    const pair = [words.slice(0, i).join(" "), words.slice(i).join(" ")], m = Math.max(...pair.map(width));
+    if (m < size) { best = pair; size = m; }
+  }
+  if (best && size <= room) return best;
+  let k = 0;
+  while (k < words.length && width(words.slice(0, k + 1).join(" ")) <= room) k++;
+  return k ? [words.slice(0, k).join(" "), fitDots(words.slice(k).join(" "), room)] : [fitDots(text, room)];
+}
+const ROOM = 228; // largeur laissée au texte, bulle ouverte
+const row = (text: string, p: number, cls = "") => { const d = dots(text)!; return dotSvg(d.on.map(([x, y]): Dot => [x, y + 2]), d.w, 11, p, `kpd-l ${cls}`); };
+// Une ligne de la bulle (titre ou détail), sur « lines » lignes au plus. Trop longue malgré tout : elle défile une fois, puis reste sur sa fin.
+function block(text: string, p: number, cls: string, lines: number): { html: string; lines: number } {
+  if (!text) return { html: "", lines: 0 };
+  const label = `role="img" aria-label="${esc(text)}"`;
+  if (!dots(text)) return { html: `<span class="${cls} kpd-plain" style="-webkit-line-clamp:${lines}">${esc(text)}</span>`, lines }; // japonais, emoji… : écriture normale
+  const room = Math.floor(ROOM / p), two = splitDots(text, room);
+  if (two.length <= lines && !two[two.length - 1].endsWith("…")) return { html: `<span class="${cls}" ${label}>${two.map((x) => row(x, p)).join("")}</span>`, lines: two.length };
+  if (lines > 1 && cls === "kpd-h") return { html: `<span class="${cls}" ${label}>${two.map((x) => row(x, p)).join("")}</span>`, lines: two.length };
+  const one = fitDots(text, Math.floor((ROOM + 420) / p)), far = Math.max(0, Math.ceil(width(one) - room) + 1);
+  return { html: `<span class="${cls}" ${label}>${row(one, p, "kpd-run").replace("<svg ", `<svg style="--far:${-(far * p).toFixed(1)}px" `)}</span>`, lines: 1 };
+}
 
 const CSS = `${FONT_CSS}
 .kumo-pad{background:none!important;background-image:none!important;border:0!important;box-shadow:none!important;overflow:visible!important;padding:0!important}
 .kumo-pad>:not(.kpd){display:none!important}
-.kumo-pad .kpd{display:flex;justify-content:flex-end;align-items:center;width:100%;height:64px;margin-right:-4px}
-.kumo-pad .kpd *{font-family:"Kumo Nunito",sans-serif!important}
-.kumo-pad .kpd-p{position:relative;display:flex;align-items:center;height:60px;box-sizing:border-box;border-radius:30px;background-color:#FFFFFF!important;border:3px solid #6C4CF1;
-  box-shadow:0 8px 18px rgba(60,40,120,.25);overflow:visible;width:60px;animation:kpd-pill 6.4s cubic-bezier(.2,.8,.2,1) forwards}
-html[data-kumo-theme=dark] .kumo-pad .kpd-p{background-color:#1C1738!important;box-shadow:0 8px 18px rgba(0,0,0,.5)}
-.kumo-pad .kpd-r{position:relative;width:60px;height:60px;margin:-3px 0 -3px -3px;flex:none;border-radius:50%;background-color:#6C4CF1!important;background-image:linear-gradient(140deg,#8F6BFF,#5B3FD6)!important;
-  box-shadow:0 0 0 3px rgba(255,255,255,.95),0 0 18px rgba(143,107,255,.7);display:flex;align-items:center;justify-content:center;animation:kpd-ring 6.4s cubic-bezier(.2,.8,.2,1) forwards}
-.kumo-pad .kpd-r::before,.kumo-pad .kpd-r::after{content:"";position:absolute;border-radius:50%;border:3px solid #B9A6FF;inset:-5px;opacity:0;animation:kpd-wave 1s ease-out .15s both}
-.kumo-pad .kpd-r::after{border-width:2px;animation-delay:.3s}
-/* « Réduire les animations » : plus d'ondes autour du rond (la bulle elle-même s'ouvre et se ferme toujours). */
-@media (prefers-reduced-motion: reduce){.kumo-pad .kpd-r::before,.kumo-pad .kpd-r::after{animation:none!important;opacity:0!important}
-  .kumo-pad .kpd-r{animation:none!important}.kumo-pad .kpd-p{animation:none!important;width:calc(100% + 4px);border-radius:30px 0 0 30px;border-right-width:0}
+.kumo-pad .kpd{--c:#8F6BFF;--l:#C9B8FF;--g:143,107,255;display:flex;justify-content:flex-end;align-items:center;width:100%;height:64px;margin-right:-4px}
+.kumo-pad .kpd-off{--c:#FF4D7E;--l:#FF8FB4;--g:255,77,126}
+.kumo-pad .kpd-k-on{--c:#3FD07A;--l:#8FF0B8;--g:63,208,122}
+.kumo-pad .kpd-k-ach{--c:#FFC531;--l:#FFDF8A;--g:255,197,49}
+.kumo-pad .kpd-k-dl{--c:#3FC2E8;--l:#9BE4FA;--g:63,194,232}
+.kumo-pad .kpd-p{position:relative;display:flex;align-items:center;gap:10px;height:62px;width:62px;box-sizing:border-box;padding:0 0 0 7px;border:2px solid var(--c);border-radius:17px;overflow:hidden;
+  background-color:#0B0819!important;background-image:radial-gradient(rgba(190,175,255,.075) .8px,transparent 1px)!important;background-size:3.2px 3.2px!important;
+  box-shadow:0 8px 18px rgba(0,0,0,.45),0 0 14px rgba(var(--g),.35);animation:kpd-pill 6.4s cubic-bezier(.2,.8,.2,1) forwards}
+.kumo-pad .kpd-r{width:44px;height:44px;flex:none;box-sizing:border-box;border:2px solid var(--c);border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:hidden;
+  background-color:rgba(var(--g),.13)!important;box-shadow:0 0 10px rgba(var(--g),.35);animation:kpd-ring 6.4s cubic-bezier(.2,.8,.2,1) forwards}
+.kumo-pad .kpd-r img{width:100%;height:100%;object-fit:cover;display:block;border-radius:0!important}
+.kumo-pad .kpd svg{display:block;flex:none;overflow:visible;fill:#fff}
+.kumo-pad .kpd-cut{position:relative;display:block}
+.kumo-pad .kpd-cut svg+svg{position:absolute;left:0;top:0}
+.kumo-pad .kpd-dim{opacity:.62}
+.kumo-pad .kpd-t{display:flex;flex-direction:column;gap:1px;flex:none;width:${ROOM + 2}px;opacity:0;animation:kpd-txt 6.4s ease-out forwards}
+.kumo-pad .kpd-h,.kumo-pad .kpd-s{display:flex;flex-direction:column;align-items:flex-start;overflow:hidden;padding:0 2px 1px;margin:0 -2px -1px;filter:drop-shadow(0 0 2.5px rgba(var(--g),.55))}
+.kumo-pad .kpd .kpd-h svg{fill:#F6F0E2}
+.kumo-pad .kpd .kpd-s svg{fill:var(--l)}
+.kumo-pad .kpd-h svg+svg{margin-top:-.8px}
+.kumo-pad .kpd-s svg+svg{margin-top:-1.6px}
+.kumo-pad .kpd-plain{display:-webkit-box;-webkit-box-orient:vertical;font-family:"Kumo Fredoka",sans-serif!important;font-weight:600;font-size:13px;line-height:1.15;color:#F6F0E2!important;filter:none}
+.kumo-pad .kpd-s.kpd-plain{font-family:"Kumo Nunito",sans-serif!important;font-weight:800;font-size:11px;line-height:1.2;color:var(--l)!important}
+.kumo-pad .kpd-run{animation:kpd-run 6.4s linear forwards}
+/* « Réduire les animations » : bulle ouverte d'emblée, texte long laissé sur son début. */
+@media (prefers-reduced-motion: reduce){.kumo-pad .kpd-r,.kumo-pad .kpd-run{animation:none!important}
+  .kumo-pad .kpd-p{animation:none!important;width:calc(100% + 4px);border-radius:17px 0 0 17px;border-right-width:0}
   .kumo-pad .kpd-t{animation:none!important;opacity:1}}
-.kumo-pad .kpd-t{display:flex;flex-direction:column;gap:2px;min-width:0;overflow:hidden;padding:0 24px 0 10px;opacity:0;animation:kpd-txt 6.4s ease-out forwards}
-.kumo-pad .kpd-t b{font-family:"Kumo Fredoka",sans-serif!important;font-weight:700;font-size:14.5px;line-height:1.15;color:#2A1F3D!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-html[data-kumo-theme=dark] .kumo-pad .kpd-t b{color:#EEEAFB!important}
-.kumo-pad .kpd-s{display:flex;align-items:center;gap:6px;font-weight:800;font-size:12px;color:#625B78!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-html[data-kumo-theme=dark] .kumo-pad .kpd-s{color:#A99FC9!important}
-.kumo-pad .kpd-pt{display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 7px;border-radius:999px;background-color:#EEE8FF!important;color:#5B3FD6!important;font-family:"Kumo Fredoka",sans-serif!important;font-weight:700;font-size:11px;flex:none}
-html[data-kumo-theme=dark] .kumo-pad .kpd-pt{background-color:#33295F!important;color:#C9B8FF!important}
-.kumo-pad .kpd-dot{position:absolute;right:10px;top:8px;width:6px;height:6px;border-radius:50%;background-color:#3FD07A!important}
-.kumo-pad .kpd-off .kpd-p{border-color:#E8407F}
-.kumo-pad .kpd-off .kpd-r{background-color:#E8407F!important;background-image:linear-gradient(140deg,#FF7AB6,#E8407F)!important;box-shadow:0 0 0 3px rgba(255,255,255,.95),0 0 18px rgba(232,64,127,.6)}
-.kumo-pad .kpd-off .kpd-r::before,.kumo-pad .kpd-off .kpd-r::after{border-color:#FF7AB6}
-.kumo-pad .kpd-off .kpd-pt{background-color:#FFE3EF!important;color:#E8407F!important}
-html[data-kumo-theme=dark] .kumo-pad .kpd-off .kpd-pt{background-color:#3E1E30!important;color:#FF7AB6!important}
-.kumo-pad .kpd-off .kpd-dot{background-color:#FF7AB6!important}
-.kumo-pad .kpd-r.kpd-img{background-color:#fff!important;background-image:none!important;padding:3px;box-sizing:border-box;overflow:hidden}
-.kumo-pad .kpd-r img{width:100%;height:100%;border-radius:50%!important;object-fit:cover;display:block}
-.kumo-pad .kpd-r svg{flex:none}
-.kumo-pad .kpd-r{color:#fff!important}
-.kumo-pad .kpd-pt svg{flex:none}
-.kumo-pad .kpd-two .kpd-l{display:flex;align-items:center;gap:6px;min-width:0}
-.kumo-pad .kpd-two .kpd-l b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-line-clamp:1}
-.kumo-pad .kpd-m{font-weight:700;font-size:12px;line-height:1.2;color:#625B78!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-html[data-kumo-theme=dark] .kumo-pad .kpd-m{color:#A99FC9!important}
-.kumo-pad .kpd-k-on .kpd-p{border-color:#1FA85A}.kumo-pad .kpd-k-on .kpd-r{background-image:linear-gradient(140deg,#3FD07A,#178A48)!important;box-shadow:0 0 0 3px rgba(255,255,255,.95),0 0 16px rgba(63,208,122,.6)}
-.kumo-pad .kpd-k-on .kpd-pt{background-color:#DDF7E8!important;color:#178A48!important}html[data-kumo-theme=dark] .kumo-pad .kpd-k-on .kpd-pt{background-color:#173D2A!important;color:#7FE3A8!important}
-.kumo-pad .kpd-k-ach .kpd-p{border-color:#E8A11A}.kumo-pad .kpd-k-ach .kpd-r{background-image:linear-gradient(140deg,#FFC531,#C98200)!important;box-shadow:0 0 0 3px rgba(255,255,255,.95),0 0 16px rgba(255,197,49,.6)}
-.kumo-pad .kpd-k-ach .kpd-pt{background-color:#FFF1C4!important;color:#9A6500!important}html[data-kumo-theme=dark] .kumo-pad .kpd-k-ach .kpd-pt{background-color:#3E3320!important;color:#FFD15A!important}
-.kumo-pad .kpd-k-ach .kpd-dot{background-color:#FFC531!important}
-.kumo-pad .kpd-k-dl .kpd-p{border-color:#0B6E8E}.kumo-pad .kpd-k-dl .kpd-r{background-image:linear-gradient(140deg,#3FC2E8,#0B6E8E)!important;box-shadow:0 0 0 3px rgba(255,255,255,.95),0 0 16px rgba(63,194,232,.6)}
-.kumo-pad .kpd-k-dl .kpd-pt{background-color:#DDF4FC!important;color:#0B6E8E!important}html[data-kumo-theme=dark] .kumo-pad .kpd-k-dl .kpd-pt{background-color:#1E3346!important;color:#7FDBFF!important}
-.kumo-pad .kpd-k-dl .kpd-dot{background-color:#3FC2E8!important}
-.kumo-pad .kpd-k-msg .kpd-dot,.kumo-pad .kpd-k-other .kpd-dot{background-color:#8F6BFF!important}
 @keyframes kpd-ring{0%{transform:scale(.2);opacity:0}6%{transform:scale(1.12);opacity:1}10%,100%{transform:scale(1);opacity:1}}
-@keyframes kpd-wave{0%{transform:scale(.8);opacity:.8}100%{transform:scale(1.6);opacity:0}}
-@keyframes kpd-pill{0%,8%{width:60px;border-radius:30px;border-right-width:3px}16%,88%{width:calc(100% + 4px);border-radius:30px 0 0 30px;border-right-width:0}
-  96%{width:60px;border-radius:30px;border-right-width:3px;opacity:1}100%{width:60px;border-radius:30px;opacity:0}}
+@keyframes kpd-pill{0%{width:62px;border-radius:17px;border-right-width:2px;transform:scale(.6);opacity:0}5%,8%{width:62px;border-radius:17px;border-right-width:2px;transform:none;opacity:1}
+  16%,88%{width:calc(100% + 4px);border-radius:17px 0 0 17px;border-right-width:0}96%{width:62px;border-radius:17px;border-right-width:2px;opacity:1}100%{width:62px;border-radius:17px;opacity:0}}
 @keyframes kpd-txt{0%,12%{opacity:0;transform:translateX(16px)}19%,84%{opacity:1;transform:none}89%,100%{opacity:0;transform:none}}
+@keyframes kpd-run{0%,28%{transform:none}72%,100%{transform:translateX(var(--far))}}
 `;
 
 let observer: MutationObserver | null = null;
@@ -154,13 +188,6 @@ export const isSystemNote = (text: string) => NON_MSG_FRIEND.test(norm(text));
 export const gameOf = (text: string): string | null => { for (const r of GAME_FB) { const m = r.exec(norm(text)); if (m) return m[1] ?? ""; } return null; };
 const norm = (s: string) => s.replace(/[\u00a0\u202f\u2009]/g, " ").replace(/\s+/g, " ").trim();
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string));
-const ICONS: Record<string, string> = {
-  people: iconSvg("amis", 28),
-  trophy: iconSvg("trophee", 28),
-  dl: iconSvg("telechargement", 28),
-  chat: iconSvg("discussion", 28),
-  bell: iconSvg("notifications", 28),
-};
 
 // Lit les lignes de texte du toast Steam (y compris quand un <div> contient des <span>), sans lire notre .kpd.
 function extractLines(card: HTMLElement): string[] {
@@ -178,6 +205,16 @@ function extractLines(card: HTMLElement): string[] {
   }
   return out;
 }
+
+// Fenêtre des notifications restée à une mauvaise échelle (manette qui s'éteint au moment où l'écran change) : elle est alors
+// plus étroite que la case de Steam, tout paraît énorme et coupé. On ramène le contenu à la largeur réellement disponible.
+const NEED = 320; // case de Steam : 300 px, plus 20 px de marge à gauche
+export const fitScale = (room: number) => (room > 0 && room < NEED * 0.95 ? Math.max(0.25, room / NEED) : 1);
+function fitWindow(d: Document) {
+  const k = fitScale(d.defaultView?.innerWidth ?? 0);
+  if (k < 1) d.documentElement.style.setProperty("zoom", String(k)); else d.documentElement.style.removeProperty("zoom");
+}
+const onResize = () => { try { if (obsDoc) fitWindow(obsDoc); } catch { /* fenêtre fermée */ } };
 
 // Steam pose la case en bas de sa petite fenêtre (81 px) : elle déborderait sur la barre du bas de Kumo.
 // La bulle remonte en haut de la fenêtre (la place libre au-dessus de la case).
@@ -228,7 +265,7 @@ function decorate(root: HTMLElement) {
     card.dataset.kumoSig = sig;
     const low = title.toLowerCase();
     const avatar = /avatars?\.|steamstatic\.com\/.*avatar|\/avatar/i.test(img);
-    let kind: Kind = "other", off = false, chip = "", head = title, text = body, two = false, ring = "";
+    let kind: Kind = "other", off = false, head = title, text = body;
     const bodyLow = body.toLowerCase();
     const full = title && body ? `${title} ${body}` : title || body;
     const gameMatch = [...gamePats, ...GAME_FB].map((r) => (body ? r.exec(body) : null) ?? r.exec(full)).find(Boolean);
@@ -237,35 +274,31 @@ function decorate(root: HTMLElement) {
       kind = "pad"; off = low === padOff;
       head = pick(!off ? (isFr ? FR_ON : EN_ON) : (isFr ? FR_OFF : EN_OFF));
       text = off ? (body ? t("{n} déconnectée", { n: body }) : "") : body;
-      chip = `${off ? "−1" : "+1"} ${padSvg(11)}`;
-      ring = padSvg(31, off);
     } else if (low === dlTitle) {
-      kind = "dl"; chip = t("Prêt"); head = t("Prêt à jouer !"); text = body;
+      kind = "dl"; head = t("Prêt à jouer !"); text = body;
     } else if (low === achTitle || bodyLow === achTitle) {
-      kind = "ach"; chip = t("Succès"); head = low === achTitle ? body : title; text = low === achTitle ? "" : body;
+      kind = "ach"; head = low === achTitle ? body || title : title; text = t("Succès débloqué");
     } else if (gameMatch || onlineMatch) {
       kind = "on";
       const g = gameMatch && gameMatch.length > 1 ? norm(gameMatch[gameMatch.length - 1] ?? "") : "";
-      chip = gameMatch ? t("En jeu") : t("En ligne");
       text = g ? t("joue à {g}", { g }) : gameMatch ? t("En jeu") : t("vient de se connecter");
     } else if (avatar && title && body && !isSystemNote(body) && !isSystemNote(title)) {
-      kind = "msg"; chip = t("Message"); two = true;
+      kind = "msg";
     }
     if (!bubbleOn(kind)) continue;
     card.dataset.kumoPad = "1";
-    if (!ring) ring = img ? `<img src="${esc(img)}" alt="">` : kind === "msg" ? ICONS.chat : kind === "on" ? ICONS.people : kind === "ach" ? ICONS.trophy : kind === "dl" ? ICONS.dl : ICONS.bell;
+    const friend = kind === "msg" || kind === "on" ? letter(head) : null;
+    const pic = kind === "pad" ? padPic(off) : friend ? dotSvg(friend.on, friend.w, 7, 3.2) : img ? `<img src="${esc(img)}" alt="">` : dotSvg(PIC[kind], wide(PIC[kind]), tall(PIC[kind]), 2.3);
     const d = card.ownerDocument;
     const box = d.createElement("div");
-    box.className = `kpd kpd-k-${kind}${off ? " kpd-off" : ""}${two ? " kpd-two" : ""}`;
-    const chipH = chip ? `<span class="kpd-pt">${kind === "pad" ? chip : esc(chip)}</span>` : "";
-    const inner = two
-      ? `<span class="kpd-l">${chipH}<b>${esc(head)}</b></span><span class="kpd-m">${esc(text)}</span>`
-      : `<b>${esc(head)}</b><span class="kpd-s">${chipH}${esc(text)}</span>`;
-    box.innerHTML = `<div class="kpd-p"><span class="kpd-r${img && kind !== "pad" ? " kpd-img" : ""}">${ring}</span><span class="kpd-t">${inner}</span><span class="kpd-dot"></span></div>`;
+    box.className = `kpd kpd-k-${kind}${off ? " kpd-off" : ""}`;
+    const h = block(head, 1.32, "kpd-h", 2), sub = block(text, 1.12, "kpd-s", h.lines > 1 ? 1 : 2);
+    box.innerHTML = `<div class="kpd-p"><span class="kpd-r">${pic}</span><span class="kpd-t">${h.html}${sub.html}</span></div>`;
     card.classList.add("kumo-pad");
     card.appendChild(box);
     lift(card, box);
   }
+  try { if (root.isConnected) { fitWindow(root.ownerDocument); logScreen("notifications", root); } } catch { /* mesure impossible */ }
 }
 
 function attach() {
@@ -274,6 +307,7 @@ function attach() {
   themeDoc(d); // relu à chaque passage : l'apparence a pu être retirée avec « Habiller le volet »
   if (obsDoc === d && observer) return;
   observer?.disconnect();
+  obsDoc?.defaultView?.removeEventListener("resize", onResize);
   let st = d.getElementById(STYLE_ID) as HTMLStyleElement | null;
   if (!st) { st = d.createElement("style"); st.id = STYLE_ID; d.head.appendChild(st); }
   if (st.textContent !== CSS) st.textContent = CSS;
@@ -287,6 +321,7 @@ function attach() {
   });
   observer!.observe(d.body, { childList: true, subtree: true });
   obsDoc = d;
+  d.defaultView?.addEventListener("resize", onResize);
 }
 
 export const padToastOn = (): boolean => { try { return localStorage.getItem(KEY) !== "0"; } catch { return true; } };
@@ -307,7 +342,7 @@ export function stopPadToasts() {
   observer?.disconnect();
   observer = null;
   // Bulle encore à l'écran : la notification de Steam reprend sa forme (sinon les deux textes s'affichaient ensemble).
-  try { if (obsDoc) clean(obsDoc); obsDoc?.getElementById(STYLE_ID)?.remove(); if (obsDoc && !obsDoc.getElementById("kumo-toast-style")) unthemeDoc(obsDoc); } catch { /* fenêtre fermée */ }
+  try { obsDoc?.defaultView?.removeEventListener("resize", onResize); obsDoc?.documentElement.style.removeProperty("zoom"); if (obsDoc) clean(obsDoc); obsDoc?.getElementById(STYLE_ID)?.remove(); if (obsDoc && !obsDoc.getElementById("kumo-toast-style")) unthemeDoc(obsDoc); } catch { /* fenêtre fermée */ }
   obsDoc = null;
 }
 // Accès de test : fait comme si Steam affichait une notification (titre, texte, image) et dit ce que Kumo en fait.
