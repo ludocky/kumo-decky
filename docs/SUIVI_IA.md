@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-31 (Claude, **`v0.4.75` publiée en stable** via GitHub Actions : « Lire les notes » réparé)
+> Dernière mise à jour : 2026-12-31 (Claude, **`v0.4.76` publiée en stable** via GitHub Actions : le titre de la musique défile)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.75` | [`v0.4.75`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.75) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.74 avec le lien des notes de mise à jour corrigé. |
+| **`main`** | `0.4.76` | [`v0.4.76`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.76) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.75 avec le titre de la musique qui défile sur l'accueil TV. |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,11 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### AX. Stable `0.4.76` — Titre de la musique qui défile
+- **Vitrine de l'accueil TV** (`ResumeTile`, `src/ui/Pages.tsx`) : le titre du morceau (`.kp-hero-now`) passe par `Marquee`, comme dans le jukebox. Trop long, il défile en boucle ; assez court, il reste immobile et centré.
+- **Musique coupée** (`.kp-off`) : la ligne garde sa place et l'animation est arrêtée.
+- **Portable** : l'accueil n'affiche pas cette ligne, rien ne change.
 
 ### AW. Stable `0.4.75` — « Lire les notes » réparé
 - **Défaut** (signalé sur Reddit) : la page des notes de mise à jour restait sur « Chargement en cours ». `_patch_fetch` construisait `/news/app/<jeu>/view/<gid>` avec le `gid` de `ISteamNews`, alors que la page attend le numéro de l'événement (encore différent de celui de l'annonce).

@@ -268,6 +268,10 @@ html[data-kumo-theme=dark] .kp-tab.kp-hero-round.kp-on-music.gpfocus{background:
 .kp-music-eq i:nth-child(2){animation-duration:1.17s;animation-delay:.13s}.kp-music-eq i:nth-child(3){animation-duration:1.34s;animation-delay:.26s}.kp-music-eq i:nth-child(4){animation-duration:1.51s;animation-delay:.39s}
 .kp-hero-now{display:inline-flex;align-items:center;gap:7px;margin:-4px 0 -2px;font-size:12.5px;line-height:16px;color:color-mix(in srgb,var(--ink) 70%,transparent);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kp-hero-now svg{color:#3FD07A;flex:none}
+.kp-hero-now .kp-mq{flex:0 1 auto;min-width:0}
+/* Titre trop long : il défile (Marquee) ; la marge garde la première lettre hors du fondu de gauche. Musique coupée : arrêté. */
+.kp-hero-now .kp-mq.kp-mq-on{max-width:none;margin-left:-6px;padding-left:6px}
+.kp-hero-now.kp-off .kp-mq-in{animation:none!important}
 .kp-hero-now.kp-off{visibility:hidden} /* place gardée : les boutons ne bougent pas quand on coupe */
 html[data-kumo-theme=dark] .kp-tab.kp-hero-round.gpfocus{background:var(--k-focus-bg);border-color:#fff;color:#fff}
 html:not([data-kumo-theme=dark]) .kp-hero-logo.kp-logo-light{filter:drop-shadow(0 0 1px rgba(42,31,61,.95)) drop-shadow(0 0 1px rgba(42,31,61,.95)) drop-shadow(0 3px 8px rgba(42,31,61,.35))}

@@ -446,6 +446,7 @@ check(!sounding(), "la page quittée garde sa musique");
     check(/onPress=\{prev\}/.test(jk) && /b === 5\) prev\(\); else if \(b === 6\) skip\(\)/.test(jk), "borne du jukebox : le joystick suit le sens du changement de jeu");
   }
   check(/\{tv && <Cabinet /.test(jk) && /tv \? <CabSun \/> : <>\s*<Neon \/>/.test(jk), "jukebox : borne en TV, arche en Portable");
+  check(/<Marquee key=\{g\.appid\} text=\{music\.track\.title\} \/>/.test(fs.readFileSync(path.join(ROOT, "src/ui/Pages.tsx"), "utf8")) && /kp-hero-now\.kp-off \.kp-mq-in\{animation:none!important\}/.test(fs.readFileSync(path.join(ROOT, "src/styles.ts"), "utf8")), "vitrine : le titre de la musique défile s'il est trop long, arrêté quand elle est coupée");
   check(/<Marquee key=\{center\.appid\} className="kp-jb-title"/.test(jk) && /kp-jb-next:not\(\.gpfocus,:hover\) \.kp-mq-on \.kp-mq-in\{display:inline;animation:none\}/.test(jk), "jukebox : un titre trop long défile, « À suivre » seulement sélectionné");
   check(/onMenuButton: \(\) => J\.setRepeat\(!s\.repeat\)/.test(jk) && /b="menu"[^\n]*t\("Répéter"\)/.test(jk), "jukebox : « Répéter » à la manette et dans le pied de page");
   check(/>\.kp-legend:not\(\.kp-legend-juke\)\{display:none!important\}/.test(jk), "jukebox : la légende des jaquettes laisse sa place");

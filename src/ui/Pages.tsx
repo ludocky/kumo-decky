@@ -755,7 +755,7 @@ const ResumeTile: FC<{ g: L.Game }> = ({ g }) => {
       <Focusable className="kp-hero-info" flow-children="column" noFocusRing>
         {logo && !logoBroken ? <img className={`kp-hero-logo${tone ? ` kp-logo-${tone}` : ""}`} src={logo} alt={g.name} onError={() => setLogoBroken(true)} />
           : <h1 className="kp-h1 kp-hero-title">{g.name}</h1>}
-        {music.track && <span className={`kp-hero-now${music.on ? "" : " kp-off"}`} aria-hidden={!music.on}><Ci n="music" size={13} />{music.track.title}</span>}
+        {music.track && <span className={`kp-hero-now${music.on ? "" : " kp-off"}`} aria-hidden={!music.on}><Ci n="music" size={13} /><Marquee key={g.appid} text={music.track.title} /></span>}
         <Focusable className="kp-hero-act" flow-children="row" noFocusRing>
           {/* Jeu récent désinstallé depuis : « Installer » ouvre sa fiche (comme la fiche et le Dé). */}
           <Press className="kp-tab kp-green" onPress={() => (heroDl ? L.openDownloads() : g.installed ? L.playGame(g) : openGame(g.appid))} onMenu={(e) => S.openKumoGameMenu(g.appid, e?.currentTarget)} autoFocus label={playText}><Glyph b="confirm" />{playText}</Press>
