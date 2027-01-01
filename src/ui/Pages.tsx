@@ -5,13 +5,12 @@ import { createPortal } from "react-dom";
 import { FC, FocusEvent, memo, ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as L from "../library";
 import { homeMusicMuted, homeMusicOn, isPlaying, newClaim, onHomeMusic, onMusicChange, playFor, refreshMusic, releaseMusic, setHomeMusicMuted, stopMusic, trackIds, trackOf } from "../music";
-import { usePowerEstimate } from "../power";
 import { useLogoTone } from "../logotone";
 import { logScreen } from "../diag";
 import { useCompact } from "../compact";
 import { segments } from "../segments";
 import { openModal } from "./Safe";
-import { gridFirst, gridRecall, gridRemember, refocusRecalled } from "./gridMemory";
+import { gridFirst, gridRecall, gridRemember, refocusRecalled, useGridStep } from "./gridMemory";
 import { Img, useGameIcon } from "./Img";
 import { SessionOverlay } from "./Session";
 import { endedSession, onSessionEnd, sessionGame } from "../session";
@@ -27,6 +26,7 @@ import { LANG_NAME, STEAM_L, langChain, useAboutLang } from "../aboutLang";
 import * as I from "./icons";
 import { dec, locale, minutesText, pct as pctText, t, tn } from "../i18n";
 import { SMART_DEFS, SmartFilter, applySmart, smartCounts, useSmartMeta } from "../smartFilters";
+import { PowerTile } from "./PowerTile";
 import { LB_CSS, ShelfBar, ShelfTiles } from "./Shelves";
 import { hoverIn, hoverOut, isHovering, padBlur, padFocus, useOnce } from "./controls";
 import { Glyph } from "./glyphs";
@@ -842,7 +842,7 @@ const DockHome: FC = () => {
               </div>
               <span className="kp-widget-go" aria-hidden="true"><I.IcChevron size={18} /></span>
             </Press>
-            <BatteryWidget bat={bat} game={last} />
+            <PowerTile bat={bat} game={last} />
           </Focusable>
         </Focusable>
       ) : (
@@ -978,8 +978,9 @@ const GameGrid: FC<{ games: L.Game[]; header?: ReactNode; top?: (meta: ReactNode
   const onCoverHover = (appid: number, on: boolean) => showSel.current?.(on ? appid : sel.current);
   const start = recalled != null && shownIdx.has(recalled) ? recalled : shown[0]?.appid;
   useEffect(() => (recalled != null ? refocusRecalled(scrollRef.current, () => landed.current && lastFocus.current !== recalled) : undefined), []);
+  const holdGrid = useGridStep(scrollRef, memKey, ".kp-lb-tile.kp-lb-on,.kp-sort-tab.kp-on");
   return (
-    <Page underHeader fixed section={section} triggers={triggers} className={className}>
+    <Page underHeader fixed section={section} triggers={triggers && ((dir, evt) => { holdGrid(evt); triggers(dir, evt); })} className={className}>
       <TopBar on={section} />
       {top ? top(<SelMeta shown={shown} first={sel.current} api={showSel} />) : <>
       <Focusable className="kp-top" flow-children="row" noFocusRing>
@@ -1324,38 +1325,6 @@ function useRaSupported(appid: number, want: boolean): boolean {
 }
 const raAccount = (): string => {
   try { return String(BigInt((window as any).App?.m_CurrentUser?.strSteamID ?? "0") - 76561197960265728n); } catch { return ""; }
-};
-
-// Tuile batterie de l'accueil : sa couleur suit la charge (vert, jaune, orange, rose qui pulse sous 15 %),
-// rayures qui défilent en charge, et autonomie estimée pour le jeu à reprendre quand Kumo l'a mesurée.
-const hm = minutesText;
-const batLevel = (b: S.Battery) => (b.plugged || b.level >= 0.5 ? "ok" : b.level >= 0.3 ? "mid" : b.level >= 0.15 ? "low" : "crit");
-const BatteryWidget: FC<{ bat: S.Battery; game: L.Game }> = ({ bat, game }) => {
-  const est = usePowerEstimate(bat.present ? game.appid : undefined);
-  const lvl = batLevel(bat);
-  const full = bat.plugged && bat.level >= 0.995;
-  const crit = bat.present && !bat.plugged && lvl === "crit";
-  // Une seule durée : celle du jeu à reprendre quand Kumo l'a mesurée, sinon l'estimation de Steam.
-  const gameMin = bat.present && !bat.plugged && est?.minutes ? est.minutes : 0;
-  const gameTxt = gameMin > 0 && (
-    <span className="kp-bat-gtxt">≈ <b>{hm(gameMin)}</b> {t("de jeu")}<span className="kp-bat-gname">{game.name}</span></span>
-  );
-  // Branché sans charger (limite de charge atteinte) : « Branché », et non plus « En charge ».
-  const sub = !bat.present ? "" : full ? t("Chargée") : bat.charging ? t("En charge") : bat.plugged ? t("Branché")
-    : crit ? t("Branche ton Deck !") : bat.secondsLeft > 0 ? t("Encore {d} environ", { d: hm(bat.secondsLeft / 60) }) : "";
-  return (
-    <Press className={`kp-card kp-widget kp-widget-btn kp-bat kp-bat-${lvl} ${crit && gameMin > 0 ? "kp-bat-has-game" : ""}`}
-      label={t("Batterie")} okLabel={t("Réglages d'alimentation")} onPress={() => S.navigate("/settings/power")}>
-      <div className="kp-bat-top">
-        <span className="kp-f kp-bat-pct">{bat.present ? pctText(bat.level) : t("Secteur")}</span>
-        {gameMin > 0 && !crit ? gameTxt
-          : <span className={`kp-muted kp-bat-sub ${crit ? "kp-bat-plug" : ""}`}>{bat.charging && !full && <I.IcBolt size={14} />}{sub}</span>}
-        <span className="kp-widget-go" aria-hidden="true"><I.IcChevron size={16} /></span>
-      </div>
-      <div className={`kp-bat-bar ${bat.charging && !full ? "kp-bat-chg" : ""}`}><i style={{ width: `${(bat.present ? bat.level : 1) * 100}%` }} /></div>
-      {crit && gameMin > 0 && <div className="kp-bat-game">{gameTxt}</div>}
-    </Press>
-  );
 };
 
 // « il y a 2 jours » à partir d'une date Steam (secondes).

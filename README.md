@@ -38,8 +38,8 @@
 | <img src="docs/screenshots/quickaccess-dark.png" alt="Volet de droite habillé" width="190"> | |
 | Volet de droite (···) habillé | |
 
-<p align="center"><img src="docs/screenshots/batterie-couleurs.png" alt="Tuile batterie de l'accueil à 64, 41, 22 et 9 % : vert, jaune, orange et rose, avec l'autonomie estimée pour SSX 3" width="860"></p>
-<p align="center">La tuile batterie suit la charge, et estime combien de temps tu peux encore jouer au jeu à reprendre.</p>
+<p align="center"><img src="docs/screenshots/batterie-couleurs.png" alt="Tuile Alimentation de l'accueil TV : la pile mascotte à 83, 62 et 12 %, la charge des manettes J1 à J4, et les raccourcis au dos de la tuile" width="860"></p>
+<p align="center">En TV, la pile mascotte suit la charge du Deck et celle des manettes. X retourne la tuile : minuteur de veille, limite de charge, mode éco, veille.</p>
 
 *Captures en 1280×800, la résolution de l'écran du Steam Deck.*
 
@@ -78,7 +78,7 @@ En mode Jeu, Steam agrandit son interface sur l'écran du Deck : Kumo passe alor
 
 ### Les pages
 - **Accueil** : le dernier jeu à reprendre (son logo, **Jouer**, sa fiche, ses options et sa musique en un geste), les jeux récents, tes collections (chacune avec l'icône d'un de ses jeux), **Au hasard** (le Dé), **Mes stats** (ton jeu le plus joué en vedette avec sa jaquette en 3D, temps de jeu, succès débloqués, jeux émulés, derniers succès, top 5 et derniers jeux ajoutés), les amis en ligne, la batterie, et une **légende discrète des icônes** dans la barre du bas.
-- **Batterie** : la tuile de l'accueil change de couleur selon la charge (vert, jaune, orange, puis rose qui clignote sous 15 %). En portable, Kumo mesure ce que consomme chaque jeu et affiche **combien de temps tu peux encore jouer au jeu à reprendre** (après 20 minutes de jeu sur batterie).
+- **Batterie** : en TV, la pile mascotte de l'accueil change d'humeur et de couleur selon la charge (vert, jaune, orange, puis rose sous 15 %), avec la santé de la batterie et la charge des manettes de J1 à J4. **X** retourne la tuile : minuteur de veille (30 min, 1 h ou 2 h), limite de charge, mode éco et mise en veille. Sur batterie, Kumo mesure ce que consomme chaque jeu et affiche **combien de temps tu peux encore jouer au jeu à reprendre** (après 20 minutes de jeu sur batterie).
 - **Coin rose « Nouveau patch »** sur la jaquette des jeux installés qui ont publié une mise à jour cette semaine (d'après les actualités Steam). Il s'efface quand tu ouvres la fiche, où une pastille rose « Mise à jour » prend le relais : **Y** ouvre les notes, **X** la masque. Désactivable dans le menu Decky.
 - **« Je joue à quoi ce soir ? »** (tuile **Au hasard** de l'accueil) : une roulette tire un jeu de ta bibliothèque selon le temps que tu as (< 3 h, < 10 h, long), les jeux jamais lancés ou peu joués, la compatibilité Deck, les jeux installés et la note ProtonDB. **A** pour jouer, **Y** pour relancer.
 - **Bibliothèque et collections** : des jaquettes légères, une **vue Collection native en mode Portable**, et des **filtres malins** avec icônes dédiées (**Jamais lancés**, **Coop / Multi**, **Courts < 5 h**) en TV comme en Portable. Un **filet fin en bas** donne la **pastille Steam Deck** (Vérifié, Jouable, Non pris en charge) et la **note ProtonDB** (Platine, Or, Argent…), jeux hors Steam compris (retrouvés sur Steam par leur nom). La **boutique d'origine** (Steam, Epic, GOG, Amazon, Ubisoft, EA, Battle.net, itch.io… et, pour l'émulation, la console émulée, lue dans les dossiers d'EmuDeck) est une petite icône à droite de ce filet. Un jeu **non installé** est grisé, et un **reflet de lumière** traverse la jaquette sélectionnée. Chaque collection montre l'icône d'un de ses jeux, tiré au hasard.
@@ -105,7 +105,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.85**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/fFhunpGNCkI).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.86**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/fFhunpGNCkI).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -117,6 +117,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.86** — **Nouvelle tuile Alimentation (en TV)** : une pile mascotte dont l'humeur suit la charge, la santé de la batterie, et les joueurs **J1 à J4** avec la charge de leur manette. **X** la retourne : minuteur de veille, limite de charge, mode éco et mise en veille. Dans la **Bibliothèque** et les **Collections**, LT / RT gardent la sélection sur les jeux.
 - **0.4.85** — **Images des nouvelles plateformes** : la page Illustrations propose enfin RetroArch et ScreenScraper pour les machines ajoutées en 0.4.84, quand ces sites les connaissent. **RetroArch** atteint beaucoup moins vite la limite de GitHub, et une recherche **ScreenScraper** trop longue ne bloque plus les autres jeux.
 - **0.4.84** — **50 nouvelles plateformes d'émulation** avec leur logo et leur nom : PICO-8, Doom, CD-i, X68000, PC-98, FM Towns, Game & Watch, Flash, Mega Duck…
 - **0.4.83** — **Jeux mieux reconnus** : une ROM n'est plus prise pour un jeu de boutique, ni un jeu PC pour un jeu émulé. **Petites bibliothèques** : accueil, collections et dé fonctionnent bien même avec très peu de jeux.

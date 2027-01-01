@@ -18,7 +18,7 @@ import { openDice } from "./Dice";
 import { openStats } from "./Stats";
 import { JukeIcon, openJukeboxWindow } from "./Jukebox";
 import { collIcon, Marks, openCollection, MusicButton, NoRecent, openGame, Page, Press, ROUTE_COLLECTIONS, splitName, TAB_ROUTES, useAimDiag, useHomeMusic, wheelX } from "./Pages";
-import { gridFirst, gridRecall, gridRemember, keptSelection, refocusRecalled } from "./gridMemory";
+import { gridFirst, gridRecall, gridRemember, keptSelection, refocusRecalled, useGridStep } from "./gridMemory";
 
 const SHORTCUT_TYPE = 1073741824;
 const isInst = (g: L.Game) => installedOverride(g.appid) ?? g.installed;
@@ -320,7 +320,9 @@ export const PortableLibrary: FC<{ games: L.Game[]; shelf: L.Shelf; setShelf: (s
     const id = sel.current != null && games.some((x) => x.appid === sel.current) ? sel.current : shown[0]?.appid;
     const x = id ? L.gameById(id) : null; if (x && isInst(x)) L.playGame(x); else if (id) openGame(id);
   };
+  const holdGrid = useGridStep(scrollRef, memKey, ".kp-pfilter-shelf.kp-on");
   const stepShelf = (dir: -1 | 1, evt?: any) => {
+    holdGrid(evt);
     const i = (FILTERS.findIndex((f) => f.k === shelf) + dir + FILTERS.length) % FILTERS.length;
     setShelf(FILTERS[i].k);
     const doc: Document | undefined = evt?.target?.ownerDocument;
@@ -546,7 +548,9 @@ export const PortableCollection: FC<{ id: string; name: string; games: L.Game[];
     const gid = sel.current != null && games.some((x) => x.appid === sel.current) ? sel.current : shown[0]?.appid;
     const x = gid ? L.gameById(gid) : null; if (x && isInst(x)) L.playGame(x); else if (gid) openGame(gid);
   };
-  const stepSort = (dir: -1 | 1) => {
+  const holdGrid = useGridStep(scrollRef, memKey);
+  const stepSort = (dir: -1 | 1, evt?: any) => {
+    holdGrid(evt);
     const order: L.Sort[] = ["alpha", "recent", "installed"];
     setSort(order[(order.indexOf(sort) + dir + order.length) % order.length]);
   };

@@ -15,6 +15,7 @@ import { autoArtOn, autoArtState, missingCounts, onAutoArt, runAutoArt, setAutoA
 import { claimOwner, releaseOwner, startFront, stopFront } from "./playing";
 import { startQamModal, stopQamModal } from "./qammodal";
 import { startPower, stopPower } from "./power";
+import { setSleep } from "./sleeptimer";
 import { patchesOn, setPatchesOn } from "./patches";
 import { GLYPH_STYLES, useGlyphStyle } from "./ui/glyphs";
 import { openPadsWindow } from "./ui/Pads";
@@ -420,6 +421,7 @@ export default definePlugin(() => {
       safeStop("reload", stopReload);
       (Object.keys(PARTS) as Part[]).forEach((p) => safeStop(p, () => PARTS[p].stop()));
       safeStop("power", stopPower);
+      safeStop("veille", () => setSleep(0));
       safeStop("sessions", stopSessions);
       safeStop("padtoasts", stopPadToasts);
       safeStop("autoart", stopAutoArt);

@@ -1350,36 +1350,58 @@ html[data-kumo-theme=dark] .kp-yt-item:has(.gpfocus){background:#33295F}
 .kp-yt-spin{width:16px;height:16px;border-radius:50%;border:3px solid rgba(20,48,31,.25);border-top-color:#14301F;animation:kp-spin .8s linear infinite;flex:none}
 .kp-yt-dl .kp-yt-thumb{animation:kp-yt-pulse 1.2s ease-in-out infinite}
 @keyframes kp-yt-pulse{50%{opacity:.6}}
-/* Tuile batterie de l'accueil : couleur selon la charge (vert ≥ 50 %, jaune ≥ 30 %, orange ≥ 15 %, rose sinon). */
-.kp-widget.kp-bat{flex-direction:column;align-items:stretch;justify-content:center;gap:8px;--c:#3FD07A}
-/* Clair : pourcentage en teinte foncée (lisible sur blanc), la jauge garde la couleur vive. */
-.kp-widget.kp-bat{--ct:#1C8A4C}
-.kp-widget.kp-bat.kp-bat-mid{--c:#FFC531;--ct:#8F6200}.kp-widget.kp-bat.kp-bat-low{--c:#FF9A4D;--ct:#B4560F}.kp-widget.kp-bat.kp-bat-crit{--c:#E8407F;--ct:#C0185A}
-.kp-bat>*{flex:none}
-.kp-home .kp-widget.kp-bat-has-game{flex:1.35;gap:6px}
-.kp-bat-top{display:flex;align-items:baseline;gap:10px;min-width:0}
-.kp-bat-pct{font-weight:700;font-size:26px;color:var(--ct,var(--c));font-variant-numeric:tabular-nums;flex:none}
-html[data-kumo-theme=dark] .kp-bat-pct{color:var(--c)}
-.kp-bat-sub{display:inline-flex;align-items:center;gap:4px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kp-bat-sub svg{flex:none}
-.kp-bat-bar{height:12px;border-radius:999px;background:var(--lav);overflow:hidden}
-.kp-bat-bar>i{display:block;height:100%;border-radius:999px;background:var(--c);transition:width .6s cubic-bezier(.2,.8,.2,1),background-color .4s}
-/* Rayures de charge : une bande plus large qui glisse par transform (carte graphique), sans redessiner la tuile. */
-.kp-bat-chg>i{position:relative;overflow:hidden}
-.kp-bat-chg>i::after{content:"";position:absolute;top:0;bottom:0;left:-22.6px;right:0;background-image:repeating-linear-gradient(-45deg,rgba(255,255,255,.32) 0 8px,transparent 8px 16px);
-  background-size:22.6px 22.6px;will-change:transform;animation:kp-bat-flow 1s linear infinite}
-@keyframes kp-bat-flow{from{transform:translate3d(0,0,0)}to{transform:translate3d(22.6px,0,0)}}
-.kp-bat-crit .kp-bat-pct{animation:kp-bat-pulse 1.6s ease-in-out infinite}
-@keyframes kp-bat-pulse{50%{opacity:.6}}
-.kp-bat-game{display:flex;align-items:center;gap:8px;font-size:13.5px;min-width:0}
-.kp-bat-gname{flex:0 1 auto;min-width:0;max-width:160px;margin-left:8px;padding:2px 9px;border-radius:999px;background:var(--lav);color:var(--violet);font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-html[data-kumo-theme=dark] .kp-bat-gname{color:#D9CCFF}
-.kp-bat-gtxt{display:inline-flex;align-items:center;align-self:center;min-width:0;font-size:14px;color:var(--ink);white-space:nowrap}
-.kp-bat-gtxt b{font-weight:900;margin:0 4px}
-.kp-bat-plug{color:#E8407F}
-html[data-kumo-theme=dark] .kp-bat-plug{color:#FF7AB6}
-.kp-bat-game .kp-bat-gtxt{font-size:13.5px}
-.kp-bat-game .kp-bat-gname{order:-1;margin:0 4px 0 0}
+/* Tuile Alimentation de l'accueil TV (maquette AY3) : la pile mascotte devant, les raccourcis au dos (touche X). */
+/* 28 px : bords et marges de la tuile Amis, pour que les deux gardent la même hauteur. */
+.kp-pw-box{position:relative;flex:1 1 28px;min-height:0}
+.kp-pw-side{position:absolute;inset:0;container-type:size}
+.kp-pw-turning{perspective:900px}
+.kp-pw-turning>.kp-pw-side{backface-visibility:hidden;will-change:transform;transition:transform .55s cubic-bezier(.3,.9,.3,1)}
+.kp-pw-back{transform:rotateX(-180deg)}
+.kp-pw-turned>.kp-pw-side{transform:rotateX(180deg)}
+.kp-pw-turned>.kp-pw-back{transform:none}
+.kp-pw,.kp-pw-k{box-sizing:border-box;width:100%;height:100%;overflow:hidden}
+.kp-pw{display:flex;align-items:center;padding:0 13px 0 18px;--ct:#1C8A4C;--fill:#6FE39C;--p1:#C9F7DC;--p2:#2FBF95}
+.kp-pw-mid{--ct:#8F6200;--fill:#FFD35A;--p1:#FFF0C2;--p2:#F2B21B}.kp-pw-low{--ct:#B4560F;--fill:#FFB070;--p1:#FFE2CB;--p2:#F2843A}.kp-pw-crit{--ct:#C0185A;--fill:#FF7AB6;--p1:#FFD3E6;--p2:#E8407F}
+html[data-kumo-theme=dark] .kp-pw{--ct:#3FD07A}html[data-kumo-theme=dark] .kp-pw-mid{--ct:#FFC531}html[data-kumo-theme=dark] .kp-pw-low{--ct:#FF9A4D}html[data-kumo-theme=dark] .kp-pw-crit{--ct:#FF7AB6}
+.kp-pw-pic{box-sizing:border-box;flex:none;width:70px;height:70px;border:3px solid #fff;border-radius:19px;background:linear-gradient(140deg,var(--p1),var(--p2));transform:rotate(-8deg);display:grid;place-items:center;box-shadow:0 0 0 1.5px #D9D0F0,0 4px 10px rgba(20,10,50,.2)}
+html[data-kumo-theme=dark] .kp-pw-pic{box-shadow:0 4px 10px rgba(20,10,50,.35)}
+.kp-pw-ms{display:block}.kp-pw-fill{fill:var(--fill)}.kp-pw-face{transform-box:fill-box;transform-origin:center}
+/* Immobile au repos, comme le dé et le chat : elle se balance et cligne des yeux une fois sélectionnée. */
+.kp-pw.gpfocus .kp-pw-pic{animation:kp-pw-bob 4.5s ease-in-out infinite}.kp-pw.gpfocus .kp-pw-face{animation:kp-pw-blink 5s infinite}
+@keyframes kp-pw-bob{50%{transform:rotate(-5deg) translateY(-1.5px)}}
+@keyframes kp-pw-blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.kp-pw-r{flex:1;min-width:0;margin-left:14px;display:flex;flex-direction:column;gap:9px}
+.kp-pw-t{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
+.kp-pw-t>b{font:700 32px/34px "Kumo Fredoka",sans-serif;color:var(--ct);font-variant-numeric:tabular-nums}
+.kp-pw-t>span{display:flex;align-items:center;gap:3px;min-width:0;font:600 18px/24px "Kumo Fredoka",sans-serif;color:var(--ink)}
+.kp-pw-c{display:flex;flex-wrap:wrap;gap:7px;height:26px;overflow:hidden}
+.kp-pw-c>i{box-sizing:border-box;display:flex;align-items:center;gap:5px;height:26px;padding:0 9px;border-radius:99px;background:#EEE8FF;color:var(--ink);font:800 13px/26px "Kumo Nunito",sans-serif;white-space:nowrap}
+html[data-kumo-theme=dark] .kp-pw-c>i{background:#332A5E}
+/* Joueurs J1 à J4 (maquette AZ1) : case pleine et quatre petits carrés de charge si la manette est là. */
+.kp-pw-sep{flex:none;width:2px;height:69px;border-radius:2px;margin:0 13px;background:#DDD3F7}
+.kp-pw-js{flex:none;display:grid;grid-template-columns:37px 37px;grid-auto-rows:34px;gap:5px}
+.kp-pw-j{border-radius:10px;background:#EEE8FF;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;--ov:#CDBFF5;--lv:#1FA65A}
+.kp-pw-l2{--lv:#E09A00}.kp-pw-l1{--lv:#E8407F}
+.kp-pw-j>b{font:700 15px/15px "Kumo Fredoka",sans-serif;color:var(--ink)}
+.kp-pw-j>span{display:flex;gap:2.5px}.kp-pw-j i{width:5px;height:5px;border-radius:1.5px;background:var(--ov)}.kp-pw-j .kp-pw-x{background:var(--lv)}
+.kp-pw-j.kp-pw-off{background:none;box-shadow:inset 0 0 0 2px #EEE8FF}.kp-pw-off>b{color:var(--muted);opacity:.55}
+html[data-kumo-theme=dark] .kp-pw-sep{background:#3D3368}html[data-kumo-theme=dark] .kp-pw-j{background:#332A5E;--ov:#574A8F;--lv:#3FD07A}
+html[data-kumo-theme=dark] .kp-pw-l2{--lv:#FFC531}html[data-kumo-theme=dark] .kp-pw-l1{--lv:#FF7AB6}
+html[data-kumo-theme=dark] .kp-pw-j.kp-pw-off{background:none;box-shadow:inset 0 0 0 2px #332A5E}
+.kp-pw-g{display:block;max-width:130px;overflow:hidden;text-overflow:ellipsis}
+.kp-pw-k{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:9px 10px;padding:9px 12px}
+.kp-pw-o{box-sizing:border-box;min-width:0;display:flex;align-items:center;gap:9px;padding:0 10px 0 5px;border-radius:12px;background:#F4F0FF;color:var(--ink);white-space:nowrap;cursor:pointer;transition:box-shadow .18s}
+html[data-kumo-theme=dark] .kp-pw-o{background:#1A1534}
+.kp-pw-o.gpfocus{box-shadow:0 0 0 3px var(--k-focus-ring),0 0 0 6px #CFC0FF}
+html[data-kumo-theme=dark] .kp-pw-o.gpfocus{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--k-focus-ring)}
+.kp-pw-o>u{text-decoration:none;width:27px;height:27px;border-radius:8px;display:grid;place-items:center;flex:none;color:#1B1433;background:#B9A2FF}
+.kp-pw-min>u{background:#FFC531}.kp-pw-lim>u{background:#4FD98A}.kp-pw-eco>u{background:#43C6F0}
+.kp-pw-o>b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font:600 15.5px/20px "Kumo Fredoka",sans-serif}
+.kp-pw-o>small{flex:none;display:flex;font:800 14px/20px "Kumo Nunito",sans-serif;color:var(--muted)}
+.kp-pw-on>small{margin-right:-4px;padding:0 9px;border-radius:99px;background:#3FD07A;color:#0F2F1D}
+/* Petite TV (1280 × 720) : la tuile est plus basse. */
+@container (max-height:94px){.kp-pw-pic{width:58px;height:58px;border-radius:16px}.kp-pw-ms{width:48px;height:48px}.kp-pw-r{gap:6px}.kp-pw-t>b{font-size:28px;line-height:30px}.kp-pw-c,.kp-pw-c>i{height:24px;line-height:24px}.kp-pw-sep{height:56px}.kp-pw-js{grid-auto-rows:27px;gap:4px 5px}.kp-pw-j{gap:2px;border-radius:8px}.kp-pw-j>b{font-size:13px;line-height:13px}
+.kp-pw-k{gap:8px 10px;padding:7px 12px}.kp-pw-o{gap:8px;padding-left:4px;border-radius:10px}.kp-pw-o>u{width:22px;height:22px;border-radius:7px}.kp-pw-o>u svg{width:17px;height:17px}}
 /* Pastille « Nouveau patch » en bas de la jaquette, entre la compatibilité et la boutique. */
 .kp-patch{position:absolute;top:0;right:0;z-index:2;width:44px;height:44px;background:#E8407F;clip-path:polygon(0 0,100% 0,100% 100%);color:#fff}
 .kp-patch svg{position:absolute;top:6px;right:6px}
@@ -1403,7 +1425,7 @@ html[data-kumo-theme=dark] :is(.kp-tab.kp-off,.kp-pplay.kp-off){background:#3A31
 .kp-portable .kp-missing-txt{gap:5px;font-size:12.5px}
 .kp-portable .kp-missing-txt b{font-size:18px}
 .kp-portable .kp-missing-path{font-size:11.5px;padding:5px 9px;border-radius:9px}
-@media (prefers-reduced-motion: reduce){.kp-bat-chg>i::after,.kp-bat-crit .kp-bat-pct{animation:none!important}}
+@media (prefers-reduced-motion: reduce){.kp-pw-pic,.kp-pw-face{animation:none!important}.kp-pw-side{transition:none!important}}
 /* Reflet de lumière qui traverse la jaquette sélectionnée, une fois. Il a sa propre couche graphique
    (will-change) et ne bouge que par transform : la jaquette n'est pas redessinée pendant le passage. */
 .kp-cover::after{content:"";position:absolute;top:-10%;bottom:-10%;left:0;width:60%;z-index:3;pointer-events:none;opacity:0;

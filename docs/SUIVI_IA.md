@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2027-01-01 (Claude, **`v0.4.85` publiée en stable** via GitHub Actions : images des nouvelles plateformes, RetroArch et ScreenScraper plus solides)
+> Dernière mise à jour : 2027-01-01 (Claude, **`v0.4.86` publiée en stable** via GitHub Actions : tuile Alimentation, manettes J1 à J4, LT / RT dans la Bibliothèque)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.85` | [`v0.4.85`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.85) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.84 avec les images des nouvelles plateformes et des recherches d'images plus solides. |
+| **`main`** | `0.4.86` | [`v0.4.86`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.86) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.85 avec la nouvelle tuile Alimentation et la sélection gardée avec LT / RT. |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,14 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### BH. Stable `0.4.86` — Tuile Alimentation, manettes J1 à J4
+- **`src/ui/PowerTile.tsx`** (nouveau, accueil TV seulement, maquettes AY3 et AZ1) remplace `BatteryWidget`. Le dos ne se monte que tuile retournée, et prend la sélection avant que le devant cesse d'être un bouton : Steam ne la perd jamais.
+- **Réglages** : `power_state` et `power_set` (`main.py`) passent par SteamOS Manager (`busctl --user`, `MaxChargeLevel` et `TdpLimit`), sans mot de passe. Service absent : le raccourci est caché.
+- **`src/sleeptimer.ts`** (nouveau) : minuteur de veille, bulle une minute avant, annulé si le Deck a dormi entre-temps.
+- **Manettes** : Steam annonce 100 % pour une Xbox, donc la charge vient de Linux (`_pad_batteries`), en quatre niveaux. Le lien se fait par modèle, puis place Steam (`nControllerIndex`) ↔ numéro `eventN`. Ne pas trier par `inputN` : une manette rallumée en change, alors qu'elle reprend sa place et son `eventN`. Inverser deux joueurs ne change que `nXInputIndex`.
+- **LT / RT** : `useGridStep` (`gridMemory.ts`) remet la sélection sur la première jaquette après un changement de catégorie ou de tri.
+- **À confirmer** : vraie mise en veille, et tenue du mode éco au lancement d'un jeu (Steam peut remettre sa puissance).
 
 ### BG. Stable `0.4.85` — Images des nouvelles plateformes
 - **Oubli de la 0.4.84** : `Artwork.tsx` gardait sa propre liste de consoles, donc la page Illustrations ne proposait ni RetroArch ni ScreenScraper pour les nouvelles machines. `RETRO_CONSOLES` et `SS_CONSOLES` (`stores.ts`) la remplacent ; `test_frontend.mjs` les compare à `LIBRETRO` et `SS_SYSTEMS` de `main.py`.

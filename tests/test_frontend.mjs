@@ -729,5 +729,37 @@ for (const [, c] of fs.readFileSync(path.join(ROOT, "src/ui/Pages.tsx"), "utf8")
   check(!/Focusable/.test(nt) && /"vgp_ondirection", onDir/.test(nt), "nouveautés : la sélection reste sur Fermer, le texte ne la prend pas");
 }
 
+// Tuile Alimentation : humeur de la pile, limite, mode éco ; minuteur de veille.
+{
+  const pw = loadTs("src/ui/PowerTile.tsx", { react: any, "@decky/api": { callable: () => async () => null }, "@decky/ui": {}, "../i18n": { t: (x) => x, pct: (x) => `${Math.round(x * 100)} %` } }, { React: { createElement: () => null, Fragment: "f" }, window: {} });
+  const B = (level, o) => ({ level, present: true, plugged: false, charging: false, full: false, secondsLeft: 0, ...o });
+  check([B(0.9), B(0.4), B(0.2), B(0.1), B(0.1, { plugged: true }), B(0.1, { plugged: true, charging: true }), B(0, { present: false })].map((b) => `${pw.batLevel(b)}/${pw.mood(b)}`).join()
+    === "ok/calm,mid/calm,low/sad,crit/panic,ok/smile,ok/laugh,ok/smile", "pile : couleur et humeur");
+  check(pw.nextLimit(80, 0) === 100 && pw.nextLimit(100, 0) === 80 && pw.nextLimit(100, 90) === 90 && pw.nextLimit(100, 100) === 80, "limite de charge : 100 % puis retour à celle d'avant");
+  check(pw.ecoWatts({ min: 3, max: 15 }) === 8 && pw.ecoWatts({ min: 5, max: 30 }) === 16 && pw.ecoWatts({ min: 10, max: 12 }) === 10, "mode éco");
+  const C = (x, i, v, p, o) => ({ eControllerType: 32, nXInputIndex: x, nControllerIndex: i, unVendorID: v, unProductID: p, ucBatteryLevel: 100, ...o });
+  const X = [0x45e, 0x2d1], PS = [0x54c, 0xce6], deck = C(0, 15, 0x28de, 0x1205, { eControllerType: 4 }), L = ([v, p], o) => ({ v, p, ...o });
+  const who = (list, linux) => pw.players(pw.steamPads(list), linux).join("");
+  check(who([deck], []) === "" && who([deck, C(1, 0, ...X)], [L([0x46d, 0xb01d], { lvl: 2 }), L(X, { lvl: 3 })]) === "3", "joueurs : J1 est la première manette, ni le Deck ni la souris");
+  check(who([deck, C(1, 1, ...X), C(2, 0, ...X), C(3, 2, ...PS)], [L(X, { lvl: 1 }), L(X, { lvl: 4 }), L(PS, { pct: 51 })]) === "413", "joueurs : deux manettes identiques, suivies par leur place");
+  const two = [L(X, { lvl: 1 }), L(X, { lvl: 4 })];
+  check(who([deck, C(1, 0, ...X), C(2, 1, ...X)], two) === "14" && who([deck, C(2, 0, ...X), C(1, 1, ...X)], two) === "41", "joueurs : J1 et J2 inversés dans Steam, la charge suit la manette");
+  check(who([C(1, 0, 0x45e, 0xb13)], [L([0x45e, 0x28e], { pct: 0 })]) === "1", "joueurs : même fabricant si le pilote change le modèle");
+  check(who([C(1, 0, ...X), C(2, 1, 0x28de, 0x1102, { ucBatteryLevel: 60 })], []) === "03", "joueurs : charge inconnue, et manette de Valve lue dans Steam");
+  check(pw.steamPads([1, 2, 3, 4, 5].map((n) => C(n, n, ...X))).length === 4 && [1, 2, 3, 4].map(pw.levelText).join() === "Faible,Moyenne,Bonne,Pleine", "joueurs : quatre au plus");
+
+  let now = 1e12, tick = null, slept = 0; const toasts = [];
+  const st = loadTs("src/sleeptimer.ts", { "@decky/api": { toaster: { toast: (x) => toasts.push(x) } }, "./i18n": { t: (x) => x } },
+    { Date: { now: () => now }, window: { setInterval: (f) => { tick = f; return 1; }, clearInterval: () => { tick = null; }, SteamClient: { System: { SuspendPC: () => { slept++; } } } } });
+  const go = (min) => { for (let i = 0; i < min * 6 && tick; i++) { now += 10_000; tick(); } };
+  check(st.sleepLeft() === 0, "minuteur : arrêté au départ");
+  st.setSleep(30); check(st.sleepLeft() === 30 && st.sleepStep() === 30, "minuteur : 30 min");
+  go(28); check(st.sleepLeft() === 2 && !toasts.length, "minuteur : rien avant la dernière minute");
+  go(1); check(toasts.length === 1 && !slept, "minuteur : une bulle, une minute avant");
+  go(5); check(slept === 1 && toasts.length === 1 && st.sleepLeft() === 0 && !tick, "minuteur : une seule mise en veille");
+  st.setSleep(60); go(5); now += 3 * 3600e3; tick(); check(slept === 1 && st.sleepLeft() === 0 && !tick, "minuteur : annulé si le Deck a dormi entre-temps");
+  st.setSleep(30); st.setSleep(0); check(!tick && st.sleepLeft() === 0, "minuteur : annulé");
+}
+
 console.log("test_frontend.mjs: ALL PASSED");
 process.exit(0); // fondus en cours

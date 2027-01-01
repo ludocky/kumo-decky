@@ -3000,16 +3000,19 @@ def _sysfs(path):
         return None
 
 
+POWER_SUPPLY = "/sys/class/power_supply"
+
+
 def _bat_read():
-    base = "/sys/class/power_supply"
+    base = POWER_SUPPLY
     try:
         names = sorted(os.listdir(base))
     except Exception:
         return None
     for name in names:
         d = os.path.join(base, name)
-        if _sysfs(os.path.join(d, "type")) != "Battery":
-            continue
+        if _sysfs(os.path.join(d, "type")) != "Battery" or _sysfs(os.path.join(d, "scope")) == "Device":
+            continue  # « Device » : manette ou souris sans fil
         num = lambda k: (lambda v: abs(float(v)) if v not in (None, "") else None)(_sysfs(os.path.join(d, k)))
         volt = num("voltage_now")
         watts = num("power_now")
@@ -3022,8 +3025,71 @@ def _bat_read():
             wh /= 1e6
         elif volt and num("charge_now") is not None:
             wh = num("charge_now") * volt / 1e12
-        return {"w": watts or 0.0, "wh": wh or 0.0, "discharging": _sysfs(os.path.join(d, "status")) == "Discharging"}
+        # Santé : ce que la batterie retient encore, comparé à sa capacité d'origine.
+        now, new = num("charge_full") or num("energy_full"), num("charge_full_design") or num("energy_full_design")
+        health = min(100, round(now / new * 100)) if now and new else 0
+        return {"w": watts or 0.0, "wh": wh or 0.0, "discharging": _sysfs(os.path.join(d, "status")) == "Discharging", "health": health}
     return None
+
+
+PAD_LEVELS = {"Critical": 1, "Low": 1, "Normal": 2, "High": 3, "Full": 4}
+
+
+def _pad_batteries():
+    """Batteries des appareils sans fil, par numéro de périphérique (« event ») : une manette rallumée reprend le plus
+    petit numéro libre, comme sa place dans Steam, ce qu'un simple ordre de branchement ne ferait pas. Identifiants du fabricant et du modèle (« v », « p »),
+    puis « pct » (0-100) ou « lvl » (1 faible à 4 pleine). L'interface ne garde que ceux que Steam connaît comme manettes."""
+    out = []
+    try:
+        names = sorted(os.listdir(POWER_SUPPLY))
+    except Exception:
+        return out
+    for name in names:
+        d = os.path.join(POWER_SUPPLY, name)
+        read = lambda k: _sysfs(os.path.join(d, k)) or ""
+        if read("scope") != "Device":
+            continue
+        evs = sorted((int(m.group(2)), m.group(1)) for m in (re.search(r"(input\d+)/event(\d+)$", p) for p in glob.glob(os.path.join(d, "device/input/input*/event*"))) if m)
+        if not evs:
+            continue
+        n, dev = evs[0]
+        try:
+            x = {k: int(read(f"device/input/{dev}/id/{f}"), 16) for k, f in (("v", "vendor"), ("p", "product"))}
+        except ValueError:
+            continue
+        pct, lvl = read("capacity"), PAD_LEVELS.get(read("capacity_level"))
+        if pct.isdigit():
+            x["pct"] = min(100, int(pct))
+        elif lvl:
+            x["lvl"] = lvl
+        else:
+            continue
+        out.append((n, x))
+    return [x for _, x in sorted(out, key=lambda o: o[0])]
+
+
+# SteamOS Manager : le service de SteamOS qui règle la limite de charge et la puissance, sans mot de passe.
+# Absent (autre système, ancien SteamOS) : le raccourci correspondant n'est pas proposé.
+SOM = ("com.steampowered.SteamOSManager1", "/com/steampowered/SteamOSManager1")
+
+
+async def _som(verb, iface, *args):
+    tool = shutil.which("busctl") or "/usr/bin/busctl"
+    env = _clean_env()
+    env.setdefault("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
+    env.setdefault("DBUS_SESSION_BUS_ADDRESS", f"unix:path={env['XDG_RUNTIME_DIR']}/bus")
+    try:
+        code, out, _ = await _run([tool, "--user", "--timeout=5", verb, *SOM, f"{SOM[0]}.{iface}", *args], env, 8)
+    except (OSError, asyncio.TimeoutError):
+        return None
+    return out if code == 0 else None
+
+
+async def _som_ints(iface, *props):
+    """Valeurs entières (« i 80 », une par ligne), ou None."""
+    out = await _som("get-property", iface, *props)
+    vals = [int(m.group(1)) for m in (re.fullmatch(r"[a-z] (-?\d+)", l.strip()) for l in (out or "").splitlines()) if m]
+    return vals if len(vals) == len(props) else None
 
 
 # ---------- Notes de mise à jour (actualités Steam) ----------
@@ -4426,6 +4492,29 @@ class Plugin:
             return {"battery": True, "samples": n}
         avg = c["sum"] / n
         return {"battery": True, "samples": n, "watts": round(avg, 1), "minutes": int(b["wh"] / avg * 60)}
+
+    # Tuile Alimentation : santé, manettes, limite de charge et puissance (null : pas réglable sur cette machine).
+    async def power_state(self):
+        b, lim, tdp = await asyncio.gather(
+            _bg(lambda: (_bat_read(), _pad_batteries())), _som_ints("BatteryChargeLimit1", "MaxChargeLevel"),
+            _som_ints("TdpLimit1", "TdpLimit", "TdpLimitMin", "TdpLimitMax"))
+        bat, pads = b
+        return {"health": (bat or {}).get("health", 0), "pads": pads,
+                "limit": (lim[0] if 0 < lim[0] < 100 else 100) if lim else None,
+                "tdp": {"w": tdp[0], "min": tdp[1], "max": tdp[2]} if tdp and 0 < tdp[1] < tdp[2] else None}
+
+    async def power_set(self, what: str = "", value: int = 0):
+        value = int(value)
+        if what == "limit" and 50 <= value <= 100:
+            ok = await _som("set-property", "BatteryChargeLimit1", "MaxChargeLevel", "i", str(value))
+        elif what == "tdp":
+            r = await _som_ints("TdpLimit1", "TdpLimitMin", "TdpLimitMax")
+            ok = await _som("set-property", "TdpLimit1", "TdpLimit", "u", str(value)) if r and r[0] <= value <= r[1] else None
+        else:
+            ok = None
+        if ok is None:
+            decky.logger.warning(f"alimentation : réglage refusé ({what[:10]} {value})")
+        return await self.power_state()
 
     # --- Rareté des succès ---
     # Pourcentage mondial de joueurs ayant chaque succès (API publique de Steam, sans clé), gardé 7 jours.

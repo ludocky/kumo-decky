@@ -846,6 +846,65 @@ def _tuile_test():
 
 _tuile_test()
 
+# 20 bis. Tuile Alimentation : santé, manettes dans l'ordre des places, réglages bornés, machine sans SteamOS Manager.
+def _alim_test():
+    import tempfile
+    old = M.POWER_SUPPLY, M._run
+    with tempfile.TemporaryDirectory() as d:
+        def dev(name, **k):
+            os.makedirs(os.path.join(d, name))
+            for f, v in k.items():
+                with open(os.path.join(d, name, f), "w", encoding="ascii") as h:
+                    h.write(f"{v}\n")
+        M.POWER_SUPPLY = d
+        try:
+            assert M._bat_read() is None and M._pad_batteries() == []
+            def pad(name, n, ev, v, p, **k):
+                dev(name, type="Battery", scope="Device", **k)
+                os.makedirs(os.path.join(d, name, f"device/input/input{n}/id"))
+                os.makedirs(os.path.join(d, name, f"device/input/input{n}/event{ev}"))
+                for f, x in (("vendor", v), ("product", p)):
+                    with open(os.path.join(d, name, f"device/input/input{n}/id", f), "w", encoding="ascii") as h:
+                        h.write(f"{x}\n")
+            dev("AAA0", type="Battery", scope="Device", capacity_level="Normal")  # sans identifiant : ignoré
+            assert M._bat_read() is None and M._pad_batteries() == []
+            dev("BAT1", type="Battery", status="Discharging", charge_full=5968000, charge_full_design=6490000, charge_now=3000000, voltage_now=8000000, current_now=1000000)
+            b = M._bat_read()
+            assert b["health"] == 92 and b["w"] == 8.0 and b["wh"] == 24.0 and b["discharging"], b
+            pad("gip0.0", 269, 29, "045e", "02d1", capacity_level="High")
+            pad("gip0.1", 400, 26, "045e", "02d1", capacity_level="Low")  # rallumée après l'autre : elle a repris sa place
+            pad("ps-controller-battery-1", 300, 30, "054c", "0ce6", capacity=40)
+            pads = [{"v": 0x45E, "p": 0x2D1, "lvl": 1}, {"v": 0x45E, "p": 0x2D1, "lvl": 3}, {"v": 0x54C, "p": 0xCE6, "pct": 40}]
+            assert M._pad_batteries() == pads, M._pad_batteries()
+            sent = []
+            cur = {"MaxChargeLevel": 80, "TdpLimit": 15, "TdpLimitMin": 3, "TdpLimitMax": 15}
+            async def run(cmd, env, timeout):
+                assert env["DBUS_SESSION_BUS_ADDRESS"]
+                i = cmd.index("set-property") if "set-property" in cmd else 0
+                if i:
+                    cur[cmd[-3]] = int(cmd[-1])
+                    sent.append(cmd[-3:])
+                    return 0, "", ""
+                return 0, "".join(f"u {cur[p]}\n" for p in cmd if p in cur), ""
+            M._run = run
+            plug = M.Plugin()
+            assert asyncio.run(plug.power_state()) == {"health": 92, "pads": pads, "limit": 80, "tdp": {"w": 15, "min": 3, "max": 15}}
+            assert asyncio.run(plug.power_set("limit", 100))["limit"] == 100 and asyncio.run(plug.power_set("tdp", 8))["tdp"]["w"] == 8
+            assert sent == [["MaxChargeLevel", "i", "100"], ["TdpLimit", "u", "8"]], sent
+            for what, v in (("limit", 10), ("limit", 101), ("tdp", 2), ("tdp", 40), ("autre", 50)):
+                asyncio.run(plug.power_set(what, v))
+            assert len(sent) == 2, sent  # hors limites : rien n'est envoyé
+            async def absent(cmd, env, timeout):
+                raise FileNotFoundError("busctl")
+            M._run = absent
+            r = asyncio.run(plug.power_state())
+            assert r["limit"] is None and r["tdp"] is None and r["health"] == 92
+        finally:
+            M.POWER_SUPPLY, M._run = old
+
+
+_alim_test()
+
 # 20 ter. « Lire les notes » : le lien de Steam, jamais une adresse construite avec le numéro de la liste d'actualités.
 def _notes_test():
     import json

@@ -18,6 +18,7 @@ export const keptSelection = (box: HTMLElement | null, appid: number | null, sho
   return appid != null && !!box && !!active && box !== active && box.contains(active) && shown.some((g) => g.appid === appid) ? appid : null;
 };
 
+import { useEffect, useRef } from "react";
 import { isHovering } from "./controls";
 
 // Au retour, Steam pose la manette où il veut (souvent la première jaquette) : on la remet sur le jeu
@@ -31,4 +32,40 @@ export function refocusRecalled(box: HTMLElement | null, moved: () => boolean): 
     if (target && active !== target) target.focus();
   }, ms));
   return () => ids.forEach(clearTimeout);
+}
+
+// LT / RT depuis une jaquette : la liste change, la jaquette choisie disparaît et Steam perdait la sélection une fois
+// sur deux (carte du haut, ou nulle part). On la pose sur le premier jeu de la nouvelle liste ; liste vide : sur la
+// catégorie (`fallback`), et l'appui suivant revient aux jeux. Depuis les catégories, rien ne change.
+export function useGridStep(box: { current: HTMLElement | null }, key: string, fallback?: string): (evt: any) => void {
+  const hold = useRef(false);
+  const parked = useRef<HTMLElement | null>(null);
+  const doc = useRef<Document | null>(null);
+  useEffect(() => {
+    if (!hold.current) return;
+    const land = (first: boolean) => {
+      const d = doc.current, b = box.current;
+      if (!d) return;
+      const active = d.activeElement as HTMLElement | null;
+      const cover = b?.querySelector<HTMLElement>(".kp-game,.kp-pcover"); // TV, Portable
+      if (cover) {
+        parked.current = null;
+        if (first) b!.scrollTop = 0;
+        if (first || !b!.contains(active)) cover.focus(); // ensuite, la manette est libre de bouger dans la grille
+      } else if (fallback) {
+        parked.current = d.querySelector<HTMLElement>(fallback);
+        if (parked.current && active !== parked.current) parked.current.focus();
+      }
+    };
+    land(true);
+    const ids = [40, 120, 240].map((ms, i) => setTimeout(() => { land(false); if (i === 2) hold.current = false; }, ms));
+    return () => ids.forEach(clearTimeout);
+  }, [key]);
+  return (evt) => {
+    const d: Document | undefined = evt?.target?.ownerDocument;
+    if (!d) return; // clic sur la pastille LT / RT : la souris n'a pas de sélection à garder
+    doc.current = d;
+    const active = d.activeElement as HTMLElement | null;
+    if (!hold.current) hold.current = !!active && (!!box.current?.contains(active) || active === parked.current);
+  };
 }
