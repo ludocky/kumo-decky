@@ -15,7 +15,7 @@ import { Glyph } from "./glyphs";
 import { openHunt } from "./Hunt";
 import { IconId, KIcon } from "./iconset";
 import { Img } from "./Img";
-import { openGame, Press } from "./Pages";
+import { Marquee, openGame, Press } from "./Pages";
 import { useSources } from "./Portable";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -88,6 +88,23 @@ const Half: FC<{ ic: IconId; c: string; title: string; vis?: ReactNode; value?: 
     )}
   </span>
 );
+// Titre : sur deux lignes s'il y tient, sinon sur une seule qui défile.
+const Title: FC<{ text: string }> = ({ text }) => {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [long, setLong] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || long) return;
+    let on = true;
+    const check = () => { if (on && el.scrollHeight - el.clientHeight > 2) setLong(true); };
+    check();
+    el.ownerDocument.fonts?.ready.then(check); // largeur juste une fois la police chargée
+    const ro = new (el.ownerDocument.defaultView as any).ResizeObserver(check);
+    ro.observe(el);
+    return () => { on = false; ro.disconnect(); };
+  }, [long]);
+  return long ? <Marquee className="kp-ht-mq" text={text} /> : <span className="kp-ht-2l" ref={ref}>{text}</span>;
+};
 const Art: FC<{ g: L.Game }> = ({ g }) => <Img className="kp-ht-art" src={L.verticalImage(g) ?? ""} alt="" />;
 const Ring: FC<{ v: number; children: ReactNode }> = ({ v, children }) => (
   <span className="kp-ht-ring">
@@ -123,7 +140,7 @@ const Epic: FC<{ act: Act }> = ({ act }) => {
   }, []);
   const f = l?.[0];
   act(f ? () => S.openExternal(l!.length > 1 ? f.url.replace(/\/p\/.*$/, "/free-games") : f.url) : null);
-  return <Half ic="etiquette" c="lav" title={t("Gratuit chez Epic")} none={l?.length === 0} vis={<EpicLogo />} size={13} value={f ? <span className="kp-ht-2l">{f.title}</span> : "…"}
+  return <Half ic="etiquette" c="lav" title={t("Gratuit chez Epic")} none={l?.length === 0} vis={<EpicLogo />} size={13} value={f ? <Title key={f.title} text={f.title} /> : "…"}
     sub={f ? (l!.length > 1 ? t("+ {n} · {d}", { n: l!.length - 1, d: until(f.end) }) : until(f.end)) : ""} />;
 };
 
@@ -149,7 +166,7 @@ const NextAch: FC<{ act: Act }> = ({ act }) => {
   }, []);
   act(n ? () => openHunt(n.g) : null);
   return <Half ic="trophee" c="pink" title={t("Prochain succès")} none={n === null} vis={n && <Img className="kp-ht-ach" src={n.img} alt="" />} size={14}
-    value={n ? <span className="kp-ht-2l">{n.name}</span> : "…"} sub={n ? (n.pct ? t("{p} des joueurs", { p: pctSign(Math.max(1, Math.round(n.pct))) }) : n.g.name) : ""} />;
+    value={n ? <Title key={n.name} text={n.name} /> : "…"} sub={n ? (n.pct ? t("{p} des joueurs", { p: pctSign(Math.max(1, Math.round(n.pct))) }) : n.g.name) : ""} />;
 };
 const Almost: FC<{ act: Act }> = ({ act }) => {
   const [by, setBy] = useState(() => cachedAchievements()?.byApp ?? null);
@@ -163,19 +180,19 @@ const Almost: FC<{ act: Act }> = ({ act }) => {
   act(g ? () => openHunt(g) : null);
   const left = x ? x.total - x.done : 0;
   return <Half ic="favori" c="sun" title={t("Presque fini")} none={!!by && !g} vis={x && <Ring v={x.done / x.total}>{x.total < 100 ? `${x.done}/${x.total}` : left}</Ring>}
-    value={!x ? "…" : left === 1 ? t("Plus qu'un !") : t("Plus que {n}", { n: left })} sub={g && <span className="kp-ht-2l">{g.name}</span>} />;
+    value={!x ? "…" : left === 1 ? t("Plus qu'un !") : t("Plus que {n}", { n: left })} sub={g && <Title key={g.name} text={g.name} />} />;
 };
 
 const Retro: FC<{ act: Act; info: Infos }> = ({ act, info }) => {
   const g = info.retro!;
   act(() => openGame(g.appid));
-  return <Half ic="console-emulation" c="orange" title={t("Rétro du jour")} vis={<Art g={g} />} size={14} value={<span className="kp-ht-2l">{g.name}</span>} sub={emuInfo(g.raw)?.console ?? ""} />;
+  return <Half ic="console-emulation" c="orange" title={t("Rétro du jour")} vis={<Art g={g} />} size={14} value={<Title key={g.name} text={g.name} />} sub={emuInfo(g.raw)?.console ?? ""} />;
 };
 const Remember: FC<{ act: Act; info: Infos }> = ({ act, info }) => {
   const g = info.old!;
   act(() => openGame(g.appid));
   const months = Math.floor((Date.now() / 1000 - g.lastPlayed) / (30.44 * DAY)), y = Math.floor(months / 12);
-  return <Half ic="temps" c="sky" title={t("Tu te souviens ?")} vis={<Art g={g} />} size={14} value={<span className="kp-ht-2l">{g.name}</span>}
+  return <Half ic="temps" c="sky" title={t("Tu te souviens ?")} vis={<Art g={g} />} size={14} value={<Title key={g.name} text={g.name} />}
     sub={y > 1 ? t("{n} ans sans y jouer", { n: y }) : y === 1 ? t("1 an sans y jouer") : t("{n} mois sans y jouer", { n: Math.max(4, months) })} />;
 };
 const DiskSpace: FC<{ act: Act }> = ({ act }) => {
@@ -199,7 +216,7 @@ const NextCap: FC<{ act: Act; info: Infos }> = ({ act, info }) => {
   const { g, hours, cap } = info.cap!;
   act(() => openGame(g.appid));
   return <Half ic="duree" c="mint" title={t("Prochain cap")} vis={<Ring v={hours / cap}>{Math.floor(hours)} h</Ring>} size={20} value={`${big(cap)} h`}
-    sub={<><span className="kp-ht-1l">{g.name}</span>{t("encore {n} h", { n: Math.max(1, Math.ceil(cap - hours)) })}</>} />;
+    sub={<><Marquee className="kp-ht-mq" text={g.name} />{t("encore {n} h", { n: Math.max(1, Math.ceil(cap - hours)) })}</>} />;
 };
 
 // ---------- La tuile ----------

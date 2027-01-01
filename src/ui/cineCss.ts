@@ -62,6 +62,10 @@ html[data-kumo-theme=dark] .kp-cine-bg{background:#15112A}
   background:#3FD07A;color:#0F2E1C;${FR};font-weight:600;font-size:25px;box-shadow:0 8px 0 #1F8A4A;transition:transform .15s,box-shadow .15s}
 .kp-cine-play.gpfocus{outline:3px solid #fff;outline-offset:3px;box-shadow:0 8px 0 #1F8A4A,0 0 0 7px rgba(123,92,255,.75),0 14px 26px rgba(123,92,255,.45);transform:scale(1.03)}
 .kp-cine-pc{width:42px;height:42px;flex:none;border-radius:50%;background:#14101F;color:#7BE08F;display:flex;align-items:center;justify-content:center}
+.kp-cine-play:has(.kp-cine-sz){padding-right:11px}
+.kp-cine-sz{height:42px;display:flex;align-items:center;gap:7px;padding:0 15px 0 12px;margin-left:2px;border-radius:999px;background:#14101F;color:#7BE08F;font-size:19px;white-space:nowrap}
+.kp-cine-sz.kp-no{color:#FFB070}
+.kp-cine-sz svg{flex:none;width:20px;height:20px}
 .kp-cine-play.kp-off{background:#3A3156;color:rgba(255,255,255,.6);box-shadow:0 8px 0 #241D3A}
 .kp-cine-play.kp-off.gpfocus{box-shadow:0 8px 0 #241D3A,0 0 0 7px rgba(123,92,255,.75),0 14px 26px rgba(123,92,255,.45)}
 .kp-cine-play.kp-off .kp-cine-pc{color:rgba(255,255,255,.5)}
@@ -200,6 +204,10 @@ html[data-kumo-theme=dark] .kp-pcine .kp-cine-bg{border-radius:0}
 .kp-pcine .kp-cine-dock{gap:6px;padding:6px;margin:-6px}
 .kp-pcine .kp-cine-play{height:42px;padding:0 18px 0 7px;margin-right:8px;gap:8px;font-size:17px;box-shadow:0 5px 0 #1F8A4A}
 .kp-pcine .kp-cine-play.gpfocus{outline-width:2.5px;outline-offset:2px;box-shadow:0 5px 0 #1F8A4A,0 0 0 5px rgba(123,92,255,.75),0 10px 20px rgba(123,92,255,.45)}
+.kp-pcine .kp-cine-play:has(.kp-cine-sz){padding-right:7px}
+.kp-pcine .kp-cine-sz{height:28px;gap:5px;padding:0 10px 0 8px;margin-left:0;font-size:14px}
+.kp-pcine .kp-cine-sz svg{width:15px;height:15px}
+.kp-pcine .kp-cine-sz.kp-no{padding:0 10px}.kp-pcine .kp-cine-sz.kp-no svg{display:none}
 .kp-pcine .kp-cine-play.kp-off{box-shadow:0 5px 0 #241D3A}
 .kp-pcine .kp-cine-play.kp-quit{box-shadow:0 5px 0 #9C1F50}
 .kp-pcine .kp-cine-play.kp-quit.gpfocus{box-shadow:0 5px 0 #9C1F50,0 0 0 5px rgba(123,92,255,.75),0 10px 20px rgba(123,92,255,.45)}

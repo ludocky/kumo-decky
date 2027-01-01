@@ -816,5 +816,7 @@ const EN: Record<string, string> = {
   "Kumo · Veille dans une minute": "Kumo · Sleeping in one minute",
   "Pour annuler : accueil, tuile Alimentation, touche X, Minuteur.": "To cancel: home, power tile, X button, Timer.",
   "J{n}": "P{n}",
+  "Il manque {s}": "{s} short",
+  "Pas assez de place": "Not enough space",
   // FIN
 };

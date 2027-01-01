@@ -127,7 +127,10 @@ export const PowerTile: FC<{ bat: S.Battery; game: L.Game }> = ({ bat, game }) =
   const front = useRef<HTMLDivElement>(null), back = useRef<HTMLDivElement>(null);
   const timer = useRef(0);
   const refocus = useRef(false);
+  // Veille : le premier appui demande, le second endort. La question s'efface au bout de 5 s ou si la sélection part.
+  const [ask, setAsk] = useState(0);
   useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(() => { if (!ask) return; const id = window.setTimeout(() => setAsk(0), 5000); return () => window.clearTimeout(id); }, [ask]);
   const open = () => {
     window.clearTimeout(timer.current);
     setStep(1);
@@ -136,6 +139,7 @@ export const PowerTile: FC<{ bat: S.Battery; game: L.Game }> = ({ bat, game }) =
   };
   const close = (keep: boolean) => {
     if (step !== 2) return;
+    setAsk(0);
     refocus.current = keep;
     window.clearTimeout(timer.current);
     setStep(1);
@@ -190,7 +194,11 @@ export const PowerTile: FC<{ bat: S.Battery; game: L.Game }> = ({ bat, game }) =
     set("limit", nextLimit(st.limit!, Number(localStorage.getItem(KEPT))));
   } });
   if (st?.tdp) opts.push({ k: "eco", ic: "eco", label: t("Mode éco"), val: eco ? `${st.tdp.w} W` : t("Non"), on: eco, ok: t("Changer"), run: () => set("tdp", eco ? st.tdp!.max : ecoWatts(st.tdp!)) });
-  opts.push({ k: "sleep", ic: "nuit", label: t("Veille"), val: <KIcon n="aller" size={15} />, ok: t("Mettre en veille"), run: () => { close(true); suspendNow(); } });
+  opts.push({ k: ask ? "sleep kp-pw-ask" : "sleep", ic: "nuit", label: ask ? t("Confirmer ?") : t("Veille"), val: <KIcon n="aller" size={15} />, ok: ask ? t("Confirmer") : t("Mettre en veille"), run: () => {
+    if (!ask) return setAsk(Date.now());
+    if (Date.now() - ask < 400) return; // double appui involontaire
+    close(true); suspendNow();
+  } });
   const backPad: any = {
     onSecondaryButton: () => close(true), onSecondaryActionDescription: t("Retourner"),
     onCancel: () => { close(true); return true; }, onCancelActionDescription: t("Retour"),
@@ -205,10 +213,11 @@ export const PowerTile: FC<{ bat: S.Battery; game: L.Game }> = ({ bat, game }) =
       </div>
       {step > 0 && (
         // La manette part vers une autre tuile : le devant revient, sans reprendre la sélection.
-        <div className="kp-pw-side kp-pw-back" ref={back} onBlur={(e: any) => { const to = e.relatedTarget as Node | null; if (to && !e.currentTarget.contains(to)) close(false); }}>
+        <div className="kp-pw-side kp-pw-back" ref={back} onFocus={(e: any) => { if (ask && !(e.target as HTMLElement).closest(".kp-pw-sleep")) setAsk(0); }}
+          onBlur={(e: any) => { const to = e.relatedTarget as Node | null; if (to && !e.currentTarget.contains(to)) close(false); }}>
           <Focusable className="kp-card kp-pw-k" flow-children="grid" noFocusRing {...backPad}>
             {opts.map((o) => (
-              <Press key={o.k} className={`kp-pw-o kp-pw-${o.k}${o.on ? " kp-pw-on" : ""}`} label={`${o.label}${typeof o.val === "string" ? ` : ${o.val}` : ""}`} okLabel={o.ok} onPress={o.run}>
+              <Press key={o.ic} className={`kp-pw-o kp-pw-${o.k}${o.on ? " kp-pw-on" : ""}`} label={`${o.label}${typeof o.val === "string" ? ` : ${o.val}` : ""}`} okLabel={o.ok} onPress={o.run}>
                 <u><KIcon n={o.ic} size={20} /></u><b>{o.label}</b><small>{o.val}</small>
               </Press>
             ))}

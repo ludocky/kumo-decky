@@ -719,6 +719,8 @@ for (const [, c] of fs.readFileSync(path.join(ROOT, "src/ui/Pages.tsx"), "utf8")
   const F = (free, o) => ({ nCapacity: 1000, nFreeSpace: free, bIsMounted: true, ...o });
   check(ht.diskOf([F(300), F(40, { bIsDefaultFolder: true })]).free === 40 && ht.diskOf([F(40, { bIsDefaultFolder: true, bIsMounted: false }), F(300)]).free === 300, "espace disque : le disque des installations, s'il est branché");
   check(ht.diskOf([]) === null && ht.diskOf(null) === null && ht.diskOf([F(1, { nCapacity: 0 })]) === null, "espace disque : inconnu");
+  const is = loadTs("src/ui/InstallSize.tsx", { react: any, "@decky/api": { callable: () => async () => null }, "../i18n": fr, "../library": {}, "./iconset": {} }, { window: {} });
+  check(is.mostFree([F(300), F(40, { bIsDefaultFolder: true }), F(900, { bIsMounted: false })]) === 300 && is.mostFree([F(0)]) === 0 && is.mostFree([]) === null && is.mostFree(null) === null, "place libre : le disque branché qui en a le plus");
   check([300, 149, 49].map((x) => ht.diskColor({ free: x, total: 1000 })).join() === "lav,orange,red", "espace disque : couleur d'alerte");
   check(JSON.stringify(ht.pairs([1, 2, 3, 4, 5])) === "[[1,2],[3,4]]", "toujours deux infos par paire");
   check(!/getBoundingClientRect/.test(fs.readFileSync(path.join(ROOT, "src/ui/Pages.tsx"), "utf8").match(/function useTileWidth[\s\S]*?\n\}/)[0]), "largeur des tuiles du haut : jamais mesurée à l'écran (animation d'entrée)");

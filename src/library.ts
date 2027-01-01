@@ -49,6 +49,18 @@ export const collections = (): Collection[] =>
     []
   );
 
+// Jaquettes de l'éventail d'une collection : ses derniers jeux joués, avec quelques images d'avance.
+export const collectionCovers = (id: string): string[] =>
+  safe(() => {
+    const out: string[] = [];
+    for (const o of [...w.collectionStore.GetCollection(id).allApps].sort((a: any, b: any) => (b.rt_last_time_played ?? 0) - (a.rt_last_time_played ?? 0))) {
+      const u = verticalImage(toGame(o));
+      if (u) out.push(u);
+      if (out.length >= 6) break;
+    }
+    return out;
+  }, []);
+
 export type Sort = "recent" | "alpha" | "installed";
 // « installed » trie (jeux installés d'abord, puis de A à Z) : il filtrait, et doublait l'étagère « Installés ».
 const bySort = (sort: Sort) => (a: Game, b: Game) =>
@@ -312,7 +324,7 @@ export const playtimeText = (g: Game): string =>
 
 // ---------- Bibliothèque ----------
 export type Shelf = "all" | "installed" | "nonsteam" | "favorite" | "consoles";
-const SHORTCUT_TYPE = 1073741824; // raccourcis hors Steam
+export const SHORTCUT_TYPE = 1073741824; // raccourcis hors Steam
 export function shelfGames(shelf: Shelf, sort: Sort): Game[] {
   return safe(() => {
     const cs = w.collectionStore;

@@ -322,6 +322,26 @@ def _store_steam_id(appid):
     return int(_ufd_cached("meta", meta, _ufd_steam_ids).get(key) or 0)
 
 
+def _ufd_sizes(path):
+    with open(path, encoding="utf-8") as f:
+        sizes = (json.load(f) or {}).get("sizes") or {}
+    return {str(k): v for k, v in sizes.items() if type(v) is int and v > 0}
+
+
+def _store_size(appid):
+    """[octets, téléchargement ?] d'un jeu ajouté par Unifideck ; [0, False] si inconnu. Il garde la place sur le
+    disque pour GOG, mais le poids du téléchargement pour les autres boutiques."""
+    appid = int(appid or 0) & 0xFFFFFFFF
+    vdf = _shortcuts_file("") if appid >= 0x80000000 else ""
+    key = _ufd_cached("launch", vdf, _ufd_launch_keys).get(appid) if vdf else None
+    if not key:
+        return [0, False]
+    home = getattr(decky, "DECKY_USER_HOME", None) or os.path.expanduser("~")
+    path = os.path.join(home, ".local", "share", "unifideck", "game_sizes.json")
+    n = _ufd_cached("sizes", path, _ufd_sizes).get(key) or 0
+    return [n, bool(n) and not key.startswith("gog:")]
+
+
 def _ra_console(launch):
     import re
     low = launch.lower()
@@ -4549,6 +4569,10 @@ class Plugin:
             return live(c["items"]) if c else None
         _epic_free[bool(fr)] = {"at": now, "items": items}
         return live(items)
+
+    # Place demandée par un jeu Epic, GOG, Amazon pas encore installé.
+    async def store_size(self, appid: int = 0):
+        return await _bg(_store_size, appid)
 
     # Joueurs en ligne sur un jeu Steam (gardé 5 minutes) ; 0 si inconnu.
     async def players_now(self, appid: int = 0):

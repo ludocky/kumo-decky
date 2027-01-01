@@ -704,7 +704,7 @@ html[data-kumo-theme=dark] .kp-pvit-logo.kp-logo-dark{filter:drop-shadow(0 0 1px
 .kp-pcoll-head svg{width:20px;height:20px;flex:none;color:var(--violet)}
 .kp-pcoll-head b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kp-pcoll-head i{font-style:normal;font-size:12.5px;font-weight:600;color:var(--muted);flex:none}
-.kp-page .kp-pcoll-grid{padding:12px 24px 20px;margin:0}
+.kp-page.kp-fixed>.kp-grid-scroll.kp-pcoll-grid{padding:12px 24px 20px;margin:0}
 /* Fiche du jeu */
 .kp-pf-violet{background:#8B5CF6}
 .kp-ptip{position:relative}

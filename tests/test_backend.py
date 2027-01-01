@@ -102,6 +102,15 @@ with _tmp.TemporaryDirectory() as d:
         f.write("{pas du json")
     assert M._ufd_cached("t-meta", meta, M._ufd_steam_ids) == {}
 assert M._store_steam_id(367520) == 0  # vrai jeu Steam : pas de recherche
+# Place demandée (Unifideck) : téléchargement chez Epic, disque chez GOG, inconnue sinon.
+_old = {k: getattr(M, k) for k in ("_ufd_cached", "_shortcuts_file")}
+M._shortcuts_file = lambda a: "x"
+M._ufd_cached = lambda tag, path, build: {"launch": {3000000001: "epic:a", 3000000002: "gog:b", 3000000003: "epic:c"}, "sizes": {"epic:a": 5, "gog:b": 7}}[tag]
+try:
+    assert [M._store_size(i) for i in (3000000001, 3000000002, 3000000003, 3000000004, 367520)] == [[5, True], [7, False], [0, False], [0, False], [0, False]]
+finally:
+    for k, v in _old.items():
+        setattr(M, k, v)
 
 # 10. Aucun nom inexistant dans main.py : caché par un « except », il éteignait une source sans rien dire.
 import builtins as _bi  # noqa: E402

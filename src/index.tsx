@@ -70,7 +70,7 @@ const SsWelcome = ({ user, today, max, nf }: { user: string; today?: number; max
 // Sélectionnée à la manette, elle reste verte (anneau blanc et vert) au lieu du violet des autres boutons.
 const UB = ":is([data-kumo-qam-sec],[data-kumo-upd]) [data-kumo-upd][data-kumo-upd] .DialogButton"; // passe devant l'habillage du volet
 const UPD_CSS = `${UB},${UB}:not(.gpfocus){background:linear-gradient(135deg,#3FD07A,#1FA85A)!important;color:#0E3B22!important;
-  box-shadow:0 6px 16px rgba(31,168,90,.30)!important;min-height:56px!important;padding:6px 12px!important;transform:none;transition:transform .2s,box-shadow .2s!important}
+  box-shadow:0 6px 16px rgba(31,168,90,.30)!important;min-height:56px!important;padding:6px 12px!important;margin-bottom:10px!important;transform:none;transition:transform .2s,box-shadow .2s!important}
 ${UB}:is(.gpfocus,:hover){background:linear-gradient(135deg,#4BDD86,#22B463)!important;color:#0E3B22!important;transform:scale(1.02);
   box-shadow:0 0 0 3px #fff,0 0 0 6px #3FD07A!important}
 ${UB} *,${UB}:is(.gpfocus,:hover) *{color:#0E3B22!important}

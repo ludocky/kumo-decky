@@ -359,8 +359,6 @@ svg.ki{stroke-width:2.5px!important}
 .kp-colls-fit [data-rows="5"] .kp-coll svg{width:20px;height:20px}
 .kp-pill{margin:0;padding:6px 24px;border:4px solid #fff;border-radius:999px;font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:24px;line-height:30px;display:flex;align-items:center;gap:10px}
 .kp-sel{min-height:40px;display:flex;align-items:center;gap:12px;padding:4px 16px;border:2px solid #fff;border-radius:999px;background:#fff;box-shadow:0 4px 12px rgba(60,40,120,.09);position:sticky;bottom:0}
-.kp-sel-name{font-weight:600;font-size:16.5px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:kp-swap .25s cubic-bezier(.2,.8,.2,1) both}
-.kp-sel-meta{font-size:13px;white-space:nowrap}
 .kp-cchips{display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none;padding:6px 4px;margin:-6px -4px;flex:none}
 .kp-cchips::-webkit-scrollbar{display:none}
 .kp-cchip{height:36px;flex:none;padding:0 12px 0 8px;border-radius:999px;background:#fff;border:2px solid #fff;box-shadow:0 4px 10px rgba(60,40,120,.10);box-sizing:border-box;
@@ -392,8 +390,6 @@ html[data-kumo-theme=dark] .kp-cchip.kp-on:not(.gpfocus){background:#EEEAFB;bord
 /* Les jaquettes s'effacent en douceur aux bords de la zone qui défile. */
 .kp-grid-scroll{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 8px,#000 calc(100% - 16px),transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 8px,#000 calc(100% - 16px),transparent 100%)}
 .kp-fixed .kp-sel{position:static}
-.kp-sel-key{display:flex;align-items:center;gap:6px;padding:0 6px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:14.5px;white-space:nowrap}
-@keyframes kp-swap{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 /* ---------- Accueil sur un seul écran (pas de défilement vertical) ---------- */
 .kp-page.kp-home{gap:10px;padding-top:16px}
 .kp-home .kp-top{min-height:48px}
@@ -498,7 +494,7 @@ html[data-kumo-theme=dark] .kp-ht-half.gpfocus{background:rgba(142,107,255,.24)}
 .kp-ht-txt{flex:1;min-width:0;display:block;font-size:calc(11.5 * var(--u));line-height:calc(14 * var(--u));color:var(--muted)}
 .kp-ht-txt>b{display:block;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:calc(var(--s) * var(--u));line-height:calc((var(--s) + 2) * var(--u));color:var(--ink);margin-bottom:calc(2 * var(--u))}
 .kp-ht-2l{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:break-word;hyphens:auto}
-.kp-ht-1l{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kp-ht-mq.kp-mq-on{margin-left:-6px;padding-left:6px}
 .kp-ht-none{flex:1;display:flex;align-items:center;justify-content:center;font-size:calc(12 * var(--u));color:var(--muted)}
 .kp-ht-art{width:calc(42 * var(--u));height:calc(60 * var(--u));object-fit:cover;border-radius:calc(7 * var(--u));box-shadow:0 0 0 1.5px rgba(255,255,255,.55),0 2px 6px rgba(20,12,50,.25)}
 .kp-ht-ach{width:calc(50 * var(--u));height:calc(50 * var(--u));object-fit:cover;border-radius:calc(12 * var(--u));box-shadow:0 0 0 2px #FF8FC0}
@@ -1398,6 +1394,7 @@ html[data-kumo-theme=dark] .kp-pw-o.gpfocus{box-shadow:0 0 0 3px #fff,0 0 0 6px 
 .kp-pw-min>u{background:#FFC531}.kp-pw-lim>u{background:#4FD98A}.kp-pw-eco>u{background:#43C6F0}
 .kp-pw-o>b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font:600 15.5px/20px "Kumo Fredoka",sans-serif}
 .kp-pw-o>small{flex:none;display:flex;font:800 14px/20px "Kumo Nunito",sans-serif;color:var(--muted)}
+.kp-pw-o.kp-pw-ask,html[data-kumo-theme=dark] .kp-pw-o.kp-pw-ask{background:#B9A2FF;color:#1B1433}.kp-pw-ask>u{background:#1B1433;color:#B9A2FF}.kp-pw-ask>small{color:#1B1433}
 .kp-pw-on>small{margin-right:-4px;padding:0 9px;border-radius:99px;background:#3FD07A;color:#0F2F1D}
 /* Petite TV (1280 × 720) : la tuile est plus basse. */
 @container (max-height:94px){.kp-pw-pic{width:58px;height:58px;border-radius:16px}.kp-pw-ms{width:48px;height:48px}.kp-pw-r{gap:6px}.kp-pw-t>b{font-size:28px;line-height:30px}.kp-pw-c,.kp-pw-c>i{height:24px;line-height:24px}.kp-pw-sep{height:56px}.kp-pw-js{grid-auto-rows:27px;gap:4px 5px}.kp-pw-j{gap:2px;border-radius:8px}.kp-pw-j>b{font-size:13px;line-height:13px}

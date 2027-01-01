@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2027-01-01 (Claude, **`v0.4.86` publiée en stable** via GitHub Actions : tuile Alimentation, manettes J1 à J4, LT / RT dans la Bibliothèque)
+> Dernière mise à jour : 2027-01-01 (Claude, **`v0.4.87` publiée en stable** via GitHub Actions : place du jeu dans « Installer », ruban des collections, veille confirmée)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.86` | [`v0.4.86`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.86) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.85 avec la nouvelle tuile Alimentation et la sélection gardée avec LT / RT. |
+| **`main`** | `0.4.87` | [`v0.4.87`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.87) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.86 avec la place du jeu dans « Installer » et le ruban des collections. |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,13 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### BI. Stable `0.4.87` — Place du jeu dans « Installer », ruban des collections
+- **`src/ui/InstallSize.tsx`** (nouveau, maquette BB2) : capsule au bout du bouton « Installer » de la fiche, TV et Portable. Steam donne la place avant l'installation (`lDiskSpaceRequiredBytes` ; `size_on_disk` reste vide). Alerte si le disque branché qui a le plus de place ne suffit pas (`mostFree`).
+- **Autres boutiques** : `store_size` (`main.py`) lit `~/.local/share/unifideck/game_sizes.json` sans y toucher. Unifideck y met la place sur le disque pour GOG, mais le poids du téléchargement pour Epic et Amazon : flèche au lieu du disque, et « Pas assez de place » sans chiffre. Taille inconnue : bouton simple.
+- **Collections TV** (maquette BA1) : `CollectionPage` utilise `Tiles` et `ShelfBar` de `Shelves.tsx` comme la bibliothèque. LT / RT changent de collection, le filtre est gardé. Deuxième rangée alignée sur la première tuile.
+- **Tuile Alimentation** : la veille demande une confirmation (5 s, annulée si la sélection part).
+- **Tuile à deux infos** : `Title` (`HomeTile.tsx`) garde deux lignes si le titre y tient, sinon une ligne qui défile (`Marquee`).
 
 ### BH. Stable `0.4.86` — Tuile Alimentation, manettes J1 à J4
 - **`src/ui/PowerTile.tsx`** (nouveau, accueil TV seulement, maquettes AY3 et AZ1) remplace `BatteryWidget`. Le dos ne se monte que tuile retournée, et prend la sélection avant que le devant cesse d'être un bouton : Steam ne la perd jamais.
