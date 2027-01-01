@@ -4,7 +4,7 @@ import { Focusable, footerClasses, ModalRoot, QuickAccessTab, TextField } from "
 import { createPortal } from "react-dom";
 import { FC, FocusEvent, memo, ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as L from "../library";
-import { homeMusicMuted, homeMusicOn, isPlaying, newClaim, onHomeMusic, onMusicChange, playFor, refreshMusic, releaseMusic, setHomeMusicMuted, stopMusic, trackIds, trackOf } from "../music";
+import { homeMusicMuted, homeMusicOn, isPlaying, newClaim, onHomeMusic, onMusicChange, onTracks, playFor, refreshMusic, releaseMusic, setHomeMusicMuted, stopMusic, trackIds, trackOf } from "../music";
 import { useLogoTone } from "../logotone";
 import { logScreen } from "../diag";
 import { useCompact } from "../compact";
@@ -36,6 +36,7 @@ import { SizePill } from "./InstallSize";
 import { openDice } from "./Dice";
 import { openStats } from "./Stats";
 import { openJukeboxWindow } from "./Jukebox";
+import { freshCount } from "../jukebox";
 import { BarsArt, CatArt, DieArt, NotesArt } from "./TileArt";
 import { openShots, Shot, shotsFor } from "./Shots";
 import { Ach, HuntBody, HuntShell, openHunt } from "./Hunt";
@@ -668,6 +669,16 @@ function musicSource(g: L.Game): number {
   const name = sameName(g.name);
   return (name && trackIds().find((id) => { const o = L.gameById(id); return !!o && sameName(o.name) === name; })) || 0;
 }
+// Nombre de morceaux ajoutés depuis la dernière ouverture du jukebox.
+function useFreshTracks(): number {
+  const [, redraw] = useState(0);
+  useEffect(() => {
+    const off = onTracks(() => redraw(freshCount()));
+    refreshMusic();
+    return off;
+  }, []);
+  return freshCount(); // au rendu : au démarrage, la bibliothèque de Steam arrive après les musiques
+}
 export function useHomeMusic(g: L.Game) {
   const claim = useRef(newClaim());
   const [src, setSrc] = useState(0);
@@ -814,6 +825,7 @@ function useTileWidth(has: boolean) {
   return row;
 }
 const DockHome: FC = () => {
+  const fresh = useFreshTracks();
   useSigTick(5000, homeSig);
   const recent = L.recentGames(14);
   const last = recent[0];
@@ -875,8 +887,9 @@ const DockHome: FC = () => {
             <span className="kp-coll-count">{t("Temps & succès")}</span>
           </span>
         </Press>
-        <Press className="kp-coll kp-juke-tile" onPress={openJukeboxWindow} label={t("Jukebox")}>
-          <span style={{ display: "flex", alignItems: "center" }}><span className="kp-coll-pic kp-juke-pic"><CatArt /></span></span>
+        <Press className="kp-coll kp-juke-tile" onPress={openJukeboxWindow} label={fresh ? `${t("Jukebox")}, ${tn(fresh, "{n} nouveau titre", "{n} nouveaux titres")}` : t("Jukebox")}>
+          <span style={{ display: "flex", alignItems: "center" }}><span className="kp-coll-pic kp-juke-pic"><CatArt /></span>
+            {fresh > 0 && <span className="kp-juke-new" aria-hidden="true">{fresh > 99 ? "99+" : fresh}</span>}</span>
           <span>
             <span className="kp-coll-name" style={{ display: "-webkit-box" }}>{t("Jukebox")}</span>
             <span className="kp-coll-count">{t("Tes musiques")}</span>

@@ -337,6 +337,15 @@ with _tmp.TemporaryDirectory() as d:
     assert _seen[-1] == ["ancien.mp3", "nouveau.mp3"] and os.listdir(_mdir) == ["nouveau.mp3"] and _set["music"]["7"]["path"].endswith("nouveau.mp3")
     # Le même fichier choisi de nouveau, depuis le dossier de Kumo : gardé.
     assert _aio.run(_plug.music_set_file(7, os.path.join(_mdir, "nouveau.mp3"))) and os.listdir(_mdir) == ["nouveau.mp3"]
+    # Renommer : le fichier ne change pas ; un nom vide remet celui d'origine, une autre musique aussi.
+    assert _aio.run(_plug.music_rename(7, "  Mon   titre  ")) == "Mon titre" and os.listdir(_mdir) == ["nouveau.mp3"]
+    _lib = M._music_library(_set["music"])
+    assert _lib[0]["title"] == "Mon titre" and _lib[0]["named"] is True, _lib
+    assert len(_aio.run(_plug.music_rename(7, "x" * 500))) == 120
+    assert _aio.run(_plug.music_rename(7, " ")) == "nouveau" and "name" not in _set["music"]["7"]
+    assert _aio.run(_plug.music_rename(7, "Mon titre")) and _aio.run(_plug.music_set_file(7, os.path.join(d, "ancien.mp3"))) == "ancien"
+    assert M._track_name(_set["music"]["7"]) == "ancien" and _aio.run(_plug.music_rename(99, "x")) == ""
+    assert M._track_video("/a/Un titre [dQw4w9WgXcQ].m4a") == "dQw4w9WgXcQ" and M._track_video("/a/Un titre [Live].mp3") == ""
     for _k, _v in _keep.items():
         setattr(M, _k, _v)
 

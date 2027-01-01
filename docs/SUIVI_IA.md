@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2027-01-01 (Claude, **`v0.4.88` publiée en stable** via GitHub Actions : menu de Steam en tuiles animées dans le panneau gauche)
+> Dernière mise à jour : 2027-01-01 (Claude, **`v0.4.89` publiée en stable** via GitHub Actions : nouvelle page Musique, renommer une piste, bulle des nouveaux morceaux)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.88` | [`v0.4.88`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.88) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.87 avec le menu de Steam en tuiles dans le panneau gauche. |
+| **`main`** | `0.4.89` | [`v0.4.89`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.89) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.88 avec la nouvelle page Musique et la bulle des nouveaux morceaux du jukebox. |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,13 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### BK. Stable `0.4.89` — Page Musique, renommer une piste, bulle du jukebox
+- **`src/ui/Music.tsx`** (maquette BD1) : styles `kp-mu-*` dans le fichier, boutons et couleurs repris de `Illus.tsx` (`IL_CSS`). La place du disque est réservée : le titre ne bouge pas quand la lecture démarre. Les messages passent en notification (`kp-art-status`).
+- **Renommer** : `music_rename` (`main.py`) garde le nom écrit dans `name`, à part du titre d'origine ; changer de musique l'efface. Le jukebox montre ce nom tel quel (`named`), sans passer par `trackTitle`.
+- **Coche verte** : `_track_video` retrouve la vidéo d'origine par l'identifiant gardé dans le nom du fichier, même après un renommage.
+- **Bulle du jukebox (accueil TV)** : `kumo:juke-seen` retient le titre vu pour chaque jeu ; ouvrir le jukebox l'efface. `renameTrack` met à jour ce souvenir, sinon un morceau renommé compterait comme nouveau. Steam garde l'accueil monté derrière les autres pages : la tuile s'abonne avec `onTracks`.
+- **Français** : `nbsp` (`i18n.ts`) pose les espaces insécables des guillemets et de la ponctuation double dans `t()`.
 
 ### BJ. Stable `0.4.88` — Le menu de Steam en tuiles (panneau gauche)
 - **`src/ui/MenuTiles.tsx`** : `menuTiles()` garde les vrais boutons du menu de Steam (repérés par leur clé : `home`, `library`, `store`, `chat`, `media`, `downloads`, `settings`, `power`) et ne change que l'icône, la classe et le survol. Navigation en grille (`flow-children: grid`).

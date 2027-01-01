@@ -2,7 +2,7 @@
 // Decky sert les fichiers de Kumo sur le Deck lui-même : lecture immédiate, sans charger le morceau en mémoire.
 // Si cette adresse ne répond pas (autre version de Decky), on repasse par le backend, comme sur la fiche d'un jeu.
 import { gameById, Game, isPlayable } from "./library";
-import { gameRunning, lendMusic, load, musicLibrary, takeMusicBack } from "./music";
+import { gameRunning, lendMusic, load, markTracksSeen, musicLibrary, newTrackIds, refreshMusic, takeMusicBack } from "./music";
 import { mainWindow, navigate } from "./steam";
 import { cleanTitle, emuInfo } from "./stores";
 import { stopVideos } from "./videos";
@@ -212,6 +212,14 @@ export function visitGame(reopen: () => void) {
   navigate(page);
 }
 
+// Jeu dont la musique passe dans le jukebox (ni logiciel, ni jeu retiré de la bibliothèque).
+const heard = (appid: number): Game | null => {
+  const g = gameById(appid);
+  return g && isPlayable(g.raw) && Number(g.raw?.app_type) !== APPLICATION ? g : null;
+};
+/** Nouveaux morceaux depuis la dernière ouverture, parmi ceux que le jukebox jouera. */
+export const freshCount = () => newTrackIds().filter(heard).length;
+
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let session = 0;
 // Ouverture de la fenêtre : les autres musiques se taisent, un premier morceau part (sauf si un jeu est ouvert).
@@ -227,12 +235,13 @@ export async function openJukebox() {
   st = { ...fresh(), ...(b && { shuffle: b.shuffle, repeat: b.repeat }) }; set({});
   const raw = await musicLibrary().catch(() => []);
   if (my !== session) return;
+  refreshMusic().then(() => { if (my === session) markTracksSeen(); }); // ouvert : plus rien de nouveau
   const list: JukeItem[] = [];
   for (const t of raw) {
-    const g = gameById(t.appid);
-    if (!g || !isPlayable(g.raw) || Number(g.raw?.app_type) === APPLICATION) continue;
+    const g = heard(t.appid);
+    if (!g) continue;
     const name = emuInfo(g.raw) ? cleanTitle(g.name) : g.name;
-    list.push({ appid: t.appid, g, name, title: trackTitle(t.title, name), volume: t.volume, offset: t.offset, seconds: t.seconds,
+    list.push({ appid: t.appid, g, name, title: t.named ? t.title : trackTitle(t.title, name), volume: t.volume, offset: t.offset, seconds: t.seconds,
       url: t.file ? BASE + t.file.split("/").map(encodeURIComponent).join("/") : "" });
   }
   if (quiet > Date.now()) { await pause(quiet - Date.now()); if (my !== session) return; } // la musique de la page finit de se taire

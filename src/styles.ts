@@ -1240,16 +1240,6 @@ html[data-kumo-theme=dark] .kp-art-field input{background:#231D3D!important;bord
 html[data-kumo-theme=dark] .kp-art-field input:focus{border-color:var(--k-focus-ring)!important}
 html[data-kumo-theme=dark] .kp-art-ok{color:#5BD18B}
 /* ---------- Musique d'un jeu ---------- */
-.kp-mus-card{padding:18px 22px;display:flex;flex-direction:column;gap:10px}
-.kp-mus-label{font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:14px;letter-spacing:.04em;color:#6C4CF1;text-transform:uppercase}
-.kp-mus-title{font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:22px;line-height:28px}
-.kp-mus-vol{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:8px;margin:-8px}
-.kp-mus-vol .kp-tab{min-width:48px;justify-content:center}
-.kp-mus-bar{flex:0 1 180px;min-width:110px;height:12px;border-radius:999px;background:var(--lav);overflow:hidden;cursor:pointer;position:relative}
-.kp-mus-bar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#4F7BFF,#8A5CFF);transition:width .18s cubic-bezier(.2,.8,.2,1)}
-.kp-mus-pct{min-width:54px;text-align:center;font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
-.kp-mus-warn{padding:0 6px}
-html[data-kumo-theme=dark] .kp-mus-label{color:#B9A6FF}
 /* ---------- Fenêtre de choix de fichier de Decky (ouverte depuis Kumo) aux couleurs de Kumo ---------- */
 html[data-kumo-onpage] .DialogContent:has(.deckyFilePicker){background:#F6F4FB!important;border-radius:28px!important;box-shadow:0 30px 80px rgba(20,10,50,.5)!important;color:#2A1F3D!important;font-family:"Kumo Nunito",sans-serif!important;
   background-image:radial-gradient(rgba(124,92,255,.07) 2px,transparent 2.2px)!important;background-size:22px 22px!important;animation:kp-launch-pop .3s cubic-bezier(.2,.8,.2,1) both}
@@ -1330,19 +1320,7 @@ html:is([data-kumo-onpage],[data-kumo-search]) [data-kumo-hdr=bar] > [data-kumo-
   font-weight:800!important;box-shadow:0 2px 6px rgba(232,48,79,.45)!important;text-shadow:none!important}
 [data-kumo-badge] *{color:#fff!important}
 /* Recherche YouTube (page Musique) */
-.kp-mus-q{flex:1;min-width:280px}
-.kp-yt-list{display:flex;flex-direction:column;gap:10px;padding:8px;margin:-8px;max-height:none}
-.kp-yt-item{display:flex;align-items:center;gap:14px;padding:10px 18px 10px 10px;border-radius:18px;background:#F6F4FB;transition:background-color .18s,transform .2s cubic-bezier(.2,.8,.2,1)}
-.kp-yt-item:has(.gpfocus){background:#EFEAFF}
-.kp-yt-play{box-shadow:inset 0 0 0 3px #6C4CF1}
-.kp-yt-on{box-shadow:inset 0 0 0 3px #3FD07A}
-.kp-yt-btn{height:38px!important;font-size:15px!important;padding:0 16px!important}
 .kp-yt-thumb{width:128px;height:72px;border-radius:12px;object-fit:cover;flex:none;background:#E6DEFF}
-.kp-yt-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.kp-yt-title{font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:16px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kp-yt-sub{font-size:13px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-html[data-kumo-theme=dark] .kp-yt-item{background:#2D2650}
-html[data-kumo-theme=dark] .kp-yt-item:has(.gpfocus){background:#33295F}
 /* ---------- Fiche d'un jeu sur un seul écran ---------- */
 .kp-gp{gap:12px}
 
@@ -1361,12 +1339,9 @@ html[data-kumo-theme=dark] .kp-yt-item:has(.gpfocus){background:#33295F}
   color:var(--kg-c,#fff);font-family:"Kumo Fredoka",sans-serif;font-weight:700;font-size:14px;line-height:1;box-shadow:0 0 0 1.5px rgba(255,255,255,.35)}
 [data-kumo-g=lb]::after,[data-kumo-g=rb]::after{width:36px;height:22px;border-radius:12px 12px 5px 5px / 10px 10px 5px 5px;font-size:11px}
 /* Téléchargement en cours : bouton qui tourne, ligne parcourue par une barre animée. */
-.kp-yt-item{position:relative;overflow:hidden}
 .kp-yt-dl{box-shadow:inset 0 0 0 3px #3FD07A}
 .kp-yt-dl::after{content:"";position:absolute;left:0;bottom:0;width:50%;height:5px;background:linear-gradient(90deg,transparent,#3FD07A,#8A5CFF,transparent);will-change:transform;animation:kp-yt-bar 1.2s ease-in-out infinite}
 @keyframes kp-yt-bar{from{transform:translate3d(-100%,0,0)}to{transform:translate3d(200%,0,0)}}
-.kp-tab.kp-yt-busy{background:#3FD07A!important;color:#14301F!important;gap:10px}
-.kp-tab.kp-yt-dlbtn{width:52px;padding:0!important;justify-content:center}
 .kp-yt-spin{width:16px;height:16px;border-radius:50%;border:3px solid rgba(20,48,31,.25);border-top-color:#14301F;animation:kp-spin .8s linear infinite;flex:none}
 .kp-yt-dl .kp-yt-thumb{animation:kp-yt-pulse 1.2s ease-in-out infinite}
 @keyframes kp-yt-pulse{50%{opacity:.6}}

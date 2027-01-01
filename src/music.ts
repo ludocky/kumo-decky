@@ -5,15 +5,16 @@ import { mainWindow } from "./steam";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-export interface MusicState { enabled: boolean | null; volume: number; tracks: Record<string, { title: string; volume: number; offset: number }>; themedeck: number }
+export interface MusicState { enabled: boolean | null; volume: number; tracks: Record<string, { title: string; volume: number; offset: number; video?: string }>; themedeck: number }
 
 export const musicState = callable<[], MusicState>("music_state");
 export const musicSettings = callable<[enabled: boolean, volume: number], boolean>("music_settings");
-export interface LibraryTrack { appid: number; title: string; volume: number; offset: number; file: string; seconds: number }
+export interface LibraryTrack { appid: number; title: string; named?: boolean; volume: number; offset: number; file: string; seconds: number }
 export const musicLibrary = callable<[], LibraryTrack[]>("music_library");
 const musicAudio = callable<[appid: number], { data: string; mime: string; volume: number; offset: number } | null>("music_audio");
 export const musicSetFile = callable<[appid: number, path: string], string>("music_set_file");
 export const musicSetVolume = callable<[appid: number, volume: number], boolean>("music_set_volume");
+const musicRename = callable<[appid: number, name: string], string>("music_rename");
 export const musicRemove = callable<[appid: number], boolean>("music_remove");
 export const musicImportThemeDeck = callable<[], number>("music_import_themedeck");
 export interface YtItem { id: string; title: string; channel: string; duration: number; thumb: string }
@@ -45,7 +46,40 @@ export const gameRunning = () => {
 
 export async function refreshMusic() {
   try { state = await musicState(); } catch { state = null; }
+  if (state && !readSeen()) markTracksSeen(); // première fois : tout ce qui est déjà là est connu
+  trackListeners.forEach((l) => l());
   return state;
+}
+
+// Morceaux ajoutés depuis la dernière ouverture du jukebox (bulle rouge de sa tuile, accueil TV). On retient le titre
+// vu pour chaque jeu : une musique remplacée compte aussi. Rien n'est oublié quand un fichier manque (NAS endormi) :
+// il reviendrait sinon comme « nouveau ».
+// Steam garde l'accueil en mémoire derrière les autres pages : la tuile est prévenue à chaque liste relue.
+const trackListeners = new Set<() => void>();
+export const onTracks = (l: () => void) => { trackListeners.add(l); return () => { trackListeners.delete(l); }; };
+const SEEN_KEY = "kumo:juke-seen";
+const readSeen = (): Record<string, string> | null => {
+  try { const o = JSON.parse(localStorage.getItem(SEEN_KEY) ?? "null"); return o && typeof o === "object" ? o : null; } catch { return null; }
+};
+export function markTracksSeen() {
+  if (!state) return;
+  const seen = { ...readSeen() };
+  for (const [id, x] of Object.entries(state.tracks)) seen[id] = x.title;
+  try { localStorage.setItem(SEEN_KEY, JSON.stringify(seen)); } catch { /* stockage plein : la bulle restera */ }
+  trackListeners.forEach((l) => l());
+}
+// Renommer un morceau déjà vu n'en fait pas un nouveau morceau (la bulle du jukebox compare les titres).
+export async function renameTrack(appid: number, name: string): Promise<string> {
+  const id = String(appid), old = state?.tracks?.[id]?.title, title = await musicRename(appid, name);
+  const seen = readSeen();
+  if (title && seen && old !== undefined && seen[id] === old) {
+    try { localStorage.setItem(SEEN_KEY, JSON.stringify({ ...seen, [id]: title })); } catch { /* stockage plein */ }
+  }
+  return title;
+}
+export function newTrackIds(): number[] {
+  const seen = readSeen();
+  return seen && state ? Object.entries(state.tracks).filter(([id, x]) => seen[id] !== x.title).map(([id]) => Number(id)) : [];
 }
 
 function fadeTo(target: number, ms: number, done?: () => void) {

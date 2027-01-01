@@ -347,6 +347,9 @@ html[data-kumo-compact] .kp-hunt.kp-jb{--jb-k:.7447;--jb-h:280px;width:996px;hei
 /* Tuile de l'Accueil et bouton du style Portable. */
 .kp-coll.kp-juke-tile{background:linear-gradient(135deg,#FF5FA2,#FF8A3D)!important}
 .kp-juke-tile .kp-coll-name,.kp-juke-tile .kp-coll-count{color:#2A0F1E}
+/* Nouveaux morceaux : bulle rouge sur le coin du chat */
+.kp-juke-new{position:absolute;z-index:3;top:-4px;right:-5px;box-sizing:border-box;min-width:21px;height:21px;padding:0 4px;border:2px solid #fff;border-radius:999px;background:#E5253D;color:#fff;
+  display:flex;align-items:center;justify-content:center;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:12px;line-height:1;box-shadow:0 2px 6px rgba(42,15,30,.35);pointer-events:none}
 .kp-coll-pic.kp-juke-pic{position:relative;background:linear-gradient(140deg,#CDBBFF,#8F6BFF)}
 ${CAB_CSS}
 ${SCREEN_CSS}

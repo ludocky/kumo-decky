@@ -15,8 +15,11 @@ const steamLang = (): string => {
 export const isFr = steamLang().toLowerCase().startsWith("fr");
 export const locale = isFr ? "fr-FR" : "en-US";
 
+// Espaces insécables du français : un guillemet fermant ou un « ? » ne se retrouve jamais seul en début de ligne.
+export const nbsp = (s: string) => s.replace(/« /g, "«\u00a0").replace(/ (?=[»:;?!%])/g, "\u00a0");
+
 export function t(fr: string, vars?: Record<string, string | number>): string {
-  let s = isFr ? fr : (EN[fr] ?? fr);
+  let s = isFr ? nbsp(fr) : (EN[fr] ?? fr);
   if (vars) s = s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ""));
   return s;
 }
@@ -38,7 +41,7 @@ export const dec = (x: number, digits = 1) => {
 };
 
 // « 87 % » en français, « 87% » en anglais (partout, y compris les raretés à une décimale).
-export const pctSign = (n: string | number) => (isFr ? `${n} %` : `${n}%`);
+export const pctSign = (n: string | number) => (isFr ? `${n}\u00a0%` : `${n}%`);
 export const pct = (v: number) => pctSign(Math.round(v * 100));
 
 const EN: Record<string, string> = {
@@ -491,16 +494,18 @@ const EN: Record<string, string> = {
   "Musique retirée.": "Music removed.",
   "Retirer": "Remove",
   "Musique de ce jeu": "Music for this game",
+  "Musique sur les fiches": "Music on game pages",
+  "Renommer la piste": "Rename the track",
+  "Nom d'origine": "Original name",
+  "Nouveau nom : {title}": "New name: {title}",
+  "Nom d'origine remis : {title}": "Original name restored: {title}",
+  "Choisis un morceau ci-dessous, ou un fichier de ton Deck.": "Pick a track below, or a file from your Deck.",
+  "Lance la recherche pour voir les morceaux trouvés sur YouTube.": "Start the search to see the tracks found on YouTube.",
   "Aucune musique pour ce jeu": "No music for this game",
   "Moins fort": "Quieter",
   "Plus fort": "Louder",
-  "Pour tous les jeux": "For all games",
-  "Musique activée": "Music on",
   "Musique coupée": "Music off",
-  "Volume général": "Master volume",
-  "La musique joue sur la fiche d'un jeu, en fondu, et se coupe dès qu'un jeu se lance.": "Music fades in on a game's page and stops as soon as a game launches.",
   "ThemeDeck": "ThemeDeck",
-  "Kumo peut les reprendre telles quelles, sans prendre de place en plus sur le disque.": "Kumo can reuse them as they are, without taking extra disk space.",
   "Import en cours…": "Importing…",
   "Importer": "Import",
   "ThemeDeck est encore installé : il joue aussi sa musique. Une fois l'import fait, tu peux le désinstaller.": "ThemeDeck is still installed and plays its own music too. Once the import is done, you can uninstall it.",
@@ -767,6 +772,8 @@ const EN: Record<string, string> = {
   "Rechercher": "Search",
   "Rechercher un jeu": "Search for a game",
   "Tes musiques": "Your music",
+  "{n} nouveau titre": "{n} new track",
+  "{n} nouveaux titres": "{n} new tracks",
   "Suivante": "Next",
   "À suivre": "Up next",
   "À suivre : {n}": "Up next: {n}",

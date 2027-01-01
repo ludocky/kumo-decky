@@ -1729,7 +1729,7 @@ def _music_library(music):
         if not str(appid).isdigit() or not os.path.isfile(path):
             continue
         real = os.path.realpath(path)
-        out.append({"appid": int(appid), "title": t.get("title") or _title(path), "volume": t.get("volume", 1.0), "offset": t.get("offset", 0.0),
+        out.append({"appid": int(appid), "title": _track_name(t), "named": bool(t.get("name")), "volume": t.get("volume", 1.0), "offset": t.get("offset", 0.0),
                     "file": os.path.relpath(real, base) if real.startswith(base + os.sep) else "", "seconds": _audio_seconds(real)})
     return out
 
@@ -1749,6 +1749,18 @@ def _title(path):
     import re
     n = re.sub(r"\s*\[[A-Za-z0-9_-]{8,}\]$", "", n)  # identifiant YouTube en fin de nom
     return n.replace("_", " ").strip()
+
+
+# Nom affiché d'un morceau : celui écrit par le joueur, sinon celui du fichier.
+def _track_name(t):
+    return t.get("name") or t.get("title") or _title(t.get("path", ""))
+
+
+# Vidéo YouTube d'où vient le morceau : son identifiant est resté dans le nom du fichier.
+def _track_video(path):
+    import re
+    m = re.search(r"\[([A-Za-z0-9_-]{11})\]\.[a-z0-9]+$", os.path.basename(path), re.I)
+    return m.group(1) if m else ""
 
 
 # ---------- YouTube (yt-dlp) ----------
@@ -3764,7 +3776,7 @@ class Plugin:
         tracks = {}
         for appid, t in (data.get("music") or {}).items():
             if os.path.isfile(t.get("path", "")):
-                tracks[appid] = {"title": t.get("title") or _title(t["path"]), "volume": t.get("volume", 1.0), "offset": t.get("offset", 0.0)}
+                tracks[appid] = {"title": _track_name(t), "volume": t.get("volume", 1.0), "offset": t.get("offset", 0.0), "video": _track_video(t["path"])}
         try:
             td = await _fbg(4, _themedeck_tracks)  # musiques de ThemeDeck : parfois sur le NAS
         except Exception:
@@ -3877,6 +3889,18 @@ class Plugin:
         if t:
             t["volume"] = max(0.0, min(1.0, float(volume))); _save(data)
         return True
+
+    # Renomme le morceau d'un jeu (le fichier ne change pas) ; un nom vide remet celui d'origine. Rend le nom affiché.
+    async def music_rename(self, appid: int = 0, name: str = ""):
+        data = _load(); t = (data.get("music") or {}).get(str(int(appid)))
+        if not t:
+            return ""
+        name = " ".join(str(name).split())[:120]
+        t.pop("name", None)
+        if name and name != _track_name(t):
+            t["name"] = name
+        _save(data)
+        return _track_name(t)
 
     async def music_remove(self, appid: int = 0):
         data = _load(); (data.get("music") or {}).pop(str(int(appid)), None); _save(data)

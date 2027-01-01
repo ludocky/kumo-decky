@@ -668,7 +668,7 @@ check(searched <= 3 && !art.autoArtState().running, `réglage coupé : la recher
 
 // Pourcentages selon la langue, et animations réduites partout.
 const i18src = fs.readFileSync(path.join(ROOT, "src/i18n.ts"), "utf8");
-check(/pctSign = [^\n]*`\$\{n\} %` : `\$\{n\}%`/.test(i18src), "signe % selon la langue");
+check(/pctSign = [^\n]*`\$\{n\}\\u00a0%` : `\$\{n\}%`/.test(i18src), "signe % selon la langue");
 for (const f of fs.readdirSync(path.join(ROOT, "src/ui")).filter((x) => x.endsWith(".tsx"))) check(!/\} %[`<]/.test(fs.readFileSync(path.join(ROOT, "src/ui", f), "utf8")), `« x % » écrit à la main dans ${f}`);
 check(/prefers-reduced-motion: reduce\)\{:is\(\[class\^="kp-"\]/.test(fs.readFileSync(path.join(ROOT, "src/styles.ts"), "utf8")), "animations réduites : toutes les fenêtres de Kumo");
 
@@ -781,6 +781,34 @@ for (const [, c] of fs.readFileSync(path.join(ROOT, "src/ui/Pages.tsx"), "utf8")
   check(!/dangerouslySetInnerHTML=\{\{/.test(fs.readFileSync(path.join(ROOT, "src/ui/MenuTiles.tsx"), "utf8")), "menu : dessins fixes, sinon les animations repartent chaque seconde");
   check(menuTiles(menu([it("a"), it("b")]), null) === null && menuTiles(null, null) === null, "menu méconnaissable : liste de Steam");
   check(!/infinite/.test(gen.MENU_ANIM.replace(/\.kumo-mt\.gpfocus [^{]*\{[^}]*\}/g, "")), "menu : rien ne bouge hors de la tuile choisie");
+}
+
+// Guillemets et ponctuation double : insécables en français.
+{
+  const fr = loadTs("src/i18n.ts", {}, { localStorage: { getItem: () => "fr" }, window: {}, navigator: {} });
+  check(fr.t("Pastille « Nouveau patch »") === "Pastille «\u00a0Nouveau patch\u00a0»" && fr.t("Jouer à {n} ?", { n: "A : B" }) === "Jouer à A : B\u00a0?", "espaces insécables en français");
+  const en = loadTs("src/i18n.ts", {}, { localStorage: { getItem: () => "en" }, window: {}, navigator: {} });
+  check(en.t("Pastille « Nouveau patch »") === "\u201cNew patch\u201d badge", "anglais inchangé");
+}
+
+// Jukebox : bulle des nouveaux morceaux.
+{
+  const mem = new Map(); let tracks = { 1: { title: "A" }, 2: { title: "B" } };
+  const mu = loadTs("src/music.ts", { "@decky/api": { callable: (n) => async (id, name) => (n === "music_state" ? { enabled: null, volume: 1, tracks, themedeck: 0 } : n === "music_rename" ? (tracks = { ...tracks, [id]: { title: name } }, name) : null) }, "./steam": any, "./playing": any },
+    { window: {}, localStorage: { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) } });
+  await mu.refreshMusic();
+  check(mu.newTrackIds().length === 0, "jukebox : les morceaux déjà là ne sont pas nouveaux");
+  let told = 0; mu.onTracks(() => told++);
+  tracks = { 1: { title: "A" }, 2: { title: "B2" }, 3: { title: "C" } }; await mu.refreshMusic();
+  check(told === 1, "jukebox : la tuile est prévenue quand la liste change");
+  check(mu.newTrackIds().join() === "2,3", "jukebox : morceau ajouté ou remplacé compté");
+  mu.markTracksSeen(); check(mu.newTrackIds().length === 0, "jukebox ouvert : plus de bulle");
+  tracks = { 3: { title: "C" } }; await mu.refreshMusic(); mu.markTracksSeen(); tracks = { 1: { title: "A" }, 3: { title: "C" } }; await mu.refreshMusic();
+  check(mu.newTrackIds().length === 0, "jukebox : un fichier revenu (NAS) n'est pas nouveau");
+  await mu.renameTrack(1, "Mon titre"); await mu.refreshMusic();
+  check(mu.trackOf(1).title === "Mon titre" && mu.newTrackIds().length === 0, "morceau renommé : pas compté comme nouveau");
+  tracks = { ...tracks, 4: { title: "D" } }; await mu.refreshMusic(); await mu.renameTrack(4, "D2"); await mu.refreshMusic();
+  check(mu.newTrackIds().join() === "4", "nouveau morceau renommé : toujours nouveau");
 }
 
 console.log("test_frontend.mjs: ALL PASSED");
