@@ -763,5 +763,25 @@ for (const [, c] of fs.readFileSync(path.join(ROOT, "src/ui/Pages.tsx"), "utf8")
   st.setSleep(30); st.setSleep(0); check(!tick && st.sleepLeft() === 0, "minuteur : annulé");
 }
 
+// Menu de Steam en tuiles : clés reconnues, jeu en cours retiré, ligne inconnue gardée, repli en liste.
+{
+  const React = { Children: { map: (c, f) => [c].flat(9).map((x) => f(x)).filter((x) => x != null) }, isValidElement: (x) => !!x?.type,
+    cloneElement: (e, p) => ({ ...e, props: { ...e.props, ...p } }) };
+  const gen = loadTs("src/ui/menuTiles.generated.ts", {}, {});
+  const { menuTiles } = loadTs("src/ui/MenuTiles.tsx", { react: React, "react/jsx-runtime": { jsx: () => ({ type: "x", props: {} }), jsxs: () => ({ type: "x", props: {} }), Fragment: "f" },
+    "simple-icons": { siSteam: { path: "M0 0" } }, "./controls": { hoverIn() {}, hoverOut() {} }, "./menuTiles.generated": gen }, { React: { createElement: () => ({ type: "x", props: {} }), Fragment: "f" } });
+  const it = (key, props = {}) => ({ type: () => null, key, props: { label: key, ...props } });
+  const KEYS = ["home", "library", "store", "chat", "media", "downloads", "settings", "power"];
+  const menu = (kids) => ({ type: () => null, key: null, props: { children: [kids, { type: "div", key: null, props: {} }] } });
+  check(KEYS.every((k) => gen.MENU_ART[k] && gen.MENU_COLORS[k]?.length === 2), "menu : un dessin et deux couleurs par rubrique");
+  const r = menuTiles(menu([it("app", { app: { appid: -5 } }), it("home"), { type: "div", key: "divider-1", props: {} }, ...KEYS.slice(1).map((k) => it(k)), it("plugin")]), 4294967291).props;
+  check(r["flow-children"] === "grid" && r.children.length === 10 && !r.children.some((c) => c.key === "app"), "menu : le jeu en cours et les séparateurs sont retirés");
+  check(r.children[1].props.className === "kumo-mt" && r.children[9].props.className === "kumo-mx", "menu : une ligne inconnue devient une tuile neutre");
+  check(menuTiles(menu([it("app", { app: { appid: 7 } }), ...KEYS.map((k) => it(k))]), 8).props.children.length === 10, "menu : un autre jeu ouvert garde sa tuile");
+  check(!/dangerouslySetInnerHTML=\{\{/.test(fs.readFileSync(path.join(ROOT, "src/ui/MenuTiles.tsx"), "utf8")), "menu : dessins fixes, sinon les animations repartent chaque seconde");
+  check(menuTiles(menu([it("a"), it("b")]), null) === null && menuTiles(null, null) === null, "menu méconnaissable : liste de Steam");
+  check(!/infinite/.test(gen.MENU_ANIM.replace(/\.kumo-mt\.gpfocus [^{]*\{[^}]*\}/g, "")), "menu : rien ne bouge hors de la tuile choisie");
+}
+
 console.log("test_frontend.mjs: ALL PASSED");
 process.exit(0); // fondus en cours

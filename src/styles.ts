@@ -2,6 +2,7 @@ import { GLYPH_CSS } from "./ui/glyphs";
 import { FONT_CSS } from "./fonts.generated";
 import { NIGHT_CSS, nightOn } from "./ui/theme";
 import { iconSvg, iconUri } from "./ui/iconset";
+import { MENU_ANIM } from "./ui/menuTiles.generated";
 
 // Feuille de style du panneau, injectée dans la vue du menu Steam.
 // Toutes les classes commencent par « kumo- » pour ne jamais toucher au style de Steam.
@@ -111,7 +112,27 @@ ${FOCUS_VARS}
 .kumo-steam{position:relative;contain:layout paint;background:#1E1440;border-radius:22px;padding:8px 0;overflow:hidden}
 .kumo-steam>*{width:100%!important;margin:0!important;background:transparent!important}
 .kumo-steam>*>*{width:100%!important}
-.kumo-steam [data-kumo-running-dup]{display:none!important}
+/* Le menu de Steam en tuiles (maquette BC1) : ses boutons gardent leur place dans la page, seul notre contenu se voit. */
+.kumo-mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.kumo-mgrid>div{min-width:0;width:auto;overflow:visible} /* Steam : 240 px de large et coupé */
+.kumo-mlogo,.kumo-mgrid [role=menuitem]{position:relative;width:100%;height:auto;aspect-ratio:1;margin:0;padding:0;border:4px solid #fff;border-radius:24px;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;box-shadow:0 8px 18px rgba(20,10,60,.2);
+  font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:15.5px;line-height:19px;white-space:nowrap}
+.kumo-mgrid>.kumo-mlogo{overflow:hidden}
+.kumo-mlogo{background:linear-gradient(135deg,#4F7BFF,#8A5CFF);color:#fff;font-weight:700;font-size:46px;line-height:50px;padding-bottom:6px}
+.kumo-mgrid [role=menuitem]{background-color:#fff;color:var(--ink);transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s cubic-bezier(.2,.8,.2,1),border-color .18s}
+.kumo-mgrid .kumo-mt{background:radial-gradient(rgba(255,255,255,.28) 1.5px,transparent 1.7px) 0 0/14px 14px var(--c);color:var(--k)}
+.kumo-mt>*{display:none}
+.kumo-mt>:has(>.km-i){display:contents;color:inherit}
+.kumo-mt .km-i{width:62px;height:62px;flex:none;overflow:visible}
+.kumo-mgrid [role=menuitem].gpfocus{z-index:1;transform:scale(1.05);border-color:#fff;box-shadow:0 0 0 4px #7B5CFF,0 14px 26px rgba(123,92,255,.5)}
+.kumo-mgrid [role=menuitem]:active{transform:scale(.97)}
+html[data-kumo-theme=dark] .kumo-mlogo,html[data-kumo-theme=dark] .kumo-mgrid [role=menuitem]:not(.gpfocus){border-color:#2D2650}
+.kumo-mx>*{max-width:100%;margin:0!important;width:auto!important;padding:0 8px;color:inherit!important;font:inherit!important;text-align:center}
+.kumo-mx>:not(:has(svg,img)){overflow:hidden;text-overflow:ellipsis}
+.kumo-mx svg,.kumo-mx img{width:50px;height:50px}
+html[data-kumo-theme=dark] .kumo-mgrid [role=menuitem]:not(.kumo-mt){background-color:#231D3D}
+${MENU_ANIM}
 /* Aide manette */
 .kumo-help{display:flex;align-items:center;gap:18px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:14px;color:var(--muted)}
 .kumo-help span{display:flex;align-items:center;gap:6px}
@@ -319,6 +340,9 @@ html[data-kumo-theme=dark] .kp-hero-logo.kp-logo-dark{filter:drop-shadow(0 0 1px
 /* Panneau Kumo ouvert : la légende de la barre du bas est masquée (elle passait sous le panneau) */
 html[data-kumo-panel] .kp-legend{visibility:hidden!important}
 .kp-legend span{display:flex;align-items:center;gap:6px}
+/* Légende des icônes : un trait fin entre deux, à 11 px du texte et de l'icône. Pas pour les touches du jukebox. */
+.kp-legend:not(.kp-legend-juke){gap:11px}
+.kp-legend:not(.kp-legend-juke)>span+span::before{content:"";flex:none;width:1.5px;height:13px;margin-right:5px;border-radius:1px;background:rgba(255,255,255,.34)}
 .kp-legend i{display:flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;flex:none;font-style:normal}
 .kp-legend svg{width:10px;height:10px;fill:none;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
 .kp-lg-deck{background:#3FD07A;box-shadow:0 0 0 1.5px #fff}

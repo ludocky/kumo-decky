@@ -138,7 +138,6 @@ const EN: Record<string, string> = {
   "Fermer": "Close",
   "Rubrique": "Section",
   "Quitter": "Quit",
-  "Le menu de Steam": "The Steam menu",
   "Réglages rapides": "Quick settings",
   "Luminosité": "Brightness",
   "Réglable avec la TV": "Set on your TV",

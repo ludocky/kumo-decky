@@ -105,7 +105,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.87**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/fFhunpGNCkI).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.88**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/fFhunpGNCkI).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -117,6 +117,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.88** — **Le menu de Steam en tuiles (en TV et en Portable)** : dans le panneau de gauche, sur ton profil, la liste de Steam devient une grille de tuiles colorées, chacune avec sa grosse icône et sa petite animation quand tu la sélectionnes. **En TV**, un trait fin sépare les légendes des icônes dans la barre du bas.
 - **0.4.87** — **La place du jeu dans « Installer » (en TV et en Portable)** : la fiche montre ce que demande le jeu avant l'installation, et prévient s'il n'y a plus assez de place. **Collections (en TV)** : tes collections voisines en cartes de couleur, **LT / RT** passent de l'une à l'autre, et le tri tient dans un seul bouton. La mise en veille de la tuile Alimentation demande une confirmation, et les titres trop longs de la tuile à deux infos défilent.
 - **0.4.86** — **Nouvelle tuile Alimentation (en TV)** : une pile mascotte dont l'humeur suit la charge, la santé de la batterie, et les joueurs **J1 à J4** avec la charge de leur manette. **X** la retourne : minuteur de veille, limite de charge, mode éco et mise en veille. Dans la **Bibliothèque** et les **Collections**, LT / RT gardent la sélection sur les jeux.
 - **0.4.85** — **Images des nouvelles plateformes** : la page Illustrations propose enfin RetroArch et ScreenScraper pour les machines ajoutées en 0.4.84, quand ces sites les connaissent. **RetroArch** atteint beaucoup moins vite la limite de GitHub, et une recherche **ScreenScraper** trop longue ne bloque plus les autres jeux.

@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2027-01-01 (Claude, **`v0.4.87` publiée en stable** via GitHub Actions : place du jeu dans « Installer », ruban des collections, veille confirmée)
+> Dernière mise à jour : 2027-01-01 (Claude, **`v0.4.88` publiée en stable** via GitHub Actions : menu de Steam en tuiles animées dans le panneau gauche)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.87` | [`v0.4.87`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.87) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.86 avec la place du jeu dans « Installer » et le ruban des collections. |
+| **`main`** | `0.4.88` | [`v0.4.88`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.88) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.87 avec le menu de Steam en tuiles dans le panneau gauche. |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,14 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### BJ. Stable `0.4.88` — Le menu de Steam en tuiles (panneau gauche)
+- **`src/ui/MenuTiles.tsx`** : `menuTiles()` garde les vrais boutons du menu de Steam (repérés par leur clé : `home`, `library`, `store`, `chat`, `media`, `downloads`, `settings`, `power`) et ne change que l'icône, la classe et le survol. Navigation en grille (`flow-children: grid`).
+- **Cas particuliers** : la ligne du jeu en cours est retirée (il est déjà sur la carte au-dessus) ; une ligne inconnue (Steam, autre plugin) devient une tuile neutre ; moins de quatre clés reconnues = la liste d'origine de Steam.
+- **Dessins et animations** : `src/ui/menuTiles.generated.ts`, produit à partir de la maquette BC1. Rien ne bouge hors de la tuile choisie (`.gpfocus`).
+- **Piège** : l'objet passé à `dangerouslySetInnerHTML` doit rester le même d'un rendu à l'autre. React 19 réécrit le SVG dès que l'objet change ; le panneau se redessinant chaque seconde, les animations repartaient de zéro (test ajouté).
+- **Droite** dans la grille : passe d'une tuile à l'autre, bloquée seulement au bord (sinon Steam replie son menu).
+- **Légende de la barre du bas (TV)** : un trait fin entre les icônes, pas pour les touches du jukebox.
 
 ### BI. Stable `0.4.87` — Place du jeu dans « Installer », ruban des collections
 - **`src/ui/InstallSize.tsx`** (nouveau, maquette BB2) : capsule au bout du bouton « Installer » de la fiche, TV et Portable. Steam donne la place avant l'installation (`lDiskSpaceRequiredBytes` ; `size_on_disk` reste vide). Alerte si le disque branché qui a le plus de place ne suffit pas (`mostFree`).

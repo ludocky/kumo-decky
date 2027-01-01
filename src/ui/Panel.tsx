@@ -7,6 +7,7 @@ import { Btn, hoverIn, hoverOut, LinkTile, SliderTile, SwitchTile } from "./cont
 import { Img } from "./Img";
 import * as I from "./icons";
 import { Glyph, GLYPH_STYLES, GlyphPreview, setGlyphStyle, useGlyphStyle } from "./glyphs";
+import { menuTiles } from "./MenuTiles";
 import { getKumoNight, setKumoNight, setTheme, useTheme } from "./theme";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -137,7 +138,7 @@ export const Panel: FC<{ open: boolean; steamMenu: ReactNode }> = ({ open, steam
         <GameCard open={open} />
         <Focusable className="kumo-scroll" flow-children="column" noFocusRing
           onFocusCapture={(e) => { try { (e.target as HTMLElement).scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch { /* rien */ } }}>
-          {tab === "steam" && <SteamTab steamMenu={steamMenu} runningName={running?.name ?? null} />}
+          {tab === "steam" && <SteamTab steamMenu={steamMenu} runningAppid={running?.appid ?? null} />}
           {tab === "reglages" && <ReglagesTab open={open} />}
           {tab === "perf" && <PerfTab />}
           {tab === "telech" && <TelechTab />}
@@ -216,46 +217,26 @@ const GameCard: FC<{ open: boolean }> = ({ open }) => {
 };
 
 // ---------------------------------------------------------------------------------------------
-// Dans le menu Steam d'origine en jeu, la 1re ligne (l'app en cours) déclenche un calque superposé
-// (Reprendre / Manette / Notes…) qui déborde sur le rail Kumo et reste coincé si on repart à gauche.
-// Comme GameCard affiche déjà l'app en cours avec Reprendre / Manette / Quitter, on masque ce doublon.
-const SteamTab: FC<{ steamMenu: ReactNode; runningName: string | null }> = ({ steamMenu, runningName }) => {
+// Le menu de Steam, en grille de neuf tuiles (la première porte le nom de Kumo).
+const SteamTab: FC<{ steamMenu: ReactNode; runningAppid: number | null }> = ({ steamMenu, runningAppid }) => {
   const me = S.me();
   const boxRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const box = boxRef.current;
     if (!box) return;
-    const clean = () => {
-      box.querySelectorAll<HTMLElement>("[data-kumo-running-dup]").forEach((el) => el.removeAttribute("data-kumo-running-dup"));
-      if (!runningName) return;
-      const target = runningName.trim().toLowerCase();
-      if (!target) return;
-      // Repère les entrées du menu Steam (au moins 4 éléments focalisables dans le conteneur).
-      const items = Array.from(box.querySelectorAll<HTMLElement>(".Focusable,[tabindex]")).filter(
-        (el) => !el.querySelector(".Focusable,[tabindex]"),
-      );
-      if (items.length < 4) return;
-      const first = items[0];
-      const norm = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
-      if (norm(first.textContent ?? "") === norm(target)) {
-        first.setAttribute("data-kumo-running-dup", "");
-        // Si le focus était posé sur cette ligne doublon, le déplacer sur l'entrée suivante (Accueil)
-        // afin que Steam referme immédiatement son sous-menu en jeu.
-        const doc = box.ownerDocument;
-        if (first.classList.contains("gpfocus") || doc.activeElement === first || first.contains(doc.activeElement)) {
-          items[1]?.focus?.();
-        }
-      }
-    };
-    clean();
-    const mo = new MutationObserver(clean);
-    mo.observe(box, { childList: true, subtree: true });
     // Le menu de Steam a trois colonnes (Menu, sous-rubriques, manette) ; seule la 1re est dans le panneau Kumo.
     // Droite envoyait la manette dans la colonne des sous-rubriques, invisible ici : Steam repliait alors son menu
-    // (libellés effacés) et la sélection restait coincée. Droite est donc ignorée dans ce menu (rien à droite dans
-    // le panneau), et la colonne Menu est remise si elle a changé quand même (souris, autre chemin).
+    // et la sélection restait coincée. Droite passe donc d'une tuile à l'autre, mais ne sort pas de la grille,
+    // et la colonne Menu est remise si elle a changé quand même (souris, autre chemin).
     const onBtn = (e: any) => {
       if (e?.detail?.button !== GamepadButton.DIR_RIGHT) return;
+      const items = Array.from(box.querySelectorAll<HTMLElement>("[role=menuitem]"));
+      const cur = items.find((el) => el === e.target || el.contains(e.target))?.getBoundingClientRect();
+      const next = cur && items.some((el) => {
+        const r = el.getBoundingClientRect();
+        return r.left > cur.right - 12 && Math.abs(r.top - cur.top) < cur.height / 2;
+      });
+      if (next) return;
       e.stopPropagation();
       e.preventDefault();
     };
@@ -267,15 +248,13 @@ const SteamTab: FC<{ steamMenu: ReactNode; runningName: string | null }> = ({ st
     return () => {
       box.removeEventListener("vgp_onbuttondown", onBtn, true);
       box.removeEventListener("focusin", toMenu);
-      mo.disconnect();
-      box.querySelectorAll<HTMLElement>("[data-kumo-running-dup]").forEach((el) => el.removeAttribute("data-kumo-running-dup"));
     };
-  }, [runningName]);
+  }, []);
+  const tiles = menuTiles(steamMenu, runningAppid);
   return (
     <>
       <h1 className="kumo-pill">{t("Bonjour {name}", { name: me.name })}</h1>
-      <span className="kumo-sub">{t("Le menu de Steam")}</span>
-      <div className="kumo-steam" ref={boxRef}>{steamMenu}</div>
+      <div className={tiles ? "kumo-menu" : "kumo-steam"} ref={boxRef}>{tiles ?? steamMenu}</div>
     </>
   );
 };
