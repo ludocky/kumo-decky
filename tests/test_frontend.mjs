@@ -570,6 +570,38 @@ check(opens === 1, `fenêtre des notifications demandée ${opens} fois`);
   calls.length = 0; await V2.openVideos(list); V2.getAllVideos([list[2], list[3]]); await wait(15); V2.stopVideos(); await wait(120);
   check(calls.join() === "get3,stop" && !V2.vidState().run && !V2.vidState().cur, `arrêt pendant l'attente : respecté (${calls})`);
 }
+// Notices : une à la fois, le jeu demandé passe devant, pause pendant un jeu, notice supprimée laissée de côté.
+{
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const calls = []; let playing = false, lib, stopped = false, slow = 5, answer = (g) => ({ state: "ready", src: "ss", size: 1e6, skip: false });
+  const fresh = () => { lib = { 1: ["ready"], 2: ["new"], 3: ["found", 4e6], 4: ["found", 5e6, true], 5: ["none"], 6: ["found", 2e6] }; for (const k in lib) lib[k] = { state: lib[k][0], src: "ss", size: lib[k][1] ?? 0, skip: !!lib[k][2] }; };
+  fresh();
+  const api = {
+    manual_info: async (g) => { calls.push(`info${g.appid}`); return { ...lib[g.appid], list: [] }; },
+    manual_library: async () => ({ items: JSON.parse(JSON.stringify(lib)), used: 1e6, ss: true }),
+    manual_get: async (g, l, r) => { calls.push(`get${g.appid}${r}`); stopped = false; for (let i = 0; i < slow && !stopped; i++) await wait(1); return stopped ? { ...lib[g.appid], error: "stop" } : answer(g); },
+    manual_progress: async () => ({ appid: 0, got: 0, size: 0 }), manual_stop: async () => { calls.push("stop"); stopped = true; return true; },
+    manual_set_file: async () => ({}), manual_remove: async () => ({}), manual_clear: async () => true, manual_open: async () => ({}), manual_page: async () => "", manual_close: async () => true,
+  };
+  const quick = { setTimeout: (f, ms) => setTimeout(f, ms >= 1000 ? 2 : ms), setInterval: (f) => setInterval(f, 3) };
+  const N = loadTs("src/notices.ts", { "@decky/api": { callable: (n) => api[n] }, "./i18n": { isFr: true }, "./music": { gameRunning: () => playing }, "./stores": { emuInfo: () => null, romFile: () => "" } }, quick);
+  const games = [1, 2, 3, 4, 5, 6].map((appid) => ({ appid, name: `Jeu ${appid}`, raw: {} }));
+  await N.openLibrary(games);
+  const c = N.noteCount(games);
+  check(!calls.length && c.ready === 1 && c.todo === 3 && c.fresh === 1 && c.skip === 1 && c.none === 1 && c.size === 6e6 + N.GUESS, "notices : nombres et poids, sans rien demander");
+  N.getAllNotes(games); N.getNote(games[5], "us"); await wait(120);
+  check(calls.join() === "get2,get6us,get3" && !N.noteState().run && !N.noteState().cur, `notices : le jeu demandé passe devant, la supprimée reste de côté (${calls})`);
+  calls.length = 0; fresh(); await N.openLibrary(games); slow = 400; N.getAllNotes(games); await wait(15); playing = true; await wait(60);
+  check(calls[0] === "get2" && calls.includes("stop") && N.noteState().paused && N.noteState().run.total === 3, `notices : en pause pendant un jeu (${calls})`);
+  slow = 5; playing = false; await wait(150);
+  check(calls.filter((x) => x.startsWith("get")).join() === "get2,get2,get3,get6" && !N.noteState().paused, `notices : le téléchargement reprend au même jeu (${calls})`);
+  calls.length = 0; fresh(); answer = () => ({ state: "found", src: "ss", size: 1, error: "quota" }); await N.openLibrary(games); N.getAllNotes(games); await wait(60);
+  check(calls.join() === "get2" && N.noteState().error === "quota", "notices : quota atteint, tout s'arrête");
+  check(JSON.stringify(N.spreads([0.7, 0.7, 0.7, 1.4, 0.7, 0.7, 0.7])) === "[[1],[2,3],[4],[5,6],[7]]", "notices : couverture seule, puis deux pages, page double seule");
+  const nx = fs.readFileSync(path.join(ROOT, "src/ui/Notices.tsx"), "utf8"), pg = fs.readFileSync(path.join(ROOT, "src/ui/Pages.tsx"), "utf8");
+  check(/\{tv && <NoticeButton/.test(pg) && (pg.match(/ic=\{27\} tv/g) ?? []).length === 1, "notices : en TV seulement");
+  check(/autoFocus label=\{no\}/.test(nx), "supprimer une notice : « Non » choisi à l'ouverture");
+}
 {
   const cb = fs.readFileSync(path.join(ROOT, "src/ui/Cabinet.tsx"), "utf8");
   check(/v\.muted = true/.test(cb) && /muted loop playsInline/.test(cb) && /if \(paused\) v\.pause\(\)/.test(cb), "vidéo de la borne : sans le son, en boucle, figée en pause");

@@ -756,6 +756,91 @@ def _videos_test():
 _videos_test()
 
 
+# 20 ter. Notices : versions gardées sans identifiants, meilleure langue, suppression respectée, PDF à la main, pages.
+def _manuals_test():
+    import asyncio
+    import io
+    import json
+    import tempfile
+    _names = ("_ss_call", "_ss_dev", "_load", "_ss_fetch", "_ss_game", "_man_pages")
+    olds = {k: getattr(M, k) for k in _names}
+    with tempfile.TemporaryDirectory() as tmp:
+        decky.DECKY_PLUGIN_RUNTIME_DIR, decky.DECKY_USER_HOME = os.path.join(tmp, "data"), tmp
+        old_set, decky.DECKY_PLUGIN_SETTINGS_DIR = decky.DECKY_PLUGIN_SETTINGS_DIR, os.path.join(tmp, "set")
+        os.makedirs(decky.DECKY_PLUGIN_SETTINGS_DIR)
+        try:
+            url = "https://x/mediaJeu.php?devid=D&devpassword=P&ssid=u&sspassword=S&systemeid=13&jeuid=7&media=manuel"
+            med = lambda r, s, **k: {"type": "manuel", "format": "pdf", "region": r, "url": f"{url}({r})", "size": str(s), "parent": "jeu", **k}
+            jeu = {"id": "7", "medias": [med("us", 8300000), med("de", 5000000), med("fr", 900), med("eu", 6000000), med("jp", 4000000), med("kr", M.MANUAL_MAX + 1)]}
+            lst = M._ss_manuals(jeu)
+            assert [m["region"] for m in lst] == ["us", "de", "eu", "jp"], "notice vide ou énorme écartée"
+            assert not any(k in json.dumps(lst) for k in ("devid", "devpassword", "ssid", "sspassword")), "identifiants gardés avec la notice"
+            assert (M._man_pick(lst, "fr")["region"], M._man_pick(lst, "en")["region"]) == ("eu", "us")
+            assert M._man_pick([m for m in lst if m["region"] in ("de", "jp")], "fr")["region"] == "de", "japonais en dernier"
+            M._load, M._ss_dev = (lambda: {"ss_user": "u"}), (lambda: {"devid": "D", "devpassword": "P"})
+            pl = M.Plugin()
+            run = lambda f, *a: asyncio.run(f(*a))
+            g, pc = {"appid": 3000000001, "name": "Jeu", "console": "gc", "rom": "Jeu.rvz"}, {"appid": 620, "name": "Portal 2"}
+            old = {"id": "7", "sys": 13, "name": "Jeu"}  # fiche d'avant les notices
+            key = f"v8|{M.SS_SYSTEMS['gc']}|Jeu.rvz|Jeu"
+            M._json_store("screenscraper.json", key, {"at": M.time.time(), "game": old}, 3000)
+            M._ss_game = lambda *a: M._json_file("screenscraper.json")[key]["game"]
+            asks = []
+            M._ss_call = lambda ep, q, **k: (asks.append(q), {"jeu": jeu})[1]
+            assert run(pl.manual_info, g, "fr", False)["state"] == "new" and not asks, "rien n'est demandé sans accord"
+            r = run(pl.manual_info, g, "fr", True)
+            assert (r["state"], r["size"], [x["region"] for x in r["list"]][0], r["error"]) == ("found", 6000000, "eu", "")
+            run(pl.manual_info, g, "fr", True)
+            assert len(asks) == 1 and run(pl.manual_info, pc, "fr", True)["state"] == "none", "une seule demande par jeu"
+            body = [b"%PDF-1.4 notice"]
+            def fetch(u, get=None):
+                class R(io.BytesIO):
+                    headers = {"Content-Length": str(len(body[0]))}
+                old_open, M.urllib.request.urlopen = M.urllib.request.urlopen, lambda *a, **k: R(body[0])
+                try:
+                    return get(u)
+                finally:
+                    M.urllib.request.urlopen = old_open
+            M._ss_fetch, M._man_pages = fetch, lambda p: [0.7, 0.7, 1.4]
+            r = run(pl.manual_get, g, "fr", "")
+            assert (r["state"], r["region"], r["pages"], r["src"]) == ("ready", "eu", 3, "ss") and not M._man["appid"]
+            assert run(pl.manual_get, g, "fr", "us")["region"] == "us", "autre langue choisie"
+            body[0] = b"<html>erreur</html>"
+            r = run(pl.manual_get, g, "fr", "de")
+            assert r["error"] and r["region"] == "us" and os.listdir(os.path.join(tmp, "data", "manuals")) == ["3000000001.pdf"], "fichier qui n'est pas un PDF : l'ancienne notice reste"
+            run(pl.manual_close, 3000000001, 2)
+            assert run(pl.manual_open, 3000000001) == {"pages": [0.7, 0.7, 1.4], "page": 2}
+            r = run(pl.manual_remove, g, "fr")
+            assert (r["state"], r["skip"]) == ("found", True) and run(pl.manual_library, [g], "fr")["items"]["3000000001"]["skip"], "supprimée : laissée de côté"
+            # PDF à la main : copié, l'original reste ; « Tout supprimer » n'y touche pas.
+            mine = os.path.join(tmp, "Ma notice.PDF")
+            open(mine, "wb").write(b"%PDF-1.7 abc")
+            r = run(pl.manual_set_file, pc, "fr", mine)
+            assert (r["state"], r["src"], r["title"], r["skip"]) == ("ready", "file", "Ma notice", False) and os.path.exists(mine)
+            bad = os.path.join(tmp, "faux.pdf")
+            open(bad, "wb").write(b"pas un pdf")
+            assert run(pl.manual_set_file, pc, "fr", bad)["error"] == "format" and run(pl.manual_set_file, pc, "fr", "/etc/passwd")["error"] == "format"
+            body[0] = b"%PDF-1.4 notice"
+            run(pl.manual_get, g, "fr", "")
+            assert run(pl.manual_clear) and run(pl.manual_library, [g, pc], "fr")["items"]["620"]["state"] == "ready" and not os.path.exists(os.path.join(tmp, "data", "manuals", "3000000001.pdf"))
+            # Forme des pages : largeur / hauteur, page tournée comprise.
+            M._man_pages = olds["_man_pages"]
+            import subprocess
+            real, subprocess.run = subprocess.run, lambda *a, **k: types.SimpleNamespace(stdout=b"Pages: 2\nPage    1 size: 300 x 600 pts\nPage    1 rot:  0\nPage    2 size: 300 x 600 pts\nPage    2 rot:  90\n")
+            try:
+                assert M._man_pages("x") == [0.5, 2.0]
+            finally:
+                subprocess.run = real
+        finally:
+            for k, v in olds.items():
+                setattr(M, k, v)
+            decky.DECKY_PLUGIN_SETTINGS_DIR = old_set
+            del decky.DECKY_PLUGIN_RUNTIME_DIR, decky.DECKY_USER_HOME
+
+
+_manuals_test()
+
+
 def _autre_jeu_test():
     """Fiche au bon nom à un sous-titre près : refusée si IGDB y voit un autre jeu, et sa vidéo avec ; secours par Steam."""
     import json, tempfile, time as _t

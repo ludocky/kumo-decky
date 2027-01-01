@@ -39,6 +39,7 @@ import { openJukeboxWindow } from "./Jukebox";
 import { freshCount } from "../jukebox";
 import { BarsArt, CatArt, DieArt, NotesArt } from "./TileArt";
 import { openShots, Shot, shotsFor } from "./Shots";
+import { NoticeButton } from "./Notices";
 import { Ach, HuntBody, HuntShell, openHunt } from "./Hunt";
 import { useLegendOn } from "./theme";
 import { restoreFocus, useFocusReturn } from "./focus";
@@ -1752,7 +1753,7 @@ const CineQuit: FC<{ g: L.Game; onMenu: () => void; ic: number }> = ({ g, onMenu
   );
 };
 
-const CineDock: FC<{ g: L.Game; d: any; missing: Missing | null; onSteam: () => void; onRetro?: (() => void) | null; ic: number }> = ({ g, d, missing, onSteam, onRetro, ic }) => {
+const CineDock: FC<{ g: L.Game; d: any; missing: Missing | null; onSteam: () => void; onRetro?: (() => void) | null; ic: number; tv?: boolean }> = ({ g, d, missing, onSteam, onRetro, ic, tv }) => {
   const ref = useRef<HTMLSpanElement>(null);
   const menu = () => S.openKumoGameMenu(g.appid, ref.current?.querySelector<HTMLElement>(".kp-cine-rb") ?? undefined);
   const ach = useAchievements(g, d);
@@ -1783,6 +1784,7 @@ const CineDock: FC<{ g: L.Game; d: any; missing: Missing | null; onSteam: () => 
       <span ref={ref} style={{ display: "contents" }}><CineRb c="#FFC531" label={t("Options")} onPress={menu}><Ci n="gear" size={ic} /></CineRb></span>
       <CineRb c="#34C3EE" label={t("Illustrations")} onPress={() => S.navigate(`/kumo/illustrations/${g.appid}`)}><Ci n="img" size={ic} /></CineRb>
       <CineRb c="#3FD07A" label={t("Musique")} onPress={() => S.navigate(`/kumo/musique/${g.appid}`)}><Ci n="music" size={ic} /></CineRb>
+      {tv && <NoticeButton g={g} ic={ic} />}
       <CineRb c="#FF7AB6" label={t("Manette")} onPress={() => S.navigate(`/app/${g.appid}/controllerconfigurator`)}><Ci n="pad" size={ic} /></CineRb>
       <CineRb c="#B9A6FF" label={t("Propriétés")} onPress={() => S.navigate(`/app/${g.appid}/properties`)}><Ci n="sliders" size={ic} /></CineRb>
       <CineRb c="#C9B8FF" label={t("Vue Steam")} onPress={onSteam} soft><Ci n="win" size={ic} /></CineRb>
@@ -2421,7 +2423,7 @@ const CineGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null
         {/* Comme en Portable, la fiche tient sur un écran : mise à jour récente en pastille (Y lit les notes),
             RetroAchievements dans une fenêtre ouverte par le bouton Succès. */}
         <CineChips g={g} d={d} emu={emu} patch={patch} players={sc?.players} modes={modes} />
-        <CineDock g={g} d={d} missing={missing} onSteam={onSteam} onRetro={emu ? () => openRetroModal(g) : null} ic={27} />
+        <CineDock g={g} d={d} missing={missing} onSteam={onSteam} onRetro={emu ? () => openRetroModal(g) : null} ic={27} tv />
       </div>
       {missing && <MissingCard m={missing} />}
       <CineTiles g={g} sc={sc} setSc={setSc} reloadAbout={reloadAbout} />

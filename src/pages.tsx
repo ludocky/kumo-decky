@@ -10,6 +10,7 @@ import { PAGE_CSS } from "./styles";
 import { ArtworkPage, ROUTE_ARTWORK } from "./ui/Artwork";
 import { RetroAccountPage, ROUTE_RA } from "./ui/Retro";
 import { MusicPage, ROUTE_MUSIC } from "./ui/Music";
+import { NoticePage, ROUTE_NOTICE } from "./ui/Notices";
 import { stopMusic } from "./music";
 import { getGlyphStyle, glyphHtml } from "./ui/glyphs";
 import { iconSvg, IconId, PAD_COLORS } from "./ui/iconset";
@@ -174,7 +175,7 @@ function tuneHeader() {
   const win: Window | undefined = mainWindow()?.BrowserWindow;
   const doc = win?.document;
   if (!doc) return;
-  const onKumo = !!doc.querySelector(".kp-band");
+  const onKumo = !!doc.querySelector(".kp-band,.kp-nr"); // .kp-nr : lecteur de notices, plein écran
   themeDoc(doc);
   // Manette choisie dans Kumo : sert aussi à redessiner les touches LB/RB des pages de Steam.
   if (doc.documentElement.dataset.kumoGlyph !== getGlyphStyle()) doc.documentElement.dataset.kumoGlyph = getGlyphStyle();
@@ -504,6 +505,7 @@ export function startPages() {
   routerHook.addRoute(ROUTE_ARTWORK, safeRoute(ArtworkPage, "illustrations"), { exact: true });
   routerHook.addRoute(ROUTE_RA, safeRoute(RetroAccountPage, "retroachievements"), { exact: true });
   routerHook.addRoute(ROUTE_MUSIC, safeRoute(MusicPage, "musique"), { exact: true });
+  routerHook.addRoute(ROUTE_NOTICE, safeRoute(NoticePage, "notice"), { exact: true });
 }
 
 export function stopPages() {
@@ -530,6 +532,7 @@ export function stopPages() {
     routerHook.removeRoute(ROUTE_ARTWORK);
     routerHook.removeRoute(ROUTE_RA);
     routerHook.removeRoute(ROUTE_MUSIC);
+    routerHook.removeRoute(ROUTE_NOTICE);
   }
   menuObs?.disconnect(); menuObs = null; menuDoc = null;
   undecorateMenus(mainWindow()?.BrowserWindow?.document);

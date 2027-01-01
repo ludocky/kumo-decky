@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2027-01-01 (Claude, **`v0.4.90` publiée en stable** via GitHub Actions : crayon de la page Musique accessible à la manette)
+> Dernière mise à jour : 2027-01-01 (Claude, **`v0.4.91` publiée en stable** via GitHub Actions : notices des jeux en TV)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.90` | [`v0.4.90`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.90) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.89 avec le crayon de la page Musique accessible à la manette. |
+| **`main`** | `0.4.91` | [`v0.4.91`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.91) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.90 avec les notices des jeux (TV) : bouton, gestion, lot complet et lecteur. |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,15 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### BM. Stable `0.4.91` — Les notices des jeux (TV)
+- **`src/notices.ts`** (état, file d'attente) et **`src/ui/Notices.tsx`** (maquettes BE1 à BE4 : bouton de la fiche, fenêtre « Notice du jeu », lecteur, « Toutes les notices »). Route `/kumo/notice/:appid`. TV seulement : `CineDock` ne reçoit `tv` que dans la fiche TV.
+- **Python** : méthodes `manual_*`, `_ss_manuals` (un PDF par région, sans identifiants), `_media_save` partagé avec les vidéos. Les PDF vont dans `data/Kumo/manuals/<appid>.pdf`, les notes dans `manuals.json`. `pdfinfo` et `pdftoppm` (livrés avec SteamOS) dessinent les pages une par une ; les images sont effacées à la fermeture.
+- **Lot** : un jeu à la fois, en pause pendant une partie. Une notice supprimée (`skip`) n'est pas remise par le lot ; « Tout supprimer » garde les PDF ajoutés à la main.
+- **Lecteur** : `onKumo` (`src/pages.tsx`) reconnaît `.kp-nr`, sinon les barres de Steam passent devant.
+- **Fenêtres** : `.kp-vw-sub.gpfocus` prend `--k-focus-bg`, sauf les boutons rouges et vert. En Sombre, une règle `html[data-kumo-theme=dark]` passe devant `.gpfocus` : y ajouter `:not(.gpfocus)`.
+- **Pour les essais** : fermer les fenêtres de Kumo avant de réinstaller, sinon l'ancienne version reste affichée.
+- **Pas encore vu en vrai** : le lot complet jusqu'au bout, sa pause quand un jeu démarre (testée en simulation).
 
 ### BL. Stable `0.4.90` — Le crayon de la page Musique à la manette
 - **Défaut de la 0.4.89** : dans les cartes de `Music.tsx`, deux rangées de boutons étaient posées dans un simple `div`. Steam les prenait pour une seule ligne, et Haut / Bas sautaient le crayon. Chaque carte est maintenant un `Focusable` en colonne (`flow-children="column"`).

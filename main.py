@@ -834,6 +834,41 @@ def _ss_video(jeu):
     return best[1] if best and best[1]["size"] <= VIDEO_MAX else None
 
 
+def _ss_manuals(jeu):
+    """Notices (PDF) d'une fiche ScreenScraper, une par région, sans identifiants."""
+    out = {}
+    for m in jeu.get("medias") or []:
+        if m.get("type") != "manuel" or m.get("parent") not in (None, "jeu") or not m.get("url") or str(m.get("format") or "pdf").lower() != "pdf":
+            continue
+        size = str(m.get("size") or "")
+        size = int(size) if size.isdigit() else 0
+        region = str(m.get("region") or "wor").lower()
+        # Quelques notices sont des fichiers vides ou presque : elles ne sont pas proposées.
+        if not 20000 <= size <= MANUAL_MAX or region in out:
+            continue
+        ep, keep = _ss_media_query(m["url"])
+        out[region] = {"region": region, "ep": ep, "q": keep, "size": size}
+    return list(out.values())
+
+
+def _ss_filled(g, game, want):
+    """Fiche gardée d'avant les vidéos ou les notices : relue par son numéro (une seule demande), le reste ne change pas."""
+    if want in game:
+        return game
+    try:
+        jeu = _ss_call("jeuInfos.php", {"systemeid": game["sys"], "gameid": game["id"]}).get("jeu") or {}
+    except SSError as e:
+        if str(e) != "notfound":
+            raise
+        jeu = {}
+    game = {**game, "video": _ss_video(jeu), "manuals": _ss_manuals(jeu)}
+    key = f"v8|{SS_SYSTEMS[g['console']]}|{g['rom']}|{g['name']}"
+    old = _json_file("screenscraper.json").get(key)
+    if old and old.get("game"):
+        _json_store("screenscraper.json", key, {**old, "game": game}, 3000)
+    return game
+
+
 def _ss_pack(jeu, sysid):
     names = jeu.get("noms") or []
     name = next((n.get("text") for n in names if n.get("region") in ("wor", "eu", "fr", "us")), None) or (names[0].get("text") if names else "")
@@ -843,7 +878,7 @@ def _ss_pack(jeu, sysid):
             syn[x["langue"]] = _clean_text(x["text"], 1200)
     medias = []
     for m in jeu.get("medias") or []:
-        # Vidéos, manuels, empreintes… ne servent pas à Kumo : ils alourdissaient screenscraper.json.
+        # Empreintes, cartes… ne servent pas à Kumo : elles alourdissaient screenscraper.json (vidéo et notices : à part).
         if m.get("parent") not in (None, "jeu") or not m.get("url") or m.get("type") not in SS_USED:
             continue
         ep, keep = _ss_media_query(m["url"])
@@ -864,7 +899,7 @@ def _ss_pack(jeu, sysid):
     players = str((jeu.get("joueurs") or {}).get("text") or "")
     # Note des membres de ScreenScraper, sur 20 (propre à chaque machine).
     note = str((jeu.get("note") or {}).get("text") or "")
-    return {"id": str(jeu.get("id") or ""), "name": name, "syn": syn, "medias": medias, "sys": sysid, "video": _ss_video(jeu),
+    return {"id": str(jeu.get("id") or ""), "name": name, "syn": syn, "medias": medias, "sys": sysid, "video": _ss_video(jeu), "manuals": _ss_manuals(jeu),
             "year": years[0] if years else "", "dates": dates, "genres": genres, "players": players,
             "note": int(note) if note.isdigit() and 0 < int(note) <= 20 else 0}
 
@@ -1546,19 +1581,7 @@ def _video_find_ss(g):
     game = _ss_game(g["console"], g["rom"], g["name"])
     if not game:
         return None
-    if "video" not in game:
-        # Fiche gardée d'avant les vidéos : relue par son numéro (une seule demande), le reste ne change pas.
-        try:
-            jeu = _ss_call("jeuInfos.php", {"systemeid": game["sys"], "gameid": game["id"]}).get("jeu") or {}
-        except SSError as e:
-            if str(e) != "notfound":
-                raise
-            jeu = {}
-        game = {**game, "video": _ss_video(jeu)}
-        key = f"v8|{SS_SYSTEMS[g['console']]}|{g['rom']}|{g['name']}"
-        old = _json_file("screenscraper.json").get(key)
-        if old and old.get("game"):
-            _json_store("screenscraper.json", key, {**old, "game": game}, 3000)
+    game = _ss_filled(g, game, "video")
     v = game["video"]
     return {"src": "ss", "ep": v["ep"], "q": v["q"], "size": v["size"]} if v else None
 
@@ -1658,32 +1681,36 @@ def _video_find(g):
     return c
 
 
-def _video_save(url, dst):
-    """Écrit la vidéo à côté, puis la met en place d'un coup ; l'avancement est lu par video_progress.
-    `url` peut être une liste de morceaux, écrits bout à bout."""
+def _is_video(b):
+    return b[4:8] == b"ftyp" or b[:4] == b"\x1aE\xdf\xa3"
+
+
+def _media_save(url, dst, st, good, most):
+    """Écrit le média à côté, puis le met en place d'un coup ; l'avancement (`st`) est lu par l'interface.
+    `url` peut être une liste de morceaux, écrits bout à bout. `good` reconnaît le début du fichier attendu."""
     urls = url if isinstance(url, list) else [url]
     tmp = dst + ".part"
     try:
-        _vid["got"] = 0
+        st["got"] = 0
         with open(tmp, "wb") as f:
             for u in urls:
                 req = urllib.request.Request(u, headers={"User-Agent": UA})
                 with urllib.request.urlopen(req, timeout=20, context=SSL_CTX) as r:
                     if len(urls) == 1:
-                        _vid["size"] = int(r.headers.get("Content-Length") or 0) or _vid["size"]
+                        st["size"] = int(r.headers.get("Content-Length") or 0) or st["size"]
                     while True:
-                        if _vid["stop"]:
+                        if st["stop"]:
                             raise VideoError("stop")
                         b = r.read(65536)
                         if not b:
                             break
-                        if not _vid["got"] and not (b[4:8] == b"ftyp" or b[:4] == b"\x1aE\xdf\xa3"):
+                        if not st["got"] and not good(b):
                             raise VideoError("notfound")  # réponse en texte : pas de média
-                        _vid["got"] += len(b)
-                        if _vid["got"] > VIDEO_MAX:
+                        st["got"] += len(b)
+                        if st["got"] > most:
                             raise VideoError("notfound")
                         f.write(b)
-        if not _vid["got"] or (_vid["size"] and _vid["got"] < _vid["size"]):
+        if not st["got"] or (st["size"] and st["got"] < st["size"]):
             raise VideoError("net")  # coupée en route
         os.replace(tmp, dst)
     finally:
@@ -1705,11 +1732,11 @@ def _video_get(g):
         dst = os.path.join(_video_dir(), f"{g['appid']}{'.webm' if c.get('url') else '.mp4'}")
         try:
             if c["src"] == "steam":
-                _video_save(c.get("parts") or c["url"], dst)
+                _media_save(c.get("parts") or c["url"], dst, _vid, _is_video, VIDEO_MAX)
             else:
                 if not _load().get("ss_user"):
                     raise SSError("nouser")
-                _ss_fetch(_ss_media_url(c["ep"], c["q"]), get=lambda url: _video_save(url, dst))
+                _ss_fetch(_ss_media_url(c["ep"], c["q"]), get=lambda url: _media_save(url, dst, _vid, _is_video, VIDEO_MAX))
         except (VideoError, SSError, urllib.error.HTTPError) as e:
             # Retirée depuis la recherche : notée comme absente.
             if str(e) == "notfound" or getattr(e, "code", 0) in (403, 404):
@@ -1718,6 +1745,182 @@ def _video_get(g):
             raise
     finally:
         _vid.update({"appid": 0, "got": 0, "size": 0})
+
+
+# ---------- Notices des jeux (PDF) ----------
+# Une notice par jeu, rangée dans data/manuals/<numéro>.pdf : celle de ScreenScraper, ou un PDF choisi à la main.
+# manuals.json garde d'où elle vient, la dernière page lue, et « skip » si le joueur l'a supprimée (« Tout télécharger »
+# ne la remet pas). Les pages sont dessinées une par une par pdftoppm, livré avec SteamOS.
+MANUAL_MAX = 150 * 1024 * 1024
+MANUAL_ORDER = {"fr": ("fr", "eu", "wor", "uk", "us"), "en": ("us", "uk", "wor", "eu", "au")}
+_man = {"appid": 0, "got": 0, "size": 0, "stop": False}
+
+
+def _man_dir(pages=False):
+    base = getattr(decky, "DECKY_PLUGIN_RUNTIME_DIR", None) or os.path.expanduser("~/homebrew/data/Kumo")
+    d = os.path.join(base, "manuals", "pages") if pages else os.path.join(base, "manuals")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def _man_path(appid):
+    return os.path.join(_man_dir(), f"{int(appid)}.pdf")
+
+
+def _man_files():
+    out = {}
+    with os.scandir(_man_dir()) as it:
+        for e in it:
+            stem, ext = os.path.splitext(e.name)
+            if ext == ".pdf" and stem.isdigit() and e.is_file():
+                out[stem] = e.stat().st_size
+    return out
+
+
+def _man_note(appid, **kv):
+    """Complète la note d'une notice (None retire une valeur)."""
+    c = {**(_json_file("manuals.json").get(str(appid)) or {}), **kv, "at": time.time()}
+    _json_store("manuals.json", str(appid), {k: v for k, v in c.items() if v is not None}, 5000)
+
+
+def _is_pdf(b):
+    return b"%PDF-" in b[:1024]
+
+
+def _man_pages(path):
+    """Largeur / hauteur de chaque page ; liste vide si le PDF est illisible ou protégé."""
+    import subprocess
+    try:
+        r = subprocess.run(["pdfinfo", "-f", "1", "-l", "2000", path], env=_clean_env(), capture_output=True, timeout=20)
+    except FileNotFoundError:
+        raise VideoError("outil") from None
+    except subprocess.TimeoutExpired:
+        return []
+    text = r.stdout.decode("utf-8", "replace")
+    rot = {n: int(a) % 180 for n, a in re.findall(r"^Page\s+(\d+) rot:\s+(\d+)", text, re.M)}
+    out = []
+    for n, w, h in re.findall(r"^Page\s+(\d+) size:\s+([\d.]+) x ([\d.]+)", text, re.M):
+        w, h = float(w) or 1.0, float(h) or 1.0
+        out.append(round(h / w if rot.get(n) else w / h, 3))
+    return out
+
+
+def _man_pick(lst, lang, skip=()):
+    """La meilleure région pour cette langue (français d'abord, puis européen, puis anglais)."""
+    order = MANUAL_ORDER.get(lang, MANUAL_ORDER["en"])
+    rank = lambda m: order.index(m["region"]) if m["region"] in order else len(order) + (m["region"] == "jp")
+    return min(lst, key=rank) if lst else None
+
+
+def _man_known(g):
+    """Notices de ce jeu déjà connues (None : pas encore cherchées), sans rien demander à Internet."""
+    sysid = SS_SYSTEMS.get(g["console"])
+    if not sysid:
+        return []
+    c = _ss_cached(f"v8|{sysid}|{g['rom']}|{g['name']}")
+    if not c:
+        return None
+    return c["game"].get("manuals") if c.get("game") else []
+
+
+def _man_state(g, lang, files, full=False):
+    a = str(g["appid"])
+    note, lst = _json_file("manuals.json").get(a) or {}, _man_known(g)
+    best = _man_pick(lst or [], lang)
+    out = {"state": "ready" if a in files else "new" if lst is None else "found" if best else "none",
+           "size": files.get(a) or (best or {}).get("size", 0), "src": note.get("src", "ss") if a in files else "ss", "skip": bool(note.get("skip"))}
+    if full:
+        out["list"] = [{"region": m["region"], "size": m["size"]} for m in sorted(lst or [], key=lambda m: m is not best)]
+        out["ss"] = bool(_ss_dev() and _load().get("ss_user"))
+        if a in files:
+            out.update({k: note.get(k) for k in ("region", "pages", "page", "title") if note.get(k) is not None})
+    return out
+
+
+def _man_find(g):
+    """Notices proposées par ScreenScraper pour ce jeu (liste vide s'il n'en a pas)."""
+    if not g["console"]:
+        return []
+    game = _ss_game(g["console"], g["rom"], g["name"])
+    return _ss_filled(g, game, "manuals")["manuals"] if game else []
+
+
+def _man_get(g, lang, region=""):
+    _man.update({"appid": g["appid"], "got": 0, "size": 0})
+    try:
+        lst = _man_find(g)
+        if _man["stop"]:
+            raise VideoError("stop")
+        m = next((x for x in lst if x["region"] == region), None) if region else _man_pick(lst, lang)
+        if not m:
+            raise VideoError("notfound")
+        if shutil.disk_usage(_man_dir()).free < VIDEO_FREE + m["size"]:
+            raise VideoError("place")
+        if not _load().get("ss_user"):
+            raise SSError("nouser")
+        _man["size"] = m["size"]
+        new = os.path.join(_man_dir(), f"{g['appid']}.new")
+        try:
+            _ss_fetch(_ss_media_url(m["ep"], m["q"]), get=lambda url: _media_save(url, new, _man, _is_pdf, MANUAL_MAX))
+            n = len(_man_pages(new))
+            if not n:
+                raise VideoError("notfound")
+            _man_forget_pages()
+            os.replace(new, _man_path(g["appid"]))
+        finally:
+            if os.path.exists(new):
+                os.remove(new)
+        _man_note(g["appid"], src="ss", region=m["region"], pages=n, page=1, title=None, skip=None)
+    finally:
+        _man.update({"appid": 0, "got": 0, "size": 0})
+
+
+def _man_set_file(appid, src):
+    """PDF choisi à la main : copié chez Kumo, le fichier d'origine n'est jamais touché."""
+    src = os.path.realpath(os.path.expanduser(str(src)))
+    if not _in_home(src) or not src.lower().endswith(".pdf") or not os.path.isfile(src) or not 0 < os.path.getsize(src) <= MANUAL_MAX:
+        raise VideoError("format")
+    if shutil.disk_usage(_man_dir()).free < VIDEO_FREE + os.path.getsize(src):
+        raise VideoError("place")
+    tmp = os.path.join(_man_dir(), f"{int(appid)}-{threading.get_ident()}.new")
+    try:
+        shutil.copyfile(src, tmp)
+        with open(tmp, "rb") as f:
+            head = f.read(1024)
+        n = len(_man_pages(tmp)) if _is_pdf(head) else 0
+        if not n:
+            raise VideoError("format")
+        _man_forget_pages()
+        os.replace(tmp, _man_path(appid))
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+    _man_note(appid, src="file", region=None, pages=n, page=1, title=os.path.splitext(os.path.basename(src))[0][:120], skip=None)
+
+
+def _man_forget_pages():
+    shutil.rmtree(_man_dir(True), ignore_errors=True)
+
+
+def _man_page(appid, n, height):
+    """Dessine une page (gardée le temps de la lecture) ; rend son nom dans data/manuals/pages."""
+    import subprocess
+    n, height = max(1, int(n)), max(400, min(3600, int(height)))
+    pdf = _man_path(appid)
+    name = f"{int(appid)}-{int(os.path.getmtime(pdf))}-{n}-{height}"
+    out = os.path.join(_man_dir(True), name + ".jpg")
+    if not os.path.isfile(out):
+        tmp = os.path.join(_man_dir(True), f".{name}-{threading.get_ident()}")
+        try:
+            subprocess.run(["pdftoppm", "-jpeg", "-jpegopt", "quality=86", "-singlefile", "-f", str(n), "-l", str(n), "-scale-to-y", str(height), "-scale-to-x", "-1", pdf, tmp],
+                           env=_clean_env(), capture_output=True, timeout=40, check=True)
+            os.replace(tmp + ".jpg", out)
+        except FileNotFoundError:
+            raise VideoError("outil") from None
+        finally:
+            if os.path.exists(tmp + ".jpg"):
+                os.remove(tmp + ".jpg")
+    return name + ".jpg"
 
 
 # Morceaux du Jukebox : titre, durée et chemin dans le dossier de Kumo (Decky le sert sur le Deck lui-même).
@@ -3359,9 +3562,11 @@ class Plugin:
             except Exception:
                 pass
             try:
-                for f in os.scandir(_video_dir()):
-                    if f.name.endswith(".part"):  # téléchargement interrompu
-                        os.remove(f.path)
+                _man_forget_pages()
+                for d in (_video_dir(), _man_dir()):
+                    for f in os.scandir(d):
+                        if f.name.endswith((".part", ".new")):  # téléchargement interrompu
+                            os.remove(f.path)
             except Exception:
                 pass
             # Ménage : images ScreenScraper de plus de 30 jours, boîtes 3D de plus de 90 jours, téléchargements YouTube
@@ -3402,7 +3607,7 @@ class Plugin:
             decky.logger.warning(f"ménage au démarrage : {type(e).__name__}")
 
     async def _unload(self):
-        _vid["stop"] = True
+        _vid["stop"] = _man["stop"] = True
         for k in list(_pools):
             try:
                 _pools.pop(k).shutdown(wait=False, cancel_futures=True)
@@ -3855,6 +4060,105 @@ class Plugin:
         except OSError as e:
             decky.logger.warning(f"vidéos non effacées : {type(e).__name__}")
             return False
+
+    # --- Notices ---
+    async def _man_run(self, g, lang, fn, *args):
+        """Lance une action, puis rend l'état de la notice ; une erreur est rendue avec lui, jamais l'adresse (identifiants)."""
+        err = ""
+        try:
+            await fn(*args)
+        except (SSError, VideoError) as e:
+            err = str(e)
+        except Exception as e:
+            decky.logger.warning(f"notice « {g['name']} » : {type(e).__name__}")
+            err = "net"
+        return {**await _bg(lambda: _man_state(g, lang, _man_files(), True)), "error": err}
+
+    # État de la notice d'un jeu. ask : la chercher chez ScreenScraper si ce n'est pas déjà fait (sans la télécharger).
+    async def manual_info(self, game: dict = None, lang: str = "fr", ask: bool = False):
+        g = _video_game(game)
+        async def find():
+            if ask and g["console"] and _man_known(g) is None and _ss_dev() and _load().get("ss_user"):
+                await _sbg(_man_find, g)
+        return await self._man_run(g, lang, find)
+
+    async def manual_library(self, games: list = None, lang: str = "fr"):
+        games = [_video_game(g) for g in (games or [])[:3000]]
+        def read():
+            files, notes = _man_files(), _json_file("manuals.json")
+            return {"items": {str(g["appid"]): _man_state(g, lang, files) for g in games}, "used": sum(files.values()),
+                    "hand": sum(s for a, s in files.items() if (notes.get(a) or {}).get("src") == "file"), "ss": bool(_ss_dev() and _load().get("ss_user"))}
+        return await _bg(read)
+
+    # Télécharge une notice (une à la fois) ; region vide : la meilleure pour cette langue.
+    async def manual_get(self, game: dict = None, lang: str = "fr", region: str = ""):
+        g = _video_game(game)
+        if _man["appid"] or not g["appid"]:
+            return {"error": "busy"}
+        _man["stop"] = False
+        return await self._man_run(g, lang, _sbg, _man_get, g, lang, str(region))
+
+    async def manual_progress(self):
+        return {k: _man[k] for k in ("appid", "got", "size")}
+
+    async def manual_stop(self):
+        _man["stop"] = True
+        return True
+
+    async def manual_set_file(self, game: dict = None, lang: str = "fr", path: str = ""):
+        g = _video_game(game)
+        return await self._man_run(g, lang, _fbg, 120, _man_set_file, g["appid"], path)
+
+    # Supprime la notice d'un jeu : « Tout télécharger » ne la remettra pas.
+    async def manual_remove(self, game: dict = None, lang: str = "fr"):
+        g = _video_game(game)
+        def rm():
+            _man_forget_pages()
+            p = _man_path(g["appid"])
+            if os.path.exists(p):
+                os.remove(p)
+            _man_note(g["appid"], skip=True, src=None, region=None, pages=None, page=None, title=None)
+        return await self._man_run(g, lang, _bg, rm)
+
+    # Efface les notices téléchargées ; celles ajoutées à la main restent.
+    async def manual_clear(self):
+        def clear():
+            _man_forget_pages()
+            notes = _json_file("manuals.json")
+            for a in _man_files():
+                if (notes.get(a) or {}).get("src") != "file":
+                    os.remove(_man_path(a))
+                    _json_delete("manuals.json", a)
+        _man["stop"] = True
+        try:
+            await _bg(clear)
+            return True
+        except OSError as e:
+            decky.logger.warning(f"notices non effacées : {type(e).__name__}")
+            return False
+
+    # Lecture : forme des pages, puis une image par page.
+    async def manual_open(self, appid: int = 0):
+        try:
+            return {"pages": await _bg(_man_pages, _man_path(appid)), "page": int((_json_file("manuals.json").get(str(int(appid))) or {}).get("page") or 1)}
+        except VideoError as e:
+            return {"pages": [], "page": 1, "error": str(e)}
+
+    async def manual_page(self, appid: int = 0, n: int = 1, height: int = 1400):
+        try:
+            return await _bg(_man_page, appid, n, height)
+        except Exception as e:
+            decky.logger.warning(f"page de notice : {type(e).__name__}")
+            return ""
+
+    # Lecteur refermé : la page est retenue, les images des pages sont effacées.
+    async def manual_close(self, appid: int = 0, page: int = 1):
+        def done():
+            if os.path.exists(_man_path(appid)):
+                _man_note(int(appid), page=max(1, int(page)))
+            _man_forget_pages()
+        await _bg(done)
+        return True
 
     async def music_settings(self, enabled: bool = True, volume: float = 0.6):
         data = _load(); data["music_on"] = bool(enabled); data["music_volume"] = max(0.0, min(1.0, float(volume))); _save(data)

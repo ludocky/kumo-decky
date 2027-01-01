@@ -9,7 +9,7 @@
 - **Services en ligne utilisés à la demande de l'utilisateur** :
   - [SteamGridDB](https://www.steamgriddb.com) (clé API personnelle de l'utilisateur) ;
   - [IGDB](https://www.igdb.com) (API officielle, avec une application Twitch de Kumo ; authentification sur id.twitch.tv) : durées de vie, notes des joueurs et résumés, gardés 30 à 90 jours ;
-  - [ScreenScraper](https://www.screenscraper.fr) (API officielle, avec le compte personnel de l'utilisateur) : résumés, notes, boîtes et illustrations des jeux émulés, gardés 30 à 90 jours ;
+  - [ScreenScraper](https://www.screenscraper.fr) (API officielle, avec le compte personnel de l'utilisateur) : résumés, notes, boîtes et illustrations des jeux émulés, gardés 30 à 90 jours, et notices PDF, gardées jusqu'à ce que tu les supprimes ;
   - [libretro-thumbnails](https://github.com/libretro-thumbnails) (GitHub, sans compte) : vignettes RetroArch proposées dans la page Illustrations ;
   - [ProtonDB](https://www.protondb.com) (notes de la communauté, demandées automatiquement pour les jeux affichés et gardées 3 jours) et la recherche du magasin Steam (pour retrouver un jeu hors Steam par son nom) ;
   - l'API publique de la boutique Steam (`appdetails`) pour la description courte d'un jeu Steam, affichée avec un lien vers la boutique et gardée 90 jours ; les actualités, la rareté des succès et les avis viennent de l'API publique de Steam (api.steampowered.com), les images de ses serveurs (steamstatic.com) ; les avis et la note Metacritic viennent des données déjà présentes dans Steam ;

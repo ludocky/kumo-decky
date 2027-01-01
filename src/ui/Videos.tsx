@@ -220,6 +220,7 @@ html[data-kumo-theme=dark] .kp-vw p.kp-vw-err{color:#FF8FBD}
 .kp-vw-acts{display:flex;gap:14px}
 .kp-vw-main,.kp-vw-sub{height:48px;box-sizing:border-box;padding:0 20px 0 17px;border-radius:99px;display:flex;align-items:center;justify-content:center;gap:9px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:16px;white-space:nowrap;cursor:pointer;background:var(--kh-row);color:var(--kh-ink)}
 .kp-vw-main{flex:1;background:linear-gradient(135deg,#FF5FA2,#FF8A3D);color:#2A0F1E}
+.kp-vw .kp-vw-sub.gpfocus:not(.kp-vw-yes,.kp-nt-yes,.kp-nt-del,.kp-nt-go){background:var(--k-focus-bg);color:#fff}
 /* Confirmation avant d'effacer (maquette AK3) */
 .kp-hunt.kp-vw.kp-vw-ask{width:500px;padding:26px 28px 28px;gap:20px}
 .kp-vw-ask .kp-h-title{gap:12px;font-size:22px;line-height:28px;white-space:nowrap}

@@ -92,6 +92,7 @@ En mode Jeu, Steam agrandit son interface sur l'écran du Deck : Kumo passe alor
 ### Fonctions intégrées (sans autre plugin)
 - **Illustrations** : change la jaquette, le fond, le logo ou la bannière d'un jeu, et l'icône des jeux hors Steam, depuis **SteamGridDB** (clé API gratuite et personnelle), **RetroArch** (sans compte), **ScreenScraper** (compte gratuit screenscraper.fr) ou un fichier du Deck. Les images sont gardées par Steam.
 - **Musique par jeu** : un fichier du Deck ou une **recherche YouTube** (écoute avant de télécharger), un crayon pour renommer la piste, et **import des musiques ThemeDeck** sans place en plus sur le disque. Elle arrive en fondu sur la fiche (et sur l'Accueil pour le dernier jeu joué), et se coupe quand tu lances le jeu.
+- **Notices des jeux** (en TV) : un bouton sur la fiche télécharge la notice d'origine depuis **ScreenScraper** et l'ouvre dans un lecteur à deux pages (**LT / RT** tournent les pages, **A** zoome). À la demande ou en lot pour tous tes jeux de consoles ; tu peux aussi ajouter ton propre PDF, changer de langue ou supprimer une notice.
 - **Jukebox** (tuile de l'accueil) : une borne d'arcade sur la télé (une arche à néons en Portable) qui joue à la suite toutes les musiques de jeux déjà choisies, au hasard ou de A à Z. Sur la télé, son écran montre la vidéo du jeu, sans le son : celles d'ES-DE sont reprises telles quelles, les autres se téléchargent à la demande (ScreenScraper, magasin Steam). **L1/R1** changent de morceau, **L2/R2** règlent le volume, **Y** met en pause, **X** change l'ordre, **☰** répète le morceau.
 - **Durée de vie** (moyennes des joueurs d'IGDB : histoire, + extras, 100 %) et **note ProtonDB**.
 
@@ -105,7 +106,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.90**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/fFhunpGNCkI).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.91**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/fFhunpGNCkI).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -117,6 +118,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.91** — **Les notices de tes jeux (en TV)** : un bouton « Notice » sur chaque fiche télécharge la notice d'origine (ScreenScraper) et l'ouvre dans Kumo, deux pages côte à côte, avec zoom et reprise à la bonne page ; à la demande ou en lot pour tous tes jeux de consoles, avec ton propre PDF si tu veux.
 - **0.4.90** — **Page Musique (en TV et en Portable)** : le crayon qui renomme la piste s'atteint maintenant à la manette, avec Haut et Bas.
 - **0.4.89** — **La page Musique fait peau neuve (en TV et en Portable)** : la musique du jeu a sa carte, avec la pochette et un vinyle qui tourne pendant la lecture ; un crayon renomme la piste, et « Retirer » passe en rouge puis demande de confirmer. **Jukebox (en TV)** : une bulle rouge compte les nouveaux morceaux.
 - **0.4.88** — **Le menu de Steam en tuiles (en TV et en Portable)** : dans le panneau de gauche, sur ton profil, la liste de Steam devient une grille de tuiles colorées, chacune avec sa grosse icône et sa petite animation quand tu la sélectionnes. **En TV**, un trait fin sépare les légendes des icônes dans la barre du bas.
