@@ -201,6 +201,7 @@ html[data-kumo-theme=dark] .kumo-nav.kumo-on{background:#2D2650;color:#C9B8FF}
 html[data-kumo-theme=dark] .kumo-nav.gpfocus,html[data-kumo-theme=dark] .kumo-nav.kumo-on.gpfocus{background:var(--k-focus-bg);color:#fff}
 html[data-kumo-theme=dark] .kumo-avatar,html[data-kumo-theme=dark] .kumo-av{border-color:#2D2650}
 html[data-kumo-theme=dark] .kumo-status,html[data-kumo-theme=dark] .kumo-card,html[data-kumo-theme=dark] .kumo-btn:not(.kumo-red):not(.kumo-green){background:#231D3D;color:var(--ink);box-shadow:0 4px 12px rgba(0,0,0,.35)}
+html[data-kumo-theme=dark] .kumo-list-item:is(.gpfocus,:has(.gpfocus)){box-shadow:0 0 0 3px var(--k-focus-ring),0 10px 22px rgba(0,0,0,.4)}
 html[data-kumo-theme=dark] .kumo-btn{border-color:#2D2650}
 /* Sombre : la règle du fond sombre ci-dessus passait devant la sélection, le bouton choisi ne se distinguait plus */
 html[data-kumo-theme=dark] .kumo-btn.gpfocus:not(.kumo-red):not(.kumo-green){background:var(--k-focus-bg);color:#fff;border-color:#fff;box-shadow:0 8px 18px rgba(108,76,241,.45)}
@@ -255,7 +256,7 @@ ${FOCUS_VARS}
 .kp-trig.kg.kg-bump{min-width:28px;height:22px;padding:0 6px;font-size:10.5px;border-radius:6px 6px 11px 11px!important;flex:none;cursor:pointer;
   background:#2A1F3D!important;color:#fff!important;box-shadow:0 3px 8px rgba(60,40,120,.18);transition:transform .12s,box-shadow .15s}
 html[data-kumo-theme=dark] .kp-trig.kg.kg-bump{background:#2D2650!important;box-shadow:inset 0 0 0 1.5px rgba(185,166,255,.42),0 3px 8px rgba(0,0,0,.35)!important}
-.kp-trig.kg.kg-bump:hover{transform:scale(1.08);box-shadow:0 0 0 2px var(--k-focus-ring)!important}
+.kp-trig.kg.kg-bump:hover,html[data-kumo-theme=dark] .kp-trig.kg.kg-bump:hover{transform:scale(1.08);box-shadow:0 0 0 2px var(--k-focus-ring)!important}
 .kp-trig.kg.kg-bump:active{transform:scale(.94)}
 .kp-dice-bar .kp-dice-trig.kg.kg-bump{box-sizing:border-box;min-width:32px;height:24px;padding:0 7px;font-size:12px}
 .kp-tab{height:44px;padding:0 20px;border:4px solid #fff;border-radius:999px;background:#fff;color:var(--ink);font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:17px;
@@ -491,7 +492,7 @@ html[data-kumo-glyph=nintendo] [data-kumo-sr=rb]:is(:has(svg,img),[data-kumo-pad
 .kp-home .kp-hero-info{padding:14px 18px;gap:8px}
 /* Alignée sur les jaquettes : 4 pour le dernier jeu joué, 1 pour la case libre, le reste pour Amis et Batterie. */
 .kp-home .kp-hero-row{--t:var(--kp-tile,12.05vw);gap:16px}
-.kp-home .kp-hero{flex:0 1 calc(4 * var(--t) + 48px);min-width:560px;box-sizing:border-box}
+.kp-home :is(.kp-hero,.kp-norecent){flex:0 1 calc(4 * var(--t) + 48px);min-width:560px;box-sizing:border-box}.kp-home .kp-norecent{justify-content:center}
 .kp-home .kp-home-slot{flex:0 0 var(--t);box-sizing:border-box;min-width:0}
 .kp-home .kp-widgets{flex:1 1 0;min-width:300px}
 /* Tuile à deux infos (maquette AO2). Tout se mesure en --u, un pixel de la maquette (tuile de 173 × 215 px à l'intérieur) :
@@ -806,7 +807,7 @@ html[data-kumo-theme=dark] .kp-h-brag b{color:#FFC531}
 html[data-kumo-theme=dark] .kp-st-detail-brag b{color:#FFC531}
 .kp-st-tops{display:flex;flex-direction:column;gap:7px}
 .kp-st-top{gap:10px;min-height:49px;padding:0 6px;margin:0 -6px;border-radius:12px}
-.kp-st-rank{width:16px;flex:none;text-align:center;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13px;color:var(--kh-lab)}
+.kp-st-rank{width:16px;flex:none;text-align:center;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13px;color:var(--kh-lab)}.kp-st-top.gpfocus .kp-st-rank{color:inherit}
 .kp-st-hours{flex:none;padding:4px 10px;border-radius:999px;background:#EFEAFF;color:#4B2FD6;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:12.5px;line-height:15px;white-space:nowrap}
 .kp-st-hours.kp-st-gold{background:#FFF1C9;color:#8F6200}
 html[data-kumo-theme=dark] .kp-st-hours{background:#33295F;color:#D9CCFF}
@@ -1155,7 +1156,7 @@ html[data-kumo-theme=dark] .kp-tab.kp-on{background:#EEEAFB;color:#15112A}
 html[data-kumo-theme=dark] .kp-tab.kp-green{background:#3FD07A;color:#14301F}
 html[data-kumo-theme=dark] .kp-tab.kp-soft{background:#33295F;color:#D9CCFF}
 html[data-kumo-theme=dark] .kp-tab.gpfocus,html[data-kumo-theme=dark] .kp-tab.kp-on.gpfocus,html[data-kumo-theme=dark] .kp-tab.kp-soft.gpfocus{background:var(--k-focus-bg);color:#fff;border-color:#fff;box-shadow:0 8px 18px rgba(108,76,241,.45)}
-html[data-kumo-theme=dark] .kp-tab.kp-green.gpfocus{background:#128044;color:#fff}
+html[data-kumo-theme=dark] .kp-tab.kp-green.gpfocus{background:#128044;color:#fff;box-shadow:0 8px 18px rgba(23,163,82,.4)}
 html[data-kumo-theme=dark] :is(.kp-card,.kp-sel){background:#231D3D;box-shadow:0 6px 16px rgba(0,0,0,.35)}
 html[data-kumo-theme=dark] :is(.kp-cover,.kp-coll,.kp-pill,.kp-card,.kp-sel){border-color:#2D2650}
 html[data-kumo-theme=dark] .kp-coll{color:#2A1F3D}
@@ -1178,7 +1179,7 @@ html[data-kumo-theme=dark] [data-kumo-sr=root]{color:#EEEAFB!important}
 html[data-kumo-theme=dark] [data-kumo-sr=root]::before{background-color:#15112A;background-image:radial-gradient(rgba(160,140,255,.09) 2px,transparent 2.2px)}
 html[data-kumo-theme=dark] :is([data-kumo-sr=tab],[data-kumo-sr=tab-on]){background:#231D3D!important;color:#EEEAFB!important;box-shadow:0 4px 12px rgba(0,0,0,.35)!important}
 html[data-kumo-theme=dark] [data-kumo-sr=tab-on]{background:#EEEAFB!important;color:#15112A!important}
-html[data-kumo-theme=dark] :is([data-kumo-sr=tab],[data-kumo-sr=tab-on]).gpfocus{background:var(--k-focus-bg)!important;color:#fff!important}
+html[data-kumo-theme=dark] :is([data-kumo-sr=tab],[data-kumo-sr=tab-on]).gpfocus{background:var(--k-focus-bg)!important;color:#fff!important;box-shadow:0 8px 18px rgba(108,76,241,.45)!important}
 html[data-kumo-theme=dark] :is([data-kumo-sr=card],[data-kumo-cardbox]) *{color:#A9A1C6!important}
 html[data-kumo-theme=dark] :is([data-kumo-sr=card].gpfocus,[data-kumo-cardbox]:has(.gpfocus)) *{color:#EEEAFB!important}
 html[data-kumo-theme=dark] [data-kumo-media]{box-shadow:0 0 0 3px #2D2650,0 8px 18px rgba(0,0,0,.4)!important}

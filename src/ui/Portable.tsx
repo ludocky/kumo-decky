@@ -721,7 +721,7 @@ html[data-kumo-theme=dark] .kp-ptip-txt{background:#2D2650;box-shadow:0 0 0 1.5p
 .kp-pchip{height:36px;flex:none;padding:0 12px;border-radius:999px;background:var(--pv-card);border:2px solid var(--pv-edge);box-sizing:border-box;display:flex;align-items:center;gap:7px;
   font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13.5px;color:var(--ink);white-space:nowrap;transition:transform .15s,box-shadow .15s}
 .kp-pchip:has(.kp-pcmark){padding-left:5px}
-.kp-pchip i{font-style:normal;font-size:11.5px;opacity:.68}
+.kp-pchip i{font-style:normal;font-size:11.5px;opacity:.68}.kp-pchip.gpfocus i{opacity:.9}
 .kp-pchip .kp-pcmark{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--ink) 15%,transparent)}
 .kp-pchip.kp-on{background:#fff;border-color:#fff;color:#2A1F3D}
 html[data-kumo-theme=dark] .kp-pchip.kp-on:not(.gpfocus) .kp-pcmark{box-shadow:0 0 0 1.5px rgba(42,31,61,.2)}

@@ -56,6 +56,8 @@ const errorText = (e: string): string => (({
   place: t("Il n'y a plus assez de place sur le Deck."), effacer: t("La notice n'a pas pu être effacée."),
   format: t("Ce fichier ne peut pas servir de notice : il faut un PDF lisible, sans mot de passe."),
   outil: t("Il manque l'outil de SteamOS qui dessine les pages (pdftoppm)."),
+  late: t("ScreenScraper met trop de temps à chercher ce jeu. Réessaie plus tard."),
+  lent: t("Ce fichier met trop de temps à arriver. Copie-le d'abord sur le Deck."),
   notfound: t("Cette notice est introuvable ou abîmée chez ScreenScraper."),
   quota: t("Quota du jour atteint sur ScreenScraper. Réessaie demain."), quotako: t("Quota du jour atteint sur ScreenScraper. Réessaie demain."),
   closed: t("ScreenScraper est fermé pour le moment, réessaie plus tard."), login: t("Ton compte ScreenScraper est refusé : vérifie-le dans le menu Decky de Kumo."),
@@ -66,7 +68,7 @@ const errorText = (e: string): string => (({
 // Pastille orange : à télécharger ; cercle qui se remplit : en cours ; sans pastille : prête ; « + » : aucune.
 export const NoticeButton: FC<{ g: L.Game; ic: number }> = ({ g, ic }) => {
   const s = useNotes(), n = s.items[g.appid];
-  useEffect(() => { N.lookNote(g); }, [g.appid]);
+  useEffect(() => { N.lookNote(g); }, [g.appid, emuInfo(g.raw)?.id]);
   const cur = s.cur?.g.appid === g.appid ? s.cur : null, queued = s.waiting.includes(g.appid);
   const part = cur && cur.size > 0 ? Math.min(1, cur.got / cur.size) : 0, run = !!cur || queued;
   const press = () => {
@@ -188,7 +190,7 @@ const NoticeModal: FC<{ g: L.Game; onClose: () => void; closeModal?: () => void 
           <Focusable className={`kp-nt-list${list.length > 3 ? " kp-nt-more" : ""}`} flow-children="column" noFocusRing>
             {list.map((m) => {
               const [code, lang, where] = region(m.region), have = ready && n.src === "ss" && n.region === m.region;
-              const mine = (cur || queued) && (cur?.region || best) === m.region;
+              const mine = (cur || queued) && ((cur ? cur.region : N.wanted(g.appid)) || best) === m.region;
               return (
                 <div key={m.region} className={`kp-nt-r${have ? " kp-nt-on" : ""}`}>
                   <span className="kp-nt-cd">{code}</span>
@@ -295,12 +297,14 @@ function usePages(appid: number, stamp: string) {
   return { imgs, want };
 }
 
+const stampOf = (n?: N.Note) => (n?.state === "ready" ? `${n.src}-${n.region ?? n.title}-${n.size}` : "");
+
 export const NoticePage: FC = () => {
   const appid = Number(useParams<{ appid: string }>()?.appid) || 0;
   const g = L.gameById(appid);
   const s = useNotes(), n = s.items[appid], err = s.errors[appid];
   const cur = s.cur?.g.appid === appid ? s.cur : null, coming = !!cur || s.waiting.includes(appid);
-  const stamp = n?.state === "ready" ? `${n.src}-${n.region ?? n.title}-${n.size}` : "";
+  const stamp = stampOf(n);
   const [doc, setDoc] = useState<{ pages: number[]; views: number[][]; error?: string } | null>(null);
   const [at, setAt] = useState(0), [zoom, setZoom] = useState(false), [pos, setPos] = useState({ x: 0, y: 0 });
   const box = useRef<HTMLDivElement>(null), [view, setView] = useState({ w: 1436, h: 700, r: 1 });
@@ -330,7 +334,8 @@ export const NoticePage: FC = () => {
       setDoc({ pages: r.pages, views, error: r.error ?? (r.pages.length ? undefined : "format") });
       setAt(Math.max(0, views.findIndex((v) => v.includes(r.page)))); setZoom(false);
     });
-    return () => { on = false; if (last.current) N.leavePdf(appid, last.current); };
+    // Notice remplacée ou supprimée pendant la lecture : sa page n'est pas retenue pour la suivante.
+    return () => { on = false; if (last.current && stampOf(N.noteState().items[appid]) === stamp) N.leavePdf(appid, last.current); };
   }, [appid, stamp]);
 
   const views = doc?.views ?? [], now = views[at] ?? [], total = doc?.pages.length ?? 0;
@@ -338,7 +343,9 @@ export const NoticePage: FC = () => {
   const ratio = now.reduce((a, p) => a + doc!.pages[p - 1], 0) || 1;
   const h = Math.min(view.h, (view.w - 188) / ratio), w = h * ratio;
   const sharp = Math.min(3000, Math.ceil((h * view.r) / 100) * 100), fine = Math.min(3000, Math.ceil((h * view.r * ZOOM) / 100) * 100);
-  const bigW = w * ZOOM, bigH = h * ZOOM, maxX = Math.max(0, bigW - view.w), maxY = Math.max(0, bigH - view.h);
+  // Agrandie, la zone de lecture laisse 32 px de chaque côté (.kp-nr-z).
+  const seen = view.w - 64, bigW = w * ZOOM, bigH = h * ZOOM, maxX = Math.max(0, bigW - seen), maxY = Math.max(0, bigH - view.h);
+  const at0 = { x: clamp(pos.x, 0, maxX), y: clamp(pos.y, 0, maxY) };
   useEffect(() => {
     if (!now.length) return;
     now.forEach((p) => want(p, sharp));
@@ -354,9 +361,9 @@ export const NoticePage: FC = () => {
     if (!views.length) return;
     const k = clamp(at + d, 0, views.length - 1);
     if (k === at) return;
-    setAt(k); setPos({ x: d > 0 ? 0 : maxX, y: 0 });
+    setAt(k); setPos({ x: d > 0 ? 0 : Infinity, y: 0 }); // en arrière : le bord droit, quelle que soit la largeur de la page
   };
-  const move = (dx: number, dy: number) => setPos((p) => ({ x: clamp(p.x + dx, 0, maxX), y: clamp(p.y + dy, 0, maxY) }));
+  const move = (dx: number, dy: number) => setPos((p) => ({ x: clamp(clamp(p.x, 0, maxX) + dx, 0, maxX), y: clamp(p.y + dy, 0, maxY) }));
   const back = () => S.backTo(`/library/app/${appid}`);
   const press = () => {
     if (views.length) { setPos({ x: 0, y: 0 }); setZoom(!zoom); }
@@ -384,11 +391,13 @@ export const NoticePage: FC = () => {
 
   const part = cur && cur.size > 0 ? Math.min(1, cur.got / cur.size) : 0;
   const bad = doc?.error || (!coming && !stamp ? err : "");
+  // Téléchargement arrêté depuis « Gérer » : rien à ouvrir, A le relance.
+  const idle = !coming && !stamp && !bad && (n?.state === "found" || n?.state === "none");
   const pages = (fineToo: boolean) => now.map((p, k) => {
     const src = (fineToo && imgs[`${p}-${fine}`]) || imgs[`${p}-${sharp}`];
     return <span key={p} className={`kp-nr-p${now.length > 1 ? ` kp-nr-p${k}` : ""}`} style={{ width: `${doc!.pages[p - 1] / ratio * 100}%` }}>{src ? <img src={src} alt="" /> : src === "" ? <em>{t("Page illisible")}</em> : <i />}</span>;
   });
-  const shown = { left: pos.x / bigW * 100, top: pos.y / bigH * 100, w: Math.min(100, view.w / bigW * 100), h: Math.min(100, view.h / bigH * 100) };
+  const shown = { left: at0.x / bigW * 100, top: at0.y / bigH * 100, w: Math.min(100, seen / bigW * 100), h: Math.min(100, view.h / bigH * 100) };
   const hero = g ? L.heroImage(g) : null;
   const key = (b: ReactNode, text: string) => <span>{b}{text}</span>;
   return (
@@ -404,13 +413,13 @@ export const NoticePage: FC = () => {
         <div ref={box} className="kp-nr-box" onWheel={(e: any) => (zoom ? move(e.deltaX, e.deltaY) : go(e.deltaY > 0 ? 1 : -1))}>
           {coming || !doc || bad ? (
             <div className="kp-nr-wait">
-              {bad ? <span className="kp-nr-ring kp-nr-bad"><Ic n="book" size={56} w={2} /></span>
+              {bad || idle ? <span className="kp-nr-ring kp-nr-bad"><Ic n="book" size={56} w={2} /></span>
                 : <span className="kp-nr-ring"><u className="kp-nt-ring" style={ring(part)} />{coming && <em>{pct(part)}</em>}</span>}
-              <b>{bad ? t("La notice ne s'ouvre pas") : coming ? t("La notice arrive…") : t("Ouverture…")}</b>
+              <b>{bad ? t("La notice ne s'ouvre pas") : idle ? (n!.state === "found" ? t("Pas encore de notice") : t("Aucune notice pour ce jeu")) : coming ? t("La notice arrive…") : t("Ouverture…")}</b>
               <span>{bad ? errorText(bad) : cur && cur.size > 0 ? `${g?.name} · ${t("{a} sur {b} Mo", { a: num(cur.got), b: num(cur.size) })}` : g?.name}</span>
             </div>
           ) : zoom ? (<>
-            <div className="kp-nr-sp kp-nr-big" style={{ width: bigW, height: bigH, transform: `translate(${-pos.x + Math.max(0, (view.w - bigW) / 2)}px,${-pos.y}px)` }}>{pages(true)}</div>
+            <div className="kp-nr-sp kp-nr-big" style={{ width: bigW, height: bigH, transform: `translate(${-at0.x + Math.max(0, (seen - bigW) / 2)}px,${-at0.y}px)` }}>{pages(true)}</div>
             <div className="kp-nr-mini" style={{ width: 140 * ratio }}>{pages(false)}<u style={{ left: `${shown.left}%`, top: `${shown.top}%`, width: `${shown.w}%`, height: `${shown.h}%` }} /></div>
           </>) : (<>
             <Glyph b="lt" cls={`kp-gl kp-trig kp-nr-t${at ? "" : " kp-nr-off"}`} onClick={() => go(-1)} />
@@ -422,8 +431,8 @@ export const NoticePage: FC = () => {
       {total > 0 && <div className="kp-nr-bar" aria-hidden="true"><i style={{ width: `${(now[now.length - 1] ?? 0) / total * 100}%` }} /></div>}
       <div className="kp-nr-keys">
         {total > 0 && !bad && <>{key(<><Glyph b="lt" /><Glyph b="rt" /></>, t("Tourner les pages"))}{key(<Glyph b="confirm" />, zoom ? t("Page entière") : t("Zoomer"))}{zoom && key(<i>L</i>, t("Se déplacer"))}</>}
-        {!total && !coming && n?.state === "found" && bad && key(<Glyph b="confirm" />, t("Réessayer"))}
-        {(total > 0 || !!bad) && key(<Glyph b="left" />, t("Gérer la notice"))}
+        {!total && !coming && n?.state === "found" && (bad || idle) && key(<Glyph b="confirm" />, bad ? t("Réessayer") : t("Télécharger"))}
+        {(total > 0 || !!bad || idle) && key(<Glyph b="left" />, t("Gérer la notice"))}
         {key(<Glyph b="cancel" />, t("Retour à la fiche"))}
       </div>
     </Page>
@@ -481,7 +490,7 @@ html[data-kumo-read] :is([data-kumo-hdr=bar],[data-kumo-hdr=foot]){visibility:hi
 .kp-nr-box{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:34px}
 .kp-nr-sp{display:flex;border-radius:8px;overflow:hidden;background:#FFFDF6;box-shadow:0 18px 50px rgba(0,0,0,.55);flex:none}
 .kp-nr-big{position:absolute;left:0;top:0;border-radius:0;box-shadow:none;transition:transform .2s ease-out}
-.kp-nr-p{position:relative;height:100%;min-width:0;display:flex;align-items:center;justify-content:center;color:#8A7FA8}
+.kp-nr-p{position:relative;height:100%;min-width:0;display:flex;align-items:center;justify-content:center;color:#655A85}
 .kp-nr-p img{width:100%;height:100%;display:block}
 .kp-nr-p>em{font:600 15px/1 ${F}}
 .kp-nr-p>i{width:34px;height:34px;border-radius:50%;border:4px solid #E4DDF5;border-top-color:#FF9A4D;animation:kp-nr-t 1s linear infinite}

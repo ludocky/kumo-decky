@@ -228,6 +228,7 @@ html[data-kumo-theme=dark] .kp-pcine .kp-cine-bg{border-radius:0}
 html[data-kumo-theme=dark] .kp-pcine .kp-cine-tile{box-shadow:none}
 .kp-pcine .kp-cine-tile.gpfocus,html[data-kumo-theme=dark] .kp-pcine .kp-cine-tile.gpfocus{box-shadow:0 0 0 2.5px #fff,0 0 0 5.5px var(--k-focus-ring),0 10px 20px rgba(123,92,255,.4)}
 .kp-pcine .kp-cine-card{border:2px solid var(--pv-edge);background-color:var(--pv-card)}
+.kp-pcine .kp-cine-card.gpfocus{border-color:#fff}
 .kp-pcine :is(.kp-cine-stat,.kp-cine-life){display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:9px;align-content:center;font-size:11.5px;line-height:14px}
 .kp-pcine :is(.kp-cine-stat,.kp-cine-life,.kp-cine-about) .kp-cine-tl{display:contents}
 .kp-pcine .kp-cine-ti{grid-row:1/3;width:32px;height:32px}

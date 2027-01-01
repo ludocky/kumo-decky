@@ -180,6 +180,7 @@ export function openVideosWindow(list: JukeItem[]) {
 export const VIDEO_CSS = `
 .kp-vbtn{display:flex;align-items:center;gap:7px;height:30px;box-sizing:border-box;padding:0 14px 0 11px;border-radius:99px;background:var(--kh-row);color:var(--kh-ink);font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:13.5px;white-space:nowrap;cursor:pointer}
 :is(.kp-vbtn,.kp-vw-main,.kp-vw-sub).gpfocus{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--k-focus-ring)}
+.kp-vbtn.gpfocus{background:var(--k-focus-bg);color:#fff}
 .kp-jb .kp-h-meta:has(.kp-vbtn){gap:23px}
 /* Fenêtre « Vidéos de la borne », posée sur le jukebox. */
 .kp-hunt.kp-vw{--kh-row:#ECE6FA;--kh-muted:#62587C;--kh-lab:#625985;--kh-track:#D9D0F0;width:680px;height:auto;max-height:calc(100vh - 70px);box-sizing:border-box;padding:22px 28px 26px;gap:18px;border-radius:28px;box-shadow:0 24px 70px rgba(0,0,0,.6)}

@@ -115,7 +115,7 @@ async function work() {
     if (my !== session) break;
     const e = r.error, ss = st.items[it.appid]?.src === "ss";
     if (!e) { fails = 0; if (ss) waited = false; put(it.appid, r); }
-    else if (e === "stop") { /* arrêté par l'utilisateur */ }
+    else if (e === "stop" || (e === "late" && st.run)) { /* arrêté par l'utilisateur, ou jeu trop long à chercher : au suivant */ }
     else if (e === "place") { queue = []; set({ error: e }); }
     else if (SOURCE_DOWN.includes(e)) { queue = queue.filter((x) => st.items[x.appid]?.src !== "ss"); set({ error: e }); }
     else if (ss && st.run) {

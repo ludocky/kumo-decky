@@ -118,8 +118,8 @@ const Mascot: FC<{ level: number; face: Mood }> = ({ level, face }) => {
 const TURN = 560;
 const KEPT = "kumo:charge-limit";
 const Chip: FC<{ ic?: IconId; children: ReactNode }> = ({ ic, children }) => <i>{ic && <KIcon n={ic} size={15} />}<span>{children}</span></i>;
-export const PowerTile: FC<{ bat: S.Battery; game: L.Game }> = ({ bat, game }) => {
-  const est = usePowerEstimate(bat.present ? game.appid : undefined);
+export const PowerTile: FC<{ bat: S.Battery; game?: L.Game }> = ({ bat, game }) => {
+  const est = usePowerEstimate(bat.present ? game?.appid : undefined);
   const [st, set, steam] = usePowerState();
   useSleep();
   // 0 : le devant ; 1 : le dos est là, encore caché (avant et après le demi-tour) ; 2 : tuile retournée.
@@ -167,7 +167,7 @@ export const PowerTile: FC<{ bat: S.Battery; game: L.Game }> = ({ bat, game }) =
           {sleep > 0 && <Chip ic="temps">{t("Veille dans {d}", { d: hours(sleep) })}</Chip>}
           {limited && <Chip>{t("Limite à {p}", { p: pctText(st!.limit! / 100) })}</Chip>}
           {crit && left && <Chip>{left}</Chip>}
-          {!crit && gameMin > 0 && <Chip><span className="kp-pw-g">{game.name}</span></Chip>}
+          {!crit && gameMin > 0 && <Chip><span className="kp-pw-g">{game?.name}</span></Chip>}
           {bat.present && !!st?.health && <Chip ic="favori">{t("Santé {p}", { p: pctText(st.health / 100) })}</Chip>}
         </span>
       </span>

@@ -257,6 +257,8 @@ const EN: Record<string, string> = {
   "La notice n'a pas pu être effacée.": "The manual couldn't be deleted.",
   "Ce fichier ne peut pas servir de notice : il faut un PDF lisible, sans mot de passe.": "This file can't be used as a manual: it must be a readable PDF without a password.",
   "Il manque l'outil de SteamOS qui dessine les pages (pdftoppm).": "The SteamOS tool that draws the pages is missing (pdftoppm).",
+  "ScreenScraper met trop de temps à chercher ce jeu. Réessaie plus tard.": "ScreenScraper takes too long to search for this game. Try again later.",
+  "Ce fichier met trop de temps à arriver. Copie-le d'abord sur le Deck.": "This file takes too long to arrive. Copy it to the Deck first.",
   "Cette notice est introuvable ou abîmée chez ScreenScraper.": "This manual is missing or damaged on ScreenScraper.",
   "Connecte ton compte ScreenScraper dans le menu Decky de Kumo.": "Connect your ScreenScraper account in Kumo's Decky menu.",
   "Lire la notice": "Read the manual",

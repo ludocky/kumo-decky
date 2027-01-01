@@ -632,7 +632,7 @@ SS_HTTP = {400: "url", 401: "closed", 403: "login", 404: "notfound", 423: "close
 SS_PAUSE = 60  # ScreenScraper injoignable : secondes sans nouvelle demande (les autres sources prennent le relais)
 _ss_down = [0.0]  # fin de cette pause (horloge monotone)
 _ss_slow = [0]  # demandes sans réponse à temps, d'affilée : une seule peut venir du titre cherché (« Doom II »), deux du site
-_ss_late = {}  # recherche restée sans réponse → heure (monotone) avant laquelle elle n'est pas refaite
+_ss_late = {}  # recherche restée sans réponse → (heure monotone avant laquelle elle n'est pas refaite, nombre d'échecs)
 
 
 def _ss_check():
@@ -1040,13 +1040,17 @@ def _ss_game(console, rom, name):
         c = _ss_cached(key)
         if c:
             return c.get("game")
-        if time.monotonic() < _ss_late.get(key, 0):
-            raise SSError("net")
+        until, fails = _ss_late.get(key, (0, 0))
+        if time.monotonic() < until:
+            err = SSError("net")
+            err.late = True
+            raise err
         try:
             return _ss_game_fetch(sysid, key, rom, name, console)
         except SSError as e:
             if getattr(e, "late", False):
-                _ss_late[key] = time.monotonic() + 3600
+                # Peut-être le Wi-Fi qui se réveille : cinq minutes la première fois, une heure si ça recommence.
+                _ss_late[key] = (time.monotonic() + (3600 if fails else 300), fails + 1)
             raise
         finally:
             with _ss_game_guard:
@@ -1823,12 +1827,25 @@ def _man_known(g):
     return c["game"].get("manuals") if c.get("game") else []
 
 
+def _man_good(a, lst):
+    """Sans les versions reconnues illisibles depuis moins d'une semaine : « Tout télécharger » les reprenait à chaque fois."""
+    bad = (_json_file("manuals.json").get(str(a)) or {}).get("bad") or {}
+    return [m for m in lst or [] if time.time() - bad.get(m["region"], 0) > 7 * 86400]
+
+
+def _man_src(note):
+    """Une notice sans origine connue compte comme ajoutée à la main : « Tout supprimer » n'y touche pas."""
+    return "ss" if (note or {}).get("src") == "ss" else "file"
+
+
 def _man_state(g, lang, files, full=False):
     a = str(g["appid"])
     note, lst = _json_file("manuals.json").get(a) or {}, _man_known(g)
+    if lst:
+        lst = _man_good(a, lst)
     best = _man_pick(lst or [], lang)
     out = {"state": "ready" if a in files else "new" if lst is None else "found" if best else "none",
-           "size": files.get(a) or (best or {}).get("size", 0), "src": note.get("src", "ss") if a in files else "ss", "skip": bool(note.get("skip"))}
+           "size": files.get(a) or (best or {}).get("size", 0), "src": _man_src(note) if a in files else "ss", "skip": bool(note.get("skip"))}
     if full:
         out["list"] = [{"region": m["region"], "size": m["size"]} for m in sorted(lst or [], key=lambda m: m is not best)]
         out["ss"] = bool(_ss_dev() and _load().get("ss_user"))
@@ -1851,7 +1868,7 @@ def _man_get(g, lang, region=""):
         lst = _man_find(g)
         if _man["stop"]:
             raise VideoError("stop")
-        m = next((x for x in lst if x["region"] == region), None) if region else _man_pick(lst, lang)
+        m = next((x for x in lst if x["region"] == region), None) if region else _man_pick(_man_good(g["appid"], lst), lang)
         if not m:
             raise VideoError("notfound")
         if shutil.disk_usage(_man_dir()).free < VIDEO_FREE + m["size"]:
@@ -1865,8 +1882,15 @@ def _man_get(g, lang, region=""):
             n = len(_man_pages(new))
             if not n:
                 raise VideoError("notfound")
-            _man_forget_pages()
+            if _man["stop"]:
+                raise VideoError("stop")
+            _man_forget_pages(g["appid"])
             os.replace(new, _man_path(g["appid"]))
+        except (SSError, VideoError) as e:
+            if str(e) == "notfound":  # illisible ou retirée : laissée de côté une semaine
+                old = (_json_file("manuals.json").get(str(g["appid"])) or {}).get("bad") or {}
+                _man_note(g["appid"], bad={**old, m["region"]: time.time()})
+            raise
         finally:
             if os.path.exists(new):
                 os.remove(new)
@@ -1875,8 +1899,12 @@ def _man_get(g, lang, region=""):
         _man.update({"appid": 0, "got": 0, "size": 0})
 
 
+MANUAL_COPY = 110  # secondes laissées à la copie d'un PDF (peut-être depuis le NAS)
+
+
 def _man_set_file(appid, src):
     """PDF choisi à la main : copié chez Kumo, le fichier d'origine n'est jamais touché."""
+    end = time.monotonic() + MANUAL_COPY
     src = os.path.realpath(os.path.expanduser(str(src)))
     if not _in_home(src) or not src.lower().endswith(".pdf") or not os.path.isfile(src) or not 0 < os.path.getsize(src) <= MANUAL_MAX:
         raise VideoError("format")
@@ -1884,13 +1912,20 @@ def _man_set_file(appid, src):
         raise VideoError("place")
     tmp = os.path.join(_man_dir(), f"{int(appid)}-{threading.get_ident()}.new")
     try:
-        shutil.copyfile(src, tmp)
+        # Par morceaux : une copie abandonnée s'arrête vraiment, la notice n'arrive pas toute seule plus tard.
+        with open(src, "rb") as r, open(tmp, "wb") as w:
+            while b := r.read(1 << 20):
+                if time.monotonic() > end:
+                    raise VideoError("lent")
+                w.write(b)
         with open(tmp, "rb") as f:
             head = f.read(1024)
         n = len(_man_pages(tmp)) if _is_pdf(head) else 0
         if not n:
             raise VideoError("format")
-        _man_forget_pages()
+        if time.monotonic() > end:
+            raise VideoError("lent")
+        _man_forget_pages(appid)
         os.replace(tmp, _man_path(appid))
     finally:
         if os.path.exists(tmp):
@@ -1898,8 +1933,21 @@ def _man_set_file(appid, src):
     _man_note(appid, src="file", region=None, pages=n, page=1, title=os.path.splitext(os.path.basename(src))[0][:120], skip=None)
 
 
-def _man_forget_pages():
-    shutil.rmtree(_man_dir(True), ignore_errors=True)
+def _man_forget_pages(appid=None):
+    """Images des pages d'un jeu (toutes sans numéro) : une notice reçue ne casse pas celle qui est en cours de lecture."""
+    if appid is None:
+        shutil.rmtree(_man_dir(True), ignore_errors=True)
+        return
+    d = os.path.join(_man_dir(), "pages")
+    if not os.path.isdir(d):
+        return
+    with os.scandir(d) as it:
+        for e in it:
+            if e.name.startswith((f"{int(appid)}-", f".{int(appid)}-")):
+                try:
+                    os.remove(e.path)
+                except OSError:
+                    pass
 
 
 def _man_page(appid, n, height):
@@ -1912,7 +1960,7 @@ def _man_page(appid, n, height):
     if not os.path.isfile(out):
         tmp = os.path.join(_man_dir(True), f".{name}-{threading.get_ident()}")
         try:
-            subprocess.run(["pdftoppm", "-jpeg", "-jpegopt", "quality=86", "-singlefile", "-f", str(n), "-l", str(n), "-scale-to-y", str(height), "-scale-to-x", "-1", pdf, tmp],
+            subprocess.run(["pdftoppm", "-cropbox", "-jpeg", "-jpegopt", "quality=86", "-singlefile", "-f", str(n), "-l", str(n), "-scale-to-y", str(height), "-scale-to-x", "-1", pdf, tmp],
                            env=_clean_env(), capture_output=True, timeout=40, check=True)
             os.replace(tmp + ".jpg", out)
         except FileNotFoundError:
@@ -4024,7 +4072,7 @@ class Plugin:
         try:
             await (_sbg if g["console"] else _bg)(fn, g)
         except (SSError, VideoError) as e:
-            return {"error": str(e)}
+            return {"error": "late" if getattr(e, "late", False) else str(e)}
         except Exception as e:
             decky.logger.warning(f"vidéo « {g['name']} » : {type(e).__name__}")  # jamais l'adresse (identifiants)
             return {"error": "net"}
@@ -4068,10 +4116,11 @@ class Plugin:
         try:
             await fn(*args)
         except (SSError, VideoError) as e:
-            err = str(e)
+            err = "late" if getattr(e, "late", False) else str(e)  # late : ce jeu seulement, ScreenScraper n'est pas en panne
         except Exception as e:
             decky.logger.warning(f"notice « {g['name']} » : {type(e).__name__}")
-            err = "net"
+            # Fichier choisi à la main : ScreenScraper n'y est pour rien.
+            err = "net" if fn is not _fbg else "lent" if isinstance(e, asyncio.TimeoutError) else "format"
         return {**await _bg(lambda: _man_state(g, lang, _man_files(), True)), "error": err}
 
     # État de la notice d'un jeu. ask : la chercher chez ScreenScraper si ce n'est pas déjà fait (sans la télécharger).
@@ -4087,7 +4136,7 @@ class Plugin:
         def read():
             files, notes = _man_files(), _json_file("manuals.json")
             return {"items": {str(g["appid"]): _man_state(g, lang, files) for g in games}, "used": sum(files.values()),
-                    "hand": sum(s for a, s in files.items() if (notes.get(a) or {}).get("src") == "file"), "ss": bool(_ss_dev() and _load().get("ss_user"))}
+                    "hand": sum(s for a, s in files.items() if _man_src(notes.get(a)) == "file"), "ss": bool(_ss_dev() and _load().get("ss_user"))}
         return await _bg(read)
 
     # Télécharge une notice (une à la fois) ; region vide : la meilleure pour cette langue.
@@ -4113,7 +4162,7 @@ class Plugin:
     async def manual_remove(self, game: dict = None, lang: str = "fr"):
         g = _video_game(game)
         def rm():
-            _man_forget_pages()
+            _man_forget_pages(g["appid"])
             p = _man_path(g["appid"])
             if os.path.exists(p):
                 os.remove(p)
@@ -4123,10 +4172,10 @@ class Plugin:
     # Efface les notices téléchargées ; celles ajoutées à la main restent.
     async def manual_clear(self):
         def clear():
-            _man_forget_pages()
             notes = _json_file("manuals.json")
             for a in _man_files():
-                if (notes.get(a) or {}).get("src") != "file":
+                if _man_src(notes.get(a)) != "file":
+                    _man_forget_pages(a)
                     os.remove(_man_path(a))
                     _json_delete("manuals.json", a)
         _man["stop"] = True
@@ -4156,7 +4205,7 @@ class Plugin:
         def done():
             if os.path.exists(_man_path(appid)):
                 _man_note(int(appid), page=max(1, int(page)))
-            _man_forget_pages()
+            _man_forget_pages(appid)
         await _bg(done)
         return True
 

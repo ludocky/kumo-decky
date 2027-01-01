@@ -840,30 +840,26 @@ const DockHome: FC = () => {
   return (
     <Page section="accueil" fixed className="kp-home">
       <TopBar on="accueil" />
-      {last ? (
-        <Focusable ref={top} className="kp-hero-row" flow-children="row" noFocusRing>
-          <ResumeTile g={last} />
-          <HomeTile />
-          <Focusable className="kp-widgets" flow-children="column" noFocusRing>
-            <Press className="kp-card kp-widget kp-widget-btn" label={t("Amis")} okLabel={t("Contacts et chat")} onPress={() => S.openQuickAccess(QuickAccessTab.Friends)}>
-              <div style={{ display: "flex" }}>
-                {friends.slice(0, 3).map((f, i) =>
-                  f.avatar ? <Img key={f.accountid} src={f.avatar} alt="" style={{ width: 40, height: 40, borderRadius: "50%", border: "3px solid #fff", marginLeft: i ? -12 : 0 }} />
-                    : <span key={f.accountid} style={{ width: 40, height: 40, borderRadius: "50%", border: "3px solid #fff", background: "#E6DEFF", marginLeft: i ? -12 : 0 }} />
-                )}
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
-                <span className="kp-f" style={{ fontWeight: 600, fontSize: 18 }}>{tn(friends.length, "{n} ami en ligne", "{n} amis en ligne")}</span>
-                <span style={{ fontWeight: 700, fontSize: 13, color: "#1E7A45" }}>{inGame ? t("{n} en jeu en ce moment", { n: inGame }) : t("Personne en jeu")}</span>
-              </div>
-              <span className="kp-widget-go" aria-hidden="true"><I.IcChevron size={18} /></span>
-            </Press>
-            <PowerTile bat={bat} game={last} />
-          </Focusable>
+      <Focusable ref={top} className="kp-hero-row" flow-children="row" noFocusRing>
+        {last ? <ResumeTile g={last} /> : <NoRecent />}
+        <HomeTile />
+        <Focusable className="kp-widgets" flow-children="column" noFocusRing>
+          <Press className="kp-card kp-widget kp-widget-btn" label={t("Amis")} okLabel={t("Contacts et chat")} onPress={() => S.openQuickAccess(QuickAccessTab.Friends)}>
+            <div style={{ display: "flex" }}>
+              {friends.slice(0, 3).map((f, i) =>
+                f.avatar ? <Img key={f.accountid} src={f.avatar} alt="" style={{ width: 40, height: 40, borderRadius: "50%", border: "3px solid #fff", marginLeft: i ? -12 : 0 }} />
+                  : <span key={f.accountid} style={{ width: 40, height: 40, borderRadius: "50%", border: "3px solid #fff", background: "#E6DEFF", marginLeft: i ? -12 : 0 }} />
+              )}
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
+              <span className="kp-f" style={{ fontWeight: 600, fontSize: 18 }}>{tn(friends.length, "{n} ami en ligne", "{n} amis en ligne")}</span>
+              <span style={{ fontWeight: 700, fontSize: 13, color: "#1E7A45" }}>{inGame ? t("{n} en jeu en ce moment", { n: inGame }) : t("Personne en jeu")}</span>
+            </div>
+            <span className="kp-widget-go" aria-hidden="true"><I.IcChevron size={18} /></span>
+          </Press>
+          <PowerTile bat={bat} game={last} />
         </Focusable>
-      ) : (
-        <NoRecent />
-      )}
+      </Focusable>
 
       {rest.length > 0 && <h2 className="kp-sec">{t("Récemment joués")}</h2>}
       {rest.length > 0 && (

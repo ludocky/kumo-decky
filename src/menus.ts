@@ -46,6 +46,7 @@ ${head ? `${head}[data-kmn-hidden]{visibility:hidden}` : ""}
   box-shadow:none!important;transition:transform .15s,box-shadow .15s,background-color .15s!important}
 .GenericConfirmDialog .DialogButton.Primary{background:linear-gradient(90deg,#4F7BFF,#8A5CFF)!important;color:#fff!important}
 .GenericConfirmDialog .DialogButton.Secondary{background:var(--kmn-line)!important;color:var(--kmn-ink)!important}
+.GenericConfirmDialog .DialogButton.Secondary:is(.gpfocus,:hover){background:#6C4CF1!important;color:#fff!important}
 .GenericConfirmDialog .DialogButton:is(.gpfocus,:hover){transform:scale(1.03);box-shadow:0 0 0 3px var(--kmn-card),0 0 0 6px #6C4CF1!important}
 .GenericConfirmDialog:is([data-kmn-dlg=desktop],[data-kmn-dlg=danger]) .DialogButton.Primary{background:#E5484D!important}
 .GenericConfirmDialog:is([data-kmn-dlg=desktop],[data-kmn-dlg=danger]) .DialogButton.Primary:is(.gpfocus,:hover){box-shadow:0 0 0 3px var(--kmn-card),0 0 0 6px #E5484D!important}
@@ -75,6 +76,7 @@ ${head ? `${head}[data-kmn-hidden]{visibility:hidden}` : ""}
 .CreateChatDialog .DialogButton{min-height:48px;border:none!important;border-radius:999px!important;background:var(--kmn-line)!important;color:var(--kmn-ink)!important;font-family:"Kumo Fredoka",sans-serif!important;font-weight:600!important;font-size:18px!important;box-shadow:none!important}
 .CreateChatDialog .DialogButton.Primary:not(.Disabled):not([disabled]){background:linear-gradient(90deg,#4F7BFF,#8A5CFF)!important;color:#fff!important}
 .CreateChatDialog .DialogButton:is(.Disabled,[disabled]){opacity:.5}
+.CreateChatDialog .DialogButton:not(.Primary,.Disabled,[disabled]):is(.gpfocus,:hover){background:#6C4CF1!important;color:#fff!important}
 .CreateChatDialog .DialogButton:is(.gpfocus,:hover):not([disabled]){box-shadow:0 0 0 3px var(--kmn-card),0 0 0 6px #6C4CF1!important}
 /* Menus de l'interface des amis (chat du volet de droite) : mêmes cartes et lignes que les menus Kumo. */
 .contextMenuContents{background:var(--kmn-card)!important;border:3px solid var(--kmn-line)!important;border-radius:22px!important;padding:8px!important;box-shadow:0 18px 44px rgba(0,0,0,.45)!important;box-sizing:border-box}
@@ -85,7 +87,7 @@ ${head ? `${head}[data-kmn-hidden]{visibility:hidden}` : ""}
   background:transparent!important;color:var(--kmn-ink)!important;font-family:"Kumo Fredoka",sans-serif!important;font-weight:600!important;font-size:16px!important;text-transform:none!important;letter-spacing:0!important;box-shadow:none!important;text-shadow:none!important}
 .contextMenuContents .contextMenuItem:is(.gpfocus,:hover){background:var(--kmn-fbg)!important;color:var(--kmn-fink)!important}
 .contextMenuContents .contextMenuItem.Destructive{color:#E5484D!important}
-html[data-kumo-theme=dark] .contextMenuContents .contextMenuItem.Destructive{color:#FF6B78!important}
+html[data-kumo-theme=dark] .contextMenuContents .contextMenuItem.Destructive:not(.gpfocus,:hover){color:#FF6B78!important}
 .contextMenuContents .contextMenuItem.Destructive:is(.gpfocus,:hover){background:#E5484D!important;color:#fff!important}
 .contextMenuContents .contextMenuSeparator{height:1.5px!important;background:var(--kmn-line)!important;margin:6px 14px!important;border:none!important}
 /* Sous-menu (« Gérer », « Réagir »…) : il prend la place du menu d'où il vient, dont il ne reste que « Annuler », en bas. */

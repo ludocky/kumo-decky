@@ -55,11 +55,13 @@ const put = (appid: number, r: Answer) => {
 const fault = (appid: number, e = "") => set({ errors: { ...st.errors, [appid]: e === "stop" ? "" : e } });
 
 // Fiche ouverte : sa notice est-elle là, ou chez ScreenScraper ? (Une seule demande par jeu, rien n'est téléchargé.)
-const looking = new Set<number>();
+// La console d'un raccourci n'est connue qu'une fois les raccourcis lus : reposée si elle a changé depuis.
+const looking = new Set<number>(), looked = new Map<number, string>();
 export async function lookNote(g: Game) {
-  if (looking.has(g.appid) || (st.items[g.appid]?.list && st.items[g.appid].state !== "new")) return;
-  looking.add(g.appid);
-  const r = await info(asked(g), LANG, true).catch((): Answer => ({ error: "net" }));
+  const a = asked(g), n = st.items[g.appid];
+  if (looking.has(g.appid) || (n?.list && n.state !== "new" && (looked.get(g.appid) ?? a.console) === a.console)) return;
+  looking.add(g.appid); looked.set(g.appid, a.console);
+  const r = await info(a, LANG, true).catch((): Answer => ({ error: "net" }));
   looking.delete(g.appid);
   put(g.appid, r); fault(g.appid, r.error);
 }
@@ -92,6 +94,8 @@ async function work() {
       continue;
     }
     const want = queue.shift()!, { g, region, auto } = want;
+    // Entre-temps, le joueur a ajouté son PDF ou supprimé cette notice : on n'y touche plus.
+    if (auto && !canGet(st.items[g.appid])) continue;
     let held = false;
     set({ paused: false, cur: { ...want, got: 0, size: st.items[g.appid]?.size ?? 0 }, waiting: st.waiting.filter((x) => x !== g.appid) });
     const id = setInterval(() => {
@@ -106,20 +110,22 @@ async function work() {
     if (!auto) fault(g.appid, e);
     if (!e) waited = false;
     else if (held && stop === stops) queue.unshift(want);
-    else if (e === "stop" || e === "notfound") { /* arrêtée, ou ce jeu n'en a pas : au suivant */ }
+    else if (e === "stop" || e === "notfound" || e === "late") { /* arrêtée, absente, ou jeu que ScreenScraper met trop de temps à chercher : au suivant */ }
     else if (!auto) { /* l'erreur est affichée sur la notice demandée */ }
     else if (e === "place" || e === "outil" || SOURCE_DOWN.includes(e) || waited) { queue = []; set({ error: SOURCE_DOWN.includes(e) || e === "place" || e === "outil" ? e : "net" }); }
     else {
-      // ScreenScraper en panne : on attend la fin de sa pause, puis on réessaie une fois.
+      // ScreenScraper en panne : on attend la fin de sa pause, puis on réessaie une fois. Le jeu attend en tête de file :
+      // arrêté, ou un autre demandé à la main, on n'attend plus.
       waited = true;
-      for (let i = 0; i < PAUSE && stop === stops; i++) await wait(1000);
       if (stop === stops) queue.unshift(want);
+      set({ cur: null });
+      for (let i = 0; i < PAUSE && queue[0] === want; i++) await wait(1000);
     }
     const left = queue.filter((x) => x.auto).length;
     set({ cur: null, run: st.run && left ? { ...st.run, done: st.run.total - left } : null });
   }
   busy = false;
-  set({ paused: false, waiting: [] });
+  set({ paused: false, waiting: [], run: null });
 }
 
 export function getNote(g: Game, region = "") {
@@ -142,6 +148,8 @@ export function stopNotes() {
   if (st.cur) halt().catch(() => false);
   set({ run: null, waiting: [], paused: false });
 }
+// Version demandée pour un jeu qui attend son tour.
+export const wanted = (appid: number) => queue.find((x) => x.g.appid === appid)?.region ?? "";
 // Arrêt demandé sur un seul jeu : la suite du téléchargement complet continue.
 export function stopNote(appid: number) {
   queue = queue.filter((x) => x.g.appid !== appid);
@@ -150,17 +158,22 @@ export function stopNote(appid: number) {
 }
 
 export async function addNote(g: Game, path: string) {
+  stopNote(g.appid); // sinon le téléchargement complet la remplaçait par celle de ScreenScraper
   const r = await setFile(asked(g), LANG, path).catch((): Answer => ({ error: "net" }));
   put(g.appid, r); fault(g.appid, r.error);
 }
 export async function removeNote(g: Game) {
+  stopNote(g.appid);
   const r = await drop(asked(g), LANG).catch((): Answer => ({ error: "effacer" }));
   put(g.appid, r); fault(g.appid, r.error ? "effacer" : "");
 }
 export async function clearNotes(games: Game[]) {
   stopNotes();
   const ok = await wipe().catch(() => false);
-  set({ items: {}, error: ok ? "" : "effacer" });
+  // Les versions trouvées restent connues : la fenêtre d'un jeu ouverte derrière garde sa liste.
+  const items = { ...st.items };
+  if (ok) for (const [k, v] of Object.entries(items)) if (v.state === "ready" && v.src !== "file") items[Number(k)] = { state: v.list?.length ? "found" : "new", src: "ss", size: v.list?.[0]?.size ?? 0, skip: false, list: v.list, ss: v.ss };
+  set({ items, error: ok ? "" : "effacer" });
   await openLibrary(games);
 }
 // Lecteur refermé : la page est retenue pour la prochaine fois.

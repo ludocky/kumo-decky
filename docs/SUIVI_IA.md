@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2027-01-01 (Claude, **`v0.4.91` publiée en stable** via GitHub Actions : notices des jeux en TV)
+> Dernière mise à jour : 2027-01-01 (Claude, **`v0.4.92` publiée en stable** via GitHub Actions : corrections du bilan de la 0.4.91)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.91` | [`v0.4.91`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.91) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.90 avec les notices des jeux (TV) : bouton, gestion, lot complet et lecteur. |
+| **`main`** | `0.4.92` | [`v0.4.92`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.92) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.91 avec les corrections de son bilan : notices, couleurs de sélection, accueil TV sans jeu récent. |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,14 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### BN. Stable `0.4.92` — Corrections du bilan de la 0.4.91
+- **Lot des notices** : `manual_*` et `video_*` répondent `late` quand un seul jeu est trop long à chercher (au suivant) et `net` quand ScreenScraper est en panne (pause). `_ss_late` : cinq minutes la première fois, une heure ensuite. Pendant la pause, le jeu reste en tête de file et `cur` est vide.
+- **Ajout ou suppression pendant le lot** : `addNote` et `removeNote` retirent le jeu de la file, et `canGet` est relu avant chaque téléchargement automatique. `stopNotes` est appelé dans `onDismount`.
+- **Python** : `_man_forget_pages(appid)` n'efface que les pages du jeu concerné. `bad` (`manuals.json`) retient une semaine les versions illisibles. Une notice sans origine connue compte comme ajoutée à la main (`_man_src`). Copie d'un PDF par morceaux, abandonnée après `MANUAL_COPY` secondes (`lent`).
+- **Lecteur** : la zone agrandie perd 32 px de chaque côté, à retirer avant de calculer le bord ; état « arrêté » (`idle`) avec « Télécharger ».
+- **Accueil TV sans jeu récent** : `NoRecent` prend la place du dernier jeu, les autres tuiles restent.
+- **Pas encore vu en vrai** : l'arrêt depuis le lecteur, le jeu trop long et l'ajout pendant le lot (ces deux derniers testés en simulation), la ligne d'ami du volet droit en Sombre.
 
 ### BM. Stable `0.4.91` — Les notices des jeux (TV)
 - **`src/notices.ts`** (état, file d'attente) et **`src/ui/Notices.tsx`** (maquettes BE1 à BE4 : bouton de la fiche, fenêtre « Notice du jeu », lecteur, « Toutes les notices »). Route `/kumo/notice/:appid`. TV seulement : `CineDock` ne reçoit `tv` que dans la fiche TV.

@@ -823,6 +823,46 @@ def _manuals_test():
             body[0] = b"%PDF-1.4 notice"
             run(pl.manual_get, g, "fr", "")
             assert run(pl.manual_clear) and run(pl.manual_library, [g, pc], "fr")["items"]["620"]["state"] == "ready" and not os.path.exists(os.path.join(tmp, "data", "manuals", "3000000001.pdf"))
+            assert run(pl.manual_library, [g, pc], "fr")["hand"] > 0
+            # Notice illisible : on passe à une autre langue la fois d'après, puis elle est laissée de côté.
+            st = M._json_file("manuals.json").get("3000000001") or {}
+            M._json_store("manuals.json", "3000000001", {**st, "bad": {}}, 5000)
+            body[0] = b"<html>erreur</html>"
+            tried = []
+            while run(pl.manual_info, g, "fr", False)["state"] == "found":
+                tried.append(run(pl.manual_info, g, "fr", False)["list"][0]["region"])
+                assert run(pl.manual_get, g, "fr", "")["error"] == "notfound" and len(tried) < 9
+            assert tried == ["eu", "us", "de", "jp"], tried
+            M._json_store("manuals.json", "3000000001", {"bad": {r: M.time.time() - 8 * 86400 for r in tried}}, 5000)
+            assert run(pl.manual_info, g, "fr", False)["state"] == "found", "une semaine plus tard : proposée à nouveau"
+            # Une notice reçue n'efface pas les pages d'un autre jeu en cours de lecture.
+            body[0] = b"%PDF-1.4 notice"
+            pages = M._man_dir(True)
+            for f in ("620-1-1-700.jpg", "3000000001-1-1-700.jpg"):
+                open(os.path.join(pages, f), "wb").close()
+            run(pl.manual_get, g, "fr", "")
+            assert os.listdir(pages) == ["620-1-1-700.jpg"]
+            # Arrêtée pendant la lecture du PDF : rien n'est remplacé.
+            os.remove(M._man_path(3000000001))
+            M._man_pages = lambda p: (M._man.update(stop=True), [0.7])[1]
+            assert run(pl.manual_get, g, "fr", "")["error"] == "stop" and not os.path.exists(M._man_path(3000000001))
+            M._man_pages = lambda p: [0.7]
+            # Recherche trop longue : « late », pour passer au jeu suivant ; fichier choisi trop lent : pas la faute de ScreenScraper.
+            keep = M._man_find
+            def slow(_g):
+                err = M.SSError("net")
+                err.late = True
+                raise err
+            M._man_find = slow
+            assert run(pl.manual_get, g, "fr", "")["error"] == "late"
+            M._man_find = keep
+            M.MANUAL_COPY = -1
+            assert run(pl.manual_set_file, pc, "fr", mine)["error"] == "lent" and not [f for f in os.listdir(M._man_dir()) if f.endswith(".new")]
+            M.MANUAL_COPY = 110
+            # Notes perdues : une notice sans origine connue n'est pas effacée par « Tout supprimer ».
+            os.remove(os.path.join(decky.DECKY_PLUGIN_SETTINGS_DIR, "manuals.json"))
+            M._json_mem.pop("manuals.json", None) if hasattr(M, "_json_mem") else None
+            assert run(pl.manual_clear) and os.path.exists(M._man_path(620))
             # Forme des pages : largeur / hauteur, page tournée comprise.
             M._man_pages = olds["_man_pages"]
             import subprocess

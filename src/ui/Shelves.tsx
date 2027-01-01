@@ -128,7 +128,7 @@ html[data-kumo-theme=dark] .kp-lb-c1{--ct:#B7A2FF}html[data-kumo-theme=dark] .kp
 .kp-lb-on{background:var(--c);border-color:var(--c);box-shadow:0 8px 24px color-mix(in srgb,var(--c) 38%,transparent)}
 .kp-lb-on,html[data-kumo-theme=dark] .kp-lb-on{--ct:#1B1433}
 .kp-lb-on .kp-lb-sq{background:rgba(255,255,255,.42)}
-.kp-lb-on .kp-lb-name{color:#1B1433}.kp-lb-on .kp-lb-count{color:rgba(27,20,51,.78)}
+.kp-lb-on .kp-lb-name{color:#1B1433}.kp-lb-on .kp-lb-count{color:rgba(27,20,51,.86)}
 .kp-lb-tile.gpfocus{transform:translateY(-2px);border-color:#fff;box-shadow:0 0 0 4px var(--k-focus-ring),0 14px 28px color-mix(in srgb,var(--c) 34%,transparent)}
 @media (max-width:1400px){.kp-lb-tiles{gap:8px}.kp-lb-tiles:has(.kp-trig)+.kp-lb-bar{padding-left:44px}.kp-lb-tile{gap:7px;padding:0 9px 0 7px}.kp-lb-sq{width:34px;height:34px}.kp-lb-name{font-size:16px}.kp-lb-fan{width:50px;margin-left:2px}.kp-lb-fan img:nth-child(3){display:none}}
 /* Rangée unique : filtres, jeu sélectionné, tri, Vue Steam */
@@ -137,7 +137,7 @@ html[data-kumo-theme=dark] .kp-lb-c1{--ct:#B7A2FF}html[data-kumo-theme=dark] .kp
 .kp-lb-bar .kp-cchip{padding:0 9px;gap:6px}
 .kp-lb-bar .kp-cchip:has(.kp-pcmark){padding-left:6px}
 .kp-lib-consoles .kp-lb-bt small{display:none}.kp-lib-consoles .kp-lb-bar .kp-cchips{gap:5px}.kp-lib-consoles .kp-lb-bar .kp-cchip{gap:5px;padding-right:8px}
-.kp-lb-bar .kp-cchip i{font-family:"Kumo Nunito",sans-serif;font-weight:700;font-size:13px;opacity:.62}
+.kp-lb-bar .kp-cchip i{font-family:"Kumo Nunito",sans-serif;font-weight:700;font-size:13px;opacity:.62}.kp-lb-bar .kp-cchip.gpfocus i{opacity:.9}
 html[data-kumo-theme=dark] .kp-lb-bar .kp-cchip:not(.kp-on,.gpfocus){background:var(--lb-card);border-color:var(--lb-line);box-shadow:none}
 .kp-lb-bar .kp-cchip.kp-on:not(.gpfocus){background:var(--ink);border-color:var(--ink)}
 .kp-lb-bar .kp-cchip.gpfocus{background:var(--k-focus-bg);border-color:#fff;box-shadow:0 0 0 3px var(--k-focus-ring),0 8px 16px rgba(123,92,255,.38)}
