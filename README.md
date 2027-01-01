@@ -106,7 +106,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.92**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/fFhunpGNCkI).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.93**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/fFhunpGNCkI).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -118,6 +118,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.93** — **Une barre de filtres toute neuve (en TV)** : la Bibliothèque et les Collections ont une seule barre à la couleur de la rubrique, cinq carrés d'infos sur le jeu sélectionné (magasin, installé ou pas, temps de jeu, dernière partie, place), et des rangées qui tournent sans fin quand il y a beaucoup de collections ou de consoles. Le volet de droite s'ouvre d'un seul mouvement, LT / RT passent d'une tuile à l'autre sur l'accueil et d'un succès à l'autre, et le lecteur de notices se pilote aussi à la souris.
 - **0.4.92** — **Des notices plus solides (en TV)** : un jeu trop long à chercher n'arrête plus le téléchargement complet, une notice ajoutée ou supprimée entre-temps n'est plus écrasée, et le zoom du lecteur va jusqu'au bord. L'accueil TV reste complet sans jeu récent, et plusieurs couleurs de sélection sont corrigées (TV et Portable).
 - **0.4.91** — **Les notices de tes jeux (en TV)** : un bouton « Notice » sur chaque fiche télécharge la notice d'origine (ScreenScraper) et l'ouvre dans Kumo, deux pages côte à côte, avec zoom et reprise à la bonne page ; à la demande ou en lot pour tous tes jeux de consoles, avec ton propre PDF si tu veux.
 - **0.4.90** — **Page Musique (en TV et en Portable)** : le crayon qui renomme la piste s'atteint maintenant à la manette, avec Haut et Bas.

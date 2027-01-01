@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2027-01-01 (Claude, **`v0.4.92` publiée en stable** via GitHub Actions : corrections du bilan de la 0.4.91)
+> Dernière mise à jour : 2027-01-01 (Claude, **`v0.4.93` publiée en stable** via GitHub Actions : barre de filtres, rubans sans fin, volet de droite fluide)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.92` | [`v0.4.92`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.92) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.91 avec les corrections de son bilan : notices, couleurs de sélection, accueil TV sans jeu récent. |
+| **`main`** | `0.4.93` | [`v0.4.93`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.93) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.92 avec la barre de filtres BF1 (TV), les rubans sans fin, le volet de droite fluide, LT / RT sur l'accueil et dans les succès |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,15 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### BO. Stable `0.4.93` — Barre de filtres, rubans sans fin, volet de droite fluide
+- **`src/ui/FilterBar.tsx`** (maquette BF1) : filtres, consoles et cinq carrés d'infos (`GameSquares`). Styles dans `Shelves.tsx` (`LB_CSS`). TV seulement ; en Portable, seul « Moins de 5 h » change.
+- **`src/ui/Ribbon.tsx`** : ruban sans fin dès que la rangée déborde. L'ordre du DOM ne bouge pas, les places viennent de `translate`. `collTone` évite deux voisines de la même couleur. L'état est porté par l'attribut `data-rb` : Steam réécrit `className` d'un `Focusable` quand la sélection bouge, une classe ajoutée à la main disparaît.
+- **Consoles** : quand tout tient, le tour à la manette passe par le tri et « Vue Steam » ; en ruban, le tri s'atteint par le bas de la tuile Consoles.
+- **Volet de droite** (`quickaccess.ts`) : Steam cache la vue 250 ms après la fermeture, pile la durée du glissement. En retard, la fin était coupée et se jouait à l'ouverture suivante. `onSlide` accélère la fermeture selon le temps restant ; `watchClose` note l'heure en enveloppant `CloseSideMenus` (rendu à l'arrêt du plugin).
+- **Accueil** : `stepHome` (LT / RT d'une tuile à l'autre, sans icônes, choix de Ludovic). La tuile à deux infos garde LT / RT tant qu'il lui reste une paire à montrer.
+- **Succès** : `stepRow` dans `Hunt.tsx`. **Notices** : légende cliquable, `stopPropagation` sur LT et RT.
+- **Pas encore vu en vrai** : un ruban de consoles sur la télé (testé en 1280 × 720 simulé, neuf choix tiennent en 1500).
 
 ### BN. Stable `0.4.92` — Corrections du bilan de la 0.4.91
 - **Lot des notices** : `manual_*` et `video_*` répondent `late` quand un seul jeu est trop long à chercher (au suivant) et `net` quand ScreenScraper est en panne (pause). `_ss_late` : cinq minutes la première fois, une heure ensuite. Pendant la pause, le jeu reste en tête de file et `cur` est vide.

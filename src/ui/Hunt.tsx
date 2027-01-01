@@ -44,6 +44,22 @@ const scrollRow = (e: FocusEvent<HTMLElement>) => {
   try { el?.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch { /* noop */ }
 };
 
+// LT / RT : succès précédent ou suivant de la liste où l'on est (ou de la colonne donnée, pour un clic à la souris).
+function stepRow(from: HTMLElement | null, d: number, col?: HTMLElement | null) {
+  const list = (col ?? from?.closest(".kp-h-col"))?.querySelector<HTMLElement>(".kp-h-rows");
+  if (!list) return;
+  const rows = Array.from(list.querySelectorAll<HTMLElement>(".kp-h-row"));
+  const active = list.ownerDocument.activeElement;
+  let i = rows.findIndex((r) => r === active || r.contains(active));
+  if (i < 0) i = rows.findIndex((r) => r.classList.contains("kp-h-sel"));
+  rows[i < 0 ? 0 : Math.min(rows.length - 1, Math.max(0, i + d))]?.focus();
+}
+// Titre d'une colonne, avec LT et RT quand la sélection (ou la souris) est dans sa liste.
+const ColHead: FC<{ text: string; n: number }> = ({ text, n }) => {
+  const key = (b: "lt" | "rt", d: number) => <span onMouseDown={(e) => e.preventDefault()} onClick={(e) => stepRow(null, d, (e.currentTarget as HTMLElement).closest<HTMLElement>(".kp-h-col"))}><Glyph b={b} cls="kp-gl kp-trig" /></span>;
+  return <span className="kp-h-lab kp-h-labr"><span>{text}{n > 0 ? ` · ${n}` : ""}</span>{n > 1 && <span className="kp-h-trigs">{key("lt", -1)}{key("rt", 1)}</span>}</span>;
+};
+
 const Row: FC<{ a: Ach; selected: boolean; revealed: boolean; onFocus: () => void; onPress: () => void }> = ({ a, selected, revealed, onFocus, onPress }) => {
   const hidden = !a.done && a.hidden && !revealed;
   const sub = a.done ? t("Débloqué le {d}", { d: day(a.when) }) + (a.pts != null ? ` · ${t("{n} pts", { n: a.pts })}` : "") : hidden ? t("Succès caché") : (a.desc || t("Description masquée par Steam."));
@@ -94,13 +110,19 @@ export const HuntBody: FC<{ list: Ach[]; points?: [number, number] }> = ({ list,
   const pad: Record<string, unknown> = canReveal
     ? { onSecondaryButton: () => toggleReveal(sel!.id), onSecondaryActionDescription: selRevealed ? t("Masquer") : t("Révéler") }
     : {};
+  const onTrig = (e: any) => {
+    const b = e?.detail?.button, row = (e?.target as HTMLElement | null)?.closest?.<HTMLElement>(".kp-h-row");
+    if ((b !== 7 && b !== 8) || !row) return;
+    e.preventDefault?.(); e.stopPropagation?.();
+    stepRow(row, b === 8 ? 1 : -1);
+  };
   const glyphStyle = useGlyphStyle();
   const detailDesc = !sel ? ""
     : sel.done ? (sel.desc || t("Débloqué le {d}", { d: day(sel.when) }))
     : (sel.hidden && !selRevealed) ? t("Succès caché · Appuie sur {k} pour révéler.", { k: glyphLabel("left", glyphStyle) })
     : (sel.desc || t("Description masquée par Steam."));
   return (
-    <Focusable className="kp-h-main" flow-children="column" noFocusRing {...pad}>
+    <Focusable className="kp-h-main" flow-children="column" noFocusRing onButtonDown={onTrig} {...pad}>
       <div className="kp-h-body">
         <div className="kp-h-side">
           <Ring done={done.length} total={list.length} />
@@ -114,7 +136,7 @@ export const HuntBody: FC<{ list: Ach[]; points?: [number, number] }> = ({ list,
           {best && <span className="kp-h-brag">{t("Mieux que {p} des joueurs sur « {n} »", { p: "\u0001", n: best.name }).split("\u0001").map((part, i) => i ? <>{<b key="p">{pctText(100 - (best.pct ?? 0))}</b>}{part}</> : part)}</span>}
         </div>
         <div className="kp-h-col">
-          <span className="kp-h-lab">{t("Tes plus rares")}{done.length > 0 ? ` · ${done.length}` : ""}</span>
+          <ColHead text={t("Tes plus rares")} n={done.length} />
           <Focusable className="kp-h-rows" flow-children="column" noFocusRing onFocusCapture={scrollRow}>
             {rare.length ? rare.map((a) => (
               <Row key={a.id} a={a} selected={sel?.id === a.id} revealed={!!revealed[a.id]} onFocus={() => setSel(a)} onPress={() => setSel(a)} />
@@ -122,7 +144,7 @@ export const HuntBody: FC<{ list: Ach[]; points?: [number, number] }> = ({ list,
           </Focusable>
         </div>
         <div className="kp-h-col">
-          <span className="kp-h-lab">{t("À portée de main")}{todo.length > 0 ? ` · ${todo.length}` : ""}</span>
+          <ColHead text={t("À portée de main")} n={todo.length} />
           <Focusable className="kp-h-rows" flow-children="column" noFocusRing onFocusCapture={scrollRow}>
             {near.length ? near.map((a) => (
               <Row key={a.id} a={a} selected={sel?.id === a.id} revealed={!!revealed[a.id]}

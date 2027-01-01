@@ -455,6 +455,7 @@ check(!sounding(), "la page quittée garde sa musique");
 {
   const src = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
   const load = src("src/ui/Hunt.tsx").match(/if \(!Array\.isArray\(j\?\.data\?\.rgAchievements\)\) throw/);
+  check(/\.kp-h-rows\{[^}]*padding:6px;margin:-6px;scroll-padding:6px/.test(src("src/styles.ts")) && /onButtonDown=\{onTrig\}/.test(src("src/ui/Hunt.tsx")), "succès : contour entier en défilant, LT / RT dans la liste");
   check(load && !/catch\(\(\) => live && setList\(\[\]\)\)/.test(src("src/ui/Hunt.tsx")), "panne de Steam distinguée d'une liste vide");
   check(/if \(has && arm !== it\.id\)/.test(src("src/ui/Music.tsx")), "remplacer une musique demande confirmation");
   check(/kp-mu-main2" flow-children="column"/.test(src("src/ui/Music.tsx")), "page Musique : Haut et Bas atteignent le crayon");
@@ -608,6 +609,8 @@ check(opens === 1, `fenêtre des notifications demandée ${opens} fois`);
   check(JSON.stringify(N.spreads([0.7, 0.7, 0.7, 1.4, 0.7, 0.7, 0.7])) === "[[1],[2,3],[4],[5,6],[7]]", "notices : couverture seule, puis deux pages, page double seule");
   const nx = fs.readFileSync(path.join(ROOT, "src/ui/Notices.tsx"), "utf8"), pg = fs.readFileSync(path.join(ROOT, "src/ui/Pages.tsx"), "utf8");
   check(/\{tv && <NoticeButton/.test(pg) && (pg.match(/ic=\{27\} tv/g) ?? []).length === 1, "notices : en TV seulement");
+  check(/stopPropagation\(\); go\(d\)/.test(nx) && !/kp-nr-t[^\n]*onClick=\{\(\) => go/.test(nx), "lecteur : LT / RT à la souris tournent la page sans zoomer");
+  check(["press)}", "manage)}", "back)}", "go(-1)} />", "go(1)} />"].every((x) => nx.slice(nx.indexOf('className="kp-nr-keys"')).split("</Page>")[0].includes(x)), "lecteur : la barre du bas se clique à la souris");
   check(/autoFocus label=\{no\}/.test(nx), "supprimer une notice : « Non » choisi à l'ouverture");
 }
 {
@@ -765,6 +768,17 @@ for (const [, c] of fs.readFileSync(path.join(ROOT, "src/ui/Pages.tsx"), "utf8")
   check([300, 149, 49].map((x) => ht.diskColor({ free: x, total: 1000 })).join() === "lav,orange,red", "espace disque : couleur d'alerte");
   check(JSON.stringify(ht.pairs([1, 2, 3, 4, 5])) === "[[1,2],[3,4]]", "toujours deux infos par paire");
   check(!/getBoundingClientRect/.test(fs.readFileSync(path.join(ROOT, "src/ui/Pages.tsx"), "utf8").match(/function useTileWidth[\s\S]*?\n\}/)[0]), "largeur des tuiles du haut : jamais mesurée à l'écran (animation d'entrée)");
+  {
+    // LT / RT sur l'Accueil : faux éléments, mêmes sélecteurs que la page.
+    const pg = fs.readFileSync(path.join(ROOT, "src/ui/Pages.tsx"), "utf8"), i = pg.indexOf("export const stepHome"), body = pg.slice(pg.indexOf("=> {", i) + 4, pg.indexOf("\n};", i)).replace(/<HTMLElement>/g, "").replace(/ as HTMLElement \| null/g, "");
+    const HOME_TOP = pg.match(/const HOME_TOP = "([^"]+)"/)[1], step = new Function("HOME_TOP", "d", "evt", body).bind(null, HOME_TOP);
+    let got = null;
+    const el = (id) => ({ id, contains(x) { return x?.id === id; }, querySelector: () => null, focus() { got = id; } });
+    const items = ["a", "b", "c"].map(el), box = { querySelectorAll: () => items };
+    const at = (id, row, d) => { got = null; step(d, { target: { id, closest: (s) => ((s === ".kp-row") === row && id ? box : null) } }); return got; };
+    check([at("a", true, 1), at("b", true, -1), at("c", true, 1), at("a", true, -1), at("b", false, 1), at("z", true, 1)].join() === "b,a,,,c,", "accueil : LT / RT, tuile voisine de la même rangée, arrêt aux bouts");
+    check((pg + fs.readFileSync(path.join(ROOT, "src/ui/Portable.tsx"), "utf8")).match(/triggers=\{stepHome\}/g)?.length === 2, "accueil : LT / RT en TV et en Portable");
+  }
   check(/b !== 7 && b !== 8/.test(fs.readFileSync(path.join(ROOT, "src/ui/HomeTile.tsx"), "utf8")), "LT / RT changent de paire");
   check(/querySelector\("\.DialogContent"\)\) return;/.test(fs.readFileSync(path.join(ROOT, "src/ui/Pages.tsx"), "utf8")), "arrivée sur une page : la sélection n'est pas reprise à une fenêtre ouverte");
   check((fs.readFileSync(path.join(ROOT, "src/styles.ts"), "utf8").match(/\.kp-ht:has\(:is\(\.gpfocus,\.kp-ht-pager:hover\)\)/g) ?? []).length === 4, "pastille LT / RT : reste ouverte sous la souris (pas de clignotement)");
@@ -850,6 +864,20 @@ for (const [, c] of fs.readFileSync(path.join(ROOT, "src/ui/Pages.tsx"), "utf8")
   check(mu.trackOf(1).title === "Mon titre" && mu.newTrackIds().length === 0, "morceau renommé : pas compté comme nouveau");
   tracks = { ...tracks, 4: { title: "D" } }; await mu.refreshMusic(); await mu.renameTrack(4, "D2"); await mu.refreshMusic();
   check(mu.newTrackIds().join() === "4", "nouveau morceau renommé : toujours nouveau");
+}
+
+// Ruban sans fin (consoles, collections) et carrés d'infos de la rangée des filtres.
+{
+  const rb = loadTs("src/ui/Ribbon.tsx", { "@decky/ui": any, react: any }, {});
+  check(rb.wrapAround(950, 1000, 400) === -50 && rb.wrapAround(-150, 1000, 400) === 850 && rb.wrapAround(400, 1000, 400) === 400, "ruban : chaque élément reste autour de la zone visible");
+  check(rb.ribbonShift(400, 100, 800, 30, false) === 0 && rb.ribbonShift(20, 100, 800, 30, false) === -60 && rb.ribbonShift(780, 100, 800, 30, false) === 60, "ruban : il glisse juste assez pour montrer l'élément choisi");
+  check(rb.ribbonShift(700, 100, 800, 0, true) === 300, "ruban : carte ouverte au milieu");
+  for (let n = 1; n < 40; n++) for (let i = 0; i < n; i++) if (n > 1) check(rb.collTone(i, n) !== rb.collTone((i + 1) % n, n), `collections voisines de même couleur : ${i + 1} sur ${n}`);
+  const fb = loadTs("src/ui/FilterBar.tsx", { "@decky/api": { callable: () => async () => null }, react: any, "../i18n": { ...i18n, t: (x, v) => x.replace(/\{n\}/g, v?.n ?? "") }, "../library": any, "../smartFilters": any, "../stores": any, "./iconset": any, "./Pages": any, "./Portable": any, "./Ribbon": any }, {});
+  check([0, 45, 740, 20400].map(fb.shortTime).join() === "0 h,45 min,12 h,340 h", "carré du temps de jeu");
+  const now = new Date(2027, 0, 1, 9), ago = (d) => new Date(2027, 0, 1 - d, 22).getTime() / 1000;
+  check([0, ago(0) - 50000, ago(1), ago(3), ago(65), ago(400), ago(900)].map((x) => fb.shortSince(x, now)).join() === "Jamais,Auj.,Hier,3 j,2 mois,1 an,2 ans", "carré de la dernière partie");
+  check([0, 850e6, 8.3e9, 120e9].map(fb.shortSize).join() === "–,850 Mo,8 Go,120 Go", "carré de la place");
 }
 
 console.log("test_frontend.mjs: ALL PASSED");

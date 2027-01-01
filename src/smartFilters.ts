@@ -1,4 +1,4 @@
-// Filtres malins de la Bibliothèque (Jamais lancés, Coop / Multi, Courts < 5 h) :
+// Filtres malins de la Bibliothèque (Jamais lancés, Coop / Multi, Moins de 5 h) :
 // 100 % locaux et instantanés (données Steam + caches life.json / about.json déjà sur le Deck).
 import { callable } from "@decky/api";
 import { useEffect, useState } from "react";
@@ -47,7 +47,7 @@ import type { IconId } from "./ui/iconset";
 export const SMART_DEFS: { k: SmartFilter; label: string; icon: IconId }[] = [
   { k: "unplayed", label: t("Jamais lancés"), icon: "nouveau" },
   { k: "coop", label: t("Coop / Multi"), icon: "amis" },
-  { k: "short", label: t("Courts (< 5 h)"), icon: "duree" },
+  { k: "short", label: t("Moins de 5 h"), icon: "duree" },
 ];
 
 export function matchSmart(g: L.Game, f: SmartFilter, m: SmartMeta): boolean {

@@ -5,6 +5,7 @@
 // encre violette, élément focalisé à la manette → lavande. Chaque changement est mémorisé pour être
 // défait proprement quand on coupe l'option.
 import { every } from "./playing";
+import { menuStore } from "./steam";
 import { findClassModule, gamepadDialogClasses, getGamepadNavigationTrees, quickAccessControlsClasses, quickAccessMenuClasses } from "@decky/ui";
 import { FONT_CSS } from "./fonts.generated";
 import { NIGHT_CSS, nightOn, themeDoc, unthemeDoc } from "./ui/theme";
@@ -575,8 +576,39 @@ const schedule = () => {
   (doc?.defaultView ?? window).requestAnimationFrame(paint);
 };
 
+// Fermeture du volet : Steam le cache 250 ms après la demande, même si le glissement est en retard (il redonne d'abord la
+// sélection à la page, ~150 ms sur l'accueil). La fin coupée se jouait alors à l'ouverture suivante : le volet sortait à
+// moitié, rentrait, puis ressortait. Le glissement est donc accéléré pour tenir dans le temps qu'il reste.
+const SLIDE = 120;
+let closedAt = 0;
+let store: any = null;
+function watchClose() {
+  const m = menuStore();
+  if (!m?.CloseSideMenus || m === store) return;
+  unwatchClose();
+  store = m;
+  m.CloseSideMenus = function (this: any, ...a: any[]) {
+    if (m.m_eOpenSideMenu) closedAt = performance.now();
+    return Object.getPrototypeOf(m).CloseSideMenus.apply(this ?? m, a);
+  };
+}
+function unwatchClose() {
+  if (store) delete store.CloseSideMenus; // celle de Steam, sur le prototype, reprend sa place
+  store = null;
+}
+const onSlide = (e: TransitionEvent) => {
+  const el = e.target as HTMLElement;
+  const since = performance.now() - closedAt;
+  if (e.propertyName !== "transform" || el.parentElement?.id !== "browserview_target" || store?.m_eOpenSideMenu || since > 1000) return;
+  const left = 250 - since;
+  if (left >= SLIDE) return;
+  const a = el.getAnimations().find((x: any) => x.transitionProperty === "transform");
+  if (left > 40) a?.updatePlaybackRate(SLIDE / left); else a?.finish();
+};
+
 const QAM_BUILD = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); // propre à ce chargement du plugin
 function attach() {
+  watchClose();
   const tree = getGamepadNavigationTrees().find((t: any) => /^QuickAccess/.test(t?.m_ID ?? ""));
   const d: Document | undefined = tree?.m_Root?.m_element?.ownerDocument;
   if (!d || d === doc) return;
@@ -605,8 +637,12 @@ ${tab}:hover{background:color-mix(in srgb,var(--kq-teal) var(--kq-soft),transpar
 ${tab}.${T.Selected}{background:var(--kq-teal)!important;color:var(--kq-on)!important}
 ${tab}.gpfocus{background:${VIOLET}!important;color:#fff!important;box-shadow:0 0 0 3px var(--kq-ring)!important}
 `;
+    // Fermeture plus courte que celle de Steam (voir onSlide). Volet fermé : une seule classe, ou « Expanded » (chat en
+    // grand) en dernier ; ouvert, Steam en ajoute une après.
+    const X = (quickAccessMenuClasses as any)?.Expanded;
+    const CLOSE = `#browserview_target>div:not([class*=" "])${X ? `,#browserview_target>div[class$="${X}"]` : ""}{transition-duration:${SLIDE}ms!important}`;
     // Menus et confirmations ouverts depuis le volet (chat, amis) : mêmes cartes que les menus Kumo de la fenêtre principale.
-    st.textContent = CSS + TABS + menuCss() + (C.BatteryPercentageLabel ? `.${C.BatteryPercentageLabel}{font-size:26px!important;line-height:30px!important;font-family:"Kumo Fredoka",sans-serif!important;font-weight:700!important}` : "")
+    st.textContent = CSS + CLOSE + TABS + menuCss() + (C.BatteryPercentageLabel ? `.${C.BatteryPercentageLabel}{font-size:26px!important;line-height:30px!important;font-family:"Kumo Fredoka",sans-serif!important;font-weight:700!important}` : "")
       // Ligne d'un plugin (Kumo, Unifideck…) : Steam éclaircit toute la ligne autour du bouton sélectionné,
       // qui est déjà violet ; ce voile gris faisait un deuxième cadre.
       + (G.HighlightOnFocus ? `[data-kumo-qam-root] .${G.HighlightOnFocus}.gpfocuswithin:has(.DialogButton.gpfocus){background:transparent!important}
@@ -628,6 +664,7 @@ ${tab}.gpfocus{background:${VIOLET}!important;color:#fff!important;box-shadow:0 
     schedule();
     if (list.some((m) => m.type === "attributes")) d.defaultView?.setTimeout(() => { if (doc === d) schedule(); }, 350);
   });
+  d.addEventListener("transitionstart", onSlide);
   observer.observe(d.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-selected"] });
   schedule();
 }
@@ -653,6 +690,7 @@ function detach() {
   pending = false;
   saved = new WeakMap();
   if (doc) {
+    doc.removeEventListener("transitionstart", onSlide);
     clean(doc);
     try { undecorateMenus(doc); } catch { /* menus déjà fermés */ }
     doc.getElementById(STYLE_ID)?.remove();
@@ -673,4 +711,5 @@ export function stopQuickAccessTheme() {
   timer?.();
   timer = undefined;
   try { detach(); } catch { /* déjà détaché */ }
+  unwatchClose();
 }

@@ -256,7 +256,9 @@ export const HomeTile: FC = () => {
   const step = (d: number) => setPage((lastPage = (cur + d + list.length) % list.length));
   const onButtonDown = (evt: any) => {
     const b = evt?.detail?.button;
-    if (list.length < 2 || (b !== 7 && b !== 8)) return; // 7 = LT, 8 = RT
+    if (b !== 7 && b !== 8) return; // 7 = LT, 8 = RT
+    const n = cur + (b === 8 ? 1 : -1);
+    if (n < 0 || n >= list.length) return; // plus de paire de ce côté : la page passe à la tuile voisine (stepHome)
     evt?.preventDefault?.(); evt?.stopPropagation?.();
     step(b === 8 ? 1 : -1);
   };

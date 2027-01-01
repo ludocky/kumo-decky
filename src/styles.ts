@@ -744,7 +744,9 @@ html[data-kumo-theme=dark] :is(.kp-h-chip,.kp-h-ptspill){background:#33295F;colo
 .kp-h-brag b{color:#8F6200}
 html[data-kumo-theme=dark] .kp-h-brag b{color:#FFC531}
 .kp-h-col{display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0}
-.kp-h-rows{flex:1;min-height:0;display:flex;flex-direction:column;gap:7px;overflow-y:auto;scrollbar-width:none;padding:4px;margin:-4px}
+.kp-h-rows{flex:1;min-height:0;display:flex;flex-direction:column;gap:7px;overflow-y:auto;scrollbar-width:none;padding:6px;margin:-6px;scroll-padding:6px}
+.kp-h-labr{display:flex;align-items:center;gap:6px;height:15px}.kp-h-labr>span:first-child{margin-right:auto}
+.kp-h-trigs{display:flex;gap:6px;opacity:0;transition:opacity .15s;transform:translateY(-3px)}.kp-h-trigs .kp-trig.kg.kg-bump{height:19px;min-width:28px;box-sizing:border-box}.kp-h-col:is(:hover,:has(.gpfocus)) .kp-h-trigs{opacity:1}
 .kp-h-row{flex:none;min-height:50px;box-sizing:border-box;display:flex;align-items:center;gap:11px;padding:6px 11px;border-radius:15px;background:var(--kh-row);border:2px solid transparent;overflow:hidden;cursor:pointer;transition:background .12s,border-color .12s,box-shadow .12s}
 .kp-h-row.kp-h-sel{border-color:rgba(123,92,255,.38)}
 .kp-h-row.gpfocus{background:var(--kh-focus);border-color:#fff;box-shadow:0 0 0 3px var(--k-focus-ring)}
@@ -847,7 +849,7 @@ html[data-kumo-theme=dark] :is(.kp-aboutm,.kp-pickm){box-shadow:0 20px 54px rgba
 .kp-pickm-bar{flex:none;display:flex;align-items:center;gap:10px;padding:4px;margin:-4px}
 .kp-pickm-bar .kp-art-field{flex:1;min-width:0}
 .kp-pickm-bar .kp-tab{flex:none;height:42px;font-size:15px}
-.kp-pickm-list{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px;margin:-4px}
+.kp-pickm-list{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:6px;margin:-6px;scroll-padding:6px}
 .kp-pickm-empty{margin:24px auto;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:15px;color:var(--ka-muted);text-align:center}
 .kp-pickm-row{display:flex;flex-direction:column;gap:5px;padding:12px 16px;border-radius:18px;background:var(--ka-panel);border:2px solid var(--ka-line);cursor:pointer;text-align:left}
 .kp-pickm-row.gpfocus{background:var(--k-focus-bg,#4B2FD6);border-color:var(--k-focus-ring,#7B5CFF);color:#fff;box-shadow:0 0 0 3px var(--k-focus-ring,#7B5CFF)}

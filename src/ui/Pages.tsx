@@ -32,7 +32,9 @@ import { hoverIn, hoverOut, isHovering, padBlur, padFocus, useOnce } from "./con
 import { Glyph } from "./glyphs";
 import { useCardFlip } from "./CardBack";
 import { HomeTile } from "./HomeTile";
+import { ConsoleChips, GameSquares, SmartChips } from "./FilterBar";
 import { SizePill } from "./InstallSize";
+import { collTone } from "./Ribbon";
 import { openDice } from "./Dice";
 import { openStats } from "./Stats";
 import { openJukeboxWindow } from "./Jukebox";
@@ -123,6 +125,18 @@ export const wheelX = (e: any) => {
   const d = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : 0;
   if (!d || el.scrollWidth <= el.clientWidth) return;
   el.scrollLeft += d;
+};
+
+// LT / RT sur l'Accueil (TV et Portable) : tuile précédente ou suivante de la rangée où l'on est, arrêt aux deux bouts.
+// En haut, les sections se suivent : dernier jeu, tuile à deux infos (qui montre d'abord toutes ses paires), Amis, Batterie.
+const HOME_TOP = ".kp-hero,.kp-pvit,.kp-norecent,.kp-ht,.kp-widgets>.kp-widget-btn,.kp-pw-box,.kp-ptile";
+export const stepHome = (d: -1 | 1, evt: any) => {
+  const from = evt?.target as HTMLElement | null;
+  const row = from?.closest<HTMLElement>(".kp-row"), top = from?.closest<HTMLElement>(".kp-hero-row,.kp-ptop");
+  const stops = row ? [...row.querySelectorAll<HTMLElement>(".kp-game,.kp-pcover,.kp-coll")] : [...(top?.querySelectorAll<HTMLElement>(HOME_TOP) ?? [])];
+  const to = stops[stops.findIndex((s) => s.contains(from)) + d];
+  if (!to || !stops.some((s) => s.contains(from))) return;
+  (to.querySelector<HTMLElement>("[data-kumo-autofocus],.kp-ht-half,.kp-pw") ?? to).focus();
 };
 
 export const Page: FC<{ underHeader?: boolean; fixed?: boolean; section?: Section; className?: string; top?: PadAction; left?: PadAction; triggers?: (dir: -1 | 1, evt: any) => void; children: ReactNode }> = ({ underHeader, fixed, section, className = "", top, left, triggers, children }) => {
@@ -602,7 +616,7 @@ const COLORS = [
   { bg: "#FFC531", light: false }, { bg: "#8E6BFF", light: true }, { bg: "#34C3EE", light: false },
   { bg: "#3FD07A", light: false }, { bg: "#E8407F", light: true }, { bg: "#FF9A4D", light: false },
 ];
-const collIconId = (id: string): IconId => (id === "favorite" ? "favori-plein" : id === "local-install" ? "telechargement" : "grille");
+const collIconId = (id: string): IconId => (id === "favorite" ? "favori" : id === "local-install" ? "telechargement" : "grille");
 export const collIcon = (id: string) =>
   id === "favorite" ? (
     <KIcon n="favori" size={30} />
@@ -634,8 +648,8 @@ export const randomIcon = (id: string, apps: any[]): string | null => {
 
 // art : vignette d'un jeu au hasard dans le coin (page Collections) ; l'étiquette (Unifideck…) passe alors sous le nom.
 // pic : sur l'accueil, l'icône d'un jeu au hasard, penchée, remplace le pictogramme de la collection.
-const CollTile: FC<{ c: L.Collection; i: number; autoFocus?: boolean; art?: boolean; pic?: boolean }> = ({ c, i, autoFocus, art, pic: withPic }) => {
-  const col = COLORS[i % COLORS.length];
+const CollTile: FC<{ c: L.Collection; i: number; n: number; autoFocus?: boolean; art?: boolean; pic?: boolean }> = ({ c, i, n, autoFocus, art, pic: withPic }) => {
+  const col = COLORS[collTone(i, n)];
   const { tag, label } = splitName(c.name);
   const pic = useMemo(() => (art || withPic ? collArt(c.id) : null), [art, withPic, c.id]);
   const [broken, setBroken] = useState(false);
@@ -838,7 +852,7 @@ const DockHome: FC = () => {
   const top = useTileWidth(!!last && rest.length > 0);
 
   return (
-    <Page section="accueil" fixed className="kp-home">
+    <Page section="accueil" fixed className="kp-home" triggers={stepHome}>
       <TopBar on="accueil" />
       <Focusable ref={top} className="kp-hero-row" flow-children="row" noFocusRing>
         {last ? <ResumeTile g={last} /> : <NoRecent />}
@@ -893,7 +907,7 @@ const DockHome: FC = () => {
           </span>
           <NotesArt />
         </Press>
-        {colls.map((c, i) => <CollTile key={c.id} c={c} i={i} pic />)}
+        {colls.map((c, i) => <CollTile key={c.id} c={c} i={i} n={colls.length} pic />)}
       </Focusable>
       {rest.length > 0 && <CoverLegend />}
     </Page>
@@ -920,7 +934,7 @@ const DockCollections: FC = () => {
       <Focusable className="kp-collgrid" flow-children="grid" noFocusRing
         style={fits ? { gridTemplateColumns: `repeat(${cols},minmax(0,1fr))`, gridTemplateRows: rows > 2 ? `repeat(${rows},minmax(0,1fr))` : `repeat(${rows},minmax(0,210px))` } : undefined}
         data-rows={rows}>
-        {colls.map((c, i) => <CollTile key={c.id} c={c} i={i} autoFocus={i === 0} art />)}
+        {colls.map((c, i) => <CollTile key={c.id} c={c} i={i} n={colls.length} autoFocus={i === 0} art />)}
       </Focusable>
     </Page>
   );
@@ -1010,13 +1024,13 @@ const GameGrid: FC<{ games: L.Game[]; top: (meta: ReactNode) => ReactNode; class
   );
 };
 
-// Temps de jeu du jeu sélectionné, dans la rangée des filtres (le nom est sous la jaquette) : seul à se redessiner
+// Infos du jeu sélectionné, dans la rangée des filtres (le nom est sous la jaquette) : seules à se redessiner
 // quand la manette passe d'une jaquette à l'autre.
 const SelMeta: FC<{ shown: L.Game[]; first: number | null; api: { current: ((appid: number | null) => void) | null } }> = ({ shown, first, api }) => {
   const [id, setId] = useState<number | null>(first);
   useEffect(() => { api.current = setId; return () => { api.current = null; }; }, []);
   const g = shown.find((x) => x.appid === id) ?? shown[0] ?? null;
-  return g ? <span className="kp-lb-meta">{L.playtimeText(g)} · {installedOverride(g.appid) ?? g.installed ? t("Installé") : t("Non installé")}</span> : null;
+  return g ? <GameSquares g={g} /> : <span />;
 };
 
 // Tri choisi par collection et dans la bibliothèque : gardé au retour sur la page.
@@ -1050,41 +1064,22 @@ export const CollectionPage: FC = () => {
     if (doc?.activeElement?.classList.contains("kp-lb-tile")) follow.current = doc;
     go(colls[at < 0 ? 0 : (at + dir + colls.length) % colls.length].id);
   } : undefined;
-  // Cinq cartes au plus, la collection ouverte au milieu (sauf au début et à la fin de la liste).
-  const from = Math.max(0, Math.min(at - 2, colls.length - 5));
-  const tiles = colls.slice(from, from + 5).map((c, i) => {
-    if (!covers.current.has(c.id)) covers.current.set(c.id, L.collectionCovers(c.id));
-    return { id: c.id, label: splitName(c.name).label, say: c.name, icon: collIconId(c.id), cls: `kp-lb-c${(from + i) % COLORS.length}`, count: c.count, covers: covers.current.get(c.id)! };
-  });
+  const tiles = colls.map((c, i) => ({
+    id: c.id, label: splitName(c.name).label, say: c.name, icon: collIconId(c.id), cls: `kp-lb-c${collTone(i, colls.length)}`, count: c.count,
+    covers: () => { if (!covers.current.has(c.id)) covers.current.set(c.id, L.collectionCovers(c.id)); return covers.current.get(c.id)!; },
+  }));
   const chips = SMART_DEFS.filter((d) => counts[d.k] > 0);
   const top = (meta: ReactNode) => (
     <>
       <style>{LB_CSS}</style>
       <Tiles tiles={tiles} on={id} onPick={go} step={step} />
       <ShelfBar meta={meta} sorts={SORTS} sort={sort} setSort={setSort}
-        lead={<>
-          <Press className="kp-lb-bt kp-lb-quiet" onPress={() => S.backTo(ROUTE_COLLECTIONS)} label={t("Retour aux collections")}><KIcon n="retour" size={19} />{backText(t("‹ Collections"))}</Press>
-          {chips.length > 0 && <i className="kp-lb-sep" aria-hidden="true" />}
-        </>}
+        back={<Press className="kp-lb-bt" onPress={() => S.backTo(ROUTE_COLLECTIONS)} label={t("Retour aux collections")}><KIcon n="retour" size={19} />{backText(t("‹ Collections"))}</Press>}
         chips={chips.length > 0 ? <SmartChips total={all.length} defs={chips} counts={counts} on={active} onPick={setSmart} /> : undefined} />
     </>
   );
-  return <GameGrid games={games} top={top} className={`kp-lib kp-lib-coll kp-lib-c${Math.max(at, 0) % COLORS.length}`} section="collections" memKey={`coll:${id}:${active ?? "all"}:${sort}`} triggers={step} />;
+  return <GameGrid games={games} top={top} className={`kp-lib kp-lib-coll kp-lib-c${collTone(Math.max(at, 0), colls.length)}`} section="collections" memKey={`coll:${id}:${active ?? "all"}:${sort}`} triggers={step} />;
 };
-
-// Filtres « Tous », « Jamais lancés »… de la bibliothèque et des collections.
-const SmartChips: FC<{ total: number; defs: typeof SMART_DEFS; counts: Record<SmartFilter, number>; on: SmartFilter | null; onPick: (f: SmartFilter | null) => void }> = ({ total, defs, counts, on, onPick }) => (
-  <Focusable className="kp-cchips" flow-children="row" noFocusRing onWheel={wheelX}>
-    <Press className={`kp-cchip ${!on ? "kp-on" : ""}`} onPress={() => onPick(null)}>
-      {t("Tous")}<i>{total}</i>
-    </Press>
-    {defs.map((d) => (
-      <Press key={d.k} className={`kp-cchip ${on === d.k ? "kp-on" : ""}`} onPress={() => onPick(on === d.k ? null : d.k)}>
-        <KIcon n={d.icon} size={15} />{d.label}<i>{counts[d.k]}</i>
-      </Press>
-    ))}
-  </Focusable>
-);
 
 // ---------------------------------------------------------------------------------------------
 // Bibliothèque : remplace celle de Steam ; « Vue Steam » rend la page d'origine.
@@ -1135,16 +1130,7 @@ export const LibraryPage: FC<{ original: ReactNode }> = ({ original }) => {
     if (doc && tabs.includes(doc.activeElement as HTMLElement)) tabs[i]?.focus();
   };
   const sub = shelf === "consoles" && groups.length > 1 ? (
-    <Focusable className="kp-cchips" flow-children="row" noFocusRing onWheel={wheelX}>
-      <Press className={`kp-cchip ${!pick ? "kp-on" : ""}`} onPress={() => setCons(null)}>
-        {t("Toutes")}<i>{allGames.length}</i>
-      </Press>
-      {groups.map(([id, n]) => (
-        <Press key={id} className={`kp-cchip ${pick === id ? "kp-on" : ""}`} label={STORES[id].label} onPress={() => setCons(id)}>
-          <ConsoleMark id={id} size={24} glyph={15} />{STORES[id].label}<i>{n}</i>
-        </Press>
-      ))}
-    </Focusable>
+    <ConsoleChips total={allGames.length} groups={groups} on={pick} onPick={setCons} />
   ) : smartChips.length > 0 ? (
     <SmartChips total={allGames.length} defs={smartChips} counts={scounts!} on={activeSmart} onPick={setSmart} />
   ) : undefined;
@@ -1152,7 +1138,7 @@ export const LibraryPage: FC<{ original: ReactNode }> = ({ original }) => {
     <>
       <style>{LB_CSS}</style>
       <ShelfTiles shelves={SHELVES} on={shelf} info={info!} onPick={setShelf} step={stepShelf} />
-      <ShelfBar chips={sub} meta={shelf === "consoles" ? null : meta} sorts={SORTS} sort={sort} setSort={setSort} onSteam={() => setSteamView(true)} />
+      <ShelfBar chips={sub} wide={shelf === "consoles"} meta={meta} sorts={SORTS} sort={sort} setSort={setSort} onSteam={() => setSteamView(true)} />
     </>
   );
   return <GameGrid games={games} top={top} className={`kp-lib kp-lib-${shelf}`} section="bibliotheque" memKey={`lib:${shelf}:${pick ?? activeSmart ?? "all"}:${sort}`} triggers={stepShelf} />;

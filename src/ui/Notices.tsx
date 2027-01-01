@@ -399,7 +399,10 @@ export const NoticePage: FC = () => {
   });
   const shown = { left: at0.x / bigW * 100, top: at0.y / bigH * 100, w: Math.min(100, seen / bigW * 100), h: Math.min(100, view.h / bigH * 100) };
   const hero = g ? L.heroImage(g) : null;
-  const key = (b: ReactNode, text: string) => <span>{b}{text}</span>;
+  // Légende cliquable à la souris. Le clic ne prend pas la sélection de la manette, qui reste sur la page.
+  const key = (b: ReactNode, text: string, run?: () => void) => <span className={run ? "kp-nr-k" : undefined} onMouseDown={(e) => e.preventDefault()} onClick={run}>{b}{text}</span>;
+  // LT et RT de chaque côté, posés sur la page : sans cet arrêt, le clic arrivait aussi à la page, qui zoomait.
+  const side = (b: "lt" | "rt", d: number, on: boolean) => <span style={{ display: "contents" }} onClick={(e) => { e.stopPropagation(); go(d); }}><Glyph b={b} cls={`kp-gl kp-trig kp-nr-t${on ? "" : " kp-nr-off"}`} /></span>;
   return (
     <Page fixed className="kp-nr" left={{ label: t("Gérer la notice"), run: manage }} triggers={go}>
       <style>{READ_CSS}</style>
@@ -422,18 +425,18 @@ export const NoticePage: FC = () => {
             <div className="kp-nr-sp kp-nr-big" style={{ width: bigW, height: bigH, transform: `translate(${-at0.x + Math.max(0, (seen - bigW) / 2)}px,${-at0.y}px)` }}>{pages(true)}</div>
             <div className="kp-nr-mini" style={{ width: 140 * ratio }}>{pages(false)}<u style={{ left: `${shown.left}%`, top: `${shown.top}%`, width: `${shown.w}%`, height: `${shown.h}%` }} /></div>
           </>) : (<>
-            <Glyph b="lt" cls={`kp-gl kp-trig kp-nr-t${at ? "" : " kp-nr-off"}`} onClick={() => go(-1)} />
+            {side("lt", -1, at > 0)}
             <div key={at} className="kp-nr-sp" style={{ width: w, height: h }}>{pages(false)}</div>
-            <Glyph b="rt" cls={`kp-gl kp-trig kp-nr-t${at < views.length - 1 ? "" : " kp-nr-off"}`} onClick={() => go(1)} />
+            {side("rt", 1, at < views.length - 1)}
           </>)}
         </div>
       </Press>
       {total > 0 && <div className="kp-nr-bar" aria-hidden="true"><i style={{ width: `${(now[now.length - 1] ?? 0) / total * 100}%` }} /></div>}
       <div className="kp-nr-keys">
-        {total > 0 && !bad && <>{key(<><Glyph b="lt" /><Glyph b="rt" /></>, t("Tourner les pages"))}{key(<Glyph b="confirm" />, zoom ? t("Page entière") : t("Zoomer"))}{zoom && key(<i>L</i>, t("Se déplacer"))}</>}
-        {!total && !coming && n?.state === "found" && (bad || idle) && key(<Glyph b="confirm" />, bad ? t("Réessayer") : t("Télécharger"))}
-        {(total > 0 || !!bad || idle) && key(<Glyph b="left" />, t("Gérer la notice"))}
-        {key(<Glyph b="cancel" />, t("Retour à la fiche"))}
+        {total > 0 && !bad && <>{key(<><Glyph b="lt" cls="kp-gl kp-nr-k" onClick={() => go(-1)} /><Glyph b="rt" cls="kp-gl kp-nr-k" onClick={() => go(1)} /></>, t("Tourner les pages"))}{key(<Glyph b="confirm" />, zoom ? t("Page entière") : t("Zoomer"), press)}{zoom && key(<i>L</i>, t("Se déplacer"))}</>}
+        {!total && !coming && n?.state === "found" && (bad || idle) && key(<Glyph b="confirm" />, bad ? t("Réessayer") : t("Télécharger"), press)}
+        {(total > 0 || !!bad || idle) && key(<Glyph b="left" />, t("Gérer la notice"), manage)}
+        {key(<Glyph b="cancel" />, t("Retour à la fiche"), back)}
       </div>
     </Page>
   );
@@ -506,6 +509,8 @@ html[data-kumo-read] :is([data-kumo-hdr=bar],[data-kumo-hdr=foot]){visibility:hi
 .kp-nr-keys{position:absolute;left:32px;right:32px;bottom:10px;height:32px;display:flex;align-items:center;justify-content:center;gap:16px;font:600 15px/1 ${F};color:#E3DCF6}
 .kp-nr-keys>span{display:flex;align-items:center;gap:8px}
 .kp-nr-keys>span+span{border-left:2px solid rgba(255,255,255,.2);padding-left:16px}
+.kp-nr-k{cursor:pointer;transition:color .15s,box-shadow .15s}.kp-nr-k:hover{color:#fff}
+.kp-nr-k:hover .kg,.kg.kp-nr-k:hover{box-shadow:0 0 0 2px #8E6BFF}
 .kp-nr-keys i{width:23px;height:23px;border-radius:50%;background:#2D2650;display:flex;align-items:center;justify-content:center;font:700 12px/1 ${F};color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.18)}
 .kp-nr-wait{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:760px;text-align:center;font-size:17px;line-height:23px;color:#C3BADF}
 .kp-nr-wait b{font:600 30px/36px ${F};color:#fff}

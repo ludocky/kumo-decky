@@ -17,7 +17,7 @@ import { Glyph } from "./glyphs";
 import { openDice } from "./Dice";
 import { openStats } from "./Stats";
 import { JukeIcon, openJukeboxWindow } from "./Jukebox";
-import { collIcon, Marks, openCollection, MusicButton, NoRecent, openGame, Page, Press, ROUTE_COLLECTIONS, splitName, TAB_ROUTES, useAimDiag, useHomeMusic, wheelX } from "./Pages";
+import { stepHome, collIcon, Marks, openCollection, MusicButton, NoRecent, openGame, Page, Press, ROUTE_COLLECTIONS, splitName, TAB_ROUTES, useAimDiag, useHomeMusic, wheelX } from "./Pages";
 import { gridFirst, gridRecall, gridRemember, keptSelection, refocusRecalled, useGridStep } from "./gridMemory";
 
 const SHORTCUT_TYPE = 1073741824;
@@ -192,7 +192,7 @@ export const PortableHome: FC = () => {
   const jouer = () => { const id = sel.current ?? last?.appid; const x = id ? L.gameById(id) : null; if (x && isInst(x)) L.playGame(x); else if (id) openGame(id); };
   return (
     <Page section="accueil" fixed className="kp-portable kp-phome" top={last ? { label: yInst ? t("Jouer") : t("Installer"), run: jouer } : undefined}
-      left={{ run: S.openSearch }}>
+      left={{ run: S.openSearch }} triggers={stepHome}>
       <PBand on="accueil" />
       {/* Retour sur la vitrine : Y vise de nouveau son jeu, pas la dernière jaquette survolée. */}
       {last ? <div style={{ display: "contents" }} onFocus={() => aim(null)}><Focusable className="kp-ptop" flow-children="row" noFocusRing><Vitrine g={last} /><Trio /></Focusable></div>
