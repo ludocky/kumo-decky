@@ -85,12 +85,18 @@ const bw = { document: doc, URL: { createObjectURL: () => "blob:x", revokeObject
 const music = loadTs("src/music.ts", {
   "@decky/api": { callable: (n) => async () => (n === "music_state" ? { enabled: true, volume: 0.6, tracks: { 7: { volume: 1 } } } : { data: "AAAA", mime: "audio/mpeg", volume: 1, offset: 0 }) },
   "./steam": { mainWindow: () => ({ BrowserWindow: bw }) },
-}, { window: { SteamUIStore: steam, setInterval, clearInterval, setTimeout }, document: doc, localStorage: { getItem: () => null, setItem: () => {} }, fetch });
+}, { window: { SteamUIStore: steam, setInterval, clearInterval, setTimeout, clearTimeout }, document: doc, localStorage: { getItem: () => null, setItem: () => {} }, fetch });
 const sounding = () => players.some((a) => !a.paused);
 let ticket = music.previewTicket();
 check(await music.previewUrl("u", ticket) && sounding(), "extrait joué sur la page Musique");
 music.stopMusic(0);
 check(!sounding(), "extrait arrêté");
+const player = players[players.length - 1], playOk = player.play;
+player.play = async () => { throw new Error("403"); }; // adresse refusée par YouTube
+check(!(await music.previewUrl("u", music.previewTicket())) && !sounding(), "extrait refusé par YouTube : le bouton ne montre pas « pause »");
+player.play = playOk;
+check(await music.previewUrl("u", music.previewTicket()) && sounding(), "nouvel essai après un refus");
+music.stopMusic(0);
 ticket = music.previewTicket();
 music.stopMusic(0); // page quittée avant la réponse de YouTube
 check(!(await music.previewUrl("u", ticket)) && !sounding(), "extrait refusé après avoir quitté la page");

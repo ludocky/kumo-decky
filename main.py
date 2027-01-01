@@ -2164,6 +2164,47 @@ async def _yt_run(args, timeout):
             return res
 
 
+# YouTube refuse (403) à peu près quatre adresses sur dix (mesuré le 02/01/2027). Celles de « visionos » arrivent deux fois
+# plus vite et laissent toujours passer le premier Mo ; celles par défaut (avec Deno) sont refusées en entier. Une nouvelle
+# demande donne une autre adresse : on alterne les deux, la rapide d'abord.
+YT_TRIES = 5
+YT_FAST = ["--extractor-args", "youtube:player_client=visionos"]
+YT_CLIP = 1000000
+
+
+def _yt_get(url, span, limit):
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA, "Range": f"bytes={span}"}), timeout=8, context=SSL_CTX) as r:
+        return r.read(limit)
+
+
+def _yt_trim(b):
+    """Début de m4a coupé net : seulement des morceaux entiers (un « moof » va avec le « mdat » qui le suit)."""
+    at = end = 0
+    while at + 8 <= len(b):
+        size, kind = int.from_bytes(b[at:at + 4], "big"), b[at + 4:at + 8]
+        if size < 8 or at + size > len(b):
+            break
+        at += size
+        if kind != b"moof":
+            end = at
+    return b[:end]
+
+
+def _yt_clip(url):
+    """None si l'adresse se lit en entier, sinon sa première minute (m4a), vide si tout est refusé. Panne : None, le
+    lecteur dira s'il échoue."""
+    try:
+        _yt_get(url, "0-", 1)
+        return None
+    except urllib.error.HTTPError:
+        try:
+            return _yt_trim(_yt_get(url, f"0-{YT_CLIP - 1}", YT_CLIP))
+        except Exception:
+            return b""
+    except Exception:
+        return None
+
+
 def _yt_base():
     tool = _yt_tool()
     if not tool:
@@ -4360,8 +4401,12 @@ class Plugin:
         import tempfile
         tmp = tempfile.mkdtemp(prefix="dl-", dir=_yt_dir())
         try:
-            code, out, err = await _yt_run(["-f", "bestaudio[ext=m4a]/bestaudio[ext=webm]/bestaudio", "--fixup", "never", "--restrict-filenames",
-                                            "-P", tmp, "-o", "%(title).120B [%(id)s].%(ext)s", f"https://www.youtube.com/watch?v={vid}"], 600)
+            for k in range(YT_TRIES):
+                code, out, err = await _yt_run([*([] if k % 2 else YT_FAST), "-f", "bestaudio[ext=m4a]/bestaudio[ext=webm]/bestaudio",
+                                                "--fixup", "never", "--restrict-filenames", "--no-continue",
+                                                "-P", tmp, "-o", "%(title).120B [%(id)s].%(ext)s", f"https://www.youtube.com/watch?v={vid}"], 600)
+                if code == 0 or (k and "HTTP Error 403" not in err):
+                    break
         except Exception as e:
             decky.logger.warning(f"téléchargement YouTube : {e}")
             shutil.rmtree(tmp, ignore_errors=True)
@@ -4385,15 +4430,22 @@ class Plugin:
         if not vid:
             return {"error": "id"}
         try:
-            code, out, err = await _yt_run(["-f", "bestaudio[ext=m4a]/bestaudio", "-g", f"https://www.youtube.com/watch?v={vid}"], 60)
+            for k in range(YT_TRIES):
+                code, out, err = await _yt_run([*([] if k % 2 else YT_FAST), "-f", "bestaudio[ext=m4a]/bestaudio", "-g", f"https://www.youtube.com/watch?v={vid}"], 60)
+                url = next((l.strip() for l in out.splitlines() if l.startswith("https://")), "")
+                if url:
+                    clip = await _bg(_yt_clip, url)
+                    if clip is None:
+                        return {"url": url}
+                    if clip:
+                        return {"data": base64.b64encode(clip).decode("ascii"), "mime": "audio/mp4"}
+                elif k:
+                    break
         except Exception as e:
-            decky.logger.warning(f"écoute YouTube : {e}")
+            decky.logger.warning(f"écoute YouTube : {type(e).__name__}")
             return {"error": "net"}
-        url = next((l.strip() for l in out.splitlines() if l.startswith("https://")), "")
-        if not url:
-            decky.logger.warning(f"écoute YouTube échouée : {err[-300:]}")
-            return {"error": "net"}
-        return {"url": url}
+        decky.logger.warning("écoute YouTube : adresses toutes refusées" if url else f"écoute YouTube échouée : {err[-300:]}")
+        return {"error": "net"}
 
     # --- ProtonDB ---
     # --- RetroAchievements ---

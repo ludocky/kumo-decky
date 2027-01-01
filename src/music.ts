@@ -20,8 +20,9 @@ export const musicImportThemeDeck = callable<[], number>("music_import_themedeck
 export interface YtItem { id: string; title: string; channel: string; duration: number; thumb: string }
 export const ytStatus = callable<[], { ready: boolean; tool: string; js: boolean }>("yt_status");
 export const ytInstall = callable<[], string>("yt_install");
+export type YtSound = { url?: string; data?: string; mime?: string; error?: string }; // « data » : début du morceau seulement
 export const ytSearch = callable<[query: string, limit: number], { items?: YtItem[]; error?: string }>("yt_search");
-export const ytStream = callable<[video: string], { url?: string; error?: string }>("yt_stream");
+export const ytStream = callable<[video: string], YtSound>("yt_stream");
 export const ytDownload = callable<[appid: number, video: string], { title?: string; error?: string }>("yt_download");
 
 let audio: HTMLAudioElement | null = null;
@@ -95,15 +96,19 @@ function fadeTo(target: number, ms: number, done?: () => void) {
   }, 40);
 }
 
+// Décodage par le navigateur (pas de boucle qui fige l'interface sur un gros fichier).
+async function toBlob(data: string, mime: string) {
+  const buf = await (await fetch(`data:${mime};base64,${data}`)).arrayBuffer();
+  const win: any = mainWindow()?.BrowserWindow ?? window;
+  return { url: win.URL.createObjectURL(new win.Blob([buf], { type: mime })) as string, win };
+}
+
 export async function load(appid: number) {
   const hit = urls.get(appid);
   if (hit) return hit;
   const r = await musicAudio(appid);
   if (!r?.data) return null;
-  // Décodage par le navigateur (pas de boucle qui fige l'interface sur un gros fichier).
-  const buf = await (await fetch(`data:${r.mime};base64,${r.data}`)).arrayBuffer();
-  const win: any = mainWindow()?.BrowserWindow ?? window;
-  const url = win.URL.createObjectURL(new win.Blob([buf], { type: r.mime }));
+  const { url, win } = await toBlob(r.data, r.mime);
   const v = { url, volume: r.volume, offset: r.offset, win };
   urls.set(appid, v);
   // On garde les 4 derniers morceaux en mémoire.
@@ -217,6 +222,15 @@ const notifyPlay = () => playListeners.forEach((l) => l());
 // page quittée, jeu lancé ou autre écoute entre-temps, il n'est plus valable et rien ne démarre.
 export const previewTicket = () => ++token;
 export const ticketValid = (my: number) => my === token;
+let clip: { url: string; win: any } | null = null; // dernier début de morceau reçu, rendu au suivant
+export async function previewYt(r: YtSound, my: number): Promise<boolean> {
+  if (!r.data) return !!r.url && previewUrl(r.url, my);
+  const old = clip, c = clip = await toBlob(r.data, r.mime ?? "audio/mp4");
+  const ok = await previewUrl(c.url, my);
+  if (old) old.win.URL.revokeObjectURL(old.url);
+  return ok;
+}
+// Rend vrai une fois le son réellement parti : une adresse refusée par YouTube affichait « pause » sans rien jouer.
 export async function previewUrl(url: string, my: number): Promise<boolean> {
   if (my !== token || guest || gameRunning()) return false;
   const doc: Document | undefined = mainWindow()?.BrowserWindow?.document;
@@ -224,14 +238,18 @@ export async function previewUrl(url: string, my: number): Promise<boolean> {
   watchVisible(doc);
   const a = audio;
   const target = Math.max(0.05, state?.volume ?? 0.6);
-  const go = () => {
-    if (my !== token) return;
+  const go = (end: (ok: boolean) => void) => {
+    if (my !== token) return end(false);
+    // Réseau muet : on abandonne, sinon le bouton attendrait sans fin et le son pourrait partir bien plus tard.
+    const late = window.setTimeout(() => { if (owner === my) { a.removeAttribute("src"); a.load(); } end(false); }, 15000);
+    const done = (ok: boolean) => { window.clearTimeout(late); end(ok); };
     a.src = url; a.currentTime = 0; a.volume = 0; current = -1;
     owner = my; ducked = false; level = target; held = 0;
-    a.play().then(() => { if (my === token) { fadeTo(target, 600); notifyPlay(); } else if (owner === my) a.pause(); }).catch(() => { /* lecture refusée */ });
+    a.play().then(() => { if (my === token) { fadeTo(target, 600); notifyPlay(); done(true); } else { if (owner === my) a.pause(); done(false); } })
+      .catch(() => { if (my === token) notifyPlay(); done(false); });
   };
-  if (!a.paused) fadeTo(0, 200, go); else go();
-  return true;
+  if (!a.paused) { fadeTo(0, 200); await new Promise((r) => window.setTimeout(r, 240)); }
+  return new Promise(go);
 }
 
 // Départ de la fiche, lancement d'un jeu…

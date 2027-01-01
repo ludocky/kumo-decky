@@ -524,6 +524,54 @@ with _tmp.TemporaryDirectory() as d:
     assert asyncio.run(M._yt_run(["x"], 5))[1] == "ok" and runs2 == ["themedeck", "themedeck", "kumo"], runs2
     M._yt_tool = _tool
 
+    # Adresse bridée par YouTube (403 au-delà du premier Mo) : l'écoute joue le début, le téléchargement redemande (cinq fois au plus).
+    def _box(kind, n):
+        return (n + 8).to_bytes(4, "big") + kind + b"x" * n
+    head = _box(b"ftyp", 4) + _box(b"moov", 9) + _box(b"moof", 5) + _box(b"mdat", 30)
+    assert M._yt_trim(head + _box(b"moof", 5) + _box(b"mdat", 30)[:20]) == head and M._yt_trim(head) == head
+    _run_yt, _get, asked, spans = M._yt_run, M._yt_get, [], []
+
+    async def _urls(args, timeout):
+        return 0, "https://x/1\n", ""
+
+    def _half(url, span, limit):
+        spans.append(span)
+        if span == "0-":
+            raise M.urllib.error.HTTPError(url, 403, "Forbidden", {}, None)
+        return head
+
+    async def _deny(args, timeout):
+        asked.append(args)
+        return 1, "", "ERROR: unable to download video data: HTTP Error 403: Forbidden"
+
+    async def _gone(args, timeout):
+        asked.append(args)
+        return 1, "", "ERROR: Video unavailable"
+
+    M._yt_run, M._yt_get = _urls, lambda *a: b"x"
+    assert asyncio.run(M.Plugin().yt_stream("abc")) == {"url": "https://x/1"}
+    M._yt_get = _half
+    r = asyncio.run(M.Plugin().yt_stream("abc"))
+    assert M.base64.b64decode(r["data"]) == head and spans == ["0-", "0-999999"]
+    for fn, n in ((_deny, M.YT_TRIES), (_gone, 2)):
+        asked.clear()
+        M._yt_run = fn
+        assert asyncio.run(M.Plugin().yt_download(1, "abc")) == {"error": "net"} and len(asked) == n
+        assert asked[0][:2] == M.YT_FAST and "--extractor-args" not in asked[1]
+
+    def _none(url, span, limit):
+        raise M.urllib.error.HTTPError(url, 403, "Forbidden", {}, None)
+
+    async def _third(args, timeout):  # la 3e adresse est la bonne
+        asked.append(args)
+        M._yt_get = (lambda *a: b"x") if len(asked) == 3 else _none
+        return 0, f"https://x/{len(asked)}\n", ""
+
+    asked.clear()
+    M._yt_run = _third
+    assert asyncio.run(M.Plugin().yt_stream("abc")) == {"url": "https://x/3"}
+    M._yt_run, M._yt_get = _run_yt, _get
+
     # Jukebox : un disque réseau endormi ne cache plus les musiques rangées par Kumo.
     _ml, _fb, _md = M._music_library, M._fbg, M._music_dir
 

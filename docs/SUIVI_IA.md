@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2027-01-02 (Claude, **`v0.4.94` publiée en stable** via GitHub Actions : nuage du menu Marche/arrêt, barre des consoles, tri avec X)
+> Dernière mise à jour : 2027-01-02 (Claude, **`v0.4.95` publiée en stable** via GitHub Actions : écoute et téléchargement YouTube fiabilisés)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.94` | [`v0.4.94`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.94) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.93 avec le nuage du menu Marche/arrêt (BG2), la barre des consoles sans saut, X = Trier (TV), la descente sur Lecture dans le jukebox |
+| **`main`** | `0.4.95` | [`v0.4.95`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.95) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.94 avec l'écoute et le téléchargement YouTube fiabilisés (page Musique) |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,14 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### BQ. Stable `0.4.95` — Écoute et téléchargement YouTube fiabilisés
+- **Cause** : YouTube refuse (403) environ quatre adresses sur dix. Le refus de `play()` était avalé, et le bouton passait sur « pause » sans son.
+- **Python** : `YT_FAST` (`player_client=visionos`) d'abord, puis la méthode par défaut (Deno) en alternance, `YT_TRIES` essais, pour `yt_stream` et `yt_download`. Les adresses « visionos » arrivent en 3 s au lieu de 6 et laissent toujours passer le premier Mo.
+- **`_yt_clip`** : si l'adresse est bridée, ce premier Mo est envoyé (`data`), coupé à un morceau entier par `_yt_trim`. Le lecteur le rejoue en boucle.
+- **`previewUrl`** rend vrai une fois le son réellement parti ; abandon après 15 s. Un second appui pendant l'attente est ignoré.
+- **Pour mesurer** : tester la demande `bytes=0-` (celle du navigateur). Un petit morceau passe presque toujours et cache le refus.
+- **Pas encore vu en vrai** : le bouton Télécharger de la page après un refus (méthode essayée hors de Kumo, quatre morceaux sur quatre).
 
 ### BP. Stable `0.4.94` — Le nuage du menu Marche/arrêt, barre des consoles, tri avec X
 - **`src/powerMenu.ts`** (maquette BG2), branché dans `menus.ts` : la boîte qui contient « Mettre en veille » ou « Arrêter » reçoit un panneau `.kmn-art` à gauche de la liste de Steam, TV et Portable. Les lignes restent celles de Steam. La ligne choisie porte `data-kmn-cur`, la scène affichée `data-on`, posées ensemble sur `focusin` et `mouseover`. Seules ces deux-là bougent.
