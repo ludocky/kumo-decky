@@ -457,6 +457,7 @@ check(!sounding(), "la page quittée garde sa musique");
   const load = src("src/ui/Hunt.tsx").match(/if \(!Array\.isArray\(j\?\.data\?\.rgAchievements\)\) throw/);
   check(load && !/catch\(\(\) => live && setList\(\[\]\)\)/.test(src("src/ui/Hunt.tsx")), "panne de Steam distinguée d'une liste vide");
   check(/if \(has && arm !== it\.id\)/.test(src("src/ui/Music.tsx")), "remplacer une musique demande confirmation");
+  check(/kp-mu-main2" flow-children="column"/.test(src("src/ui/Music.tsx")), "page Musique : Haut et Bas atteignent le crayon");
   check(/if \(arm !== kind\) \{ setArm\(kind\); return; \}/.test(src("src/ui/Artwork.tsx")), "revenir à l'original demande confirmation");
   check(/querySelector<HTMLElement>\("\.kp-dice-play"\)/.test(src("src/ui/Dice.tsx")), "dé : départ sur « Jouer »");
   const de = src("src/ui/Dice.tsx");

@@ -105,7 +105,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.89**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/fFhunpGNCkI).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.90**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/fFhunpGNCkI).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -117,6 +117,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.90** — **Page Musique (en TV et en Portable)** : le crayon qui renomme la piste s'atteint maintenant à la manette, avec Haut et Bas.
 - **0.4.89** — **La page Musique fait peau neuve (en TV et en Portable)** : la musique du jeu a sa carte, avec la pochette et un vinyle qui tourne pendant la lecture ; un crayon renomme la piste, et « Retirer » passe en rouge puis demande de confirmer. **Jukebox (en TV)** : une bulle rouge compte les nouveaux morceaux.
 - **0.4.88** — **Le menu de Steam en tuiles (en TV et en Portable)** : dans le panneau de gauche, sur ton profil, la liste de Steam devient une grille de tuiles colorées, chacune avec sa grosse icône et sa petite animation quand tu la sélectionnes. **En TV**, un trait fin sépare les légendes des icônes dans la barre du bas.
 - **0.4.87** — **La place du jeu dans « Installer » (en TV et en Portable)** : la fiche montre ce que demande le jeu avant l'installation, et prévient s'il n'y a plus assez de place. **Collections (en TV)** : tes collections voisines en cartes de couleur, **LT / RT** passent de l'une à l'autre, et le tri tient dans un seul bouton. La mise en veille de la tuile Alimentation demande une confirmation, et les titres trop longs de la tuile à deux infos défilent.

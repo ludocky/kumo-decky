@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2027-01-01 (Claude, **`v0.4.89` publiée en stable** via GitHub Actions : nouvelle page Musique, renommer une piste, bulle des nouveaux morceaux)
+> Dernière mise à jour : 2027-01-01 (Claude, **`v0.4.90` publiée en stable** via GitHub Actions : crayon de la page Musique accessible à la manette)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.89` | [`v0.4.89`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.89) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.88 avec la nouvelle page Musique et la bulle des nouveaux morceaux du jukebox. |
+| **`main`** | `0.4.90` | [`v0.4.90`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.90) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.89 avec le crayon de la page Musique accessible à la manette. |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,10 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### BL. Stable `0.4.90` — Le crayon de la page Musique à la manette
+- **Défaut de la 0.4.89** : dans les cartes de `Music.tsx`, deux rangées de boutons étaient posées dans un simple `div`. Steam les prenait pour une seule ligne, et Haut / Bas sautaient le crayon. Chaque carte est maintenant un `Focusable` en colonne (`flow-children="column"`).
+- **À refaire pour chaque nouvelle page** : parcourir tous les boutons avec des `vgp_onbuttondown` simulés (9 haut, 10 bas, 11 gauche, 12 droite). Une capture ne montre pas ce défaut.
 
 ### BK. Stable `0.4.89` — Page Musique, renommer une piste, bulle du jukebox
 - **`src/ui/Music.tsx`** (maquette BD1) : styles `kp-mu-*` dans le fichier, boutons et couleurs repris de `Illus.tsx` (`IL_CSS`). La place du disque est réservée : le titre ne bouge pas quand la lecture démarre. Les messages passent en notification (`kp-art-status`).

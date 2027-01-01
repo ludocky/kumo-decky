@@ -243,7 +243,7 @@ export const MusicPage: FC = () => {
                   <span className="kp-mu-out"><span className="kp-mu-disc"><Img src={cover} alt="" /></span></span>
                   <Img className="kp-mu-cover" src={cover} alt="" />
                 </span>
-                <div className="kp-mu-main2">
+                <Focusable className="kp-mu-main2" flow-children="column" noFocusRing>
                   <Name key={g.appid} title={track.title} onName={rename} />
                   <Focusable className="kp-mu-row" flow-children="row" noFocusRing>
                     <Press className="kp-il-bt kp-mu-go" autoFocus onPress={listen}><Glyph b="top" /><Ic n={playing ? "pause" : "lire"} s={17} />{playing ? t("Arrêter") : t("Écouter")}</Press>
@@ -251,7 +251,7 @@ export const MusicPage: FC = () => {
                     <span className="kp-il-gap" />
                     <Press className={`kp-il-bt kp-il-quiet kp-mu-del${arm ? " kp-mu-arm" : ""}`} onPress={remove}><Ic n="corbeille" />{arm ? t("Confirmer ?") : t("Retirer")}</Press>
                   </Focusable>
-                </div>
+                </Focusable>
               </>
             ) : (
               <>
@@ -263,10 +263,10 @@ export const MusicPage: FC = () => {
         </div>
         <div className="kp-mu-card kp-mu-all">
           <div className="kp-mu-lab"><Ic n="tous" />{t("Tous les jeux")}</div>
-          <div className="kp-mu-box">
+          <Focusable className="kp-mu-box" flow-children="column" noFocusRing>
             <Press className={`kp-mu-sw${on ? " kp-mu-on" : ""}`} role="switch" ariaChecked={on} label={t("Musique sur les fiches")} onPress={() => setGlobal(!on, st?.volume ?? 0.6)}>{t("Musique sur les fiches")}<i /></Press>
             <Focusable className="kp-mu-row" flow-children="row" noFocusRing><Volume value={st?.volume ?? 0.6} w={151} onSet={(v) => setGlobal(on, v)} /></Focusable>
-          </div>
+          </Focusable>
         </div>
       </Focusable>
 
