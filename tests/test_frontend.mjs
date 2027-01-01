@@ -626,6 +626,10 @@ const storesWith = (shortcuts, plugins = [], call = async () => null, saved = nu
   st.startStores(); await wait(5);
   const nameOf = (rom) => st.emuInfo({ appid: cases.findIndex(([e, o]) => `${e} ${o}`.includes(rom)) + 1, app_type: 1073741824 })?.console;
   check(nameOf("/cdimono1/") === "CD-i" && nameOf("/sgb/") === "Super Game Boy" && nameOf("/gamate/") === "Gamate", "nom des plateformes rares");
+  // Les listes de l'écran suivent celles du moteur : sinon une machine reliée n'a jamais ses images à la page Illustrations.
+  const py = fs.readFileSync(path.join(ROOT, "main.py"), "utf8"), keysOf = (n) => { const b = py.slice(py.indexOf(`\n${n} = {`)); return Array.from(b.slice(0, b.indexOf("\n}\n")).matchAll(/"([a-z0-9]+)": *[[\d]/g), (m) => m[1]).sort().join(); };
+  check(keysOf("LIBRETRO") === [...st.RETRO_CONSOLES].sort().join(), "machines RetroArch : écran et moteur différents");
+  check(keysOf("SS_SYSTEMS") === [...st.SS_CONSOLES].sort().join(), "machines ScreenScraper : écran et moteur différents");
   check(Object.keys(platformLogos.PLATFORMS).every((id) => st.EMU_STORES.has(id) && st.STORES[id].inner), "plateforme sans logo ou hors émulation");
   cases.forEach(([e, o, want], i) => { const got = st.storeOf({ appid: i + 1, app_type: 1073741824 }); check(got === want, `raccourci mal reconnu : ${e} ${o} → ${got} (attendu ${want})`); });
 }

@@ -340,7 +340,7 @@ _n = []
 
 def _dead(url, key=None, limit=0, timeout=20):
     _n.append(url)
-    raise TimeoutError("délai dépassé")
+    raise ConnectionRefusedError("hors ligne")
 
 
 def _ss_err(want, fn, *a):
@@ -361,6 +361,27 @@ assert len(_n) == 1, "ScreenScraper redemandé pendant la pause"
 _ss_err("net", M._ss_fetch, "https://x/", 10, True)  # connexion d'un compte : toujours essayée
 assert len(_n) == 2
 M._ss_down[0] = 0.0
+
+
+# Une recherche trop longue pour le site ne met pas les autres jeux en pause ; deux d'affilée, si.
+def _late(url, key=None, limit=0, timeout=20):
+    _n.append(1)
+    raise TimeoutError("trop long")
+
+
+_n.clear()
+M._http = _late
+_keep_auth, M._ss_auth = M._ss_auth, lambda creds=None: {"ssid": "x"}
+_keep_cached, M._ss_cached = M._ss_cached, lambda key: None
+_ss_err("net", M._ss_game, "dos", "", "Titre sans réponse")
+assert M._ss_down[0] == 0.0 and len(_n) == 1, "un titre trop long : pas de pause"
+_ss_err("net", M._ss_game, "dos", "", "Titre sans réponse")
+assert len(_n) == 1, "même titre : pas redemandé tout de suite"
+_ss_err("net", M._ss_game, "dos", "", "Autre titre")
+assert M._ss_down[0] > 0 and len(_n) == 2, "deux d'affilée : le site est en panne, pause"
+M._ss_auth, M._ss_cached = _keep_auth, _keep_cached
+M._ss_down[0], M._ss_slow[0] = 0.0, 0
+M._ss_late.clear()
 
 
 def _over(url, key=None, limit=0, timeout=20):
@@ -882,19 +903,27 @@ import tempfile, time  # noqa: E402,E401
 # Vignettes RetroArch : la liste gardée 14 jours est relue si une image a été renommée sur le site, au plus une fois par heure.
 with tempfile.TemporaryDirectory() as _d:
     _keep = (M._retro_dir, M._gh_json, dict(M._retro_mem))
-    _calls = []
+    _calls, _long = [], False
     def _tree(url):
         _calls.append(url)
-        return {"tree": [{"type": "tree", "path": "Named_Boxarts", "url": "sub"}]} if url != "sub" else {"tree": [{"path": "Neuf.png", "sha": "1"}]}
+        if _long and url.endswith("?recursive=1"):
+            return {"truncated": True, "tree": []}
+        if _long:
+            return {"tree": [{"type": "tree", "path": "Named_Boxarts", "url": "sub"}]} if url != "sub" else {"tree": [{"path": "Neuf.png", "sha": "1"}]}
+        return {"tree": [{"type": "tree", "path": "Named_Boxarts", "url": "sub"}, {"type": "blob", "path": "Named_Boxarts/Neuf.png", "sha": "1"},
+                         {"type": "blob", "path": "Named_Snaps/Lien.png", "sha": "2", "mode": "120000"}, {"type": "blob", "path": "README.md", "sha": "3"}]}
     M._retro_dir, M._gh_json = (lambda: _d), _tree
     _f = os.path.join(_d, "Essai.json")
     with open(_f, "w") as _h:
         _h.write('{"Named_Boxarts": [["Ancien", "0", 0]]}')
     os.utime(_f, (time.time() - 7200,) * 2)
     assert M._retro_index("Essai")["Named_Boxarts"][0][0] == "Ancien" and not _calls, "liste récente : gardée"
-    assert M._retro_index("Essai", True)["Named_Boxarts"][0][0] == "Neuf" and len(_calls) == 2, "image disparue : liste relue"
+    assert M._retro_index("Essai", True)["Named_Boxarts"][0][0] == "Neuf" and len(_calls) == 1, "image disparue : liste relue, en une demande"
+    assert M._retro_index("Essai")["Named_Snaps"] == [["Lien", "2", 1]], "dossiers et liens de la liste unique"
     M._retro_index("Essai", True)
-    assert len(_calls) == 2, "relue il y a moins d'une heure : pas de nouvelle demande"
+    assert len(_calls) == 1, "relue il y a moins d'une heure : pas de nouvelle demande"
+    _long = True; _calls.clear()
+    assert M._retro_index("Long") == {"Named_Boxarts": [["Neuf", "1", 0]]} and len(_calls) == 3, "liste trop longue : un dossier à la fois"
     M._retro_dir, M._gh_json = _keep[:2]; M._retro_mem.clear(); M._retro_mem.update(_keep[2])
 
 print("test_backend.py: ALL PASSED")

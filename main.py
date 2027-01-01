@@ -611,6 +611,8 @@ SS_HTTP = {400: "url", 401: "closed", 403: "login", 404: "notfound", 423: "close
 
 SS_PAUSE = 60  # ScreenScraper injoignable : secondes sans nouvelle demande (les autres sources prennent le relais)
 _ss_down = [0.0]  # fin de cette pause (horloge monotone)
+_ss_slow = [0]  # demandes sans réponse à temps, d'affilée : une seule peut venir du titre cherché (« Doom II »), deux du site
+_ss_late = {}  # recherche restée sans réponse → heure (monotone) avant laquelle elle n'est pas refaite
 
 
 def _ss_check():
@@ -635,7 +637,9 @@ def _ss_fetch(url, limit=MAX_IMAGE, login=False, get=None):
             _ss_check()  # l'état a pu changer pendant l'attente du verrou
         for attempt in (0, 1):
             try:
-                return get(url) if get else _http(url, None, limit)[0]
+                data = get(url) if get else _http(url, None, limit)[0]
+                _ss_slow[0] = 0
+                return data
             except urllib.error.HTTPError as e:
                 code = SS_HTTP.get(e.code, "net")
                 if code in ("quota", "quotako") and not login:
@@ -647,10 +651,14 @@ def _ss_fetch(url, limit=MAX_IMAGE, login=False, get=None):
                 if e.code >= 500 and not login:
                     _ss_down[0] = time.monotonic() + SS_PAUSE
                 raise SSError(code) from None
-            except (OSError, http.client.HTTPException):  # réseau coupé, serveur muet, délai dépassé
-                if not login:
+            except (OSError, http.client.HTTPException) as e:  # réseau coupé, serveur muet, délai dépassé
+                late = isinstance(e, TimeoutError) or isinstance(getattr(e, "reason", None), TimeoutError)
+                _ss_slow[0] = _ss_slow[0] + 1 if late else 0
+                if not login and (not late or _ss_slow[0] >= 2):
                     _ss_down[0] = time.monotonic() + SS_PAUSE
-                raise SSError("net") from None
+                err = SSError("net")
+                err.late = late
+                raise err from None
 
 
 def _ss_call(endpoint, params, creds=None, skip_quota=False):
@@ -977,8 +985,14 @@ def _ss_game(console, rom, name):
         c = _ss_cached(key)
         if c:
             return c.get("game")
+        if time.monotonic() < _ss_late.get(key, 0):
+            raise SSError("net")
         try:
             return _ss_game_fetch(sysid, key, rom, name, console)
+        except SSError as e:
+            if getattr(e, "late", False):
+                _ss_late[key] = time.monotonic() + 3600
+            raise
         finally:
             with _ss_game_guard:
                 _ss_game_locks.pop(key, None)
@@ -1089,6 +1103,10 @@ def _gh_json(url):
     return json.loads(data.decode("utf-8"))
 
 
+def _retro_entry(name, x):
+    return [name[:-4], x.get("sha", ""), 1 if x.get("mode") == "120000" else 0]
+
+
 def _retro_index(repo, fresh=False):
     """Noms des images d'un dépôt, par dossier : [nom, empreinte, lien symbolique]. Gardé 14 jours sur le Deck.
     fresh : une image de la liste n'existe plus (renommée sur le site) → liste relue si elle a plus d'une heure."""
@@ -1106,13 +1124,21 @@ def _retro_index(repo, fresh=False):
     except Exception:
         pass
     try:
-        root = _gh_json(f"https://api.github.com/repos/libretro-thumbnails/{repo}/git/trees/HEAD")
+        # GitHub n'accepte que 60 demandes par heure sans compte : une seule par machine, avec tous les dossiers.
+        api = f"https://api.github.com/repos/libretro-thumbnails/{repo}/git/trees/HEAD"
+        root = _gh_json(api + "?recursive=1")
+        cut = bool(root.get("truncated"))  # liste trop longue (Commodore 64) : un dossier à la fois
+        if cut:
+            root = _gh_json(api)
         out = {}
         for e in root.get("tree", []):
             if e.get("type") == "tree" and e.get("path") in RETRO_DIRS:
-                sub = _gh_json(e["url"])
-                out[e["path"]] = [[x["path"][:-4], x.get("sha", ""), 1 if x.get("mode") == "120000" else 0]
-                                  for x in sub.get("tree", []) if x.get("path", "").lower().endswith(".png")]
+                files = _gh_json(e["url"]).get("tree", []) if cut else []
+                out.setdefault(e["path"], []).extend(_retro_entry(x["path"], x) for x in files if x.get("path", "").lower().endswith(".png"))
+                continue
+            folder, _, name = e.get("path", "").partition("/")
+            if folder in RETRO_DIRS and "/" not in name and name.lower().endswith(".png"):
+                out.setdefault(folder, []).append(_retro_entry(name, e))
         with open(path + ".tmp", "w", encoding="utf-8") as f:
             json.dump(out, f, ensure_ascii=False)
         os.replace(path + ".tmp", path)
@@ -3530,7 +3556,8 @@ class Plugin:
             repo, idx, base = await _bg(_retro_find, console, rom.strip()[:200], name.strip()[:120], bool(fresh))
         except Exception as e:
             decky.logger.warning(f"recherche RetroArch : {e}")
-            return {"error": "net"}
+            # 403 ou 429 : trop de demandes à GitHub en une heure, la connexion n'y est pour rien.
+            return {"error": "limit" if getattr(e, "code", 0) in (403, 429) else "net"}
         if not repo:
             return {"items": [], "title": "", "versions": 0}
         variants = sorted({n for d in RETRO_DIRS for n, _, _ in idx.get(d, []) if _retro_norm(n) == base})

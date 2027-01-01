@@ -464,6 +464,7 @@ const EN: Record<string, string> = {
   "{n} version": "{n} version",
   "{n} versions": "{n} versions",
   "{s} : un peu flou en grand fond": "{s}: a bit blurry as a large background",
+  "Trop de recherches RetroArch d'affilée. Réessaie dans une heure.": "Too many RetroArch searches in a row. Try again in an hour.",
   "RetroArch (GitHub) ne répond pas. Vérifie la connexion.": "RetroArch (GitHub) isn't responding. Check the connection.",
   "Aucune image de ce type pour ce jeu dans RetroArch.": "No image of this type for this game in RetroArch.",
   "Pour chercher des images, il faut une clé gratuite et personnelle : crée un compte sur steamgriddb.com, puis Préférences → API → « Générer une clé ». Colle-la ici une seule fois.": "To search for images you need a free personal key: create an account on steamgriddb.com, then Preferences → API → “Generate API key”. Paste it here once.",

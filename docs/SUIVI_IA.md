@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2026-12-31 (Claude, **`v0.4.84` publiée en stable** via GitHub Actions : 50 plateformes d'émulation de plus, avec leur logo)
+> Dernière mise à jour : 2027-01-01 (Claude, **`v0.4.85` publiée en stable** via GitHub Actions : images des nouvelles plateformes, RetroArch et ScreenScraper plus solides)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.84` | [`v0.4.84`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.84) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.83 avec 50 plateformes d'émulation de plus (logos, noms, sources d'images). |
+| **`main`** | `0.4.85` | [`v0.4.85`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.85) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.84 avec les images des nouvelles plateformes et des recherches d'images plus solides. |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,12 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### BG. Stable `0.4.85` — Images des nouvelles plateformes
+- **Oubli de la 0.4.84** : `Artwork.tsx` gardait sa propre liste de consoles, donc la page Illustrations ne proposait ni RetroArch ni ScreenScraper pour les nouvelles machines. `RETRO_CONSOLES` et `SS_CONSOLES` (`stores.ts`) la remplacent ; `test_frontend.mjs` les compare à `LIBRETRO` et `SS_SYSTEMS` de `main.py`.
+- **RetroArch** : `_retro_index` lit toute la liste d'une machine en une demande GitHub (`git/trees/HEAD?recursive=1`), ou dossier par dossier si elle est coupée (Commodore 64). Sans compte, GitHub accepte 60 demandes par heure et par adresse, partagées avec la recherche de mise à jour : sur 403 ou 429, `retro_assets` rend `limit` et la page l'explique.
+- **ScreenScraper** : un délai dépassé (« Doom II » ne répond jamais) ne met plus tout le site en pause ; il faut deux délais de suite (`_ss_slow`) ou une vraie panne réseau. La recherche trop longue n'est pas relancée pendant une heure (`_ss_late`).
+- **Essais** : un jeu connu par machine, 30 trouvés sur 40 avec ScreenScraper, 25 sur 29 avec RetroArch. RetroAchievements Wii et Lynx pas encore essayés.
 
 ### BF. Stable `0.4.84` — 50 plateformes d'émulation de plus
 - **`src/platformLogos.ts`** (nouveau, généré depuis la planche AX) : logo, nom, fabricant et année de 50 plateformes. Dessins Kumo, pas les logos officiels ; lettrages tirés de Noto et Liberation (OFL). `ConsoleId`, `STORES` et `EMU_STORES` en découlent.

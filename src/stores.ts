@@ -334,6 +334,18 @@ export const EMU_STORES = new Set<StoreId>(["emu", "nes", "snes", "n64", "virtua
   "lynx", "jaguar", "atarist", "commodore", "amstradcpc", "msx", "zxspectrum", "amiga", "apple", "android", "arcade", "capcom", "segaarcade",
   "dos", "scummvm", "retroarch", ...(Object.keys(PLATFORMS) as PlatformId[])]);
 
+// Machines qui ont des images chez RetroArch (LIBRETRO de main.py) et chez ScreenScraper (SS_SYSTEMS) : mêmes listes, un test y veille.
+export const RETRO_CONSOLES = new Set<string>([
+  "nes", "snes", "n64", "virtualboy", "gb", "gbc", "gba", "gc", "wii", "wiiu", "nds", "n3ds", "psx", "ps2", "ps3", "ps4", "psp", "psvita",
+  "xboxog", "xbox360", "megadrive", "mastersystem", "gamegear", "megacd", "sega32x", "saturn", "dreamcast", "neogeo", "ngp", "wonderswan",
+  "pcengine", "threedo", "colecovision", "intellivision", "vectrex", "atari", "lynx", "jaguar", "atarist", "commodore", "amstradcpc",
+  "msx", "zxspectrum", "amiga", "arcade", "capcom", "segaarcade", "dos", "scummvm", "doom", "cdi", "x68000", "x1", "pc98", "pc88",
+  "fmtowns", "pcfx", "odyssey2", "gameandwatch", "channelf", "thomson", "vsmile", "arduboy", "supervision", "gamecom", "arcadia",
+  "crvision", "pv1000", "spectravideo", "tic80", "wasm4", "love", "easyrpg", "cavestory", "quake"]);
+export const SS_CONSOLES = new Set<string>([...RETRO_CONSOLES,
+  "switch", "pico8", "bbcmicro", "trs80", "coco", "ti99", "dragon32", "oric", "samcoupe", "j2me", "ngage", "uzebox", "megaduck",
+  "astrocde", "palm", "openbor", "solarus", "windows", "vpinball"]);
+
 export function storeOf(o: any): StoreId | null {
   if (!o) return null;
   if (o.app_type !== SHORTCUT_TYPE) return "steam";

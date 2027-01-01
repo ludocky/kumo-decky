@@ -8,7 +8,7 @@ import { siRetroarch } from "simple-icons";
 import { isFr, t, tn } from "../i18n";
 import * as L from "../library";
 import * as S from "../steam";
-import { emuInfo, romFile, romStem } from "../stores";
+import { emuInfo, romFile, romStem, RETRO_CONSOLES, SS_CONSOLES } from "../stores";
 import { Glyph } from "./glyphs";
 import { Card, Found, IcDown, IcReset, IL_CSS, Kind, openGamePick } from "./Illus";
 import { Img, useGameIcon } from "./Img";
@@ -56,10 +56,6 @@ const iconOriginal = callable<[appid: number], { path?: string; none?: boolean }
 // Vignettes libres de RetroArch (jeux émulés), en plus de SteamGridDB.
 interface RItem { id: string; url: string; thumb: string; dir: string; tags: string[] }
 const retroAssets = callable<[console: string, rom: string, name: string, kind: string, fresh?: boolean], { items?: RItem[]; title?: string; versions?: number; error?: string }>("retro_assets");
-const RETRO_CONSOLES = new Set(["nes", "snes", "n64", "virtualboy", "gb", "gbc", "gba", "gc", "wii", "wiiu", "nds", "n3ds", "psx", "ps2", "ps3", "ps4",
-  "psp", "psvita", "xboxog", "xbox360", "megadrive", "mastersystem", "gamegear", "megacd", "sega32x", "saturn", "dreamcast", "neogeo", "ngp",
-  "wonderswan", "pcengine", "threedo", "colecovision", "intellivision", "vectrex", "atari", "lynx", "jaguar", "atarist", "commodore", "amstradcpc",
-  "msx", "zxspectrum", "amiga", "arcade", "capcom", "segaarcade", "dos", "scummvm"]);
 // ScreenScraper (jeux émulés) : identifiants développeur fournis avec Kumo, compte de l'utilisateur dans le menu Decky.
 interface SItem { id: string; ref: string; type: string; region: string }
 interface SQuota { today?: number; max?: number }
@@ -94,7 +90,6 @@ const SsImg: FC<{ a: SItem; full: boolean; onReady: (v: { uri: string; w: number
   }, [a.ref, full]);
   return v ? <img src={v.uri} alt="" /> : <span className="kp-art-wait" />;
 };
-const SS_CONSOLES = new Set([...RETRO_CONSOLES, "switch"]);
 const SS_TYPE: Record<string, string> = { "box-2D": t("Jaquette"), fanart: t("Fond HD"), ss: t("Capture en jeu"), sstitle: t("Écran titre"),
   wheel: t("Logo"), "wheel-hd": t("Logo HD"), screenmarquee: t("Bannière") };
 const SS_REGIONS: Record<string, string> = { fr: t("France"), eu: t("Europe"), wor: t("Monde"), us: t("États-Unis"), jp: t("Japon"), de: t("Allemagne"),
@@ -445,6 +440,7 @@ export const ArtworkPage: FC = () => {
         <Focusable className={`kp-art-grid kp-art-${kind} ${wide ? "kp-art-r43" : ""}`} flow-children="grid" noFocusRing onButtonDown={onButtonDown}>
           {retro === null && <div className="kp-empty">{t("Recherche des images…")}</div>}
           {retro?.error === "net" && <div className="kp-empty">{t("RetroArch (GitHub) ne répond pas. Vérifie la connexion.")}</div>}
+          {retro?.error === "limit" && <div className="kp-empty">{t("Trop de recherches RetroArch d'affilée. Réessaie dans une heure.")}</div>}
           {retro && !retro.error && retro.items.length === 0 && <div className="kp-empty">{t("Aucune image de ce type pour ce jeu dans RetroArch.")}</div>}
           {retro?.items.map((a, i) => (
             <Press key={a.id} className={`kp-art-item ${applied[kind] === a.id ? "kp-art-on" : ""}`} onPress={() => choose(a.url, a.id, a.thumb)} label={retroLabel(a)}>
