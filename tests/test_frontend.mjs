@@ -512,6 +512,7 @@ check(!sounding(), "la page quittée garde sa musique");
     const pc = (k) => [...css.match(new RegExp(`@keyframes z${k}\\{0%,([\\d.]+)%.*?steps\\(\\d+,end\\)\\}([\\d.]+)%`)).slice(1)].map(Number);
     check(!/z1\{/.test(css) && pc(0)[0] < pc(0)[1] && pc(0)[1] < pc(2)[0] && pc(2)[1] < 100, "points : une seule ligne défile à la fois, un texte court ne bouge pas");
   }
+  check(/onMoveDown: toPlay/.test(jk) && /onUp=\{toPlay\}/.test(jk), "jukebox : en descendant de la borne, la manette arrive sur Lecture");
   check(/onMenuButton: press\.repeat/.test(jk) && /b="menu"[^\n]*t\("Répéter"\)/.test(jk), "jukebox : « Répéter » à la manette et dans le pied de page");
   check(/>\.kp-legend:not\(\.kp-legend-juke\)\{display:none!important\}/.test(jk), "jukebox : la légende des jaquettes laisse sa place");
   const ix = src("src/index.tsx");
@@ -835,6 +836,11 @@ for (const [, c] of fs.readFileSync(path.join(ROOT, "src/ui/Pages.tsx"), "utf8")
   check(menuTiles(menu([it("app", { app: { appid: 7 } }), ...KEYS.map((k) => it(k))]), 8).props.children.length === 10, "menu : un autre jeu ouvert garde sa tuile");
   check(!/dangerouslySetInnerHTML=\{\{/.test(fs.readFileSync(path.join(ROOT, "src/ui/MenuTiles.tsx"), "utf8")), "menu : dessins fixes, sinon les animations repartent chaque seconde");
   check(menuTiles(menu([it("a"), it("b")]), null) === null && menuTiles(null, null) === null, "menu méconnaissable : liste de Steam");
+  // Menu Marche/arrêt : chaque action connue a sa scène, sa phrase et ses deux couleurs ; rien ne bouge hors de la ligne choisie.
+  const pw = loadTs("src/powerArt.generated.ts", {}, {}), pm = fs.readFileSync(path.join(ROOT, "src/powerMenu.ts"), "utf8");
+  const acts = [...fs.readFileSync(path.join(ROOT, "src/menus.ts"), "utf8").matchAll(/^  \[\/.*\/i, "(\w+)", "/gm)].map((m) => m[1]);
+  check(acts.length === 9 && acts.every((k) => pw.POWER_SCENES[k]?.length === 3 && pw.POWER_ICONS[k]?.length === 3 && new RegExp(`^  ${k}: \\(\\) => t\\("`, "m").test(pm)) && !!pw.POWER_SCENES.cancel, "marche/arrêt : une scène, une icône et une phrase par action");
+  check(pm.split(/\$\{[SI]\}/).filter((x) => /infinite/.test(x)).every((x) => /^(\$\{on\}|[.:])/.test(x)) && /const S = "\.kmn-art>\[data-on\] "/.test(pm), "marche/arrêt : seule la scène affichée bouge");
   check(!/infinite/.test(gen.MENU_ANIM.replace(/\.kumo-mt\.gpfocus [^{]*\{[^}]*\}/g, "")), "menu : rien ne bouge hors de la tuile choisie");
 }
 

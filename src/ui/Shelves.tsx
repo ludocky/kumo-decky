@@ -93,22 +93,24 @@ const SortModal: FC<{ sorts: [L.Sort, string][]; sort: L.Sort; onPick: (s: L.Sor
   );
 };
 
+// Aussi sur X depuis toute la page : pas besoin de traverser les consoles pour trier.
+export const openSort = (sorts: [L.Sort, string][], sort: L.Sort, setSort: (s: L.Sort) => void) =>
+  openModal("fenêtre tri de la bibliothèque", (close) => <SortModal sorts={sorts} sort={sort} onPick={setSort} onClose={close} />);
+
 // Nom court du tri dans la barre (la fenêtre garde le nom entier).
 const sortName = (sorts: [L.Sort, string][], sort: L.Sort) => (sort === "installed" ? t("Installés") : sorts.find(([k]) => k === sort)?.[1]);
 // La barre suit les cinq cartes du dessus : filtres sous les trois premières, carrés sous la 4e, tri sous la 5e.
 // Consoles : leur barre va jusqu'à la 4e (« wide »).
 export const ShelfBar: FC<{ back?: ReactNode; chips?: ReactNode; meta?: ReactNode; wide?: boolean; sorts: [L.Sort, string][]; sort: L.Sort; setSort: (s: L.Sort) => void; onSteam?: () => void }> = ({ back, chips, meta, wide, sorts, sort, setSort, onSteam }) => {
-  const root = useRef<HTMLDivElement>(null);
-  const toFirst = () => { const f = wide && !root.current?.querySelector(".kp-rb[data-rb]") ? root.current?.querySelector<HTMLElement>(".kp-ff") : null; f?.focus(); return !!f; };
   return (
-  <Focusable ref={root} className={`kp-lb-bar${wide ? " kp-lb-wide" : ""}`} flow-children="row" noFocusRing>
+  <Focusable className={`kp-lb-bar${wide ? " kp-lb-wide" : ""}`} flow-children="row" noFocusRing>
     <div className="kp-lb-z">{back && <div className="kp-lb-os">{back}</div>}{chips}</div>
     {!wide && (meta ?? <span />)}
     <div className="kp-lb-os">
-      <Press className="kp-lb-bt" label={`${t("Trier les jeux")} · ${sorts.find(([k]) => k === sort)?.[1] ?? ""}`} onPress={() => openModal("fenêtre tri de la bibliothèque", (close) => <SortModal sorts={sorts} sort={sort} onPick={setSort} onClose={close} />)}>
+      <Press className="kp-lb-bt" label={`${t("Trier les jeux")} · ${sorts.find(([k]) => k === sort)?.[1] ?? ""}`} onPress={() => openSort(sorts, sort, setSort)}>
         <FIcon n="tri" />{sortName(sorts, sort)}<KIcon n="chevron-bas" size={16} />
       </Press>
-      {onSteam && <Press className="kp-lb-bt" onPress={onSteam} pad={{ onMoveRight: toFirst }}><SteamLogo />{t("Vue Steam")}</Press>}
+      {onSteam && <Press className="kp-lb-bt" onPress={onSteam}><SteamLogo />{t("Vue Steam")}</Press>}
     </div>
   </Focusable>
   );

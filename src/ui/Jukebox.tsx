@@ -11,7 +11,7 @@ import { openModal } from "./Safe";
 import { CAB_CSS, Cabinet, CabSun, Push } from "./Cabinet";
 import { Glyph, glyphLabel, useGlyphStyle } from "./glyphs";
 import { Img } from "./Img";
-import { clock, JukeScreen, press, SCREEN_CSS, Slider, useProgress } from "./JukeScreen";
+import { clock, JukeScreen, press, SCREEN_CSS, Slider, toPlay, useProgress } from "./JukeScreen";
 import { FooterLegend, Marquee, Press } from "./Pages";
 import { useVideos, VIDEO_CSS, VideosButton } from "./Videos";
 
@@ -82,7 +82,7 @@ const Progress: FC<{ now: J.JukeItem | null; playing: boolean }> = ({ now, playi
   return (
     <div className="kp-jb-prog">
       <span>{clock(pos)}</span>
-      <Slider className="kp-jb-time" value={total > 0 ? Math.min(1, pos / total) : 0} label={t("Avancement du morceau")} ok={playing ? t("Pause") : t("Reprendre")} onOk={J.toggle}
+      <Slider className="kp-jb-time" value={total > 0 ? Math.min(1, pos / total) : 0} label={t("Avancement du morceau")} ok={playing ? t("Pause") : t("Reprendre")} onOk={J.toggle} onUp={toPlay}
         onStep={(d) => J.seek(pos + d * 10)} onSet={(v) => J.seek(v * total)} />
       <span>{total > 0 ? clock(total) : "–:––"}</span>
     </div>
@@ -170,7 +170,7 @@ const JukeModal: FC<{ onClose: () => void; closeModal?: () => void }> = ({ onClo
           </Press>
         ) : (<>
           <Press className={`kp-jb-stage${tv ? " kp-jb-tv" : ""}`} autoFocus label={center.name} okLabel={browsing ? t("Écouter") : s.playing ? t("Pause") : t("Reprendre")} onPress={listen}
-            pad={{ onMoveLeft: () => { browse(-1); return true; }, onMoveRight: () => { browse(1); return true; }, onWheel: (e: any) => browse((e.deltaY || e.deltaX) > 0 ? 1 : -1) }}>
+            pad={{ onMoveLeft: () => { browse(-1); return true; }, onMoveRight: () => { browse(1); return true; }, onMoveDown: toPlay, onWheel: (e: any) => browse((e.deltaY || e.deltaX) > 0 ? 1 : -1) }}>
             <div className="kp-jb-view">
             {L.heroImage(center.g) && <Img key={center.appid} className="kp-jb-bg" src={L.heroImage(center.g)!} alt="" />}
             <i className="kp-jb-glow" />

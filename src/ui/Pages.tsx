@@ -27,7 +27,7 @@ import * as I from "./icons";
 import { dec, locale, minutesText, pct as pctText, t, tn } from "../i18n";
 import { SMART_DEFS, SmartFilter, applySmart, smartCounts, useSmartMeta } from "../smartFilters";
 import { PowerTile } from "./PowerTile";
-import { LB_CSS, ShelfBar, ShelfTiles, Tiles } from "./Shelves";
+import { LB_CSS, openSort, ShelfBar, ShelfTiles, Tiles } from "./Shelves";
 import { hoverIn, hoverOut, isHovering, padBlur, padFocus, useOnce } from "./controls";
 import { Glyph } from "./glyphs";
 import { useCardFlip } from "./CardBack";
@@ -943,7 +943,7 @@ const DockCollections: FC = () => {
 // Grille de jeux commune à une collection et à la bibliothèque.
 const SORTS: [L.Sort, string][] = [["recent", t("Récents")], ["alpha", "A → Z"], ["installed", t("Installés d'abord")]];
 const GRID_FIRST = 48;
-const GameGrid: FC<{ games: L.Game[]; top: (meta: ReactNode) => ReactNode; className?: string; section: Section; memKey: string; triggers?: (dir: -1 | 1, evt: any) => void }> = ({ games, top, className, section, memKey, triggers }) => {
+const GameGrid: FC<{ games: L.Game[]; top: (meta: ReactNode) => ReactNode; className?: string; section: Section; memKey: string; onSort: () => void; triggers?: (dir: -1 | 1, evt: any) => void }> = ({ games, top, className, section, memKey, onSort, triggers }) => {
   // Retour sur la page : le jeu quitté est retrouvé (voir gridMemory).
   const [recalled] = useState(() => gridRecall(memKey));
   // Clé lue dans une référence : les jaquettes gardent la fonction du premier dessin (changement de tri).
@@ -1007,7 +1007,7 @@ const GameGrid: FC<{ games: L.Game[]; top: (meta: ReactNode) => ReactNode; class
   useEffect(() => (recalled != null ? refocusRecalled(scrollRef.current, () => landed.current && lastFocus.current !== recalled) : undefined), []);
   const holdGrid = useGridStep(scrollRef, memKey, ".kp-lb-tile.kp-lb-on");
   return (
-    <Page underHeader fixed section={section} triggers={triggers && ((dir, evt) => { holdGrid(evt); triggers(dir, evt); })} className={className}>
+    <Page underHeader fixed section={section} left={{ label: t("Trier"), run: onSort }} triggers={triggers && ((dir, evt) => { holdGrid(evt); triggers(dir, evt); })} className={className}>
       <TopBar on={section} />
       {top(<SelMeta shown={shown} first={sel.current} api={showSel} />)}
       {shown.length === 0 && <div className="kp-card kp-empty">{t("Aucun jeu ici")}</div>}
@@ -1078,7 +1078,7 @@ export const CollectionPage: FC = () => {
         chips={chips.length > 0 ? <SmartChips total={all.length} defs={chips} counts={counts} on={active} onPick={setSmart} /> : undefined} />
     </>
   );
-  return <GameGrid games={games} top={top} className={`kp-lib kp-lib-coll kp-lib-c${collTone(Math.max(at, 0), colls.length)}`} section="collections" memKey={`coll:${id}:${active ?? "all"}:${sort}`} triggers={step} />;
+  return <GameGrid games={games} top={top} className={`kp-lib kp-lib-coll kp-lib-c${collTone(Math.max(at, 0), colls.length)}`} section="collections" memKey={`coll:${id}:${active ?? "all"}:${sort}`} onSort={() => openSort(SORTS, sort, setSort)} triggers={step} />;
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -1141,7 +1141,7 @@ export const LibraryPage: FC<{ original: ReactNode }> = ({ original }) => {
       <ShelfBar chips={sub} wide={shelf === "consoles"} meta={meta} sorts={SORTS} sort={sort} setSort={setSort} onSteam={() => setSteamView(true)} />
     </>
   );
-  return <GameGrid games={games} top={top} className={`kp-lib kp-lib-${shelf}`} section="bibliotheque" memKey={`lib:${shelf}:${pick ?? activeSmart ?? "all"}:${sort}`} triggers={stepShelf} />;
+  return <GameGrid games={games} top={top} className={`kp-lib kp-lib-${shelf}`} section="bibliotheque" memKey={`lib:${shelf}:${pick ?? activeSmart ?? "all"}:${sort}`} onSort={() => openSort(SORTS, sort, setSort)} triggers={stepShelf} />;
 };
 
 // La page d'origine de Steam, avec une pastille pour revenir à Kumo.

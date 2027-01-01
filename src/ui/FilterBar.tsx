@@ -29,7 +29,7 @@ export const SteamLogo: FC = () => <svg className="kp-fi" aria-hidden="true" wid
 interface Choice { id: string; label: string; say?: string; n: number; icon?: ReactNode }
 const Bar: FC<{ items: Choice[]; on: string; cons?: boolean; onPick: (id: string) => void }> = ({ items, on, cons, onPick }) => (
   <div className={`kp-fs${cons ? " kp-fs-cons" : ""}`}>
-    <Ribbon className="kp-fs-in" active={on} loop={cons} rest=".kp-lb-os .kp-lb-bt" margin={30} items={items.map(({ id, label, say, n, icon }) => ({
+    <Ribbon className="kp-fs-in" active={on} loop={cons && "ribbon"} margin={30} items={items.map(({ id, label, say, n, icon }) => ({
       id, el: (pad) => (
         <Press key={id} className={`kp-ff${on === id ? " kp-on" : ""}`} label={`${say ?? label} · ${n}`} pad={pad} onPress={() => onPick(id)}>{icon}<b>{label}</b><em>{n}</em></Press>
       ),

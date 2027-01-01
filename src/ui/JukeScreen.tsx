@@ -17,12 +17,18 @@ const at = (e: any): number => {
   const r = e.currentTarget.getBoundingClientRect(), z = zoomOf(e.currentTarget);
   return r.width > 0 ? Math.max(0, Math.min(1, (e.clientX / z - r.left) / r.width)) : 0;
 };
+// Vers les commandes, en venant de la borne ou de la barre d'avancement : la manette arrive sur Lecture, pas sur « Aléatoire ».
+export const toPlay = (): boolean => {
+  const el = mainWindow()?.BrowserWindow?.document?.querySelector(".kp-jb .kp-jb-play") as HTMLElement | null | undefined;
+  el?.focus({ preventScroll: true });
+  return !!el;
+};
 // Barre réglable : gauche / droite à la manette, clic à la souris.
-export const Slider: FC<{ className: string; value: number; label: string; ok?: string; onOk?: () => void; onStep: (d: -1 | 1) => void; onSet: (v: number) => void; children?: ReactNode }> =
-  ({ className, value, label, ok, onOk, onStep, onSet, children }) => (
+export const Slider: FC<{ className: string; value: number; label: string; ok?: string; onOk?: () => void; onStep: (d: -1 | 1) => void; onSet: (v: number) => void; onUp?: () => boolean; children?: ReactNode }> =
+  ({ className, value, label, ok, onOk, onStep, onSet, onUp, children }) => (
     <Focusable className={`kp-jb-bar ${className}`} role="slider" aria-label={label} aria-valuenow={Math.round(value * 100)} noFocusRing onMouseEnter={hoverIn} onMouseLeave={hoverOut}
       onActivate={() => onOk?.()} onClick={(e: any) => onSet(at(e))}
-      {...({ onOKActionDescription: ok, onMoveLeft: () => { onStep(-1); return true; }, onMoveRight: () => { onStep(1); return true; } } as any)}>
+      {...({ onOKActionDescription: ok, onMoveLeft: () => { onStep(-1); return true; }, onMoveRight: () => { onStep(1); return true; }, ...(onUp ? { onMoveUp: onUp } : {}) } as any)}>
       {children ?? <span className="kp-jb-track"><i style={{ width: `${value * 100}%` }} /><b style={{ left: `${value * 100}%` }} /></span>}
     </Focusable>
   );
@@ -174,7 +180,7 @@ const Progress: FC<{ now: J.JukeItem | null; playing: boolean }> = ({ now, playi
   return (
     <div className="kp-jq-prog">
       <Time text={clock(pos)} />
-      <Slider className="kp-jb-time" value={part} label={t("Avancement du morceau")} ok={playing ? t("Pause") : t("Reprendre")} onOk={press.play}
+      <Slider className="kp-jb-time" value={part} label={t("Avancement du morceau")} ok={playing ? t("Pause") : t("Reprendre")} onOk={press.play} onUp={toPlay}
         onStep={(d) => J.seek(pos + d * 10)} onSet={(v) => J.seek(v * total)}><Gauge n={50} part={part} tints={WARM} /></Slider>
       <Time text={total > 0 ? clock(total) : "-:--"} />
     </div>

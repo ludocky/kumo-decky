@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2027-01-01 (Claude, **`v0.4.93` publiée en stable** via GitHub Actions : barre de filtres, rubans sans fin, volet de droite fluide)
+> Dernière mise à jour : 2027-01-02 (Claude, **`v0.4.94` publiée en stable** via GitHub Actions : nuage du menu Marche/arrêt, barre des consoles, tri avec X)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.93` | [`v0.4.93`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.93) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.92 avec la barre de filtres BF1 (TV), les rubans sans fin, le volet de droite fluide, LT / RT sur l'accueil et dans les succès |
+| **`main`** | `0.4.94` | [`v0.4.94`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.94) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.93 avec le nuage du menu Marche/arrêt (BG2), la barre des consoles sans saut, X = Trier (TV), la descente sur Lecture dans le jukebox |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,16 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### BP. Stable `0.4.94` — Le nuage du menu Marche/arrêt, barre des consoles, tri avec X
+- **`src/powerMenu.ts`** (maquette BG2), branché dans `menus.ts` : la boîte qui contient « Mettre en veille » ou « Arrêter » reçoit un panneau `.kmn-art` à gauche de la liste de Steam, TV et Portable. Les lignes restent celles de Steam. La ligne choisie porte `data-kmn-cur`, la scène affichée `data-on`, posées ensemble sur `focusin` et `mouseover`. Seules ces deux-là bougent.
+- **`src/powerArt.generated.ts`** : dessins générés depuis la maquette, à ne pas modifier à la main. Une ligne inconnue de Steam prend la scène de « Annuler », avec son propre titre.
+- **Hauteur** : sous 600 px de haut, lignes de 38 px, sinon « Annuler » est rogné en Portable.
+- **Barre des consoles** (`Ribbon`, `loop="ribbon"`) : boucle seulement si la rangée déborde. Remplace le tour par le tri et « Vue Steam » de la 0.4.93, qui faisait sauter la sélection.
+- **X = Trier** (`openSort`) dans la Bibliothèque et les Collections, TV.
+- **Jukebox** : `toPlay` mène à Lecture en descendant de la borne ou en remontant de la barre d'avancement.
+- **Pour les essais** : dans le menu Marche/arrêt, haut, bas et B seulement, jamais A. La fenêtre Big Picture doit avoir le focus (`document.hasFocus()`). Si Steam croit que la souris commande, aucun contour ne s'affiche.
+- **Pas encore vu en vrai** : « Basculer vers le bureau » en mode Jeu (ligne imitée en Big Picture), un ruban de consoles sur la télé.
 
 ### BO. Stable `0.4.93` — Barre de filtres, rubans sans fin, volet de droite fluide
 - **`src/ui/FilterBar.tsx`** (maquette BF1) : filtres, consoles et cinq carrés d'infos (`GameSquares`). Styles dans `Shelves.tsx` (`LB_CSS`). TV seulement ; en Portable, seul « Moins de 5 h » change.

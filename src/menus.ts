@@ -4,6 +4,7 @@
 import { focusRingClasses, gamepadContextMenuClasses } from "@decky/ui";
 import { getGlyphStyle } from "./ui/glyphs";
 import { IconId, iconSvg, PAD_COLORS } from "./ui/iconset";
+import { decoratePower, powerCss } from "./powerMenu";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const C: any = gamepadContextMenuClasses ?? {};
@@ -34,8 +35,6 @@ ${sep ? `${sep}{height:1.5px!important;background:var(--kmn-line)!important;marg
 ${item} .SVGIcon_DownArrowContextMenu,${item} .SVGIcon_DownArrowContextMenu *{color:var(--kmn-ic)!important}
 ${head ? `${head}[data-kmn-hidden]{visibility:hidden}` : ""}
 .kmn-head{display:flex;align-items:center;gap:11px;padding:4px 8px 12px;font-family:"Kumo Fredoka",sans-serif;font-weight:600;font-size:21px;color:var(--kmn-ink)}
-.kmn-head i{width:37px;height:37px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#4F7BFF,#8A5CFF);color:#fff;flex:none}
-.kmn-head i svg{width:22px;height:22px}
 /* Fenêtres de confirmation de Steam (passage au bureau, etc.) : même carte que les menus Kumo. */
 .GenericConfirmDialog{background:var(--kmn-card)!important;border:3px solid var(--kmn-line)!important;border-radius:28px!important;box-shadow:0 22px 56px rgba(0,0,0,.5)!important;padding:26px 30px 24px!important;overflow:hidden}
 .GenericConfirmDialog .DialogHeader{display:flex!important;align-items:center;gap:12px;font-family:"Kumo Fredoka",sans-serif!important;font-weight:600!important;font-size:24px!important;color:var(--kmn-ink)!important;text-transform:none!important;letter-spacing:0!important}
@@ -128,7 +127,7 @@ ${RING ? `.FullModalOverlay:has([data-kmn-emo]) .${RING}{display:none!important}
 .GenericConfirmDialog[data-kmn-dlg=desktop] .kmn-dlg-ic{background:#E5484D}
 .kmn-b{flex:none;width:20px;height:20px;border-radius:50%;background:#14101F;display:flex;align-items:center;justify-content:center;font-family:"Kumo Fredoka",sans-serif;font-size:12px;font-weight:700;color:#E85A5E}
 .kmn-b svg{width:12px;height:12px}
-`;
+${powerCss(box, item, sep)}`;
 }
 
 // Dessins du jeu d'icônes (src/ui/iconset.tsx), en currentColor : la ligne décide de la couleur.
@@ -183,7 +182,7 @@ export function decorateMenus(doc: Document) {
     i.innerHTML = svg(desk ? ICONS.find(([, k]) => k === "desktop")![2] : POWER);
     if (desk || /veille|arrêt|redémarr|déconnex|sleep|shut|restart|sign out/i.test(title)) h.prepend(i);
   }
-  // En-tête dans la carte : titre de Steam repris, avec une pastille pour le menu Marche/arrêt.
+  // En-tête dans la carte : titre de Steam repris.
   for (const b of Array.from(doc.querySelectorAll<HTMLElement>(`.${box}:not([data-kmn-box])`))) {
     b.dataset.kmnBox = "";
   }
@@ -201,15 +200,16 @@ export function decorateMenus(doc: Document) {
   // Un sous-menu (« Réagir ») pose son titre après coup, hors de la carte : on suit le titre du moment.
   for (const b of Array.from(doc.querySelectorAll<HTMLElement>(`.${box}[data-kmn-box]`))) {
     const h = head ? b.parentElement?.querySelector<HTMLElement>(`.${head}`) : null;
+    // Marche/arrêt : pas d'en-tête, le nuage occupe la gauche de la carte.
+    if (b.querySelector('[data-kmn="sleep"],[data-kmn="off"]')) { decoratePower(b); if (h) h.dataset.kmnHidden = ""; continue; }
     const title = (h?.textContent ?? "").trim();
     const old = b.querySelector<HTMLElement>(":scope>.kmn-head");
     if ((old?.textContent ?? "") === title) { if (h && title) h.dataset.kmnHidden = ""; continue; }
     old?.remove();
     if (!h || !title) continue;
-    const power = !!b.querySelector('[data-kmn="sleep"],[data-kmn="off"]');
     const div = doc.createElement("div");
     div.className = "kmn-head";
-    div.innerHTML = (power ? `<i>${svg(POWER)}</i>` : "") + `<span></span>`;
+    div.innerHTML = "<span></span>";
     div.querySelector("span")!.textContent = title;
     b.prepend(div);
     h.dataset.kmnHidden = "";
@@ -218,6 +218,6 @@ export function decorateMenus(doc: Document) {
 
 export function undecorateMenus(doc: Document | undefined) {
   if (!doc) return;
-  doc.querySelectorAll(".kmn-ic,.kmn-b,.kmn-head,.kmn-dlg-ic").forEach((e) => e.remove());
-  for (const a of ["data-kmn", "data-kmn-box", "data-kmn-hidden", "data-kmn-dlg", "data-kmn-emo", "data-kmn-emo-on"]) doc.querySelectorAll(`[${a}]`).forEach((e) => e.removeAttribute(a));
+  doc.querySelectorAll(".kmn-ic,.kmn-b,.kmn-head,.kmn-dlg-ic,.kmn-art").forEach((e) => e.remove());
+  for (const a of ["data-kmn", "data-kmn-box", "data-kmn-power", "data-kmn-pw", "data-kmn-cur", "data-kmn-hidden", "data-kmn-dlg", "data-kmn-emo", "data-kmn-emo-on"]) doc.querySelectorAll(`[${a}]`).forEach((e) => e.removeAttribute(a));
 }

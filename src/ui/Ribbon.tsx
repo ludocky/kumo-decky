@@ -14,8 +14,8 @@ export const ribbonShift = (c: number, w: number, view: number, margin: number, 
 // (les collections se suivent en boucle).
 export const collTone = (i: number, n: number): number => (i > 0 && i === n - 1 && i % 6 === 0 ? 3 : i % 6);
 
-export const Ribbon: FC<{ className: string; items: RibbonItem[]; active: string; center?: boolean; loop?: boolean; rest?: string; margin?: number; onMid?: (i: number) => void }> =
-  ({ className, items, active, center = false, loop = false, rest, margin = 0, onMid }) => {
+export const Ribbon: FC<{ className: string; items: RibbonItem[]; active: string; center?: boolean; loop?: boolean | "ribbon"; margin?: number; onMid?: (i: number) => void }> =
+  ({ className, items, active, center = false, loop = false, margin = 0, onMid }) => {
     const box = useRef<HTMLDivElement>(null);
     const st = useRef({ p: 0, on: false, tr: [] as number[] });
     const opt = useRef({ center, margin, onMid });
@@ -98,15 +98,11 @@ export const Ribbon: FC<{ className: string; items: RibbonItem[]; active: string
       last.current = Date.now();
       place(m, st.current.p + Math.sign(d) * (m.w[0] + m.gap), true);
     };
-    // Aux deux bouts, la manette fait le tour. « rest » : si tout tient, le tour passe aussi par les boutons d'après dans la
-    // rangée (tri, Vue Steam), sinon on ne pourrait plus les atteindre ; le dernier bouton ramène ici (voir ShelfBar).
+    // Aux deux bouts, la manette fait le tour. « ribbon » : seulement si la rangée déborde. Quand tout tient, la droite mène
+    // simplement aux boutons d'après (tri, Vue Steam) et s'arrête au dernier : un tour de plus faisait sauter la sélection.
     const goTo = (i: number) => () => {
-      let to = box.current?.children[i] as HTMLElement | undefined;
-      if (rest && !st.current.on) {
-        if (!i) return false;
-        to = [...(box.current?.closest(".kp-lb-bar")?.querySelectorAll<HTMLElement>(rest) ?? [])].pop() ?? to;
-      }
-      to?.focus({ preventScroll: true });
+      if (loop === "ribbon" && !st.current.on) return false;
+      (box.current?.children[i] as HTMLElement | undefined)?.focus({ preventScroll: true });
       return true;
     };
     const n = items.length;
