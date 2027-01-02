@@ -422,6 +422,12 @@ export function openGameMenu(appid: number, anchor?: EventTarget | null): boolea
   }
 }
 
+// Petit menu de choix (disque, langue).
+export function chooseMenu(title: string, list: { id: string; label: string }[], pick: (id: string) => void, anchor?: EventTarget | null) {
+  showContextMenu(createElement(Menu, { label: title, cancelText: t("Annuler") },
+    ...list.map((x) => createElement(MenuItem, { key: x.id, onSelected: () => setTimeout(() => pick(x.id), 150) }, x.label))),
+    (anchor as any) instanceof EventTarget ? (anchor as any) : undefined);
+}
 // Menu Options de Kumo : raccourcis des plugins (illustrations, musique) + le menu complet de Steam.
 export function openKumoGameMenu(appid: number, anchor?: EventTarget | null, first: { key: string; label: string; run: () => void }[] = []) {
   const name = appName(appid);

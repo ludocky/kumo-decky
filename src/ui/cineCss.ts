@@ -74,12 +74,15 @@ html[data-kumo-theme=dark] .kp-cine-bg{background:#15112A}
 .kp-cine-play.kp-quit.kp-arm{background:#B8235E}
 .kp-cine-play.kp-quit.gpfocus{box-shadow:0 8px 0 #9C1F50,0 0 0 7px rgba(123,92,255,.75),0 14px 26px rgba(123,92,255,.45)}
 /* Téléchargement (maquette BI1) : même largeur de 0 à 100 %. Deux couches identiques, la claire se découvre vers la droite. */
-.kp-cine-play.kp-fil{--fc:#3FD07A;--fd:#1F8A4A;--tc:#1C3B33;--td:#10231F;--ti:#DFF7E8;--fi:#0F2E1C;position:relative;width:318px;padding:0;background:var(--tc);box-shadow:0 8px 0 var(--td)}
+.kp-cine-play.kp-fil{--fc:#3FD07A;--fd:#1F8A4A;--tc:#1C3B33;--td:#10231F;--ti:#DFF7E8;--fi:#0F2E1C;position:relative;width:304px;padding:0;background:var(--tc);box-shadow:0 8px 0 var(--td)}
 .kp-cine-play.kp-fil.gpfocus{box-shadow:0 8px 0 var(--td),0 0 0 7px rgba(123,92,255,.75),0 14px 26px rgba(123,92,255,.45)}
 .kp-cine-play.kp-fil.gpfocus{outline:none}
 /* Liseré de sélection au-dessus des deux couches (sinon la partie remplie en cache le bas). */
 .kp-fil.gpfocus::after{content:"";position:absolute;inset:0;border-radius:999px;outline:3px solid #fff;outline-offset:3px}
 .kp-fil-l{position:absolute;inset:0;box-sizing:border-box;border-radius:999px;display:flex;align-items:center;gap:12px;padding:0 11px;white-space:nowrap;color:var(--ti)}
+.kp-fil-t{display:flex;flex-direction:column;gap:5px;min-width:0;line-height:1}
+.kp-fil-t b{${FR};font-weight:600}
+.kp-fil-t small{font:800 14px/16px "Kumo Nunito",sans-serif;overflow:hidden;text-overflow:ellipsis}
 .kp-fil-f{background:var(--fc);color:var(--fi);box-shadow:0 8px 0 var(--fd);clip-path:inset(0 calc(100% - var(--p)*1%) -8px 0);transition:clip-path 1.5s linear}
 .kp-cine-play.kp-fil.kp-pa{--fc:#FFC24A;--fd:#B07A12;--tc:#40341C;--td:#271F10;--ti:#FFEBC2;--fi:#3A2600}
 .kp-fil.kp-pa .kp-cine-pc{color:#FFC24A}
@@ -244,10 +247,12 @@ html[data-kumo-theme=dark] .kp-pcine .kp-cine-bg{border-radius:0}
 .kp-pcine .kp-cine-play.kp-quit{box-shadow:0 5px 0 #9C1F50}
 .kp-pcine .kp-cine-play.kp-quit.gpfocus{box-shadow:0 5px 0 #9C1F50,0 0 0 5px rgba(123,92,255,.75),0 10px 20px rgba(123,92,255,.45)}
 .kp-pcine .kp-cine-play.kp-off.gpfocus{box-shadow:0 5px 0 #241D3A,0 0 0 5px rgba(123,92,255,.75),0 10px 20px rgba(123,92,255,.45)}
-.kp-pcine .kp-cine-play.kp-fil{width:212px;padding:0;margin-right:10px;box-shadow:0 5px 0 var(--td)}
+.kp-pcine .kp-cine-play.kp-fil{width:206px;padding:0;margin-right:10px;box-shadow:0 5px 0 var(--td)}
 .kp-pcine .kp-cine-play.kp-fil.gpfocus{box-shadow:0 5px 0 var(--td),0 0 0 5px rgba(123,92,255,.75),0 10px 20px rgba(123,92,255,.45)}
 .kp-pcine .kp-fil.gpfocus::after{outline-width:2.5px;outline-offset:2px}
 .kp-pcine .kp-fil-l{padding:0 7px;gap:8px}
+.kp-pcine .kp-fil-t{gap:2px}
+.kp-pcine .kp-fil-t small{font-size:11.5px;line-height:13px}
 .kp-pcine .kp-fil-f{box-shadow:0 5px 0 var(--fd);clip-path:inset(0 calc(100% - var(--p)*1%) -5px 0)}
 .kp-pcine .kp-cine-pc{width:28px;height:28px}
 .kp-pcine .kp-cine-rb{width:62px;gap:4px}

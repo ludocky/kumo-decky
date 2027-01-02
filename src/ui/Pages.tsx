@@ -1798,9 +1798,10 @@ const askCancel = (g: L.Game) => {
       strDescription={t("{g} : ce qui est déjà téléchargé sera effacé.", { g: g.name })} bDestructiveWarning onOK={() => L.cancelInstall(g)} />
   ));
 };
-// Le bouton qui se remplit (maquette BI1) : deux couches identiques, la claire découverte selon l'avancement.
+// Le bouton qui se remplit (maquettes BI1, BI2) : deux couches identiques, la claire découverte selon l'avancement.
 const FillLayers: FC<{ d: L.Dl; ic: number }> = ({ d, ic }) => {
-  const inner = <><span className="kp-cine-pc"><Ci n={d.paused ? "play" : "dl"} size={Math.round(ic * 0.9)} /></span><span>{L.downloadText(d)}</span></>;
+  const [big, small] = L.downloadLines(d);
+  const inner = <><span className="kp-cine-pc"><Ci n={d.paused ? "play" : "dl"} size={Math.round(ic * 0.9)} /></span><span className="kp-fil-t"><b>{big}</b>{small && <small>{small}</small>}</span></>;
   return (
     <>
       <span className="kp-fil-l">{inner}</span>
@@ -1827,12 +1828,24 @@ const CineDock: FC<{ g: L.Game; d: any; missing: Missing | null; onSteam: () => 
   const dl = L.downloadOf(g.appid), installed = fresh();
   const closing = L.isClosing(g);
   const running = !closing && L.isRunning(g);
+  // « Pause » et « Annuler » à côté du bouton (BI2), à la place de « Manette » et « Propriétés » : la rangée tient en Portable.
+  const ctl = !closing && !running && !!dl && dl.phase !== "end", stop = ctl && !dl!.update;
+  const go = () => { if (dl && dl.phase !== "end") (dl.paused || dl.phase === "wait" ? S.resumeDownload : S.pauseDownload)(g.appid); };
+  const install = () => {
+    if (L.installGame(g.appid)) return;
+    const anchor = ref.current?.ownerDocument.querySelector<HTMLElement>(".kp-cine-dock .kp-cine-play");
+    const other = L.installByUnifideck(g, (title, list, pick) => S.chooseMenu(title, list, pick, anchor), (o) => {
+      if (o === "page") onSteam();
+      else if (o !== "ok") toaster.toast({ title: g.name, body: o === "place" ? t("Pas assez de place sur ce disque.") : t("Unifideck n'a pas pu lancer l'installation. Essaie depuis « Vue Steam ».") });
+    });
+    if (!other) onSteam();
+  };
   // Le bouton principal change (lancement, fin du jeu) : la sélection de la manette, partie avec l'ancien, est rendue.
   const first = useRef(true);
   useEffect(() => {
     if (first.current) { first.current = false; return; }
     restoreFocus(null, ref.current?.ownerDocument);
-  }, [running, closing]);
+  }, [running, closing, ctl, stop]);
   const pc = <span className="kp-cine-pc"><Ci n={installed ? "play" : "dl"} size={Math.round(ic * 0.9)} /></span>;
   return (
     <Focusable className="kp-cine-dock" flow-children="row" noFocusRing>
@@ -1840,11 +1853,13 @@ const CineDock: FC<{ g: L.Game; d: any; missing: Missing | null; onSteam: () => 
         : running ? <CineQuit g={g} onMenu={menu} ic={ic} />
         : dl ? <Press className={`kp-cine-play kp-fil${dl.paused ? " kp-pa" : dl.phase === "prep" ? " kp-prep" : ""}`} onMenu={menu} autoFocus label={L.downloadText(dl)}
             okLabel={dl.phase === "end" ? t("Patienter") : dl.paused ? t("Reprendre") : dl.phase === "wait" ? t("Télécharger maintenant") : t("Pause")}
-            onPress={() => (dl.phase === "end" ? undefined : dl.paused || dl.phase === "wait" ? S.resumeDownload(g.appid) : S.pauseDownload(g.appid))}><FillLayers d={dl} ic={ic} /></Press>
-        : !installed ? <Press className="kp-cine-play" onPress={() => { if (!L.installGame(g.appid)) onSteam(); }} onMenu={menu} autoFocus>{pc}{t("Installer")}<SizePill g={g} d={d} /></Press>
+            onPress={go}><FillLayers d={dl} ic={ic} /></Press>
+        : !installed ? <Press className="kp-cine-play" onPress={install} onMenu={menu} autoFocus>{pc}{t("Installer")}<SizePill g={g} d={d} /></Press>
         : missing ? <Press className="kp-cine-play kp-off" onPress={() => toMissingCard()} onMenu={menu} label={t("Fichier du jeu introuvable")}>{pc}{t("Jouer")}</Press>
         : <Press className="kp-cine-play" onPress={() => L.playGame(g)} onMenu={menu} autoFocus={!failed}>{pc}{t("Jouer")}</Press>}
       {running && <CineRb c="#3FD07A" label={t("Reprendre")} onPress={() => L.playGame(g)} autoFocus><Ci n="play" size={ic} /></CineRb>}
+      {ctl && <CineRb c="#FFC531" label={dl!.paused ? t("Reprendre") : dl!.phase === "wait" ? t("Démarrer") : t("Pause")} onPress={go}>{dl!.paused || dl!.phase === "wait" ? <Ci n="play" size={ic} /> : <I.IcPause size={ic} />}</CineRb>}
+      {stop && <CineRb c="#FF8A9B" label={t("Annuler")} onPress={() => askCancel(g)}><I.IcClose size={ic} /></CineRb>}
       <CineFav g={g} ic={ic} />
       {ach && ach.nTotal > 0 ? <CineRb c="#FF9A4D" label={t("Succès")} onPress={() => openHunt(g)}><Ci n="trophy" size={ic} /></CineRb>
         : onRetro && raOk && <CineRb c="#FFC531" label={t("Succès")} onPress={onRetro}><Ci n="trophy" size={ic} /></CineRb>}
@@ -1852,8 +1867,8 @@ const CineDock: FC<{ g: L.Game; d: any; missing: Missing | null; onSteam: () => 
       <CineRb c="#34C3EE" label={t("Illustrations")} onPress={() => S.navigate(`/kumo/illustrations/${g.appid}`)}><Ci n="img" size={ic} /></CineRb>
       <CineRb c="#3FD07A" label={t("Musique")} onPress={() => S.navigate(`/kumo/musique/${g.appid}`)}><Ci n="music" size={ic} /></CineRb>
       {tv && <NoticeButton g={g} ic={ic} />}
-      <CineRb c="#FF7AB6" label={t("Manette")} onPress={() => S.navigate(`/app/${g.appid}/controllerconfigurator`)}><Ci n="pad" size={ic} /></CineRb>
-      <CineRb c="#B9A6FF" label={t("Propriétés")} onPress={() => S.navigate(`/app/${g.appid}/properties`)}><Ci n="sliders" size={ic} /></CineRb>
+      {!ctl && <CineRb c="#FF7AB6" label={t("Manette")} onPress={() => S.navigate(`/app/${g.appid}/controllerconfigurator`)}><Ci n="pad" size={ic} /></CineRb>}
+      {!stop && <CineRb c="#B9A6FF" label={t("Propriétés")} onPress={() => S.navigate(`/app/${g.appid}/properties`)}><Ci n="sliders" size={ic} /></CineRb>}
       <CineRb c="#C9B8FF" label={t("Vue Steam")} onPress={onSteam} soft><Ci n="win" size={ic} /></CineRb>
     </Focusable>
   );

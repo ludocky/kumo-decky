@@ -171,7 +171,7 @@ const fast = (f, ms) => setTimeout(f, ms > 60000 ? 1e6 : ms / 100);
 const i18n = { t: (x) => x, tn: (_, x) => x, locale: "fr" };
 const any = new Proxy({}, { get: (_, k) => (k === "__esModule" ? false : () => undefined) });
 const PT = { shortcutMinutes: () => 0 };
-const lib = loadTs("src/library.ts", { "./playtime": PT, "./i18n": new Proxy(i18n, { get: (o, k) => o[k] ?? ((x) => x) }), "./music": any, "./stores": any, "./steam": any, "./rarity": any, react: any, "@decky/api": any, "@decky/ui": any }, {
+const lib = loadTs("src/library.ts", { "./unifideck": {}, "./playtime": PT, "./i18n": new Proxy(i18n, { get: (o, k) => o[k] ?? ((x) => x) }), "./music": any, "./stores": any, "./steam": any, "./rarity": any, react: any, "@decky/api": any, "@decky/ui": any }, {
   window: { SteamUIStore: ui, setTimeout: fast, setInterval: () => 0, clearTimeout, appStore: { GetAppOverviewByAppID: () => app, allApps: [app] },
     SteamClient: { Apps: steamApps = { TerminateApp: () => { ended7++; }, RunGame: () => {}, RegisterForGameActionTaskChange: reg("task"), RegisterForGameActionEnd: reg("end"), RegisterForGameActionShowError: reg("error") },
       System: { UI: { RegisterForFocusChangeEvents: reg("focus") } }, GameSessions: { RegisterForAppLifetimeNotifications: reg("life") } } },
@@ -199,7 +199,7 @@ lib.hideLaunch();
   const env = { window: { setTimeout: fast, clearTimeout, appStore: { allApps: apps, GetAppOverviewByAppID: (id) => apps.find((x) => x.appid === id) },
     SteamClient: { Apps: { GetPlaytime: async (id) => { asked.push(id); return { nPlaytimeForever: time[id] }; } } } }, localStorage: { getItem: () => null, setItem: () => {} }, document: {}, setTimeout: fast };
   const pt = loadTs("src/playtime.ts", {}, env);
-  const l4 = loadTs("src/library.ts", { "./playtime": pt, "./i18n": i18n, "./music": any, "./stores": any, "./steam": any, "./rarity": any, react: any, "@decky/api": any, "@decky/ui": any }, env);
+  const l4 = loadTs("src/library.ts", { "./unifideck": {}, "./playtime": pt, "./i18n": i18n, "./music": any, "./stores": any, "./steam": any, "./rarity": any, react: any, "@decky/api": any, "@decky/ui": any }, env);
   pt.startPlaytimes(); await wait(10);
   check([1, 2, 3].map((id) => l4.gameById(id).minutes).join() === "9,6,50" && asked.join() === "2,3", "temps des jeux hors Steam");
   time[2] = 31; pt.playtimeAfter(1); pt.playtimeAfter(2); await wait(40);
@@ -210,7 +210,7 @@ lib.hideLaunch();
 // Téléchargement : un seul passage de 0 à 100 %, compté sur le jeu et non sur les shaders ; jamais de recul.
 {
   const env = { window: { setTimeout, setInterval: () => 0, clearTimeout, SteamUIStore: ui }, localStorage: { getItem: () => null, setItem: () => {} }, document: {}, setTimeout };
-  const d3 = loadTs("src/library.ts", { "./playtime": PT, "./i18n": { ...i18n, t: (x, v) => x.replace("{p}", v?.p) }, "./music": any, "./stores": any, "./steam": any, "./rarity": any, react: any, "@decky/api": any, "@decky/ui": any }, env);
+  const d3 = loadTs("src/library.ts", { "./unifideck": {}, "./playtime": PT, "./i18n": { ...i18n, dec: (x) => String(Math.round(x * 10) / 10).replace(".", ","), minutesText: (m) => `${m} min`, pctSign: (n) => `${n}\u00a0%`, t: (x, v) => x.replace(/\{(\w+)\}/g, (_, k) => v?.[k]) }, "./music": any, "./stores": any, "./steam": any, "./rarity": any, react: any, "@decky/api": any, "@decky/ui": any }, env);
   const w3 = env.window, me = { display_status: 7 };
   let it = null, ov = {};
   const app3 = { appid: 7, app_type: 1, local_per_client_data: me };
@@ -223,6 +223,15 @@ lib.hideLaunch();
   check(txt() === "Préparation…", "shaders avant le jeu : préparation, pas 90 %");
   it = item(480, 1000); ov = { update_appid: 7, overall_percent_complete: 48 };
   check(txt() === "Installation · 48 %", "avancement du jeu");
+  const lines = (o) => d3.downloadLines({ pct: 48, paused: false, phase: "run", update: false, total: 7.79e9, left: 1, ...o }).join(" | ").replace(/\u00a0/g, " ");
+  check(lines({}) === "48 % | 3,7 sur 7,8 Go · 1 min", "bouton BI2 : quantité et temps restant");
+  check(lines({ pct: 5 }) === "5 % | 390 Mo sur 7,8 Go · 1 min", "bouton BI2 : unités différentes");
+  check(lines({ phase: "pause", left: 0 }) === "En pause | 48 % · 3,7 sur 7,8 Go", "bouton BI2 : en pause");
+  check(lines({ pct: 97, total: 107.8e9, left: 0 }) === "97 % | 105 sur 108 Go", "bouton BI2 : gros jeu sans décimale");
+  check(lines({ total: 0, left: 0 }) === "48 % | ", "bouton BI2 : taille inconnue");
+  check(d3.downloadOf(7).total === 1000 && d3.downloadOf(7).left === 0, "taille lue, temps restant inconnu");
+  ov = { update_appid: 7, overall_estimated_time_remaining_sec: 90 };
+  check(d3.downloadOf(7).left === 2, "temps restant en minutes");
   it = item(20, 1000);
   check(txt() === "Installation · 48 %", "jamais de recul");
   ov = { update_appid: 7, paused: true };
@@ -242,6 +251,23 @@ lib.hideLaunch();
   check(txt() === "Installation · 1 %", "nouvelle installation : repart de zéro");
   it = item(300, 1000, { buildid: 55 });
   check(txt() === "Mise à jour · 30 %", "jeu déjà installé : mise à jour");
+  // Relevé du 02/01/2027 (jeu Steam de 751 Mo) : la ligne tombe à 0 sur 0 pendant tout le téléchargement.
+  app3.appid = 12; me.display_status = 7;
+  const d12 = () => { const d = d3.downloadOf(12); return d && `${d.phase} ${d.pct} ${d.total}`; };
+  it = item(0, 751); ov = { update_appid: 12 };
+  check(d12() === "prep 0 751", "jeu Steam : départ");
+  it = item(0, 0); ov = { update_appid: 12, update_is_shader: true, overall_percent_complete: 80, progress: [{}, {}, { bytes_in_progress: 8, bytes_total: 10 }] };
+  check(d12() === "prep 0 751", "jeu Steam : les shaders ne comptent pas");
+  ov = { update_appid: 12, overall_percent_complete: 31 };
+  check(d12() === "run 31 751", "jeu Steam : avancement lu dans le résumé de Steam");
+  ov = { update_appid: 12, overall_percent_complete: 40, progress: [{}, {}, { bytes_in_progress: 375.5, bytes_total: 751 }] };
+  check(d12() === "run 50 751", "jeu Steam : octets du résumé, s'il les donne");
+  ov = { update_appid: 12, update_is_shader: true, overall_percent_complete: 5 };
+  check(d12() === "run 50 751", "jeu Steam : shaders au milieu, pas de retour à 0");
+  ov = { update_appid: 0, paused: true };
+  check(d12() === "pause 50 751", "jeu Steam : en pause, avancement et taille gardés");
+  ov = { update_appid: 12, progress: [{}, {}, { bytes_in_progress: 751, bytes_total: 751 }] };
+  check(d3.downloadLines(d3.downloadOf(12))[1] === "Mise en place…", "jeu Steam : tout reçu");
   // Jeux Epic, GOG… : lignes d'Unifideck.
   app3.app_type = 1073741824; me.display_status = 11;
   const uni = (p, b, o) => { const x = item(0, b, o); x.update_type_info[0].overall_percent_complete = p; return x; };
@@ -251,11 +277,42 @@ lib.hideLaunch();
   check(t8() === "Installation · 35 %", "Unifideck : taille inconnue, et pas « En attente » s'il avance");
   it = uni(35, 0, { queue_index: -1, paused: true });
   check(t8() === "Pause · 35 %", "Unifideck : en pause hors de la file");
+  it = item(1000, 1000);
+  check(d3.downloadOf(8)?.phase === "end" && d3.downloadLines(d3.downloadOf(8))[1] === "Mise en place…", "Unifideck : tout reçu, mise en place en cours");
   it = uni(100, 0, { queue_index: -1, completed: true });
   check(d3.downloadOf(8)?.phase === "end", "Unifideck : fini, sa liste est relue avant « Jouer »");
+  app3.app_type = 1073741824; me.display_status = 9; w3.SteamClient = { Installs: { OpenInstallWizard: () => {} } };
+  check(d3.installGame(8) === false, "jeu Epic dit « à installer » par Steam : pas sa commande, qui ne fait rien");
   const wiz = { nDiskSpaceRequired: 5, nDiskSpaceAvailable: 9, iUnmountedFolder: -1, strPeerContentServer: "" };
   check(d3.installIsPlain(wiz, 1) && !d3.installIsPlain(wiz, 2) && !d3.installIsPlain(wiz, 0) && !d3.installIsPlain({ ...wiz, nDiskSpaceAvailable: 4 }, 1) && !d3.installIsPlain({}, 1),
     "fenêtre de Steam gardée s'il y a un choix ou pas assez de place");
+}
+
+// Installer un jeu Epic, GOG… par Unifideck.
+{
+  const run = async (o = {}) => {
+    const calls = [], menus = [], out = [];
+    const rep = { get_game_info: { store: "epic", store_game_id: "x", title: "Jeu", installed: false, tags: [] }, get_anticheat_status: { applies: false },
+      get_storage_locations: { default: "internal", locations: [{ id: "ext:1", label: "External Drive (HDD)", available: true, free_space_gb: 20 }, { id: "internal", available: true, free_space_gb: 10 }, { id: "custom", available: true }, { id: "ext:2", available: false }] },
+      get_install_languages: { languages: [] }, get_gog_game_languages: { languages: ["fr-FR", "en-US"], labels: { "fr-FR": "Français" } }, install_game: null, ...o };
+    const win = { setTimeout, clearTimeout, DeckyPluginLoader: { plugins: [{ name: "Unifideck" }] },
+      DeckyBackend: { call: async (_r, _p, m, ...a) => { calls.push([m, ...a]); const v = rep[m]; return v instanceof Error ? { success: false, error: v.message } : { success: true, data: v }; } } };
+    const u = loadTs("src/unifideck.ts", { "./i18n": i18n }, { window: win, setTimeout, console: { warn() {} } });
+    const started = u.installOther(5, (title, list, pick) => { menus.push([title, ...list.map((x) => x.label)]); pick(list[list.length - 1].id); }, (gb) => `${gb} Go`, (x) => out.push(x));
+    await new Promise((r) => setTimeout(r, 20));
+    return { started, menus, out: out.join(), last: calls.find((c) => c[0] === "install_game") };
+  };
+  let r = await run();
+  check(r.started && r.out === "ok" && r.menus.length === 1 && r.menus[0].join("|") === "Où l'installer ?|Disque interne · 10 Go|HDD · 20 Go", "Epic : choix du disque");
+  check(JSON.stringify(r.last) === JSON.stringify(["install_game", "epic", "x", { storage: "ext:1", title: "Jeu" }]), "Epic : demande passée à Unifideck");
+  r = await run({ get_game_info: { store: "gog", store_game_id: "9", title: "G", tags: [] }, get_storage_locations: { locations: [{ id: "internal", available: true }] } });
+  check(r.menus.length === 1 && r.menus[0][0] === "Langue du jeu" && r.last[3].language === "en-US", "GOG : langue demandée, un seul disque");
+  check((await run({ get_game_info: { store: "ubisoft", store_game_id: "1" } })).out === "page", "autre boutique : page de Steam");
+  check((await run({ get_anticheat_status: { applies: true } })).out === "page", "anti-triche : page de Steam");
+  r = await run({ get_storage_locations: new Error("non") });
+  check(r.out === "page" && !r.last, "Unifideck en erreur : page de Steam, rien de lancé");
+  check((await run({ install_game: new Error("insufficient_space:need=9GB,free=1GB") })).out === "place", "pas assez de place");
+  check((await run({ install_game: new Error("already_queued") })).out === "ok", "déjà dans la file");
 }
 
 // Panneau « Téléchargements » : lu sur ce Deck, même si la page de Steam montre un autre ordinateur.
@@ -319,7 +376,7 @@ lib.hideLaunch();
     appStore: { GetAppOverviewByAppID: () => o, allApps: [] }, setTimeout: () => 0, setInterval: () => 0, clearTimeout: () => {} };
   const env = { window, localStorage: { getItem: () => null, setItem: () => {} }, document: {}, setTimeout: () => 0, clearInterval: () => {}, clearTimeout: () => {}, performance };
   const steamTs = loadTs("src/steam.ts", { "@decky/ui": any, react: any, "./i18n": i18n }, env);
-  const l2 = loadTs("src/library.ts", { "./playtime": PT, "./i18n": new Proxy(i18n, { get: (x, k) => x[k] ?? ((v) => v) }), "./music": any, "./stores": any, "./steam": steamTs, "./rarity": any, react: any, "@decky/api": any, "@decky/ui": any }, env);
+  const l2 = loadTs("src/library.ts", { "./unifideck": {}, "./playtime": PT, "./i18n": new Proxy(i18n, { get: (x, k) => x[k] ?? ((v) => v) }), "./music": any, "./stores": any, "./steam": steamTs, "./rarity": any, react: any, "@decky/api": any, "@decky/ui": any }, env);
   const jeu = { appid: 7, gameid: "700", name: "Jeu" };
   const status = (n, open) => { o.local_per_client_data.display_status = n; store.RunningApps = open ? [{ appid: 7, m_gameid: "700" }] : []; did.length = 0; };
   status(4, true); steamTs.quitGame(7);

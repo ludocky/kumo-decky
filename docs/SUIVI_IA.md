@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2027-01-02 (Claude, **`v0.4.98` publiée en stable** via GitHub Actions : temps des jeux non Steam, durée de vie selon l'année)
+> Dernière mise à jour : 2027-01-02 (Claude, **`v0.4.99` publiée en stable** via GitHub Actions : « Installer » réparé, taille, temps restant, Pause et Annuler)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.98` | [`v0.4.98`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.98) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.97 avec le temps de jeu des jeux non Steam et la durée de vie choisie selon l'année |
+| **`main`** | `0.4.99` | [`v0.4.99`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.99) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.98 avec « Installer » réparé (Steam, Epic, GOG, Amazon) et le bouton détaillé |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,13 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### BU. Stable `0.4.99` — « Installer » réparé, taille, temps restant, Pause et Annuler
+- **Jeux Steam** (`library.ts` `downloadOf`) : pendant le téléchargement, `update_type_info` de la liste tombe à 0 sur 0 et n'est relu qu'à la pause ou à la fin. L'avancement en direct est dans `LocalDownloadOverview.progress[2]`, sauf si `update_is_shader` ou `update_is_workshop`. En 0.4.97 et 0.4.98, le bouton restait sur « Préparation… ».
+- **Jeux Epic, GOG, Amazon** (`unifideck.ts`) : Steam donne aussi l'état 9 à ces raccourcis, mais `OpenInstallWizard` ne fait rien pour eux ; « Installer » était sans effet. Kumo appelle Unifideck (`loader/call_plugin_method` : `get_game_info`, `get_storage_locations`, `install_game`…), avec un menu pour le disque et la langue. Autre boutique, anti-triche ou erreur : page de Steam.
+- **Pause générale** oubliée avec une file vide : levée à l'installation (`pausedForNothing`).
+- **Bouton** (maquette BI2, `downloadLines`, `CineDock`) : taille, temps restant, « Pause » et « Annuler » à la place de « Manette » et « Propriétés ». Une fois tout reçu : « Mise en place… » (Unifideck prépare le jeu pendant une à deux minutes).
+- **Vu en vrai** : Jitsu Squad (Epic) du début à la fin ; Half-Life 2 (Steam) de 62 à 77 %, Pause et Reprendre compris. **À confirmer** : « Annuler », GOG et Amazon.
 
 ### BT. Stable `0.4.98` — Temps des jeux non Steam, durée de vie selon l'année
 - **Temps de jeu** (`playtime.ts`) : Steam compte le temps des raccourcis mais laisse `minutes_playtime_forever` à 0 ; `SteamClient.Apps.GetPlaytime(appid)` donne le vrai. Lu au démarrage, puis 1,5 s et 15 s après la fin d'une partie. `nPlaytimeLastTwoWeeks` est faux pour ces jeux (égal au total) : pas affiché.

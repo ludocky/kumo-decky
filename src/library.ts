@@ -1,7 +1,8 @@
-import { dec, locale, minutesText, t } from "./i18n";
+import { dec, locale, minutesText, pctSign, t } from "./i18n";
 import { duckMusic, stopMusic } from "./music";
 import { shortcutMinutes } from "./playtime";
 import { resumeGame } from "./steam";
+import { Choice, installOther, Outcome } from "./unifideck";
 import { EMU_STORES, installedOverride, installedUnknown, refreshStores, shortcutsReady, storeOf } from "./stores";
 // Jeux et collections de la bibliothèque Steam, pour l'accueil et les collections de Kumo.
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -299,16 +300,17 @@ function watchRunning(g: Game) {
   }, 2000);
   runWatch = id;
 }
-// ---------- Téléchargement (maquette BI1) ----------
+// ---------- Téléchargement (maquettes BI1, puis BI2) ----------
 // Jeu en cours d'installation ou de mise à jour sur ce Deck. Steam le dit parfois déjà « installé », mais le lancer
 // ouvrait l'écran d'attente pour rien.
 //  - pct : 0 à 99, compté sur le jeu seulement. Steam passe des shaders au milieu, chacun de 0 à 100 % ;
 //  - il ne recule jamais (sauf nouvelle installation) ;
 //  - sortir de la file ne veut pas dire installé (coupure de réseau, pause) : l'état du jeu décide ;
 //  - jeu Epic, GOG… : Unifideck ajoute ses lignes dans la liste de Steam (en pause : hors file ; taille parfois inconnue).
-export interface Dl { pct: number; paused: boolean; phase: "prep" | "wait" | "run" | "pause" | "end"; update: boolean }
+export interface Dl { pct: number; paused: boolean; phase: "prep" | "wait" | "run" | "pause" | "end"; update: boolean; total?: number; left?: number; full?: boolean } // total : octets du jeu ; full : tout est reçu ; left : minutes restantes
 const NOT_READY = new Set([3, 7, 22, 23, 24, 25, 38]); // installation commencée, pas finie
-const topPct = new Map<number, { pct: number; at: number; asked?: boolean }>();
+const topPct = new Map<number, { pct: number; at: number; asked?: boolean; update?: boolean; total?: number }>();
+let asked: { appid: number; until: number } | null = null; // demande acceptée par Unifideck, pas encore dans la liste
 let fakeDl: { appid: number; dl: Dl } | null = null;
 export function downloadOf(appid: number): Dl | null {
   return safe(() => {
@@ -320,6 +322,8 @@ export function downloadOf(appid: number): Dl | null {
     const old = topPct.get(appid), now = Date.now();
     const queued = !!it && !it.completed && !it.deferred_time && (it.queue_index !== -1 || (!steam && !!it.paused));
     // État 11 : Steam laisse jouer, même si une ligne attend encore (shaders).
+    if (queued && asked?.appid === appid) asked = null;
+    if (!steam && !queued && asked?.appid === appid && now < asked.until) return { pct: 0, paused: false, phase: "prep", update: false };
     if (steam ? st === 11 || (!queued && !NOT_READY.has(st)) : !queued) {
       // Jeu d'Unifideck terminé : sa liste est relue tout de suite, sans repasser par « Installer ».
       if (!steam && old && it?.completed && now - old.at < 20000 && !installedOverride(appid)) {
@@ -331,33 +335,75 @@ export function downloadOf(appid: number): Dl | null {
     }
     const ov = ds?.LocalDownloadOverview ?? {};
     const mine = ov.update_appid === appid;
-    const game = it?.update_type_info?.[0], load = game?.progress?.[2];
-    const total = Number(load?.bytes_total) || 0;
-    const raw = it?.completed || (total > 0 && game?.completed) ? 100
-      : total > 0 ? (100 * (Number(load.bytes_in_progress) || 0)) / total
+    // Jeu Steam en train d'arriver : sa ligne de la liste n'est plus tenue à jour (0 octet sur 0 jusqu'à la fin), l'avancement
+    // est dans le résumé. Pendant les shaders et le Workshop, le résumé parle d'eux : on garde la ligne.
+    const live = steam && mine && !ov.update_is_shader && !ov.update_is_workshop ? ov : null;
+    const game = it?.update_type_info?.[0], line = game?.progress?.[2], part = live?.progress?.[2];
+    const load = Number(part?.bytes_total) > 0 ? part : line;
+    const total = Number(load?.bytes_total) || old?.total || 0;
+    const known = Number(load?.bytes_total) > 0;
+    const raw = it?.completed || (known && game?.completed) ? 100
+      : known ? (100 * (Number(load.bytes_in_progress) || 0)) / total
       : !steam ? Number(game?.overall_percent_complete) || 0
+      : live ? Number(live.overall_percent_complete) || 0
       : game?.has_update ? 0 // le jeu lui-même n'a pas commencé : shaders d'abord
       : Number((mine ? ov.overall_percent_complete : it?.overall_percent_complete) ?? me?.status_percentage) || 0;
     let pct = Math.max(0, Math.min(99, Math.floor(raw)));
     if (old && now - old.at < 60000) pct = Math.max(pct, old.pct);
-    topPct.set(appid, { pct, at: now });
-    const end = !!it?.completed || (!queued && st === 3); // mise en place finale
+    // Unifideck dit le jeu « installé » dès le téléchargement fini : une installation ne devient pas une mise à jour en route.
+    const update = !steam && old ? !!old.update : Number(it?.buildid) > 0 || (steam ? !it && !!o?.installed : !!installedOverride(appid));
+    topPct.set(appid, { pct, at: now, update, total });
+    // Mise en place finale. Unifideck prépare le jeu pendant une minute ou deux une fois tout reçu, sans pause possible.
+    const end = !!it?.completed || (!queued && st === 3) || (!steam && queued && known && raw >= 100);
     // Hors de la file et pas fini : mis de côté par Steam, « Reprendre » le relance.
     const paused = !end && (queued ? !!(it.paused || (steam && ov.paused)) : true);
     const wait = !end && !paused && it.queue_index > 0 && (steam ? !!ov.update_appid && !mine : pct < 1);
-    const update = Number(it?.buildid) > 0 || (steam ? !it && !!o?.installed : !!installedOverride(appid));
-    return { pct, paused, phase: end ? "end" : paused ? "pause" : wait ? "wait" : pct < 1 ? "prep" : "run", update };
+    const phase = end ? "end" : paused ? "pause" : wait ? "wait" : pct < 1 ? "prep" : "run";
+    // Temps restant : Steam ne le donne que pour le jeu qu'il télécharge en ce moment.
+    const sec = phase === "run" && mine ? Number(ov.overall_estimated_time_remaining_sec) || 0 : 0;
+    return { pct, paused, phase, update, total, left: sec > 0 ? Math.ceil(sec / 60) : 0, full: raw >= 100 };
   }, null);
 }
 // Texte du bouton principal pendant un téléchargement.
 export const downloadText = (d: Dl) =>
   d.phase === "pause" ? t("Pause · {p} %", { p: d.pct }) : d.phase === "wait" ? t("En attente · {p} %", { p: d.pct })
   : d.phase === "prep" ? t("Préparation…") : d.update ? t("Mise à jour · {p} %", { p: d.pct }) : t("Installation · {p} %", { p: d.pct });
+// Les deux lignes du bouton (maquette BI2). La quantité reçue suit le pourcentage : elle ne recule pas non plus.
+export function downloadLines(d: Dl): [string, string] {
+  const total = d.total ?? 0;
+  const size = (b: number) => (total <= 0 ? "" : sizeText(b >= 1e11 ? Math.round(b / 1e9) * 1e9 : b)); // dès 100 Go : sans décimale, la ligne tient
+  const all = size(total), got = size((total * d.pct) / 100);
+  const unit = all.split(/\s/).pop() ?? "";
+  const amount = all ? t("{a} sur {b}", { a: got.endsWith(unit) ? got.slice(0, -unit.length).trim() : got, b: all }) : "";
+  const p = pctSign(d.pct), join = (...x: string[]) => x.filter(Boolean).join(" · ");
+  if (d.phase === "prep") return [t("Préparation…"), t("avant le jeu")];
+  if (d.phase === "pause") return [t("En pause"), join(p, amount)];
+  if (d.phase === "wait") return [t("En attente"), join(p, amount)];
+  if (d.phase === "end") return [p, t("Mise en place…")];
+  if (d.full) return [p, t("Mise en place…")];
+  return [d.update ? t("Mise à jour · {p} %", { p: d.pct }) : p, join(amount, d.left ? minutesText(d.left) : "")];
+}
 // Réglage de test : un avancement affiché sans rien télécharger (window.__kumoDlTest(appid, 48, "run") ; sans argument, retiré).
-w.__kumoDlTest = (appid?: number, pct = 48, phase: Dl["phase"] = "run", update = false) => {
-  fakeDl = appid ? { appid, dl: { pct, phase, paused: phase === "pause", update } } : null;
+w.__kumoDlTest = (appid?: number, pct = 48, phase: Dl["phase"] = "run", update = false, total = 7.79e9, left = 1) => {
+  fakeDl = appid ? { appid, dl: { pct, phase, paused: phase === "pause", update, total, left } } : null;
 };
 
+// Pause générale oubliée, sans rien dans la file : levée quand on installe, sinon le jeu restait « En pause » d'entrée.
+// S'il y a d'autres téléchargements en pause, c'est voulu : rien n'est relancé à leur place.
+export const pausedForNothing = () => safe(() => {
+  const ds = w.downloadsStore;
+  return !!ds.LocalDownloadOverview?.paused && !((ds.m_DownloadItems?.get?.("0") ?? ds.QueuedTransfers ?? []) as any[]).some((x) => !x.completed);
+}, false);
+const liftPause = () => safe(() => w.SteamClient.Downloads.EnableAllDownloads(true, "0"), undefined);
+// Jeu d'une autre boutique : demandé à Unifideck. « false » : la page de Steam prend le relais tout de suite.
+export function installByUnifideck(g: Game, menu: (title: string, list: Choice[], pick: (id: string) => void) => void, done: (o: Outcome) => void): boolean {
+  if (g.raw?.app_type !== SHORTCUT_TYPE) return false;
+  const lift = pausedForNothing();
+  return installOther(g.appid, menu, (gb) => t("{s} libres", { s: sizeText((gb >= 100 ? Math.round(gb) : gb) * 1e9) }), (o) => {
+    if (o === "ok") { asked = { appid: g.appid, until: Date.now() + 15000 }; if (lift) liftPause(); }
+    done(o);
+  });
+}
 // Installer sans quitter la fiche. Un seul disque et assez de place : il n'y a rien à choisir, la fenêtre de Steam est
 // validée dès qu'elle est prête, sans être montrée. Sinon (plusieurs disques, place, licence, clé…) elle s'affiche.
 // Rend « false » si ce jeu ne s'installe pas ainsi (gratuit à ajouter, autre boutique) : la page de Steam prend le relais.
@@ -368,10 +414,12 @@ export const installIsPlain = (e: any, disks: number): boolean =>
 export function installGame(appid: number): boolean {
   const inst = w.SteamClient?.Installs;
   const o = safe(() => w.appStore.GetAppOverviewByAppID(appid), null as any);
-  if (o?.local_per_client_data?.display_status !== 9 || !inst?.OpenInstallWizard) return false;
+  // Jeu Epic, GOG… : Steam le dit aussi « à installer », mais sa commande ne fait rien pour lui.
+  if (o?.app_type === SHORTCUT_TYPE || o?.local_per_client_data?.display_status !== 9 || !inst?.OpenInstallWizard) return false;
   if (instEnd && instId === appid) return true; // déjà demandé
   instEnd?.();
   instId = appid;
+  const lift = pausedForNothing();
   const doc: Document | undefined = safe(() => w.SteamUIStore.WindowStore.GamepadUIMainWindowInstance.BrowserWindow.document, undefined);
   let sub: any = null, veil: HTMLElement | null = null, asked = false;
   const timers = new Set<number>();
@@ -383,7 +431,7 @@ export function installGame(appid: number): boolean {
   const go = (n: number) => {
     if (asked) return;
     // La fenêtre doit être là avant la réponse : sinon Steam l'affiche après coup, et elle reste.
-    if (open()) { asked = true; safe(() => inst.ContinueInstall(), undefined); later(end, 3000); }
+    if (open()) { asked = true; safe(() => inst.ContinueInstall(), undefined); if (lift) liftPause(); later(end, 3000); }
     else if (n > 0) later(() => go(n - 1), 50);
     else end();
   };
@@ -419,7 +467,7 @@ export function cancelInstall(g: Game) {
     else if (w.appStore.GetAppOverviewByAppID(g.appid)?.local_per_client_data?.display_status !== 11) w.SteamClient.Installs.OpenUninstallWizard([g.appid], "0", true);
   }, undefined);
 }
-export const stopInstallWatch = () => { instEnd?.(); fakeDl = null; };
+export const stopInstallWatch = () => { instEnd?.(); fakeDl = null; asked = null; };
 export const openDownloads = () => safe(() => w.SteamUIStore?.WindowStore?.GamepadUIMainWindowInstance?.Navigate?.("/library/downloads"), undefined);
 
 export function playGame(g: Game) {
