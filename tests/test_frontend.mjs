@@ -163,6 +163,7 @@ sum = await stats.refreshAchievements();
 check(sum.total === 1 && asked.length === 4, "de retour en ligne : relus une fois, pas à chaque ouverture");
 
 // Écran de lancement : retiré si le lancement est annulé dans Steam, gardé si le jeu arrive.
+let steamApps, ended7 = 0;
 const on = {}, reg = (k) => (f) => { on[k] = f; return {}; };
 const ui = { RunningApps: [] };
 const app = { appid: 7, gameid: "7", display_name: "Jeu", app_type: 1 };
@@ -171,7 +172,7 @@ const i18n = { t: (x) => x, tn: (_, x) => x, locale: "fr" };
 const any = new Proxy({}, { get: (_, k) => (k === "__esModule" ? false : () => undefined) });
 const lib = loadTs("src/library.ts", { "./i18n": new Proxy(i18n, { get: (o, k) => o[k] ?? ((x) => x) }), "./music": any, "./stores": any, "./steam": any, "./rarity": any, react: any, "@decky/api": any, "@decky/ui": any }, {
   window: { SteamUIStore: ui, setTimeout: fast, setInterval: () => 0, clearTimeout, appStore: { GetAppOverviewByAppID: () => app, allApps: [app] },
-    SteamClient: { Apps: { RunGame: () => {}, RegisterForGameActionTaskChange: reg("task"), RegisterForGameActionEnd: reg("end") },
+    SteamClient: { Apps: steamApps = { TerminateApp: () => { ended7++; }, RunGame: () => {}, RegisterForGameActionTaskChange: reg("task"), RegisterForGameActionEnd: reg("end"), RegisterForGameActionShowError: reg("error") },
       System: { UI: { RegisterForFocusChangeEvents: reg("focus") } }, GameSessions: { RegisterForAppLifetimeNotifications: reg("life") } } },
   localStorage: { getItem: () => null, setItem: () => {} }, document: {}, setTimeout: fast });
 const game = { appid: 7, gameid: "7", name: "Jeu" };
@@ -189,6 +190,107 @@ on.end(4);
 await wait(60);
 check(lib.currentLaunch(), "jeu lancé : l'écran attend sa fenêtre");
 lib.hideLaunch();
+
+// Téléchargement : un seul passage de 0 à 100 %, compté sur le jeu et non sur les shaders ; jamais de recul.
+{
+  const env = { window: { setTimeout, setInterval: () => 0, clearTimeout, SteamUIStore: ui }, localStorage: { getItem: () => null, setItem: () => {} }, document: {}, setTimeout };
+  const d3 = loadTs("src/library.ts", { "./i18n": { ...i18n, t: (x, v) => x.replace("{p}", v?.p) }, "./music": any, "./stores": any, "./steam": any, "./rarity": any, react: any, "@decky/api": any, "@decky/ui": any }, env);
+  const w3 = env.window, me = { display_status: 7 };
+  let it = null, ov = {};
+  const app3 = { appid: 7, app_type: 1, local_per_client_data: me };
+  w3.appStore = { GetAppOverviewByAppID: () => app3 };
+  w3.downloadsStore = { GetDownloadItem: () => it, get LocalDownloadOverview() { return ov; } };
+  const item = (a, b, o = {}) => ({ appid: 7, queue_index: 0, deferred_time: 0, completed: false, paused: false, buildid: 0,
+    update_type_info: [{ has_update: true, completed: false, progress: [{}, {}, { bytes_in_progress: a, bytes_total: b }] }], ...o });
+  const txt = () => { const d = d3.downloadOf(7); return d && d3.downloadText(d); };
+  it = item(0, 0); ov = { update_appid: 7, update_is_shader: true, overall_percent_complete: 90 };
+  check(txt() === "Préparation…", "shaders avant le jeu : préparation, pas 90 %");
+  it = item(480, 1000); ov = { update_appid: 7, overall_percent_complete: 48 };
+  check(txt() === "Installation · 48 %", "avancement du jeu");
+  it = item(20, 1000);
+  check(txt() === "Installation · 48 %", "jamais de recul");
+  ov = { update_appid: 7, paused: true };
+  check(txt() === "Pause · 48 %" && d3.downloadOf(7).paused, "pause générale de Steam");
+  ov = { update_appid: 9 }; it = item(480, 1000, { queue_index: 1 });
+  check(txt() === "En attente · 48 %", "un autre jeu passe avant");
+  it = null; ov = {}; me.display_status = 23;
+  check(d3.downloadOf(7)?.paused === true, "sorti de la file sans être installé : encore à finir");
+  it = item(1000, 1000, { completed: true, queue_index: -1 }); me.display_status = 3;
+  check(txt() === "Installation · 99 %", "mise en place finale : pas encore Jouer");
+  check(d3.downloadOf(7).phase === "end", "mise en place finale : A n'arrête pas les autres téléchargements");
+  me.display_status = 11;
+  check(d3.downloadOf(7) === null, "installé : Jouer");
+  it = item(0, 0);
+  check(d3.downloadOf(7) === null, "jouable avec des shaders en file : Jouer");
+  me.display_status = 7; it = item(10, 1000); ov = { update_appid: 7 };
+  check(txt() === "Installation · 1 %", "nouvelle installation : repart de zéro");
+  it = item(300, 1000, { buildid: 55 });
+  check(txt() === "Mise à jour · 30 %", "jeu déjà installé : mise à jour");
+  // Jeux Epic, GOG… : lignes d'Unifideck.
+  app3.app_type = 1073741824; me.display_status = 11;
+  const uni = (p, b, o) => { const x = item(0, b, o); x.update_type_info[0].overall_percent_complete = p; return x; };
+  it = uni(0, 0, { appid: 8 });
+  const t8 = () => { const d = d3.downloadOf(8); return d && d3.downloadText(d); };
+  ov = { update_appid: 9 }; it = uni(35, 0, { queue_index: 1 });
+  check(t8() === "Installation · 35 %", "Unifideck : taille inconnue, et pas « En attente » s'il avance");
+  it = uni(35, 0, { queue_index: -1, paused: true });
+  check(t8() === "Pause · 35 %", "Unifideck : en pause hors de la file");
+  it = uni(100, 0, { queue_index: -1, completed: true });
+  check(d3.downloadOf(8)?.phase === "end", "Unifideck : fini, sa liste est relue avant « Jouer »");
+  const wiz = { nDiskSpaceRequired: 5, nDiskSpaceAvailable: 9, iUnmountedFolder: -1, strPeerContentServer: "" };
+  check(d3.installIsPlain(wiz, 1) && !d3.installIsPlain(wiz, 2) && !d3.installIsPlain(wiz, 0) && !d3.installIsPlain({ ...wiz, nDiskSpaceAvailable: 4 }, 1) && !d3.installIsPlain({}, 1),
+    "fenêtre de Steam gardée s'il y a un choix ou pas assez de place");
+}
+
+// Panneau « Téléchargements » : lu sur ce Deck, même si la page de Steam montre un autre ordinateur.
+{
+  const sent = [], row = (appid, q, a, b) => ({ appid, queue_index: q, deferred_time: 0, active: q === 0, paused: false, update_type_info: [{ progress: [{}, {}, { bytes_in_progress: a, bytes_total: b }] }] });
+  const env = { window: { appStore: { GetAppOverviewByAppID: (id) => ({ appid: id, display_name: `J${id}`, app_type: id === 8 ? 1073741824 : 1 }) },
+    downloadsStore: { m_DownloadItems: new Map([["0", [row(5, 1, 0, 50), row(7, 0, 40, 100), row(6, -1, 0, 9)]]]), QueuedTransfers: [row(99, 0, 1, 1)],
+      LocalDownloadOverview: { update_appid: 7, update_network_bytes_per_second: 12, overall_estimated_time_remaining_sec: 30 } },
+    SteamClient: { Downloads: new Proxy({}, { get: (_, k) => (...a) => sent.push([k, ...a].join(" ")) }) } }, localStorage: { getItem: () => null }, document: {}, setTimeout };
+  const s3 = loadTs("src/steam.ts", { "./i18n": i18n, react: any, "@decky/ui": any }, env), d = s3.downloads();
+  check(d.current?.appid === 7 && d.current.done === 40 && d.current.total === 100 && d.queue.length === 1 && d.speed === 12 && d.secondsLeft === 30, "panneau : avancement, débit et temps restant");
+  s3.pauseDownload(7); s3.pauseDownload(8); s3.resumeDownload(7); s3.resumeDownload(8);
+  check(sent.join("|") === "EnableAllDownloads false 0|PauseAppUpdate 8 0|ResumeAppUpdate 7 0|EnableAllDownloads true 0|ResumeAppUpdate 8 0", "pause et reprise, jeu Steam et jeu Unifideck");
+}
+
+// Échec de lancement : carte seulement si le jeu s'arrête vite, sans avoir montré sa fenêtre ni été quitté.
+{
+  const run = (appid, yes) => { ui.RunningApps = yes ? [{ appid }] : []; on.life({ unAppID: appid, bRunning: yes }); };
+  const start = () => { lib.playGame(game); on.task(5, "7", "LaunchApp", "Completed"); run(7, true); };
+  start(); run(7, false); await wait(40);
+  check(lib.failOf(7)?.kind === "closed" && lib.failOf(7).secs === 1 && !lib.failOf(8), "fermé avant de s'afficher : carte");
+  lib.playGame(game);
+  check(!lib.failOf(7), "« Réessayer » retire la carte");
+  lib.hideLaunch(); run(7, true); run(7, false); await wait(40);
+  check(lib.failOf(7)?.kind === "closed", "écran masqué avec B : l'échec est vu quand même");
+  lib.dismissFail();
+  check(!lib.failOf(7), "« Ignorer » retire la carte");
+  start(); on.focus({ focusedApp: { appid: 7 } }); run(7, false); await wait(40);
+  check(!lib.failOf(7), "fenêtre apparue : pas de carte");
+  start(); app.local_per_client_data = { display_status: 36 }; run(7, false); await wait(40);
+  check(!lib.failOf(7), "jeu quitté par le joueur : pas de carte");
+  app.local_per_client_data = undefined;
+  start(); steamApps.TerminateApp("7", false); run(7, false); await wait(40);
+  check(!lib.failOf(7) && ended7 === 1, "« Quitter » du menu de Steam : transmis, pas de carte");
+  start(); run(7, false); run(7, true); await wait(40);
+  check(!lib.failOf(7), "un lanceur passe la main au jeu : pas de carte");
+  run(7, false); await wait(40); lib.dismissFail();
+  lib.playGame(game); on.error(6, "7", "LaunchApp", "AppError_12", "85 Go");
+  check(!lib.failOf(7), "autre erreur de Steam : sa fenêtre suffit"); lib.hideLaunch();
+  lib.playGame(game); on.error(6, "8", "LaunchApp", "AppError_16", "");
+  check(!lib.failOf(7) && !lib.failOf(8), "erreur d'un autre jeu : ignorée");
+  on.error(6, "7", "LaunchApp", "AppError_16", "");
+  check(lib.failOf(7)?.kind === "open" && !lib.currentLaunch(), "déjà ouvert : carte jaune, écran d'attente retiré");
+  lib.closeAndPlay(game);
+  check(lib.failOf(7)?.busy && !lib.currentLaunch(), "fermeture avant la relance");
+  await wait(120);
+  check(!lib.failOf(7) && lib.currentLaunch(), "jeu fermé : relancé");
+  on.error(7, "7", "LaunchApp", "AppError_16", ""); lib.closeAndPlay(game); lib.dismissFail();
+  await wait(120);
+  check(!lib.currentLaunch(), "carte ignorée pendant la fermeture : pas de relance");
+}
 
 // Jeu ouvert, en fermeture, en cours de lancement : mêmes gestes que Steam.
 {

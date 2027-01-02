@@ -367,7 +367,7 @@ html:not([data-kumo-theme=dark]) .friendsui-container img[src*="/steaminputglyph
 .chatWindow .chatEntry textarea{min-height:44px!important;line-height:22px!important;font-size:15px!important;resize:none}
 .chatWindow .chatEntry button{flex:0 0 44px!important;min-width:44px!important;max-width:44px!important}
 .chatWindow .chatEntry>:not(.chatUploadContainer){margin:0 var(--kc-g) 12px!important}
-.chatWindow .chatEntry textarea.gpfocus,.chatWindow .chatEntry textarea:focus{border-color:#6C4CF1!important;outline:none!important}
+.chatWindow .chatEntry textarea:is(.gpfocus,:focus,:hover){border-color:#6C4CF1!important;outline:none!important}
 .chatWindow .chatEntry button{width:44px!important;height:44px!important;min-width:44px;border-radius:50%!important;background:#6C4CF1!important;color:#fff!important;display:flex!important;align-items:center;justify-content:center;border:none!important}
 .chatWindow .chatEntry button svg,.chatWindow .chatEntry button svg *{fill:#fff!important;color:#fff!important}
 /* Rien à envoyer (champ vide) : le bouton reste violet mais un peu effacé, la flèche reste blanche. */
@@ -383,7 +383,7 @@ ${nightOn("[data-kumo-qam-root]")}
 [data-kumo-qam-root] .Focusable:has(>div:empty+div:empty:last-child)>div:first-child::before{background:#6C4CF1!important}
 [data-kumo-qam-root] .Focusable:has(>div:empty+div:empty:last-child)>div:last-child{background:#fff!important;border:none!important;margin:0!important;box-shadow:0 1px 4px rgba(42,31,61,.35)!important}
 [data-kumo-qam-root] .Focusable.gpfocus:has(>div:empty+div:empty:last-child)::after{background:var(--kq-ring)!important}
-[data-kumo-qam-root] .Focusable:has(>div:empty+div:empty:last-child):hover{box-shadow:0 0 0 3px var(--kq-ring)!important}
+[data-kumo-qam-root] .Focusable:not(.chatEntry):has(>div:empty+div:empty:last-child):hover{box-shadow:0 0 0 3px var(--kq-ring)!important}
 [data-kumo-blue]{background-color:#6C4CF1!important}
 [data-kumo-qam-root] .SliderTrack{background-color:${TRACK}!important}
 [data-kumo-qam-root] .SliderTrack::before{background-color:#6C4CF1!important}

@@ -106,7 +106,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.96**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/fFhunpGNCkI).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.97**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/fFhunpGNCkI).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -118,6 +118,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.97** — **Le bouton qui se remplit (en TV et en Portable)** : « Installer » démarre le téléchargement d'un jeu Steam sans quitter sa fiche, se remplit une seule fois de 0 à 100 %, puis devient « Jouer » ; A met en pause, ≡ permet d'annuler. Carte d'échec de lancement (« Réessayer », « Fermer et relancer »), « À propos » plus patient avec Wikipédia, boutons du panneau harmonisés et avancement des téléchargements corrigé, zone de message sans cadre carré.
 - **0.4.96** — **D'une colonne de succès à l'autre (en TV et en Portable)** : dans la fenêtre Succès, gauche et droite passent d'une colonne à l'autre, à la même hauteur. Avant, ces deux directions ne faisaient rien.
 - **0.4.95** — **L'écoute des musiques, du premier coup (en TV et en Portable)** : sur la page Musique, un titre YouTube part au premier appui et environ deux fois plus vite. Quand YouTube refuse une adresse, Kumo en redemande une autre tout seul ou joue la première minute ; le téléchargement réessaie aussi.
 - **0.4.94** — **Le nuage du menu Marche/arrêt (en TV et en Portable)** : un petit nuage joue l'action choisie (veille, arrêt, redémarrage, déconnexion…), à côté de la liste de Steam. En TV, la barre des consoles va simplement d'un bout à l'autre quand tout tient à l'écran, et X ouvre le tri dans la Bibliothèque et les Collections. Dans le jukebox, descendre vers les commandes mène à Lecture.

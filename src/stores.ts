@@ -463,6 +463,7 @@ async function refresh() {
   listeners.forEach((f) => f());
 }
 
+export const refreshStores = () => { refresh(); };
 let timer: (() => void) | undefined;
 export function startStores() {
   stopStores();

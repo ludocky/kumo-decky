@@ -1,7 +1,7 @@
 import { dec, locale, minutesText, t } from "./i18n";
 import { duckMusic, stopMusic } from "./music";
 import { resumeGame } from "./steam";
-import { EMU_STORES, installedOverride, installedUnknown, shortcutsReady, storeOf } from "./stores";
+import { EMU_STORES, installedOverride, installedUnknown, refreshStores, shortcutsReady, storeOf } from "./stores";
 // Jeux et collections de la bibliothèque Steam, pour l'accueil et les collections de Kumo.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const w = window as any;
@@ -154,12 +154,87 @@ const sameGame = (g: Game, id: unknown): boolean =>
 // Le jeu tourne-t-il ? (Steam range parfois les raccourcis hors Steam sous un autre numéro)
 const runningNow = (g: Game): boolean =>
   safe(() => (w.SteamUIStore.RunningApps as any[]).some((a) => sameGame(g, a.appid) || sameGame(g, a.gameid)), false);
+// ---------- Échec de lancement (maquette BH) ----------
+// Carte affichée sur la fiche du jeu : « closed », il s'est fermé en moins d'une minute sans avoir montré sa fenêtre ;
+// « open », Steam refuse de le lancer car il le croit encore ouvert (AppError_16). Les autres erreurs (place,
+// mise à jour…) gardent seulement la fenêtre de Steam. Aucune cause n'est inventée : Steam n'en donne pas.
+export interface LaunchFail { game: Game; kind: "closed" | "open"; secs: number; busy?: boolean }
+const QUICK_MS = 60000;
+let fail: LaunchFail | null = null;
+// Lancement suivi jusqu'à sa fenêtre, même si l'écran d'attente a été masqué avec B.
+// up : début du jeu, sans compter la veille du Deck ; 0 tant que Steam ne l'a pas démarré.
+let track: { game: Game; up: number } | null = null;
+let errSub: any = null;
+let failTimer: number | undefined;
+export const failOf = (appid: number): LaunchFail | null => (fail?.game.appid === appid ? fail : null);
+export const dismissFail = () => { if (!fail) return; fail = null; emitLaunch(); };
+const setFail = (f: LaunchFail) => { note(`échec ${f.kind} ${f.secs} s`); track = null; fail = f; emitLaunch(); };
+// « Quitter » choisi dans le menu de Steam : Steam ne dit pas ensuite que l'arrêt était voulu (ses états passent de
+// « en cours » à « prêt », comme pour un plantage). La demande est donc notée au passage, puis transmise telle quelle.
+let quitHooks: { name: string; was: any; now: any }[] = [];
+function watchQuit() {
+  const apps = w.SteamClient?.Apps;
+  if (quitHooks.length || !apps) return;
+  for (const name of ["TerminateApp", "CancelLaunch"]) {
+    const was = apps[name];
+    if (typeof was !== "function") continue;
+    const now = function (this: any, ...a: any[]) {
+      if (track && sameGame(track.game, a[0])) track = null;
+      return was.apply(this, a);
+    };
+    try { apps[name] = now; quitHooks.push({ name, was, now }); } catch { /* non modifiable : rien de changé */ }
+  }
+}
+// Ce jeu démarre ou s'arrête (signal de Steam).
+function trackLife(id: unknown, on: boolean) {
+  const k = track;
+  if (!k || !sameGame(k.game, id)) return;
+  if (failTimer) { window.clearTimeout(failTimer); failTimer = undefined; }
+  if (on) { if (!k.up) k.up = performance.now(); return; }
+  if (!k.up) return;
+  const ms = performance.now() - k.up;
+  if (ms >= QUICK_MS || isClosing(k.game)) { track = null; return; }
+  // Court délai : un lanceur peut passer la main au vrai jeu, et le signal de la fenêtre arriver en retard.
+  failTimer = window.setTimeout(() => {
+    failTimer = undefined;
+    if (track !== k || runningNow(k.game)) return;
+    setFail({ game: k.game, kind: "closed", secs: Math.max(1, Math.round(ms / 1000)) });
+  }, 1500);
+}
+// « Fermer et relancer » : fermeture normale, forcée après 10 s, puis lancement dès que Steam l'a noté fermé.
+// Carte ignorée ou fiche quittée entre-temps : plus de relance.
+export function closeAndPlay(g: Game) {
+  const f = failOf(g.appid);
+  if (!f || f.busy) return;
+  const mine: LaunchFail = { ...f, busy: true };
+  fail = mine; emitLaunch();
+  safe(() => w.SteamClient.Apps.TerminateApp(g.gameid, false), undefined);
+  let n = 0;
+  const live = () => runningNow(g) || isClosing(g) || LIVE_STATUS.has(safe(() => w.appStore.GetAppOverviewByAppID(g.appid).local_per_client_data.display_status, 0));
+  const step = () => {
+    if (fail !== mine) return;
+    n++;
+    if (n >= 3) clearGhost(g.appid);
+    if (n >= 3 && !live()) { fail = null; playGame(g); return; }
+    if (n === 10) safe(() => w.SteamClient.Apps.TerminateApp(g.gameid, true), undefined);
+    if (n >= 20) { fail = { ...mine, busy: false }; emitLaunch(); return; } // toujours là : la carte redevient utilisable
+    window.setTimeout(step, 1000);
+  };
+  window.setTimeout(step, 1000);
+}
+// Réglage de test : la carte sans lancer de jeu (window.__kumoFailTest(appid, "closed" ou "open") ; sans argument, retirée).
+w.__kumoFailTest = (appid?: number, kind: LaunchFail["kind"] = "closed") => {
+  const g = appid ? gameById(appid) : null;
+  fail = g ? { game: g, kind, secs: 6 } : null;
+  emitLaunch();
+};
 function endLaunch(why = "") {
   if (why) note(`fin : ${why}`);
   if (runWatch) { clearInterval(runWatch); runWatch = undefined; }
   hideLaunch();
 }
 function watchLaunch() {
+  watchQuit();
   if (!launchSub) launchSub = safe(() => w.SteamClient.Apps.RegisterForGameActionTaskChange(
     (action: number, appid: string, _type: string, task: string) => {
       if (launch) note(`étape ${task} (${appid})`);
@@ -180,12 +255,23 @@ function watchLaunch() {
     const g = launch.game;
     window.setTimeout(() => { if (launch?.game === g && !launchReady && !runningNow(g)) endLaunch("annulé"); }, 3000);
   }), null);
+  // Steam refuse le lancement : numéro de l'action, jeu, « LaunchApp », motif, détail.
+  if (!errSub) errSub = safe(() => w.SteamClient.Apps.RegisterForGameActionShowError((_a: number, appid: string, _n: string, err: string) => {
+    if (launch || track) note(`erreur ${err} (${appid})`);
+    const g = track?.game;
+    if (!g || !sameGame(g, appid)) return;
+    track = null;
+    if (err !== "AppError_16") return;
+    setFail({ game: g, kind: "open", secs: 0 });
+    if (launch?.game === g) endLaunch("déjà ouvert");
+  }), null);
   // La fenêtre du jeu passe au premier plan : le jeu est vraiment là.
   // Pour un émulateur (Dolphin en flatpak…) lancé hors du mode Jeu, Steam ne reconnaît pas sa fenêtre :
   // il signale seulement « une fenêtre hors Steam » (413080). Si le jeu tourne déjà, c'est la sienne.
   if (!focusSub) focusSub = safe(() => w.SteamClient.System.UI.RegisterForFocusChangeEvents((e: any) => {
     const id = e?.focusedApp?.appid;
     if (launch) note(`premier plan ${id}`);
+    if (track && (sameGame(track.game, id) || (Number(id) === OUTSIDE_STEAM && runningNow(track.game)))) track = null; // fenêtre vue : ce n'est plus un échec
     if (!launch || launch.failed) return;
     if (sameGame(launch.game, id)) endLaunch("fenêtre du jeu");
     else if (Number(id) === OUTSIDE_STEAM && runningNow(launch.game)) endLaunch("fenêtre hors Steam");
@@ -193,6 +279,7 @@ function watchLaunch() {
   // Le jeu se ferme (même avant de s'être affiché) : l'écran n'a plus lieu d'être.
   if (!lifeSub) lifeSub = safe(() => w.SteamClient.GameSessions.RegisterForAppLifetimeNotifications((n: any) => {
     if (launch) note(`jeu ${n?.unAppID} ${n?.bRunning ? "lancé" : "fermé"}`);
+    trackLife(n?.unAppID, !!n?.bRunning);
     if (launch && !n?.bRunning && sameGame(launch.game, n?.unAppID)) endLaunch("jeu fermé");
   }), null);
 }
@@ -211,19 +298,127 @@ function watchRunning(g: Game) {
   }, 2000);
   runWatch = id;
 }
-// Jeu dans la file de téléchargement de ce Deck (installation ou mise à jour en cours) : Steam le dit déjà « installé »,
-// mais le lancer ouvrait l'écran d'attente pour rien. pct : avancement de l'installation (0 à 99).
-export function downloadOf(appid: number): { pct: number; paused: boolean } | null {
+// ---------- Téléchargement (maquette BI1) ----------
+// Jeu en cours d'installation ou de mise à jour sur ce Deck. Steam le dit parfois déjà « installé », mais le lancer
+// ouvrait l'écran d'attente pour rien.
+//  - pct : 0 à 99, compté sur le jeu seulement. Steam passe des shaders au milieu, chacun de 0 à 100 % ;
+//  - il ne recule jamais (sauf nouvelle installation) ;
+//  - sortir de la file ne veut pas dire installé (coupure de réseau, pause) : l'état du jeu décide ;
+//  - jeu Epic, GOG… : Unifideck ajoute ses lignes dans la liste de Steam (en pause : hors file ; taille parfois inconnue).
+export interface Dl { pct: number; paused: boolean; phase: "prep" | "wait" | "run" | "pause" | "end"; update: boolean }
+const NOT_READY = new Set([3, 7, 22, 23, 24, 25, 38]); // installation commencée, pas finie
+const topPct = new Map<number, { pct: number; at: number; asked?: boolean }>();
+let fakeDl: { appid: number; dl: Dl } | null = null;
+export function downloadOf(appid: number): Dl | null {
   return safe(() => {
-    const q = ((w.downloadsStore?.QueuedTransfers ?? []) as any[]).find((x) => x?.appid === appid && !x.completed);
-    if (!q) return null;
-    const p = Number(w.appStore?.GetAppOverviewByAppID?.(appid)?.local_per_client_data?.status_percentage ?? 0) || 0;
-    return { pct: Math.max(0, Math.min(99, Math.round(p))), paused: !!q.paused };
+    if (fakeDl?.appid === appid) return fakeDl.dl;
+    const ds = w.downloadsStore;
+    const it = ds?.GetDownloadItem ? ds.GetDownloadItem(appid, "0") : ((ds?.QueuedTransfers ?? []) as any[]).find((x) => x?.appid === appid);
+    const o = w.appStore?.GetAppOverviewByAppID?.(appid), me = o?.local_per_client_data, st = me?.display_status;
+    const steam = o?.app_type !== SHORTCUT_TYPE;
+    const old = topPct.get(appid), now = Date.now();
+    const queued = !!it && !it.completed && !it.deferred_time && (it.queue_index !== -1 || (!steam && !!it.paused));
+    // État 11 : Steam laisse jouer, même si une ligne attend encore (shaders).
+    if (steam ? st === 11 || (!queued && !NOT_READY.has(st)) : !queued) {
+      // Jeu d'Unifideck terminé : sa liste est relue tout de suite, sans repasser par « Installer ».
+      if (!steam && old && it?.completed && now - old.at < 20000 && !installedOverride(appid)) {
+        if (!old.asked) { old.asked = true; refreshStores(); }
+        return { pct: 99, paused: false, phase: "end", update: false };
+      }
+      topPct.delete(appid);
+      return null;
+    }
+    const ov = ds?.LocalDownloadOverview ?? {};
+    const mine = ov.update_appid === appid;
+    const game = it?.update_type_info?.[0], load = game?.progress?.[2];
+    const total = Number(load?.bytes_total) || 0;
+    const raw = it?.completed || (total > 0 && game?.completed) ? 100
+      : total > 0 ? (100 * (Number(load.bytes_in_progress) || 0)) / total
+      : !steam ? Number(game?.overall_percent_complete) || 0
+      : game?.has_update ? 0 // le jeu lui-même n'a pas commencé : shaders d'abord
+      : Number((mine ? ov.overall_percent_complete : it?.overall_percent_complete) ?? me?.status_percentage) || 0;
+    let pct = Math.max(0, Math.min(99, Math.floor(raw)));
+    if (old && now - old.at < 60000) pct = Math.max(pct, old.pct);
+    topPct.set(appid, { pct, at: now });
+    const end = !!it?.completed || (!queued && st === 3); // mise en place finale
+    // Hors de la file et pas fini : mis de côté par Steam, « Reprendre » le relance.
+    const paused = !end && (queued ? !!(it.paused || (steam && ov.paused)) : true);
+    const wait = !end && !paused && it.queue_index > 0 && (steam ? !!ov.update_appid && !mine : pct < 1);
+    const update = Number(it?.buildid) > 0 || (steam ? !it && !!o?.installed : !!installedOverride(appid));
+    return { pct, paused, phase: end ? "end" : paused ? "pause" : wait ? "wait" : pct < 1 ? "prep" : "run", update };
   }, null);
 }
 // Texte du bouton principal pendant un téléchargement.
-export const downloadText = (d: { pct: number; paused: boolean }) =>
-  d.paused ? t("En pause · {p} %", { p: d.pct }) : t("Téléchargement · {p} %", { p: d.pct });
+export const downloadText = (d: Dl) =>
+  d.phase === "pause" ? t("Pause · {p} %", { p: d.pct }) : d.phase === "wait" ? t("En attente · {p} %", { p: d.pct })
+  : d.phase === "prep" ? t("Préparation…") : d.update ? t("Mise à jour · {p} %", { p: d.pct }) : t("Installation · {p} %", { p: d.pct });
+// Réglage de test : un avancement affiché sans rien télécharger (window.__kumoDlTest(appid, 48, "run") ; sans argument, retiré).
+w.__kumoDlTest = (appid?: number, pct = 48, phase: Dl["phase"] = "run", update = false) => {
+  fakeDl = appid ? { appid, dl: { pct, phase, paused: phase === "pause", update } } : null;
+};
+
+// Installer sans quitter la fiche. Un seul disque et assez de place : il n'y a rien à choisir, la fenêtre de Steam est
+// validée dès qu'elle est prête, sans être montrée. Sinon (plusieurs disques, place, licence, clé…) elle s'affiche.
+// Rend « false » si ce jeu ne s'installe pas ainsi (gratuit à ajouter, autre boutique) : la page de Steam prend le relais.
+// Jeu « non pris en charge » par le Steam Deck : la fenêtre reste, elle porte l'avertissement de Steam.
+let instEnd: (() => void) | null = null, instId = 0;
+export const installIsPlain = (e: any, disks: number): boolean =>
+  disks === 1 && Number(e?.nDiskSpaceRequired) < Number(e?.nDiskSpaceAvailable) && e?.iUnmountedFolder === -1 && !e?.strPeerContentServer;
+export function installGame(appid: number): boolean {
+  const inst = w.SteamClient?.Installs;
+  const o = safe(() => w.appStore.GetAppOverviewByAppID(appid), null as any);
+  if (o?.local_per_client_data?.display_status !== 9 || !inst?.OpenInstallWizard) return false;
+  if (instEnd && instId === appid) return true; // déjà demandé
+  instEnd?.();
+  instId = appid;
+  const doc: Document | undefined = safe(() => w.SteamUIStore.WindowStore.GamepadUIMainWindowInstance.BrowserWindow.document, undefined);
+  let sub: any = null, veil: HTMLElement | null = null, asked = false;
+  const timers = new Set<number>();
+  const later = (f: () => void, ms: number) => { const id = window.setTimeout(() => { timers.delete(id); f(); }, ms); timers.add(id); };
+  const show = () => { veil?.remove(); veil = null; };
+  const end = () => { show(); timers.forEach((id) => window.clearTimeout(id)); safe(() => sub?.unregister?.(), undefined); if (instEnd === end) instEnd = null; };
+  instEnd = end;
+  const open = () => safe(() => !!Array.from(doc?.querySelectorAll(".ModalOverlayContent.active") ?? []).some((m) => m.textContent?.trim()), false);
+  const go = (n: number) => {
+    if (asked) return;
+    // La fenêtre doit être là avant la réponse : sinon Steam l'affiche après coup, et elle reste.
+    if (open()) { asked = true; safe(() => inst.ContinueInstall(), undefined); later(end, 3000); }
+    else if (n > 0) later(() => go(n - 1), 50);
+    else end();
+  };
+  later(end, 6000);
+  (async () => {
+    let disks = 0;
+    try { disks = (((await w.SteamClient.InstallFolder.GetInstallFolders()) ?? []) as any[]).filter((f) => f?.bIsMounted !== false).length; } catch { /* inconnu : la fenêtre s'affiche */ }
+    if (instEnd !== end) return;
+    const plain = disks === 1 && o.steam_deck_compat_category !== 1;
+    sub = safe(() => inst.RegisterForShowInstallWizard((e: any) => {
+      if (!(e?.rgApps ?? []).some((x: any) => x?.nAppID === appid)) return;
+      const s = e.eInstallState;
+      if (s === 7 && !asked) { if (plain && installIsPlain(e, disks)) go(40); else end(); }
+      else if (s === 4 || s === 8 || s === 15) end(); // clé, licence, échec : à voir
+      else if (s === 14 || s === 16) later(end, 500);
+    }), null);
+    if (sub && plain && doc && !open()) {
+      veil = doc.createElement("style");
+      veil.textContent = ".FullModalOverlay:has(.InstallRequestDialog){opacity:0!important}";
+      doc.head.appendChild(veil);
+    }
+    safe(() => inst.OpenInstallWizard([appid], "0"), undefined);
+  })();
+  return true;
+}
+// Annuler : efface ce qui est déjà téléchargé (Steam n'a pas d'autre moyen). À appeler après confirmation ; sans effet
+// si le jeu a fini de s'installer pendant la question. Jeu Epic, GOG… : Unifideck s'en charge et pose sa question.
+export function cancelInstall(g: Game) {
+  const d = downloadOf(g.appid);
+  if (!d || d.update || fakeDl) return;
+  safe(() => {
+    if (g.raw?.app_type === SHORTCUT_TYPE) w.SteamClient.Downloads.RemoveFromDownloadList(g.appid, "0");
+    else if (w.appStore.GetAppOverviewByAppID(g.appid)?.local_per_client_data?.display_status !== 11) w.SteamClient.Installs.OpenUninstallWizard([g.appid], "0", true);
+  }, undefined);
+}
+export const stopInstallWatch = () => { instEnd?.(); fakeDl = null; };
 export const openDownloads = () => safe(() => w.SteamUIStore?.WindowStore?.GamepadUIMainWindowInstance?.Navigate?.("/library/downloads"), undefined);
 
 export function playGame(g: Game) {
@@ -236,6 +431,9 @@ export function playGame(g: Game) {
   if (downloadOf(g.appid)) { openDownloads(); return; }
   watchLaunch();
   launchAction = null; launchReady = false;
+  if (failTimer) { window.clearTimeout(failTimer); failTimer = undefined; }
+  fail = null;
+  track = { game: g, up: 0 };
   // La musique de la fiche baisse et continue jusqu'à ce que le jeu s'affiche.
   const music = duckMusic();
   launch = { game: g, step: t("Préparation…"), failed: false, waiting: true, started: Date.now(), done: [], music };
@@ -292,9 +490,16 @@ export function watchGhost(appid: number) {
   ghostTimers.add(id);
 }
 export function stopLaunchWatch() {
+  stopInstallWatch();
   safe(() => launchSub?.unregister?.(), undefined); launchSub = null;
   safe(() => focusSub?.unregister?.(), undefined); focusSub = null;
   safe(() => endSub?.unregister?.(), undefined); endSub = null;
+  safe(() => errSub?.unregister?.(), undefined); errSub = null;
+  if (failTimer) { window.clearTimeout(failTimer); failTimer = undefined; }
+  track = null; fail = null;
+  // Remis comme avant, sauf si un autre plugin s'est branché par-dessus.
+  for (const h of quitHooks) if (w.SteamClient?.Apps?.[h.name] === h.now) w.SteamClient.Apps[h.name] = h.was;
+  quitHooks = [];
   safe(() => lifeSub?.unregister?.(), undefined); lifeSub = null;
   if (runWatch) { clearInterval(runWatch); runWatch = undefined; }
   if (launchTimer) { clearTimeout(launchTimer); launchTimer = undefined; }

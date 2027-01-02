@@ -2318,6 +2318,9 @@ def _plain(s):
     return re.sub(r"[^a-z0-9]+", " ", s.lower()).strip()
 
 
+_LINKS = frozenset("and of the a an in to for with vs et de du des la le les un une en und der die das y el los il e".split())
+
+
 def _name_tails(name):
     """Le nom, puis le même sans 1 à 3 mots à la fin (nom d'un contenu additionnel ou d'une édition ajouté au
     raccourci : « … Shredders Revenge Radical Reptiles »). Il reste au moins 3 mots, et on ne coupe jamais un
@@ -2328,6 +2331,8 @@ def _name_tails(name):
         head, cut = words[:-k], words[-k:]
         if len(head) < 3 or re.fullmatch(r"\d+|[ivx]+", _plain(cut[0]) or "x"):
             break
+        if _plain(head[-1]) in _LINKS:
+            continue  # « Dungeons of Infinity and » : aucun jeu ne s'appelle ainsi, une recherche pour rien
         out.append(" ".join(head).rstrip(" :-–"))
     return out
 
@@ -2728,7 +2733,27 @@ def _steam_about_by_name(name, lang, allow_tails=True, allow_sub=True, sid=0):
 _wiki_wait = [0.0]  # heure jusqu'à laquelle Wikipédia demande d'attendre
 
 
+# Wikipédia accepte une dizaine de demandes par minute (mesuré le 02/01/2027), puis demande d'attendre la minute suivante.
+WIKI_PATIENCE = 65  # secondes de pause acceptées en tout pour un « À propos » automatique
+_wiki_patient = threading.Semaphore(3)  # au plus trois recherches en attente : les autres fils restent libres
+
+
 def _wiki_api(wl, params):
+    """Comme _wiki_ask ; pendant un « À propos » automatique (_fails.patience), la pause demandée par Wikipédia est
+    attendue puis la demande refaite, au lieu d'annoncer une panne de connexion."""
+    while True:
+        try:
+            return _wiki_ask(wl, params)
+        except Exception as e:
+            wait = 2.0 if "too-busy" in str(e) else _wiki_wait[0] - time.time() + 0.5
+            left = getattr(_fails, "patience", 0)
+            if not 0.5 < wait <= left:
+                raise
+            _fails.patience = left - wait
+            time.sleep(wait)
+
+
+def _wiki_ask(wl, params):
     """Demande à Wikipédia. Trop de demandes (429) : plus aucune jusqu'à l'heure indiquée, au lieu d'insister ;
     plus de réponse du tout : une pause aussi."""
     if time.time() < _wiki_wait[0]:
@@ -2825,7 +2850,7 @@ def _wiki_about(name, order, allow_tails=False, console=""):
         for group in tail_groups:
             # 1. Accès direct par titre exact (+ variante « (jeu vidéo) ») : rapide et sans bruit de recherche.
             direct = []
-            for n in group[:2]:
+            for n in group[:3]:
                 for cand in (f"{n} ({paren})", n):
                     if cand not in direct:
                         direct.append(cand)
@@ -2836,7 +2861,8 @@ def _wiki_about(name, order, allow_tails=False, console=""):
             except Exception:
                 _failed()
             # 2. Recherche classée : avec mot-clé « jeu vidéo », puis sans (certains articles disent « jeu d'arcade »).
-            for n in group:
+            # Titre raccourci (mots de DLC enlevés) : accès direct seulement, sinon la limite de Wikipédia était dépassée.
+            for n in group if group is primary else ():
                 for sq in (n + hint, n):
                     try:
                         hits = _wiki_api(wl, {"list": "search", "srsearch": sq, "srlimit": 8, "srprop": "redirecttitle"}).get("search") or []
@@ -2899,8 +2925,14 @@ def _igdb_about(name, console=""):
 
 
 def _game_about(name, lang, emulated, console="", rom="", sid=0):
-    _fails.n = 0
-    out = _game_about_find(name, lang, emulated, console, rom, sid)
+    patient = _wiki_patient.acquire(blocking=False)
+    _fails.n, _fails.patience = 0, WIKI_PATIENCE if patient else 0
+    try:
+        out = _game_about_find(name, lang, emulated, console, rom, sid)
+    finally:
+        _fails.patience = 0
+        if patient:
+            _wiki_patient.release()
     if not out.get("src") and (_fails.n or out.get("retry") == "net"):
         out["error"] = "net"  # rien trouvé, mais une source n'a pas répondu : ce n'est pas « aucune description »
     elif _fails.n:

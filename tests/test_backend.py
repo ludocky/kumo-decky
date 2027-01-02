@@ -197,6 +197,29 @@ for _hush in (_busy_http, None):
     _asked.clear()
     assert M._wiki_about("Crazy Taxi: High Roller", ["fr", "en"]) is None and len(_asked) == 1, _asked
 assert _asked == [M.QUICK] and 50 < M._wiki_wait[0] - M.time.time() <= M.QUIET
+# « À propos » d'un titre long inconnu : au plus huit demandes ; la pause demandée est attendue, sans annoncer de panne.
+assert M._name_tails("Dungeons of Infinity and Beyond") == ["Dungeons of Infinity and Beyond", "Dungeons of Infinity"]
+_slept, _sleep, _sid_by, _igdb_ab = [], M.time.sleep, M._steam_about_by_name, M._igdb_about
+
+
+def _once_http(url, key=None, limit=0, timeout=20):
+    _asked.append(url)
+    if len(_asked) == 3:
+        raise M.urllib.error.HTTPError("x", 429, "Too Many Requests", {"Retry-After": "50"}, None)
+    return b'{"query": {}}', ""
+
+
+def _fast_sleep(s):
+    _slept.append(s)
+    M._wiki_wait[0] = 0.0
+
+
+M._http, M._wiki_wait[0], M.time.sleep = _once_http, 0.0, _fast_sleep
+M._steam_about_by_name = M._igdb_about = lambda *a, **k: None
+_asked.clear()
+assert M._game_about("Dungeons of Infinity and Beyond", "fr|en", False) == {"src": ""} and len(_asked) == 9, _asked
+assert len(_slept) == 1 and 48 < _slept[0] < 52, _slept
+M.time.sleep, M._steam_about_by_name, M._igdb_about = _sleep, _sid_by, _igdb_ab
 # Réseau coupé (échec immédiat) : pas de pause, tout repart dès le retour de la connexion.
 M._wiki_wait[0] = 0.0
 _down = {"wiki"}

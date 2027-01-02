@@ -244,40 +244,48 @@ export const appIcon = (appid: number): string | null =>
 // ---------- Téléchargements ----------
 export interface Download { appid: number; name: string; paused: boolean; done: number; total: number; active: boolean }
 export interface DownloadState { current: Download | null; queue: Download[]; speed: number; secondsLeft: number; paused: boolean }
+const HERE = "0"; // ce Deck (et pas un autre ordinateur choisi dans la page Téléchargements de Steam)
 export function downloads(): DownloadState {
   return safe<DownloadState>(
     () => {
       const ds = w.downloadsStore;
-      const ov = ds.DownloadOverview ?? {};
+      const ov = ds.LocalDownloadOverview ?? {};
+      // Octets reçus et attendus, tous contenus réunis (jeu, Workshop, shaders), comme la page de Steam.
+      const sum = (it: any, k: string) => ((it.update_type_info ?? []) as any[]).reduce((n, x) => n + (Number(x?.progress?.[2]?.[k]) || 0), 0);
       const toItem = (it: any): Download => ({
         appid: it.appid,
         name: appName(it.appid),
         paused: !!it.paused,
         active: !!it.active,
-        done: Number(it.downloaded_bytes ?? it.update_bytes_downloaded ?? 0),
-        total: Number(it.total_bytes ?? it.update_bytes_to_download ?? 0),
+        done: sum(it, "bytes_in_progress"),
+        total: sum(it, "bytes_total"),
       });
-      const queued: Download[] = (ds.QueuedTransfers ?? []).map(toItem);
+      const queued: Download[] = ((ds.m_DownloadItems?.get?.(HERE) ?? ds.QueuedTransfers ?? []) as any[])
+        .filter((x) => x.queue_index !== -1 && !x.deferred_time).sort((x, y) => x.queue_index - y.queue_index).map(toItem);
       const current = queued.find((q) => q.appid === ov.update_appid) ?? queued[0] ?? null;
-      if (current && ov.update_appid === current.appid) {
-        current.done = Number(ov.update_bytes_downloaded ?? current.done);
-        current.total = Number(ov.update_bytes_to_download ?? current.total);
-      }
       return {
         current,
         queue: queued.filter((q) => q !== current),
         speed: Number(ov.update_network_bytes_per_second ?? 0),
-        secondsLeft: Number(ov.update_seconds_remaining ?? 0),
-        paused: !!ov.paused,
+        secondsLeft: Math.max(0, Number(ov.overall_estimated_time_remaining_sec ?? 0)),
+        paused: !!ov.paused || !!current?.paused,
       };
     },
     { current: null, queue: [], speed: 0, secondsLeft: 0, paused: false }
   );
 }
-const clientId = () => safe(() => w.downloadsStore.CurrentViewingRemoteClientID, undefined as any);
-export const pauseDownload = (appid: number) => safe(() => SC().Downloads.PauseAppUpdate(appid, clientId()), undefined);
-export const resumeDownload = (appid: number) => safe(() => SC().Downloads.ResumeAppUpdate(appid, clientId()), undefined);
-export const moveDownloadFirst = (appid: number) => safe(() => SC().Downloads.SetQueueIndex(appid, 0, clientId()), undefined);
+// Pause : comme le bouton de Steam, qui arrête les téléchargements (PauseAppUpdate sort le jeu de la file).
+// Jeu Epic, GOG… : Unifideck gère sa propre ligne.
+export const pauseDownload = (appid: number) => safe(() => {
+  if (w.appStore.GetAppOverviewByAppID(appid)?.app_type === 1073741824) SC().Downloads.PauseAppUpdate(appid, HERE);
+  else SC().Downloads.EnableAllDownloads(false, HERE);
+}, undefined);
+export const resumeDownload = (appid: number) => safe(() => {
+  SC().Downloads.ResumeAppUpdate(appid, HERE);
+  // Pause générale de Steam : levée aussi (sans effet s'il n'y en a pas).
+  if (w.appStore.GetAppOverviewByAppID(appid)?.app_type !== 1073741824) SC().Downloads.EnableAllDownloads(true, HERE);
+}, undefined);
+export const moveDownloadFirst = (appid: number) => safe(() => SC().Downloads.SetQueueIndex(appid, 0, HERE), undefined);
 
 // ---------- Amis ----------
 export interface Friend { accountid: number; name: string; state: number; game: string | null; avatar: string | null }
@@ -415,9 +423,10 @@ export function openGameMenu(appid: number, anchor?: EventTarget | null): boolea
 }
 
 // Menu Options de Kumo : raccourcis des plugins (illustrations, musique) + le menu complet de Steam.
-export function openKumoGameMenu(appid: number, anchor?: EventTarget | null) {
+export function openKumoGameMenu(appid: number, anchor?: EventTarget | null, first: { key: string; label: string; run: () => void }[] = []) {
   const name = appName(appid);
   const items: any[] = [];
+  for (const x of first) items.push(createElement(MenuItem, { key: x.key, onSelected: () => setTimeout(x.run, 150) }, x.label));
   // Illustrations : gérées par Kumo (plus besoin du plugin SteamGridDB).
   items.push(createElement(MenuItem, { key: "art", onSelected: () => navigate(`/kumo/illustrations/${appid}`) }, t("Modifier les illustrations…")));
   items.push(createElement(MenuItem, { key: "music", onSelected: () => navigate(`/kumo/musique/${appid}`) }, t("Musique du jeu…")));

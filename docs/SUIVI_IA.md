@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2027-01-02 (Claude, **`v0.4.96` publiée en stable** via GitHub Actions : gauche / droite entre les colonnes de succès)
+> Dernière mise à jour : 2027-01-02 (Claude, **`v0.4.97` publiée en stable** via GitHub Actions : bouton d'installation qui se remplit, échec de lancement)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.96` | [`v0.4.96`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.96) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.95 avec gauche / droite entre les deux colonnes de la fenêtre Succès |
+| **`main`** | `0.4.97` | [`v0.4.97`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.97) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.96 avec le bouton d'installation qui se remplit, la carte d'échec de lancement et les corrections du panneau et de « À propos » |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,14 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### BS. Stable `0.4.97` — Bouton d'installation qui se remplit, échec de lancement
+- **Téléchargement** (`library.ts` `downloadOf`, `installGame`, `cancelInstall` ; `Pages.tsx` `FillLayers`, `CineDock` ; `cineCss.ts` `.kp-fil`) : avancement compté sur les octets du jeu seulement (`update_type_info[0].progress[2]`), car Steam passe des shaders au milieu, chacun de 0 à 100 % ; jamais de recul ; « Jouer » quand l'état du jeu le dit, pas à la sortie de la file. La fenêtre de Steam est validée en silence (`ContinueInstall` à l'état 7, une fois la fenêtre montée) s'il n'y a qu'un disque et assez de place ; sinon, ou si le jeu n'est pas pris en charge par le Deck, elle s'affiche.
+- **Pause** : `EnableAllDownloads(false)` pour les jeux Steam (`PauseAppUpdate` sort le jeu de la file), `PauseAppUpdate` pour les lignes d'Unifideck. **Annuler** : `OpenUninstallWizard(…, true)` efface sans rien demander, toujours après la confirmation de Kumo.
+- **Panneau** (`steam.ts` `downloads`) : lit `LocalDownloadOverview` et les lignes de ce Deck (`DownloadOverview` est une méthode).
+- **Échec de lancement** (`library.ts` `LaunchFail`, `Pages.tsx` `FailCard`) : jeu fermé avant d'afficher sa fenêtre, ou « déjà ouvert » (erreur 16).
+- **À propos** (`main.py`) : moins de recherches Wikipédia et attente de la pause demandée. **Divers** : boutons du panneau de même taille, fond violet des raccourcis, zone de message sans cadre carré au survol.
+- Essai sans télécharger : `__kumoDlTest(appid, 48, "run"|"pause"|"prep"|"wait"|"end")`. À confirmer : un vrai téléchargement complet, les jeux Epic / GOG, la vraie erreur 16.
 
 ### BR. Stable `0.4.96` — Gauche / droite entre les colonnes de succès
 - **Cause** : dans `HuntBody` (`Hunt.tsx`), les deux listes étaient posées dans un simple `div`. Steam les croyait l'une sous l'autre.

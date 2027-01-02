@@ -51,6 +51,10 @@ ${head ? `${head}[data-kmn-hidden]{visibility:hidden}` : ""}
 .GenericConfirmDialog:is([data-kmn-dlg=desktop],[data-kmn-dlg=danger]) .DialogButton.Primary:is(.gpfocus,:hover){box-shadow:0 0 0 3px var(--kmn-card),0 0 0 6px #E5484D!important}
 /* Membres d'un groupe, canaux de texte et vocaux : Steam écrit en blanc ou en pastel, illisible sur la carte claire. */
 .GenericConfirmDialog :is(.friend,.chatRoomTextChannel,.chatRoomVoiceChannel) :not(img):not(.avatarStatus){color:var(--kmn-ink)!important}
+/* Raccourcis du bouton Steam : le bloc presque noir de Steam prend le violet de la carte sombre, dans les deux thèmes
+   (ses dessins de boutons sont blancs, ils disparaîtraient sur la carte claire). */
+.GenericConfirmDialog .Panel[class*=" controller_"]{background:#231D3D!important}
+.GenericConfirmDialog .Panel[class*=" controller_"] *{border-bottom-color:#3A3160!important}
 /* Inviter des contacts, créer un chat de groupe : fenêtre à part chez Steam, même carte Kumo. */
 .CreateChatDialog{background:var(--kmn-card)!important;border:3px solid var(--kmn-line)!important;border-radius:28px!important;box-shadow:0 22px 56px rgba(0,0,0,.5)!important;overflow:hidden}
 .CreateChatDialog *{font-family:"Kumo Nunito",sans-serif!important}

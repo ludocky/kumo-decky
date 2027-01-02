@@ -297,7 +297,7 @@ const ReglagesTab: FC<{ open: boolean }> = ({ open }) => {
   return (
     <>
       <h1 className="kumo-pill">{t("Réglages rapides")}</h1>
-      <Focusable className="kumo-grid2" flow-children="grid" noFocusRing>
+      <Focusable className="kumo-grid2" flow-children="grid" navEntryPreferPosition={2} noFocusRing>
         {S.brightness.available() ? (
           <SliderTile color="yellow" icon={<I.IcSun />} title={t("Luminosité")} value={bright}
             onChange={(v) => { setBrightLocal(v); S.brightness.set(v); }} />
@@ -326,16 +326,16 @@ const ReglagesTab: FC<{ open: boolean }> = ({ open }) => {
           sub={dnd ? t("Notifications coupées") : t("Notifications actives")} onToggle={() => { S.doNotDisturb.set(!dnd); setTimeout(refresh, 400); }} />
       </Focusable>
       <span className="kumo-sub">{t("Apparence de Kumo")}</span>
-      <Focusable className="kumo-row" flow-children="row" noFocusRing>
-        <Btn className={`kumo-big ${theme === "light" ? "kumo-soft kumo-picked" : ""}`} onPress={() => setTheme("light")}>
-          <I.IcSun size={20} />{t("Clair")}
+      <Focusable className="kumo-grid2" flow-children="grid" navEntryPreferPosition={2} noFocusRing>
+        <Btn className={`kumo-big kumo-pad ${theme === "light" ? "kumo-soft kumo-picked" : ""}`} onPress={() => setTheme("light")}>
+          <span className="kumo-pad-ic"><I.IcSun size={20} /></span><span className="kumo-pad-name">{t("Clair")}</span>
         </Btn>
-        <Btn className={`kumo-big ${theme === "dark" ? "kumo-soft kumo-picked" : ""}`} onPress={() => setTheme("dark")}>
-          <I.IcMoon size={20} />{t("Sombre")}
+        <Btn className={`kumo-big kumo-pad ${theme === "dark" ? "kumo-soft kumo-picked" : ""}`} onPress={() => setTheme("dark")}>
+          <span className="kumo-pad-ic"><I.IcMoon size={20} /></span><span className="kumo-pad-name">{t("Sombre")}</span>
         </Btn>
       </Focusable>
       <span className="kumo-sub">{t("Boutons affichés")}</span>
-      <Focusable className="kumo-grid2" flow-children="grid" noFocusRing>
+      <Focusable className="kumo-grid2" flow-children="grid" navEntryPreferPosition={2} noFocusRing>
         {GLYPH_STYLES.map((p) => (
           <Btn key={p.data} className={`kumo-big kumo-pad ${glyphs === p.data ? "kumo-soft kumo-picked" : ""}`} onPress={() => setGlyphStyle(p.data)} label={p.label}>
             <GlyphPreview s={p.data} /><span className="kumo-pad-name">{p.label}</span>
@@ -343,15 +343,15 @@ const ReglagesTab: FC<{ open: boolean }> = ({ open }) => {
         ))}
       </Focusable>
       <span className="kumo-sub">{t("Système")}</span>
-      <Focusable className="kumo-row" flow-children="row" noFocusRing>
+      <Focusable className="kumo-grid2" flow-children="grid" navEntryPreferPosition={2} noFocusRing>
         {S.bluetoothAvailable() && (
           // Mode Jeu : l'interrupteur Bluetooth est en haut des réglages du volet de droite.
-          <Btn className="kumo-big" onPress={() => S.openQuickAccess(QuickAccessTab.Settings)}>
-            <I.IcBluetooth size={20} />{t("Bluetooth et plus")}
+          <Btn className="kumo-big kumo-pad" onPress={() => S.openQuickAccess(QuickAccessTab.Settings)}>
+            <span className="kumo-pad-ic"><I.IcBluetooth size={20} /></span><span className="kumo-pad-name">{t("Bluetooth et plus")}</span>
           </Btn>
         )}
-        <Btn className="kumo-big" onPress={() => S.navigate("/settings")}>
-          <I.IcSliders size={20} />{t("Réglages Steam")}
+        <Btn className="kumo-big kumo-pad" onPress={() => S.navigate("/settings")}>
+          <span className="kumo-pad-ic"><I.IcSliders size={20} /></span><span className="kumo-pad-name">{t("Réglages Steam")}</span>
         </Btn>
       </Focusable>
     </>

@@ -1,6 +1,6 @@
 import { callable, toaster } from "@decky/api";
 import { every, useSigTick } from "../playing";
-import { Focusable, footerClasses, ModalRoot, QuickAccessTab, TextField } from "@decky/ui";
+import { ConfirmModal, Focusable, footerClasses, ModalRoot, QuickAccessTab, TextField } from "@decky/ui";
 import { createPortal } from "react-dom";
 import { FC, FocusEvent, memo, ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as L from "../library";
@@ -1432,6 +1432,62 @@ const MissingCard: FC<{ m: Missing }> = ({ m }) => (
     </Focusable>
   </Focusable>
 );
+// Échec de lancement (maquette BH) : rose quand le jeu s'est fermé tout seul, jaune quand Steam le croit encore ouvert.
+// La carte prend la place des tuiles (TV) ou d'« À propos » (Portable), et reste jusqu'au choix ou au départ de la fiche.
+function useLaunchFail(g: L.Game | null): L.LaunchFail | null {
+  const appid = g?.appid ?? 0;
+  const [f, setF] = useState(() => L.failOf(appid));
+  useEffect(() => { const up = () => setF(L.failOf(appid)); up(); return L.onLaunchChange(up); }, [appid]);
+  // Départ de la fiche (et non simple nouveau dessin de la page) : la carte a fait son temps.
+  useEffect(() => () => { window.setTimeout(() => { if (L.failOf(appid) && currentAppId() !== appid) L.dismissFail(); }, 500); }, [appid]);
+  return f && f.game.appid === appid ? f : null;
+}
+const FailChip: FC<{ n: IconId; children: ReactNode }> = ({ n, children }) => <span className="kp-fail-chip"><KIcon n={n} size={18} />{children}</span>;
+const FailCard: FC<{ g: L.Game; f: L.LaunchFail; d: any; compact?: boolean }> = ({ g, f, d, compact }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [ask, setAsk] = useState(false);
+  const since = useRef(0);
+  const emu = emuInfo(g.raw);
+  const tier = useTier(g, true);
+  const tool: string = emu?.emulator || d?.strCompatToolDisplayName || "";
+  // La manette arrive sur la carte, sauf si une fenêtre (celle de Steam) est ouverte par-dessus.
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      const box = ref.current, a = box?.ownerDocument.activeElement;
+      if (box && (!a || a === box.ownerDocument.body || a.closest(".kp-page"))) box.querySelector<HTMLElement>(".kp-tab")?.focus();
+    }, 250);
+    return () => window.clearTimeout(id);
+  }, [f.kind]);
+  const ignore = () => { const doc = ref.current?.ownerDocument; L.dismissFail(); restoreFocus(null, doc); };
+  // Deux temps, comme « Quitter » : un double appui ne ferme pas la partie.
+  const relaunch = () => {
+    if (!ask) { since.current = Date.now(); setAsk(true); return; }
+    if (Date.now() - since.current > 600) { setAsk(false); L.closeAndPlay(g); }
+  };
+  const open = f.kind === "open";
+  return (
+    <Focusable ref={ref} className={`kp-fail ${open ? "kp-fail-open" : ""}`} flow-children="row" noFocusRing>
+      <span className="kp-fail-ic" aria-hidden="true"><KIcon n={open ? "duree" : "eclair"} size={compact ? 20 : 30} /></span>
+      <div className="kp-fail-txt" role="status">
+        <b className="kp-f">{!open ? t("Le jeu s’est fermé avant de s’afficher") : ask ? t("Fermer la partie ouverte ?") : t("Steam croit ce jeu encore ouvert")}</b>
+        <span>{!open ? t("Tu peux réessayer, ou changer ses réglages de lancement.") : ask ? t("Ce qui n’est pas sauvegardé dans le jeu sera perdu.") : t("Il faut le fermer avant de pouvoir le relancer.")}</span>
+        {!open && <span className="kp-fail-chips">
+          <FailChip n="temps">{t("Arrêté après {n} s", { n: f.secs })}</FailChip>
+          {emu && <FailChip n="manette">{emu.console}</FailChip>}
+          {tool && <FailChip n="emulateur">{tool}</FailChip>}
+          {!emu && tier?.tier && <FailChip n="coche">ProtonDB · {TIERS[tier.tier]}</FailChip>}
+        </span>}
+      </div>
+      <Focusable className="kp-fail-act" flow-children="row" noFocusRing>
+        {!open ? <Press className="kp-tab kp-green" onPress={() => L.playGame(g)} autoFocus><Glyph b="confirm" />{t("Réessayer")}</Press>
+          : <Press className={`kp-tab ${f.busy ? "kp-off" : ask ? "kp-fail-no" : "kp-green"}`} onPress={f.busy ? () => undefined : relaunch} autoFocus>
+            {!f.busy && <Glyph b="confirm" />}{f.busy ? t("Fermeture…") : ask ? t("Confirmer") : t("Fermer et relancer")}</Press>}
+        {!open && <Press className="kp-tab" onPress={() => S.navigate(`/app/${g.appid}/properties`)}><KIcon n="proprietes" size={compact ? 15 : 19} />{t("Propriétés")}</Press>}
+        <Press className="kp-tab" onPress={ignore}>{t("Ignorer")}</Press>
+      </Focusable>
+    </Focusable>
+  );
+};
 // Jouer quand le fichier manque : la manette va sur l'encadré au lieu de lancer un jeu qui échouerait.
 const toMissingCard = () => {
   const doc: Document = (S.mainWindow() as any)?.BrowserWindow?.document ?? document;
@@ -1735,13 +1791,40 @@ const CineQuit: FC<{ g: L.Game; onMenu: () => void; ic: number }> = ({ g, onMenu
   );
 };
 
-const CineDock: FC<{ g: L.Game; d: any; missing: Missing | null; onSteam: () => void; onRetro?: (() => void) | null; ic: number; tv?: boolean }> = ({ g, d, missing, onSteam, onRetro, ic, tv }) => {
+const askCancel = (g: L.Game) => {
+  if (g.raw?.app_type === SHORTCUT_TYPE) { L.cancelInstall(g); return; } // Unifideck pose sa propre question
+  openModal("annulation d'une installation", () => (
+    <ConfirmModal strTitle={t("Annuler l'installation ?")} strOKButtonText={t("Annuler l'installation")} strCancelButtonText={t("Continuer")}
+      strDescription={t("{g} : ce qui est déjà téléchargé sera effacé.", { g: g.name })} bDestructiveWarning onOK={() => L.cancelInstall(g)} />
+  ));
+};
+// Le bouton qui se remplit (maquette BI1) : deux couches identiques, la claire découverte selon l'avancement.
+const FillLayers: FC<{ d: L.Dl; ic: number }> = ({ d, ic }) => {
+  const inner = <><span className="kp-cine-pc"><Ci n={d.paused ? "play" : "dl"} size={Math.round(ic * 0.9)} /></span><span>{L.downloadText(d)}</span></>;
+  return (
+    <>
+      <span className="kp-fil-l">{inner}</span>
+      <span className="kp-fil-l kp-fil-f" aria-hidden="true" style={{ "--p": d.pct } as any}>{inner}</span>
+    </>
+  );
+};
+
+const CineDock: FC<{ g: L.Game; d: any; missing: Missing | null; onSteam: () => void; onRetro?: (() => void) | null; ic: number; tv?: boolean; failed?: boolean }> = ({ g, d, missing, onSteam, onRetro, ic, tv, failed }) => {
   const ref = useRef<HTMLSpanElement>(null);
-  const menu = () => S.openKumoGameMenu(g.appid, ref.current?.querySelector<HTMLElement>(".kp-cine-rb") ?? undefined);
+  const menu = () => {
+    const now = L.downloadOf(g.appid);
+    S.openKumoGameMenu(g.appid, ref.current?.querySelector<HTMLElement>(".kp-cine-rb") ?? undefined, now ? [
+      { key: "dls", label: t("Page Téléchargements de Steam"), run: () => { L.openDownloads(); } },
+      ...(now.update ? [] : [{ key: "stop", label: t("Annuler l'installation…"), run: () => askCancel(g) }]),
+    ] : []);
+  };
   const ach = useAchievements(g, d);
   const raOk = useRaSupported(g.appid, !!onRetro);
-  useSigTick(1500, () => `${L.isRunning(g)}${L.isClosing(g)}${JSON.stringify(L.downloadOf(g.appid))}`);
-  const dl = g.installed ? L.downloadOf(g.appid) : null;
+  useSigTick(1500, () => `${L.isRunning(g)}${L.isClosing(g)}`);
+  // « Installé » est relu avec l'avancement : pas de « Installer » d'un instant entre 99 % et « Jouer ».
+  const fresh = () => L.gameById(g.appid)?.installed ?? g.installed;
+  useSigTick(700, () => `${fresh()}${JSON.stringify(L.downloadOf(g.appid))}`);
+  const dl = L.downloadOf(g.appid), installed = fresh();
   const closing = L.isClosing(g);
   const running = !closing && L.isRunning(g);
   // Le bouton principal change (lancement, fin du jeu) : la sélection de la manette, partie avec l'ancien, est rendue.
@@ -1750,15 +1833,17 @@ const CineDock: FC<{ g: L.Game; d: any; missing: Missing | null; onSteam: () => 
     if (first.current) { first.current = false; return; }
     restoreFocus(null, ref.current?.ownerDocument);
   }, [running, closing]);
-  const pc = <span className="kp-cine-pc"><Ci n={g.installed && !dl ? "play" : "dl"} size={Math.round(ic * 0.9)} /></span>;
+  const pc = <span className="kp-cine-pc"><Ci n={installed ? "play" : "dl"} size={Math.round(ic * 0.9)} /></span>;
   return (
     <Focusable className="kp-cine-dock" flow-children="row" noFocusRing>
       {closing ? <Press className="kp-cine-play kp-off" onMenu={menu} autoFocus>{pc}{t("Fermeture…")}</Press>
         : running ? <CineQuit g={g} onMenu={menu} ic={ic} />
-        : !g.installed ? <Press className="kp-cine-play" onPress={onSteam} onMenu={menu} autoFocus>{pc}{t("Installer")}<SizePill g={g} d={d} /></Press>
-        : dl ? <Press className="kp-cine-play kp-dl" onPress={L.openDownloads} onMenu={menu} autoFocus label={t("Page Téléchargements de Steam")}>{pc}{L.downloadText(dl)}</Press>
+        : dl ? <Press className={`kp-cine-play kp-fil${dl.paused ? " kp-pa" : dl.phase === "prep" ? " kp-prep" : ""}`} onMenu={menu} autoFocus label={L.downloadText(dl)}
+            okLabel={dl.phase === "end" ? t("Patienter") : dl.paused ? t("Reprendre") : dl.phase === "wait" ? t("Télécharger maintenant") : t("Pause")}
+            onPress={() => (dl.phase === "end" ? undefined : dl.paused || dl.phase === "wait" ? S.resumeDownload(g.appid) : S.pauseDownload(g.appid))}><FillLayers d={dl} ic={ic} /></Press>
+        : !installed ? <Press className="kp-cine-play" onPress={() => { if (!L.installGame(g.appid)) onSteam(); }} onMenu={menu} autoFocus>{pc}{t("Installer")}<SizePill g={g} d={d} /></Press>
         : missing ? <Press className="kp-cine-play kp-off" onPress={() => toMissingCard()} onMenu={menu} label={t("Fichier du jeu introuvable")}>{pc}{t("Jouer")}</Press>
-        : <Press className="kp-cine-play" onPress={() => L.playGame(g)} onMenu={menu} autoFocus>{pc}{t("Jouer")}</Press>}
+        : <Press className="kp-cine-play" onPress={() => L.playGame(g)} onMenu={menu} autoFocus={!failed}>{pc}{t("Jouer")}</Press>}
       {running && <CineRb c="#3FD07A" label={t("Reprendre")} onPress={() => L.playGame(g)} autoFocus><Ci n="play" size={ic} /></CineRb>}
       <CineFav g={g} ic={ic} />
       {ach && ach.nTotal > 0 ? <CineRb c="#FF9A4D" label={t("Succès")} onPress={() => openHunt(g)}><Ci n="trophy" size={ic} /></CineRb>
@@ -2259,7 +2344,7 @@ export const Marquee: FC<{ text: string; className?: string; seg?: boolean }> = 
   );
 };
 
-const CineTiles: FC<{ g: L.Game; sc: GameAbout | null; setSc?: (v: GameAbout | null) => void; reloadAbout?: () => void; compact?: boolean; missing?: Missing | null }> = ({ g, sc, setSc, reloadAbout, compact, missing }) => {
+const CineTiles: FC<{ g: L.Game; sc: GameAbout | null; setSc?: (v: GameAbout | null) => void; reloadAbout?: () => void; compact?: boolean; missing?: Missing | null; fail?: ReactNode }> = ({ g, sc, setSc, reloadAbout, compact, missing, fail }) => {
   const life = useLife(g);
   const ab = useAbout(g, sc);
   useEffect(() => { if (ab) shareAbout(g.appid, ab); });
@@ -2330,7 +2415,7 @@ const CineTiles: FC<{ g: L.Game; sc: GameAbout | null; setSc?: (v: GameAbout | n
     </Focusable>
   );
   if (!compact) return row;
-  return <>{row}{missing ? <MissingCard m={missing} /> : aboutTile || emptyTile}</>;
+  return <>{row}{missing ? <MissingCard m={missing} /> : fail || aboutTile || emptyTile}</>;
 };
 
 const SrcLogo: FC<{ path: string; size: number }> = ({ path, size }) => (
@@ -2389,6 +2474,7 @@ const cinePad = (g: L.Game, patch: import("../patches").Patch | null, shots: Sho
 
 const CineGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null; sc: GameAbout | null; setSc: (v: GameAbout | null) => void; reloadAbout: () => void; missing: Missing | null; onSteam: () => void }> = ({ g, d, patch, sc, setSc, reloadAbout, missing, onSteam }) => {
   useSources();
+  const fail = useLaunchFail(missing ? null : g);
   const shots = useShots(g);
   const modes = useModes(g, sc);
   const emu = emuInfo(g.raw);
@@ -2405,10 +2491,10 @@ const CineGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null
         {/* Comme en Portable, la fiche tient sur un écran : mise à jour récente en pastille (Y lit les notes),
             RetroAchievements dans une fenêtre ouverte par le bouton Succès. */}
         <CineChips g={g} d={d} emu={emu} patch={patch} players={sc?.players} modes={modes} />
-        <CineDock g={g} d={d} missing={missing} onSteam={onSteam} onRetro={emu ? () => openRetroModal(g) : null} ic={27} tv />
+        <CineDock g={g} d={d} missing={missing} failed={!!fail} onSteam={onSteam} onRetro={emu ? () => openRetroModal(g) : null} ic={27} tv />
       </div>
       {missing && <MissingCard m={missing} />}
-      <CineTiles g={g} sc={sc} setSc={setSc} reloadAbout={reloadAbout} />
+      {fail ? <FailCard g={g} f={fail} d={d} /> : <CineTiles g={g} sc={sc} setSc={setSc} reloadAbout={reloadAbout} />}
     </Page>
   );
 };
@@ -2465,6 +2551,7 @@ function openRetroModal(g: L.Game) {
 
 const PGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null; sc: GameAbout | null; setSc: (v: GameAbout | null) => void; reloadAbout: () => void; missing: Missing | null; onSteam: () => void }> = ({ g, d, patch, sc, setSc, reloadAbout, missing, onSteam }) => {
   useSources();
+  const fail = useLaunchFail(missing ? null : g);
   const shots = useShots(g);
   const modes = useModes(g, sc);
   const emu = emuInfo(g.raw);
@@ -2480,9 +2567,9 @@ const PGame: FC<{ g: L.Game; d: any; patch: import("../patches").Patch | null; s
         <CineLogo g={g} />
         {/* Portable : pas d'encadré Nouveautés, la mise à jour récente reste en pastille. */}
         <CineChips g={g} d={d} emu={emu} patch={patch} players={sc?.players} modes={modes} />
-        <CineDock g={g} d={d} missing={missing} onSteam={onSteam} onRetro={emu ? () => openRetroModal(g) : null} ic={18} />
+        <CineDock g={g} d={d} missing={missing} failed={!!fail} onSteam={onSteam} onRetro={emu ? () => openRetroModal(g) : null} ic={18} />
       </div>
-      <CineTiles g={g} sc={sc} setSc={setSc} reloadAbout={reloadAbout} compact missing={missing} />
+      <CineTiles g={g} sc={sc} setSc={setSc} reloadAbout={reloadAbout} compact missing={missing} fail={fail && <FailCard g={g} f={fail} d={d} compact />} />
     </Page>
   );
 };

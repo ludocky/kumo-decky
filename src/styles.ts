@@ -190,6 +190,7 @@ html[data-kumo-theme=dark] .kumo-tile.kumo-off{background-color:#2D2650;color:#A
 .kumo-scroll>.kumo-sub+*{margin-top:-8px}
 .kumo-scroll{padding-bottom:16px}
 .kumo-pad-name{overflow:hidden;text-overflow:ellipsis}
+.kumo-pad-ic{flex:none;width:24px;display:flex;justify-content:center}
 .kumo-btn.gpfocus .kg{box-shadow:0 0 0 2px rgba(255,255,255,.55)}
 /* ---------- Apparence sombre ---------- */
 html[data-kumo-theme=dark] .kumo-root{--ink:#EEEAFB;--muted:#A9A1C6;--violet:#7B5CFF;--lav:#33295F;background:#15112A}
