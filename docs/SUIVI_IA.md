@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2027-01-02 (Claude, **`v0.4.97` publiée en stable** via GitHub Actions : bouton d'installation qui se remplit, échec de lancement)
+> Dernière mise à jour : 2027-01-02 (Claude, **`v0.4.98` publiée en stable** via GitHub Actions : temps des jeux non Steam, durée de vie selon l'année)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.97` | [`v0.4.97`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.97) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.96 avec le bouton d'installation qui se remplit, la carte d'échec de lancement et les corrections du panneau et de « À propos » |
+| **`main`** | `0.4.98` | [`v0.4.98`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.98) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.97 avec le temps de jeu des jeux non Steam et la durée de vie choisie selon l'année |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,11 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### BT. Stable `0.4.98` — Temps des jeux non Steam, durée de vie selon l'année
+- **Temps de jeu** (`playtime.ts`) : Steam compte le temps des raccourcis mais laisse `minutes_playtime_forever` à 0 ; `SteamClient.Apps.GetPlaytime(appid)` donne le vrai. Lu au démarrage, puis 1,5 s et 15 s après la fin d'une partie. `nPlaytimeLastTwoWeeks` est faux pour ces jeux (égal au total) : pas affiché.
+- **Durée de vie** (`main.py` `_life_find`) : IGDB a une fiche par machine, souvent sans durée. La recherche s'élargit aux autres machines, seulement pour le même titre et la même année (à un an près) ; fiches en double : la plus renseignée. Cache `life.json` v4 pour les jeux émulés, v3 gardé pour les autres, choix à la main conservés.
+- **À confirmer** : le temps relu après une vraie partie.
 
 ### BS. Stable `0.4.97` — Bouton d'installation qui se remplit, échec de lancement
 - **Téléchargement** (`library.ts` `downloadOf`, `installGame`, `cancelInstall` ; `Pages.tsx` `FillLayers`, `CineDock` ; `cineCss.ts` `.kp-fil`) : avancement compté sur les octets du jeu seulement (`update_type_info[0].progress[2]`), car Steam passe des shaders au milieu, chacun de 0 à 100 % ; jamais de recul ; « Jouer » quand l'état du jeu le dit, pas à la sortie de la file. La fenêtre de Steam est validée en silence (`ContinueInstall` à l'état 7, une fois la fenêtre montée) s'il n'y a qu'un disque et assez de place ; sinon, ou si le jeu n'est pas pris en charge par le Deck, elle s'affiche.

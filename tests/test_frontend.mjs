@@ -128,7 +128,7 @@ check(keptSelection(null, 2, games) === null, "pas de grille");
 // Veille du Deck : l'horloge « éveillée » avance de 10 min pendant que l'heure avance de 2 h.
 let life = null, up = 0, clock = 1e12;
 const FakeDate = class extends Date { static now() { return clock; } };
-const session = loadTs("src/session.ts", { "./library": { gameById: () => ({ minutes: 60 }), watchGhost: () => {} }, "./rarity": {}, "./music": { stopForGame: () => {} } },
+const session = loadTs("src/session.ts", { "./playtime": { startPlaytimes() {}, playtimeAfter() {}, stopPlaytimes() {} }, "./library": { gameById: () => ({ minutes: 60 }), watchGhost: () => {} }, "./rarity": {}, "./music": { stopForGame: () => {} } },
   { window: { SteamClient: { GameSessions: { RegisterForAppLifetimeNotifications: (f) => { life = f; return {}; } } } }, performance: { now: () => up }, Date: FakeDate });
 session.startSessions();
 const play = (awakeMs, realMs) => { life({ unAppID: 7, bRunning: true }); up += awakeMs; clock += realMs; life({ unAppID: 7, bRunning: false }); return session.endedSession(); };
@@ -170,7 +170,8 @@ const app = { appid: 7, gameid: "7", display_name: "Jeu", app_type: 1 };
 const fast = (f, ms) => setTimeout(f, ms > 60000 ? 1e6 : ms / 100);
 const i18n = { t: (x) => x, tn: (_, x) => x, locale: "fr" };
 const any = new Proxy({}, { get: (_, k) => (k === "__esModule" ? false : () => undefined) });
-const lib = loadTs("src/library.ts", { "./i18n": new Proxy(i18n, { get: (o, k) => o[k] ?? ((x) => x) }), "./music": any, "./stores": any, "./steam": any, "./rarity": any, react: any, "@decky/api": any, "@decky/ui": any }, {
+const PT = { shortcutMinutes: () => 0 };
+const lib = loadTs("src/library.ts", { "./playtime": PT, "./i18n": new Proxy(i18n, { get: (o, k) => o[k] ?? ((x) => x) }), "./music": any, "./stores": any, "./steam": any, "./rarity": any, react: any, "@decky/api": any, "@decky/ui": any }, {
   window: { SteamUIStore: ui, setTimeout: fast, setInterval: () => 0, clearTimeout, appStore: { GetAppOverviewByAppID: () => app, allApps: [app] },
     SteamClient: { Apps: steamApps = { TerminateApp: () => { ended7++; }, RunGame: () => {}, RegisterForGameActionTaskChange: reg("task"), RegisterForGameActionEnd: reg("end"), RegisterForGameActionShowError: reg("error") },
       System: { UI: { RegisterForFocusChangeEvents: reg("focus") } }, GameSessions: { RegisterForAppLifetimeNotifications: reg("life") } } },
@@ -191,10 +192,25 @@ await wait(60);
 check(lib.currentLaunch(), "jeu lancé : l'écran attend sa fenêtre");
 lib.hideLaunch();
 
+// Temps de jeu des jeux hors Steam : demandé à Steam, relu après une partie ; les jeux Steam gardent le leur.
+{
+  const apps = [{ appid: 1, app_type: 1, minutes_playtime_forever: 9 }, { appid: 2, app_type: 1073741824 }, { appid: 3, app_type: 1073741824, minutes_playtime_forever: 50 }];
+  const time = { 1: 99, 2: 6, 3: 40 }, asked = [];
+  const env = { window: { setTimeout: fast, clearTimeout, appStore: { allApps: apps, GetAppOverviewByAppID: (id) => apps.find((x) => x.appid === id) },
+    SteamClient: { Apps: { GetPlaytime: async (id) => { asked.push(id); return { nPlaytimeForever: time[id] }; } } } }, localStorage: { getItem: () => null, setItem: () => {} }, document: {}, setTimeout: fast };
+  const pt = loadTs("src/playtime.ts", {}, env);
+  const l4 = loadTs("src/library.ts", { "./playtime": pt, "./i18n": i18n, "./music": any, "./stores": any, "./steam": any, "./rarity": any, react: any, "@decky/api": any, "@decky/ui": any }, env);
+  pt.startPlaytimes(); await wait(10);
+  check([1, 2, 3].map((id) => l4.gameById(id).minutes).join() === "9,6,50" && asked.join() === "2,3", "temps des jeux hors Steam");
+  time[2] = 31; pt.playtimeAfter(1); pt.playtimeAfter(2); await wait(40);
+  check(l4.gameById(2).minutes === 31 && !asked.includes(1), "relu après la partie");
+  apps.length = 0; pt.startPlaytimes(1); await wait(80); pt.stopPlaytimes();
+}
+
 // Téléchargement : un seul passage de 0 à 100 %, compté sur le jeu et non sur les shaders ; jamais de recul.
 {
   const env = { window: { setTimeout, setInterval: () => 0, clearTimeout, SteamUIStore: ui }, localStorage: { getItem: () => null, setItem: () => {} }, document: {}, setTimeout };
-  const d3 = loadTs("src/library.ts", { "./i18n": { ...i18n, t: (x, v) => x.replace("{p}", v?.p) }, "./music": any, "./stores": any, "./steam": any, "./rarity": any, react: any, "@decky/api": any, "@decky/ui": any }, env);
+  const d3 = loadTs("src/library.ts", { "./playtime": PT, "./i18n": { ...i18n, t: (x, v) => x.replace("{p}", v?.p) }, "./music": any, "./stores": any, "./steam": any, "./rarity": any, react: any, "@decky/api": any, "@decky/ui": any }, env);
   const w3 = env.window, me = { display_status: 7 };
   let it = null, ov = {};
   const app3 = { appid: 7, app_type: 1, local_per_client_data: me };
@@ -303,7 +319,7 @@ lib.hideLaunch();
     appStore: { GetAppOverviewByAppID: () => o, allApps: [] }, setTimeout: () => 0, setInterval: () => 0, clearTimeout: () => {} };
   const env = { window, localStorage: { getItem: () => null, setItem: () => {} }, document: {}, setTimeout: () => 0, clearInterval: () => {}, clearTimeout: () => {}, performance };
   const steamTs = loadTs("src/steam.ts", { "@decky/ui": any, react: any, "./i18n": i18n }, env);
-  const l2 = loadTs("src/library.ts", { "./i18n": new Proxy(i18n, { get: (x, k) => x[k] ?? ((v) => v) }), "./music": any, "./stores": any, "./steam": steamTs, "./rarity": any, react: any, "@decky/api": any, "@decky/ui": any }, env);
+  const l2 = loadTs("src/library.ts", { "./playtime": PT, "./i18n": new Proxy(i18n, { get: (x, k) => x[k] ?? ((v) => v) }), "./music": any, "./stores": any, "./steam": steamTs, "./rarity": any, react: any, "@decky/api": any, "@decky/ui": any }, env);
   const jeu = { appid: 7, gameid: "700", name: "Jeu" };
   const status = (n, open) => { o.local_per_client_data.display_status = n; store.RunningApps = open ? [{ appid: 7, m_gameid: "700" }] : []; did.length = 0; };
   status(4, true); steamTs.quitGame(7);

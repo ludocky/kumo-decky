@@ -43,6 +43,30 @@ assert M._life_rank("Persona 5 Royal", "Persona 5") == 4
 assert M._life_rank("Game DX Plus", "Game DX") == 4
 assert M._life_rank("Hollow Knight", "Hollow Knight") == 1
 
+# 4 bis. Jeux du même nom : l'année départage, même quand la fiche de la machine n'a pas de durée.
+def _life_year_test():
+    ts = lambda y: int(__import__("calendar").timegm((y, 6, 1, 0, 0, 0)))
+    n = "Need for Speed: Most Wanted"
+    g = lambda i, y, name=n: {"id": i, "name": name, "first_release_date": ts(y)}
+    wide = [g(1, 2012), g(2, 2005), g(3, 2005), g(5, 2005, n + " 2"), g(4, 2005)]
+    olds = M._igdb_search, M._igdb_times
+    hours = {1: 50, 2: 9, 3: 400, 5: 7}
+    M._igdb_times = lambda ids: {i: {"hastily": 3600 * i, "count": hours[i]} for i in ids if i in hours}
+    try:
+        M._igdb_search = lambda name, console="", fields="": [g(4, 2005)] if console else wide
+        assert [x["id"] for x in M._life_find(0, n, "gc")] == [3, 2], "même année, la plus renseignée d'abord"
+        M._igdb_search = lambda name, console="", fields="": [{"id": 4, "name": n}] if console else wide
+        assert M._life_find(0, n, "gc") == [], "année inconnue : rien plutôt qu'un autre jeu"
+        assert [x["id"] for x in M._life_find(0, n, "gc", 2012)] == [1], "année de ScreenScraper"
+        M._igdb_search = lambda name, console="", fields="": wide
+        assert [x["id"] for x in M._life_find(0, n, "gc", 2012)][0] == 1, "la bonne année passe devant"
+        assert [x["id"] for x in M._life_find(0, n, "")] == [1, 2, 3], "jeu de PC sans année : ordre d'IGDB"
+    finally:
+        M._igdb_search, M._igdb_times = olds
+
+
+_life_year_test()
+
 # 5. Nettoyage de nom de ROM (_title_from_rom) et détection de ROM générique (_ss_rom_usable).
 assert M._title_from_rom("Legend of Zelda, The - The Wind Waker (USA) (En,Fr)") == "The Legend of Zelda - The Wind Waker"
 assert not M._ss_rom_usable("game.iso")
@@ -676,7 +700,7 @@ with _tmp.TemporaryDirectory() as _d20:
     asyncio.run(p20.about_pick(9, "fr", {"src": "wiki", "text": "Choisi", "title": "X"}))
     assert ab("Encore un nom")["text"] == "Choisi", "un choix fait à la main survit au changement de nom"
 
-    M._igdb_dev, M._life_find = (lambda: True), (lambda i, name, console: [{"id": len(name), "name": name, "year": None, "main": 5, "plus": 0, "full": 0}])
+    M._igdb_dev, M._life_find = (lambda: True), (lambda i, name, console, year=None: [{"id": len(name), "name": name, "year": None, "main": 5, "plus": 0, "full": 0}])
     lf = lambda name: asyncio.run(p20.life_get(9, name))["items"][0]["name"]
     assert (lf("Celeste"), lf("Hades")) == ("Celeste", "Hades"), "durée de vie de l'ancien nom"
 

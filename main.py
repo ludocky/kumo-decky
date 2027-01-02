@@ -3227,9 +3227,20 @@ def _igdb_times(ids):
     return {r["game_id"]: r for r in rows if r.get("game_id")}
 
 
-def _life_find(appid, name, console):
+def _year_of(g):
+    return int(time.gmtime(g["first_release_date"]).tm_year) if g.get("first_release_date") else None
+
+
+def _about_year(appid):
+    """Année de sortie du jeu déjà connue par sa fiche (ScreenScraper), ou None."""
+    m = re.match(r"\d{4}", str((_json_file("about.json").get(str(appid)) or {}).get("year") or ""))
+    return int(m.group()) if m else None
+
+
+def _life_find(appid, name, console, year=None):
     """Durées d'un jeu : par son numéro Steam d'abord (jeu Steam), sinon par la recherche du nom
-    (strictement filtrée par _life_rank pour ne jamais prendre une suite numérotée : GP ≠ GP 2)."""
+    (strictement filtrée par _life_rank pour ne jamais prendre une suite numérotée : GP ≠ GP 2).
+    Deux jeux peuvent porter le même nom (Need for Speed: Most Wanted, 2005 et 2012) : l'année départage."""
     h = lambda v: round((v or 0) / 3600, 1)
     games = []
     steam_gid = None
@@ -3262,15 +3273,30 @@ def _life_find(appid, name, console):
         if found:
             games += found
             times.update(_igdb_times([g["id"] for g in found]))
+    # IGDB a une fiche par machine, souvent sans durée : on prend alors celle du même jeu sur une autre machine,
+    # à condition qu'il soit sorti la même année (à un an près).
+    same = [g for g in games if ranked.get(g["id"]) in (1, 2)]
+    year = next((_year_of(g) for g in same if _year_of(g)), None) or year if console else year
+    near = lambda g: bool(year and _year_of(g) and abs(_year_of(g) - year) <= 1)
+    if console and year and not any(times.get(g["id"]) for g in games):
+        for title in primary:
+            found = [g for g in _igdb_search(title) if g["id"] not in ranked and near(g) and _life_rank(g.get("name", ""), title) in (1, 2)]
+            if found:
+                ranked.update({g["id"]: _life_rank(g.get("name", ""), title) for g in found})
+                games += found
+                times.update(_igdb_times([g["id"] for g in found]))
+                break
     items = []
     for idx, g in enumerate(games):
         t = times.get(g["id"]) or {}
-        it = {"id": g["id"], "name": g.get("name", ""), "year": int(time.gmtime(g["first_release_date"]).tm_year) if g.get("first_release_date") else None,
+        it = {"id": g["id"], "name": g.get("name", ""), "year": _year_of(g),
               "main": h(t.get("hastily")), "plus": h(t.get("normally")), "full": h(t.get("completely"))}
         if it["main"] or it["plus"] or it["full"]:
-            items.append((ranked.get(g["id"], 9), idx, it))
-    items.sort(key=lambda x: (x[0], x[1]))
-    return [x[2] for x in items]
+            rk = ranked.get(g["id"], 9)
+            # Même titre (rangs 1 et 2) : d'abord la bonne année ; fiches en double : celle qui a le plus de joueurs.
+            items.append((rk > 2, bool(year) and rk > 0 and not near(g), rk, -int(t.get("count") or 0) if near(g) else 0, idx, it))
+    items.sort(key=lambda x: x[:5])
+    return [x[5] for x in items]
 
 
 def _life_search(query, console=""):
@@ -3290,7 +3316,7 @@ def _life_search(query, console=""):
     items = []
     for g in games:
         t = times.get(g["id"]) or {}
-        it = {"id": g["id"], "name": g.get("name", ""), "year": int(time.gmtime(g["first_release_date"]).tm_year) if g.get("first_release_date") else None,
+        it = {"id": g["id"], "name": g.get("name", ""), "year": _year_of(g),
               "main": h(t.get("hastily")), "plus": h(t.get("normally")), "full": h(t.get("completely"))}
         if it["main"] or it["plus"] or it["full"]:
             items.append(it)
@@ -4837,27 +4863,29 @@ class Plugin:
             c = None  # raccourci renommé : durées cherchées avec le nouveau nom
         # Jeu Epic, GOG… : IGDB interrogé par le numéro Steam donné par Unifideck.
         sid = 0 if console else await _bg(_store_steam_id, appid)
-        # v3 : filtrage strict anti-suites numérotées (ex. Mario Kart Arcade GP ≠ Mario Kart Arcade GP 2).
-        if c and not other and c.get("v") == 3 and int(c.get("ufd") or 0) == sid and time.time() - c.get("at", 0) < (LIFE_TTL if c.get("items") else 24 * 3600) and c.get("name") == name:
+        # v4 : l'année départage les jeux du même nom (Need for Speed: Most Wanted, 2005 et 2012). Seuls les jeux émulés
+        # sont concernés : les durées des autres, déjà gardées (v3), restent bonnes.
+        year = await _bg(_about_year, appid) if console else None
+        if c and not other and c.get("v") in ((4,) if console else (3, 4)) and int(c.get("ufd") or 0) == sid and time.time() - c.get("at", 0) < (LIFE_TTL if c.get("items") else 24 * 3600) and c.get("name") == name:
             return c
         if not _igdb_dev():
             return c or {"error": "nodev"}
         try:
-            items = await _bg(_life_find, sid or appid, str(name)[:200], str(console))
+            items = await _bg(_life_find, sid or appid, str(name)[:200], str(console), year)
         except IGDBError as e:
             decky.logger.warning(f"IGDB « {name} » : {e}")
             return c or {"error": "net"}
         except Exception as e:
             decky.logger.warning(f"IGDB « {name} » : {type(e).__name__}")
             return c or {"error": "net"}
-        out = {"name": name, "items": [], "pick": 0, "at": time.time(), "v": 3}
+        out = {"name": name, "items": [], "pick": 0, "at": time.time(), "v": 4}
         if sid:
             out["ufd"] = sid
         if items:
             n = _norm(_title_from_rom(name))
             exact = [i for i, it in enumerate(items) if _norm(it["name"]) == n]
             pick = exact[0] if exact else 0
-            if c and c.get("name") == name and c.get("pickId"):
+            if c and c.get("name") == name and c.get("pickId") and c.get("v") == 4:
                 pick = next((i for i, it in enumerate(items) if it["id"] == c["pickId"]), pick)
             if other:
                 pick = (pick + other) % len(items)
@@ -4885,7 +4913,7 @@ class Plugin:
         appid = int(appid) & 0xFFFFFFFF
         clean = {"id": int(item["id"]), "name": str(item.get("name") or name)[:140], "year": item.get("year"),
                  "main": float(item.get("main") or 0), "plus": float(item.get("plus") or 0), "full": float(item.get("full") or 0)}
-        out = {"name": str(name), "items": [clean], "pick": 0, "pickId": clean["id"], "manual": True, "at": time.time(), "v": 3}
+        out = {"name": str(name), "items": [clean], "pick": 0, "pickId": clean["id"], "manual": True, "at": time.time(), "v": 4}
         _json_store("life.json", str(appid), out, LIFE_MAX)
         return out
 

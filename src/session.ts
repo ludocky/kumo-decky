@@ -4,6 +4,7 @@
 import { gameById, Game, watchGhost } from "./library";
 import { achPct, achRarity } from "./rarity";
 import { stopForGame } from "./music";
+import { playtimeAfter, startPlaytimes, stopPlaytimes } from "./playtime";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const w = window as any;
@@ -26,6 +27,7 @@ export const sessionGame = (e: Ended): Game | null => gameById(e.appid);
 let sub: any = null;
 export function startSessions() {
   if (sub) return;
+  startPlaytimes();
   try {
     sub = w.SteamClient.GameSessions.RegisterForAppLifetimeNotifications((n: any) => {
       const appid = Number(n?.unAppID) >>> 0;
@@ -37,6 +39,7 @@ export function startSessions() {
       }
       // Fin du jeu : si Big Picture garde une fenêtre fantôme, on la retire dès que Steam note le jeu fini.
       watchGhost(appid);
+      playtimeAfter(appid);
       const s = running.get(appid);
       running.delete(appid);
       const played = s ? awake() - s.awake : 0;
@@ -53,6 +56,7 @@ export function startSessions() {
   };
 }
 export function stopSessions() {
+  stopPlaytimes();
   try { sub?.unregister?.(); } catch { /* déjà parti */ }
   sub = null;
 }

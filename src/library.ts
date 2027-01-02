@@ -1,5 +1,6 @@
 import { dec, locale, minutesText, t } from "./i18n";
 import { duckMusic, stopMusic } from "./music";
+import { shortcutMinutes } from "./playtime";
 import { resumeGame } from "./steam";
 import { EMU_STORES, installedOverride, installedUnknown, refreshStores, shortcutsReady, storeOf } from "./stores";
 // Jeux et collections de la bibliothèque Steam, pour l'accueil et les collections de Kumo.
@@ -22,7 +23,7 @@ const toGame = (o: any): Game => ({
   appid: o.appid,
   gameid: String(o.m_gameid ?? o.appid),
   name: o.display_name,
-  minutes: o.minutes_playtime_forever ?? 0,
+  minutes: Math.max(o.minutes_playtime_forever ?? 0, shortcutMinutes(o.appid)),
   lastPlayed: o.rt_last_time_played ?? 0,
   installed: installedOverride(o.appid) ?? !!(o.installed ?? o.per_client_data?.some?.((c: any) => c.installed)),
   raw: o,
