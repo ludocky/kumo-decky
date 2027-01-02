@@ -106,7 +106,7 @@ Kumo peut donc remplacer *SteamGridDB*, *ThemeDeck*, *HLTB for Deck* et *ProtonD
 
 ## Installation
 
-1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.95**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/fFhunpGNCkI).
+1. Télécharger `Kumo.zip` depuis la [**dernière release**](https://github.com/ludocky/kumo-decky/releases/latest) (actuellement **0.4.96**). Pour voir Kumo en action avant d'installer : la [bande-annonce](https://youtu.be/fFhunpGNCkI).
 2. Dans Decky : ⚙️ **Réglages** → **Développeur** → activer le mode développeur → **Installer un plugin depuis un fichier ZIP**.
 3. Appuyer sur le bouton Steam : le panneau Kumo s'ouvre.
 
@@ -118,6 +118,7 @@ Kumo demande **Decky Loader 4** et un Steam récent (décembre 2026 ou plus).
 
 ## Nouveautés
 
+- **0.4.96** — **D'une colonne de succès à l'autre (en TV et en Portable)** : dans la fenêtre Succès, gauche et droite passent d'une colonne à l'autre, à la même hauteur. Avant, ces deux directions ne faisaient rien.
 - **0.4.95** — **L'écoute des musiques, du premier coup (en TV et en Portable)** : sur la page Musique, un titre YouTube part au premier appui et environ deux fois plus vite. Quand YouTube refuse une adresse, Kumo en redemande une autre tout seul ou joue la première minute ; le téléchargement réessaie aussi.
 - **0.4.94** — **Le nuage du menu Marche/arrêt (en TV et en Portable)** : un petit nuage joue l'action choisie (veille, arrêt, redémarrage, déconnexion…), à côté de la liste de Steam. En TV, la barre des consoles va simplement d'un bout à l'autre quand tout tient à l'écran, et X ouvre le tri dans la Bibliothèque et les Collections. Dans le jukebox, descendre vers les commandes mène à Lecture.
 - **0.4.93** — **Une barre de filtres toute neuve (en TV)** : la Bibliothèque et les Collections ont une seule barre à la couleur de la rubrique, cinq carrés d'infos sur le jeu sélectionné (magasin, installé ou pas, temps de jeu, dernière partie, place), et des rangées qui tournent sans fin quand il y a beaucoup de collections ou de consoles. Le volet de droite s'ouvre d'un seul mouvement, LT / RT passent d'une tuile à l'autre sur l'accueil et d'un succès à l'autre, et le lecteur de notices se pilote aussi à la souris.

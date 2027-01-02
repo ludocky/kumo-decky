@@ -461,6 +461,7 @@ check(!sounding(), "la page quittée garde sa musique");
 {
   const src = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
   const load = src("src/ui/Hunt.tsx").match(/if \(!Array\.isArray\(j\?\.data\?\.rgAchievements\)\) throw/);
+  check(/className="kp-h-body" flow-children="row"/.test(src("src/ui/Hunt.tsx")) && src("src/ui/Hunt.tsx").split("navEntryPreferPosition={3}").length === 3, "succès : gauche / droite passent d'une colonne à l'autre, à la même hauteur");
   check(/\.kp-h-rows\{[^}]*padding:6px;margin:-6px;scroll-padding:6px/.test(src("src/styles.ts")) && /onButtonDown=\{onTrig\}/.test(src("src/ui/Hunt.tsx")), "succès : contour entier en défilant, LT / RT dans la liste");
   check(load && !/catch\(\(\) => live && setList\(\[\]\)\)/.test(src("src/ui/Hunt.tsx")), "panne de Steam distinguée d'une liste vide");
   check(/if \(has && arm !== it\.id\)/.test(src("src/ui/Music.tsx")), "remplacer une musique demande confirmation");

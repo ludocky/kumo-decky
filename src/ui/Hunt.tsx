@@ -123,7 +123,8 @@ export const HuntBody: FC<{ list: Ach[]; points?: [number, number] }> = ({ list,
     : (sel.desc || t("Description masquée par Steam."));
   return (
     <Focusable className="kp-h-main" flow-children="column" noFocusRing onButtonDown={onTrig} {...pad}>
-      <div className="kp-h-body">
+      {/* Deux listes côte à côte : sans cette rangée, Steam les croit l'une sous l'autre et gauche / droite ne font rien. */}
+      <Focusable className="kp-h-body" flow-children="row" noFocusRing>
         <div className="kp-h-side">
           <Ring done={done.length} total={list.length} />
           {points && <span className="kp-h-tier"><i className="kp-h-pts" />{t("Points")}<b>{points[0]} / {points[1]}</b></span>}
@@ -137,7 +138,7 @@ export const HuntBody: FC<{ list: Ach[]; points?: [number, number] }> = ({ list,
         </div>
         <div className="kp-h-col">
           <ColHead text={t("Tes plus rares")} n={done.length} />
-          <Focusable className="kp-h-rows" flow-children="column" noFocusRing onFocusCapture={scrollRow}>
+          <Focusable className="kp-h-rows" flow-children="column" noFocusRing navEntryPreferPosition={3} onFocusCapture={scrollRow}>
             {rare.length ? rare.map((a) => (
               <Row key={a.id} a={a} selected={sel?.id === a.id} revealed={!!revealed[a.id]} onFocus={() => setSel(a)} onPress={() => setSel(a)} />
             )) : <p className="kp-h-empty">{t("Aucun succès débloqué pour l'instant.")}</p>}
@@ -145,14 +146,14 @@ export const HuntBody: FC<{ list: Ach[]; points?: [number, number] }> = ({ list,
         </div>
         <div className="kp-h-col">
           <ColHead text={t("À portée de main")} n={todo.length} />
-          <Focusable className="kp-h-rows" flow-children="column" noFocusRing onFocusCapture={scrollRow}>
+          <Focusable className="kp-h-rows" flow-children="column" noFocusRing navEntryPreferPosition={3} onFocusCapture={scrollRow}>
             {near.length ? near.map((a) => (
               <Row key={a.id} a={a} selected={sel?.id === a.id} revealed={!!revealed[a.id]}
                 onFocus={() => setSel(a)} onPress={() => { setSel(a); if (a.hidden) toggleReveal(a.id); }} />
             )) : <p className="kp-h-empty">{t("Tout est débloqué. Bravo !")}</p>}
           </Focusable>
         </div>
-      </div>
+      </Focusable>
       {sel && (
         <div className="kp-h-detail">
           <Img className={sel.done ? "" : "kp-h-lock"} src={sel.img} alt="" />

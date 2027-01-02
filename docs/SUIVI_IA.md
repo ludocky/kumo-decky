@@ -1,7 +1,7 @@
 # Suivi d'avancement & passation IA — Kumo
 
 > Document de contexte partagé pour reprendre le projet rapidement sans relire tout l'historique Git.
-> Dernière mise à jour : 2027-01-02 (Claude, **`v0.4.95` publiée en stable** via GitHub Actions : écoute et téléchargement YouTube fiabilisés)
+> Dernière mise à jour : 2027-01-02 (Claude, **`v0.4.96` publiée en stable** via GitHub Actions : gauche / droite entre les colonnes de succès)
 
 ---
 
@@ -9,7 +9,7 @@
 
 | Branche | Version (`package.json`) | Release GitHub | Statut | Contenu |
 | :--- | :---: | :---: | :--- | :--- |
-| **`main`** | `0.4.95` | [`v0.4.95`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.95) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.94 avec l'écoute et le téléchargement YouTube fiabilisés (page Musique) |
+| **`main`** | `0.4.96` | [`v0.4.96`](https://github.com/ludocky/kumo-decky/releases/tag/v0.4.96) (**Latest**) | Publiée via CI (avec `Kumo.zip`) | 0.4.95 avec gauche / droite entre les deux colonnes de la fenêtre Succès |
 | **`feat/lt-rt-subtabs`** | `0.4.36` | — | Fusionnée dans `main` | Navigation `LT`/`RT` dans les sous-rubriques TV, Portable, Illustrations et Dé. |
 | **`fix/audit-0.4.36`** | `0.4.36-beta.1` | — | Fusionnée dans `main` | Audit complet UI / Gameplay / Core de la 0.4.35 : Lots A, B et C validés sur le Deck. |
 | **`ui-ux-polish`** | `0.4.0` | — | Fusionnée dans `main` | Bêtas 0.4.0-beta.1 à beta.10 (pré-versions GitHub), toutes reprises dans 0.4.0. |
@@ -19,6 +19,11 @@
 ---
 
 ## 2. Ce qui a été livré récemment
+
+### BR. Stable `0.4.96` — Gauche / droite entre les colonnes de succès
+- **Cause** : dans `HuntBody` (`Hunt.tsx`), les deux listes étaient posées dans un simple `div`. Steam les croyait l'une sous l'autre.
+- **Remède** : `kp-h-body` est un `Focusable` en rangée (`flow-children="row"`), et chaque liste a `navEntryPreferPosition={3}` pour arriver à la même hauteur. À refaire pour toute paire de listes côte à côte.
+- **Pas encore vu en vrai** : la fenêtre RetroAchievements, qui partage ce code.
 
 ### BQ. Stable `0.4.95` — Écoute et téléchargement YouTube fiabilisés
 - **Cause** : YouTube refuse (403) environ quatre adresses sur dix. Le refus de `play()` était avalé, et le bouton passait sur « pause » sans son.
